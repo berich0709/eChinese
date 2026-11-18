@@ -122,7 +122,7 @@
 | [M-01](M-01.md) | 我的 Tab | DeepSeek | `:feature:profile` | R-06、D-05 | s-me | 6 | ⬜ |
 | [M-02](M-02.md) | 下载管理页 | DeepSeek | `:feature:profile` | R-05 | s-downloads | 6 | ⬜ |
 | [M-03](M-03.md) | 解锁面板与兑换码 | DeepSeek | `:feature:commerce` | C-04、D-06 | s-unlock | 6 | ⬜ |
-| [H-01](H-01.md) | 导航宿主 | DeepSeek | `:shell` | C-01 | — | 3 | ⬜ |
+| [H-01](H-01.md) | 导航宿主 | DeepSeek | `:shell` | C-01 | s-learn | 3 | ⬜ |
 | [H-02](H-02.md) | 深度链接与扫码路由 | DeepSeek | `:shell` | H-01 | — | 4 | ⬜ |
 | [H-03](H-03.md) | 扫码页 | DeepSeek | `:shell` | H-02、C-06 | s-scan | 5 | ⬜ |
 | [P-01](P-01.md) | 崩溃上报与埋点接入 | DeepSeek | `:androidApp` | C-06 | — | 4 | ⬜ |

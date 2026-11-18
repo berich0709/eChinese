@@ -187,7 +187,14 @@ t(id="I-12", ms="M2", title="句子步骤 sentence", module=CARDS, pkg="sentence
 LES = ":engine:lesson"
 t(id="E-05", ms="M3", title="课时播放器完整版", module=LES, pre=["S-02", "D-04", "D-05", "D-07"], proto=["s-l-choice", "s-l-speak"],
   goal="在样板基础上补齐：进度条、连对 KOMBO、XP、反馈浮层（含问 AI 入口）、「现在不方便听/说」跳过。",
-  reqs=["跳过：本课剩余同类题不再出现，不计分不算错，记一条 skip 事件", "反馈浮层固定在底部，不改变页面高度（原型 .fb）", "连对 ≥3 时在进度条旁显示 KOMBO ×N"],
+  ctx=["LessonSession 已有 combo / xp / skippedCategories / skipCategory()，状态机逻辑不用重写；本卡主要补界面，需要时可以在 LessonSession 里加字段，但不能改已有行为（已有单测必须继续通过）",
+       "LessonScreen 已在根部挂了查词面板（LookupPanelHost）与 LocalLookupController，保留不动"],
+  reqs=["顶部：关闭按钮 + 进度条（D-05 LinearBar，按已完成步数/总步数）+ 连对 ≥3 时进度条右侧显示 KOMBO ×N（原型 .combo）",
+        "跳过：当前步骤 skippable 不为空时，作答区下方显示「现在不方便听/说」幽灵按钮（文案按 skippable=listen/speak 区分），点了调 skipCategory()；本课剩余同类题不再出现，不计分不算错，记一条 skip 事件",
+        "反馈浮层（原型 .fb）：固定在底部，覆盖在内容上，不改变页面高度；对：绿色、标题 + 正确答案；错：红色、标题 + 正确答案（来自 Graded.detail.expected，没有就不显示）；右上角「问 AI」入口只调 host.event(\"ask_ai\", …)，不接真实 AI",
+        "判分结果为 Pending（老师/AI 判分）时，浮层显示中性色「已提交，稍后出分」，不计对错",
+        "XP 在本卡只在浮层里显示 +N（完成页 E-07 再汇总）",
+        "动效只用 MotionLevel：Off 时浮层直接出现，不做位移动画"],
   accept=["单测：用假插件验证跳过、连对计数、XP 累计", "截图：lesson_feedback_ok / lesson_feedback_bad / lesson_combo"], ui=True)
 t(id="E-06", ms="M3", title="课内退出确认与进度恢复", module=LES, pre=["E-05", "R-03", "D-06"],
   goal="点关闭弹出「保存并退出」确认；进度按步骤保存，下次从退出的那一步继续。",
@@ -309,7 +316,18 @@ t(id="M-03", ms="M6", title="解锁面板与兑换码", module=COM, pre=["C-04",
   accept=["截图：unlock_sheet", "单测：兑换成功后权益生效"], ui=True, register=True)
 SH = ":shell"
 t(id="H-01", ms="M6", title="导航宿主", module=SH, pkg="nav", pre=["C-01"],
-  goal="类型安全路由、每个 Tab 独立返回栈、返回规则（二级页回上一级、非学习 Tab 回学习、根页退出）。", accept=["单测：返回规则"])
+  proto=["s-learn"], ui=True,
+  goal="类型安全路由、每个 Tab 独立返回栈、返回规则（二级页回上一级、非学习 Tab 回学习、根页退出），以及底部 Tab 栏。",
+  ctx=["契约已定（只读）：core:designsystem 的 slot/Slots.kt 里 TabEntry（底部 Tab）与 ScreenEntry（一种 Route 一个页面，fullScreen 决定是否盖住 Tab 栏）；core:model 的 Navigator（go / back / switchTab）与 route/Route.kt",
+       "shell/Plugins.kt 已有 tabs、screens 两个空列表，板块以后各自加一行注册；本卡不注册任何东西，也不改 App.kt（接入由 Claude 做）",
+       "不引入导航库，也不用平台 BackHandler；系统返回键由 androidApp 调 NavState.back() 的返回值决定是否退出（接入由 Claude 做）"],
+  reqs=["nav/NavState.kt：纯 Kotlin 状态类（不依赖 Compose 运行时以外的东西，可单测）：currentTab、每个 Tab 一个返回栈（List<Route>）；go(route)：TabRoute 等同 switchTab，其他压入当前 Tab 的栈；back(): Boolean（二级页出栈 → 非首个 Tab 的根页回到首个 Tab → 首个 Tab 根页返回 false 表示退出）；switchTab(tab)：切换时保留各 Tab 自己的栈，再次点当前 Tab 时清空到根",
+        "NavState 对外暴露不可变快照（StateFlow 或 Compose State 均可），并实现 Navigator 接口",
+        "nav/NavHost.kt：@Composable NavHost(tabs: List<TabEntry>, screens: List<ScreenEntry>, state: NavState)：栈顶是 Route 时按 ScreenEntry.route 类型查找页面并渲染，找不到显示「暂不支持」占位页（文案走字符串表）；栈为空时渲染该 Tab 的 Root；fullScreen 的页面隐藏 Tab 栏",
+        "nav/TabBar.kt：原型 .tabbar / .tab（高 86dp 含底部安全区留白、顶部 2dp 分隔线、图标 + 11sp 粗体文字，选中用主色），只显示 visible(session) 为 true 的 Tab；文案用 TabEntry.labelKey",
+        "nav/NavStrings.kt：前缀 nav.，至少有「暂不支持」占位页文案；三语一致（注册由 Claude 接入时加；截图测试里自己把它传进 Strings）",
+        "截图测试放 shell/src/jvmTest/kotlin/com/echinese/shell/nav/，用测试里自建的假 TabEntry（5 个：learn / practice / exam / class / me，图标用 EIcons 已有图标）"],
+  accept=["单测：返回规则（二级页回上一级、非学习 Tab 回学习、根页退出）、Tab 切换保留各自返回栈、重复点 Tab 回根、未注册 Route 不崩溃", "截图：nav_tabbar（学习 Tab 选中）、nav_unknown_route"])
 t(id="H-02", ms="M6", title="深度链接与扫码路由", module=SH, pkg="links", pre=["H-01"],
   goal="RouteHandler：join / redeem / course / lesson / paper / assignment 链接解析到 Route。", accept=["单测：每种链接的解析与非法链接"])
 t(id="H-03", ms="M6", title="扫码页", module=SH, pkg="scan", pre=["H-02", "C-06"], proto=["s-scan"],

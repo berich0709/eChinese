@@ -2,6 +2,8 @@ package com.echinese.shell
 
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.StringTable
+import com.echinese.core.designsystem.slot.ScreenEntry
+import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemRenderer
@@ -60,6 +62,14 @@ object Plugins {
     val options: List<OptionRenderer> = builtInOptions() + listOf(
         ImageOption,
         ToneContourOption,
+    )
+
+    /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
+    val tabs: List<TabEntry> = listOf(
+    )
+
+    /** 二级页：一种 Route 一个页面。 */
+    val screens: List<ScreenEntry> = listOf(
     )
 
     val strings: List<StringTable> = listOf(
