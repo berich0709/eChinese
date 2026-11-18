@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **62** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **63** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -114,7 +114,7 @@
 |---|---|---|---|---|---|---|---|
 | [A-01](A-01.md) | 欢迎 / 选语言 | DeepSeek | `:feature:account` | D-02、D-04 | s-welcome | 6 | ⬜ |
 | [A-02](A-02.md) | 目标设置 | DeepSeek | `:feature:account` | D-05 | s-goal | 6 | ⬜ |
-| [A-03](A-03.md) | 登录页与 AuthProvider（Mock） | DeepSeek | `:feature:account` | C-04、D-04 | s-login | 6 | ⬜ |
+| [A-03](A-03.md) | 登录页与 AuthProvider（Mock） | DeepSeek | `:feature:account` | C-04、D-04 | s-login | 6 | ✅ |
 | [A-04](A-04.md) | Google 登录 | DeepSeek | `:androidApp` | A-03 | — | 7 | ⬜ |
 | [A-05](A-05.md) | 游客模式与数据合并 | DeepSeek | `:feature:account` | A-03、R-03 | — | 7 | ⬜ |
 | [B-01](B-01.md) | 班级 Tab | DeepSeek | `:feature:class` | D-05 | s-class | 6 | ✅ |
