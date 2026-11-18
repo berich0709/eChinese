@@ -317,7 +317,16 @@ t(id="X-01", ms="M4", title="练习 Tab", module=PRA, pre=["D-05"], proto=["s-pr
         "整页 LazyColumn；文案写在 PracticeStrings（prefix practice.），在 Plugins.kt strings 注册"],
   accept=["截图：practice_tab", "单测：预计分钟计算；文案三语一致"], ui=True, register=True)
 t(id="X-02", ms="M4", title="工具区：拼音表与定级入口", module=PRA, pkg="tools", pre=["X-01"], proto=["s-practice"],
-  goal="拼音表页面（声调、声母、韵母，点读）和定级测试入口。", accept=["截图：pinyin_chart"], ui=True)
+  goal="拼音表页面（声调、声母、韵母，点读）和定级测试入口。",
+  ctx=["练习 Tab 的「工具」分组由 tools/PracticeToolsSlot.kt 占位（目前无参数）；本卡给它加 nav: Navigator 参数并在 PracticeScreen.kt 调用处传入（只改这一处）",
+       "原型（s-practice 的 .stile）：「工具」分组两格：拼音表（扬声器图标，小字「声调、声母、韵母」）→ Route.PinyinChartRoute；定级测试（目标图标，小字「5–20 分钟」）→ Route.PlacementRoute",
+       "拼音表内容是固定的教学数据（不是界面文案）：声调 ā á ǎ à（以 ma 为例）、声母 21 个、韵母（单韵母、复韵母、鼻韵母分组）；写在 tools/pinyin/PinyinData.kt",
+       "点读：host 外的普通页面直接用平台音频 PlatformServices.audio.play(MediaRef(url))，url 约定 media/pinyin/<音节><声调数字>.m4a（如 ma1）；Mock 平台的 FakeAudioPlayer 会记录播放，测试可断言"],
+  reqs=["tools/PinyinChartEntry.kt：class PinyinChartEntry(audio: AudioPlayer) : ScreenEntry，route = Route.PinyinChartRoute::class，fullScreen = true；在 shell/Plugins.kt 的 screens(g) 注册 PinyinChartEntry(g.platform.audio)",
+        "拼音表页：返回、标题；分段切换（声调 / 声母 / 韵母，用 designsystem Chip）；网格格子（拼音大字 + 点读），点中的格子高亮一下（MotionLevel 分级）",
+        "文案写在 tools/ToolsStrings.kt（prefix practice.tools.），在 Plugins.kt strings 注册"],
+  extra_allow=["feature/practice/src/commonMain/kotlin/com/echinese/feature/practice/PracticeScreen.kt"],
+  accept=["截图：pinyin_chart（声母）、practice_tools（练习 Tab 工具分组）", "单测：拼音数据完整（21 声母、韵母分组）、点读 url 生成"], ui=True, register=True)
 t(id="X-03", ms="M4", title="掌握度", module=PRA, pkg="mastery", pre=["R-03"], proto=["s-practice"],
   goal="按知识点类别（词汇、语法、听力、阅读）显示掌握度条。", accept=["截图：mastery_card"], ui=True)
 t(id="X-04", ms="M4", title="复习 / 错题 / 生词模式", module=PRA, pkg="session", pre=["E-05"],
