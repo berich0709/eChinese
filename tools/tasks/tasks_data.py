@@ -247,7 +247,8 @@ t(id="R-03", ms="M3", title="学习事件与同步队列", module=DATA, pkg="lea
   reqs=["learning/DbLearningRepository.kt：class DbLearningRepository(db: EchineseDb, api: SyncApi, online: StateFlow<Boolean>, scope: CoroutineScope, delegate: LearningRepository) : LearningRepository——record() 先写事件表（synced = 0）再调度同步；progress / reviewQueue / wrongBook / wordBook / addWord / scoreUpdates / practiceLesson 暂时转给 delegate（后续卡替换）",
         "learning/SyncWorker.kt：flush()：取待上传（每批最多 50 条，按时间排序）→ uploadEvents → 把 acceptedIds 标记已同步；失败时保留未同步并指数退避（1s、2s、4s… 上限 60s）；online 由 false 变 true 时立即 flush；record 后在线就尽快 flush（合并 300ms 内的多次写入）",
         "暴露 val pendingCount: StateFlow<Int>（「我的」页以后显示「N 条待同步」）"],
-  accept=["单测（JVM 内存数据库 + MockSyncApi + 可控 online 流 + runTest 虚拟时间）：离线写入不上报、恢复联网后批量上报、上报失败后退避重试成功、重复上报同一 id 服务端只记一次、事件 JSON 往返完整"])
+  extra_allow=["core/data/src/jvmTest/kotlin/com/echinese/core/data/learning/**"],
+  accept=["单测（放 jvmTest，JVM 内存数据库 + MockSyncApi + 可控 online 流 + runTest 虚拟时间）：离线写入不上报、恢复联网后批量上报、上报失败后退避重试成功、重复上报同一 id 服务端只记一次、事件 JSON 往返完整"])
 t(id="R-04", ms="M3", title="乐观进度", module=DATA, pkg="progress", pre=["R-03"],
   goal="离线完成课时后，按节点的 unlockHints 先解锁下一节；同步后以服务端返回的状态覆盖。",
   accept=["单测：离线解锁、服务端纠正"])
@@ -260,7 +261,8 @@ t(id="R-06", ms="M3", title="设置存储", module=DATA, pkg="settings", pre=["R
        "契约（只读）：core:data api 的 SettingsRepository（settings: StateFlow<UserSettings>、update(transform)）；UserSettings 在 core:model account（含 currentCourseId）"],
   reqs=["settings/DbSettingsRepository.kt：class DbSettingsRepository(db: EchineseDb, defaults: UserSettings = UserSettings()) : SettingsRepository——启动时从 kv 表读出（键 \"settings\"，值为 UserSettings 的 JSON，用 core:model 的 EJson）；读不到或 JSON 损坏时用默认值；update 先更新 StateFlow 再写库",
         "新增字段向前兼容：旧 JSON 缺字段时取默认值（EJson 已忽略未知键 / 缺省值）"],
-  accept=["单测：读写与默认值（界面和讲解语言默认印尼语）、重启后（新建仓库读同一个数据库）设置还在、损坏 JSON 回退默认"])
+  extra_allow=["core/data/src/jvmTest/kotlin/com/echinese/core/data/settings/**"],
+  accept=["单测（放 jvmTest，用 JVM 内存数据库）：读写与默认值（界面和讲解语言默认印尼语）、重启后（新建仓库读同一个数据库）设置还在、损坏 JSON 回退默认"])
 
 # ---------------- M4 学习与练习 ----------------
 LRN = ":feature:learn"
