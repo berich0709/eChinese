@@ -17,6 +17,8 @@ import kotlinx.serialization.json.JsonObject
  * - 组句、部首组字：{"order": [...]}
  * - 描红：{"strokes": [{"points": [[x,y], ...]}, ...]}
  * - 录音：{"audioRef": "...", "durationMs": 1234}
+ *
+ * 判分结果约定：Graded.detail 里放 "expected"（标准答案，与作答同构），插件据此在检查后标出正确项。
  */
 interface ScoringRule : Keyed {
     fun score(spec: JsonObject, response: JsonObject): ScoreResult

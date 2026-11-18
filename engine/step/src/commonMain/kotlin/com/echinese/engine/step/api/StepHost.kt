@@ -44,6 +44,9 @@ interface StepHost {
     fun event(kind: String, extra: Map<String, String> = emptyMap()) {}
 
     fun haptic(kind: HapticKind) {}
+
+    /** 按 option.render 查找选项渲染器（text / image / tone ……）；没有返回 null，插件自行降级为文字。 */
+    fun optionRenderer(type: String): OptionRenderer? = null
 }
 
 enum class HapticKind { Tap, Success, Error }
