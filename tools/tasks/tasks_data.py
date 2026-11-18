@@ -428,7 +428,16 @@ t(id="A-02", ms="M6", title="目标设置", module=ACC, pkg="goal", pre=["D-05"]
   goal="学习目的、HSK 目标等级（1–6、7–9）、考试日期、每日目标；定级入口。", accept=["截图：goal"], ui=True)
 t(id="A-03", ms="M6", title="登录页与 AuthProvider（Mock）", module=ACC, pkg="login", pre=["C-04", "D-04"], proto=["s-login"],
   goal="手机号（WhatsApp / 短信验证码）、邮箱、机构账号三种 AuthProvider 的 Mock 实现与登录页。",
-  accept=["截图：login", "单测：三种 Provider 的成功与失败"], ui=True, register=True)
+  ctx=["契约（只读）：core:model ext 的 AuthProvider（type、kind = Otp / Password / External、labelKey、icon、start(input) → AuthStep、complete(input) → AuthResult）、AuthInput(fields)、AuthStep.NeedInput / Failed、AuthResult.Success(session) / Failed / NeedsAction；Route.LoginRoute(reason)；shell/Plugins.kt 的 authProviders(g) 注册表（目前为空）",
+       "登录成功后 repos.account.signIn(session)，然后 nav.back()；游客数据合并是 A-05，本卡不做",
+       "输入框用 designsystem 的 ETextField（手机号带 +62 前缀）；按钮用 PrimaryButton / LineButton；Google 按钮由 A-04 注册 type = google 的 Provider 后才出现（本卡按注册表渲染，没有就不显示）"],
+  reqs=["providers/：PhoneOtpProvider(channel = \"whatsapp\" | \"sms\")（type phone_otp_whatsapp / phone_otp_sms，start 校验印尼手机号 8xx 开头 9–12 位并返回 NeedInput(code)；complete 时 Mock 验证码 123456 成功，其余 Failed）、EmailProvider（Password：邮箱格式 + 密码 ≥ 6 位；Mock 任意合法输入成功）、OrgAccountProvider（Password：机构账号 + 密码；Mock 账号 jaya001 / 123456 成功，Session.orgIds = [org-jaya]）；在 Plugins.kt 的 authProviders(g) 各加一行",
+        "login/LoginEntry.kt：class LoginEntry(repos: Repositories, providers: List<AuthProvider>) : ScreenEntry（route LoginRoute，fullScreen）；在 Plugins.kt 的 screens(g) 注册 LoginEntry(g.repos, authProviders(g))",
+        "原型 s-login：关闭、标题按 reason（save_progress「登录以保存进度」等）、副标题；手机号输入 + 主按钮「通过 WhatsApp 发送验证码」+ 次级「通过短信发送」；「或」分隔；其余 Provider 一行一个描边按钮（Google / 邮箱 / 机构账号）；底部条款小字",
+        "验证码步骤：同页切换到验证码输入（6 位），显示「已发送到 +62…」与「重新发送」（60 秒倒计时，用注入的 Clock 或协程 delay）；邮箱 / 机构账号点按钮后同页展开对应表单",
+        "错误：输入框红框 + 文案（messageKey 在 AccountStrings 有三语）；登录中按钮显示加载态并禁用",
+        "页面状态写成纯 Kotlin 状态机（login/LoginFlow.kt），界面只渲染；文案写在 AccountStrings（prefix account.），在 Plugins.kt strings 注册"],
+  accept=["截图：login、login_code、login_error", "单测：三种 Provider 的成功与失败；LoginFlow 状态转换；成功后 session 写入"], ui=True, register=True)
 t(id="A-04", ms="M6", title="Google 登录", module=":androidApp", pre=["A-03"],
   goal="Credential Manager 实现 google AuthProvider（只在 androidApp）。", accept=["真机登录成功"], register=True)
 t(id="A-05", ms="M6", title="游客模式与数据合并", module=ACC, pkg="guest", pre=["A-03", "R-03"],
