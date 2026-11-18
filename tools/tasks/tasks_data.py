@@ -133,7 +133,11 @@ t(id="E-04", ms="M2", title="remote / teacher 规则与待出分", module=SC, pk
   accept=["单测：Pending → Graded 的状态流"])
 OBJ = ":interactions:objective"
 t(id="I-01", ms="M2", title="判断题 true_false", module=OBJ, pkg="truefalse", pre=["S-03"],
-  goal="对 / 错两个大按钮的判断题（HSK 听力第二部分会用到）。", reqs=["复用 single_choice 的选中样式；作答结果 {value:true|false}"],
+  goal="对 / 错两个大按钮的判断题（HSK 听力第二部分会用到）。",
+  ctx=["示例：core/model/src/commonTest/resources/steps/true_false.json（payload 为空，题干是 audio + hanzi_text；判分 exact，spec {answer: true}）",
+       "作答结构约定（同单选）：{answer: true|false}；未选时 host.onResponse(null)",
+       "照着 S-03 single_choice 写；选项卡片用 engine:step kit 的 OptionCard（考试页会自动变成考试风格），对 / 错图标用 EIcons.Check / EIcons.X"],
+  reqs=["两个并排大按钮（对 ✓ / 错 ✗，文案走本包 TrueFalseStrings，prefix objective.tf.）；选中样式同 single_choice；学习模式交卷后显示对错（按 Graded.detail.expected），考试模式不显示"],
   accept=["单测：编码解码往返", "截图：true_false_idle / selected"], ui=True, register=True)
 t(id="I-02", ms="M2", title="多选 multi_choice", module=OBJ, pkg="multichoice", pre=["S-03", "T-05"], proto=["s-l-parts"],
   goal="多选题：选项右上角勾选角标，至少选一个才能检查。",
@@ -397,7 +401,15 @@ t(id="K-06", ms="M5", title="返回拦截与交卷确认", module=EXF, pkg="run"
   accept=["单测：返回事件被拦截（考试中拦截、交卷后不拦截）；确认种类与未答数", "截图：exam_exit_confirm、exam_submit_confirm"], ui=True)
 t(id="K-07", ms="M5", title="成绩报告", module=EXF, pkg="result", pre=["K-05", "E-04"], proto=["s-exam-result"],
   goal="总分与及格、分部得分（含待老师评分）、作答详情网格、薄弱点直达课时、AI 复盘、查看解析。",
-  accept=["截图：exam_result"], ui=True)
+  ctx=["交卷后由考试页切到成绩报告（不另开路由）：run/ExamEntry.kt 里 session.result 不为空时显示 result/ExamResultScreen；返回 → nav.back()",
+       "数据：ExamSession.result（ExamResult：total、totalMax、passed、sections（SectionResult）、items（itemId → ScoreResult）、pendingItemIds、durationSec）、ExamSession.sheet()（题号与位置）、paper.sections（分部标题）、paper.scoring.passLine",
+       "待老师 / AI 评分的分部：该分部有题在 pendingItemIds 里时，分数后加 *、黄色虚线标签「等老师评分」、进度条用斜纹黄色，并在下方说明「*AI 临时分，老师评分后为最终分」",
+       "交卷后调用 repos.papers.recordResult(paper.id, total, passed ?: false) 回写成绩（只调一次）",
+       "「薄弱点直达课时」「AI 复盘」「查看解析」本卡只做入口按钮：薄弱点、AI 复盘调 nav.go 前先不跳（留回调，按钮显示即可），查看解析进入回看模式（session.go 到第一题，作答页只读）可以下一张卡做，本卡按钮置灰"],
+  reqs=["result/ExamResultScreen.kt：原型 s-exam-result：深蓝头部（返回、标题「成绩报告」、大号总分 / 满分、及格胶囊「通过（预估）· 及格线 180」或未通过红色、「HSK 4 · 试卷名 · 用时 N 分钟」）；「分部得分」卡（中文 · 名称、分数 / 满分、深蓝进度条）；「作答详情」卡（图例：对 绿 / 错 橙 / 等评分 灰；按分部分组的题号网格，10 列）",
+        "成绩数据整理写成纯函数（result/ResultLogic.kt：每格状态、每分部是否待评分、用时分钟），界面只渲染；文案追加到 ExamStrings（exam.result.*）"],
+  extra_allow=["feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/run/ExamEntry.kt", "feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/ExamStrings.kt"],
+  accept=["截图：exam_result（含一个待评分分部）、exam_result_failed", "单测：格子状态、待评分判断、用时分钟、recordResult 只调用一次"], ui=True)
 t(id="K-08", ms="M5", title="成绩回写与预估分", module=EXF, pkg="result", pre=["K-07"], proto=["s-exam"],
   ctx=["K-01 遗留：DefaultExamSession 对未作答题按 Graded(0, max = 1) 计入分母，满分不是 1 的题（多空填空等）会被低估；回写成绩时按 ScoringSpec 的满分修正（需要时在 engine:exam 的 session 里改，并补单测）"],
   goal="交卷后试卷列表显示「已完成 · 分数」，预估分更新。", accept=["单测：交卷后列表状态"])
