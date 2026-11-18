@@ -68,7 +68,8 @@ class MockRepositoriesTest {
         repos.learning.record(ev("1", true))
         repos.learning.record(ev("2", false))
         assertEquals(before + 10, repos.learning.progress("hsk2").value.xpTotal)
-        assertEquals(listOf("it-2"), repos.learning.wrongBook().first().map { it.itemId })
+        assertEquals("it-2", repos.learning.wrongBook().first().last().itemId)
+        assertEquals(10, repos.learning.wrongBook().first().size)
     }
 
     @Test fun 游客会话() = runTest {

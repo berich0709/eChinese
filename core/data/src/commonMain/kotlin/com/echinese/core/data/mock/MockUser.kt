@@ -42,7 +42,8 @@ class MockLearningRepository : LearningRepository {
         ProgressSnapshot("hsk2", xpTotal = 340, xpToday = 30, streakDays = 12, dailyGoalMinutes = 10, minutesToday = 6, reviewDue = 14, completion = 0.45f,
             mastery = mapOf("vocab" to 0.68f, "grammar" to 0.54f, "listening" to 0.72f, "reading" to 0.61f)),
     )
-    private val wrong = MutableStateFlow<List<ItemRef>>(emptyList())
+    private val wrong = MutableStateFlow(List(9) { ItemRef("it-w$it") })
+    private val words = MutableStateFlow(List(126) { ItemRef("w-$it") })
     private val updates = MutableSharedFlow<ScoreUpdate>(extraBufferCapacity = 8)
 
     override suspend fun record(event: LearningEvent) {
@@ -63,12 +64,15 @@ class MockLearningRepository : LearningRepository {
         else MutableStateFlow(snapshot.value.copy(courseId = courseId, completion = otherCompletion[courseId] ?: 0f))
     override fun reviewQueue(): Flow<ReviewQueue> = MutableStateFlow(ReviewQueue(dueToday = List(14) { ItemRef("it-r$it") }))
     override fun wrongBook(): Flow<List<ItemRef>> = wrong
+    override fun wordBook(): Flow<List<ItemRef>> = words
+    override suspend fun addWord(item: ItemRef) { words.value = (words.value + item).distinctBy { it.itemId } }
     override fun scoreUpdates(): Flow<ScoreUpdate> = updates
 }
 
 class MockAccountRepository(private val clock: Clock) : AccountRepository {
     override val session = MutableStateFlow<Session?>(null)
-    override val goal = MutableStateFlow<LearningGoal?>(null)
+    /** 原型里的备考目标：HSK 4，考试日 2027-03-12。 */
+    override val goal = MutableStateFlow<LearningGoal?>(LearningGoal(purpose = "exam", targetLevel = "HSK 4", examDateMs = 1_804_809_600_000))
     override suspend fun startGuest(): Session = Session("guest-${clock.nowMs()}", guest = true).also { session.value = it }
     override suspend fun signIn(session: Session) { this.session.value = session }
     override suspend fun signOut() { session.value = null }

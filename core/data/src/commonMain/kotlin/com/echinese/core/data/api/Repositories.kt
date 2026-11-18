@@ -57,6 +57,9 @@ interface LearningRepository {
     fun progress(courseId: String): StateFlow<ProgressSnapshot>
     fun reviewQueue(): Flow<ReviewQueue>
     fun wrongBook(): Flow<List<ItemRef>>
+    /** 生词本：查词面板「加入生词本」、词卡收藏写入；练习 Tab 显示数量。 */
+    fun wordBook(): Flow<List<ItemRef>>
+    suspend fun addWord(item: ItemRef)
     fun scoreUpdates(): Flow<ScoreUpdate>
 }
 
