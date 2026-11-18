@@ -427,7 +427,15 @@ t(id="K-08", ms="M5", title="成绩回写与预估分", module=EXF, pkg="result"
   ctx=["K-01 遗留：DefaultExamSession 对未作答题按 Graded(0, max = 1) 计入分母，满分不是 1 的题（多空填空等）会被低估；回写成绩时按 ScoringSpec 的满分修正（需要时在 engine:exam 的 session 里改，并补单测）"],
   goal="交卷后试卷列表显示「已完成 · 分数」，预估分更新。", accept=["单测：交卷后列表状态"])
 t(id="K-09", ms="M5", title="定级测试结果页", module=EXF, pkg="placement", pre=["K-01"], proto=["s-place"],
-  goal="建议等级徽章、能力条、推荐起始单元；可以自己选课。", accept=["截图：placement_result"], ui=True)
+  goal="定级测试整条流程：作答（复用考试作答页）→ 交卷 → 结果页（建议等级徽章、能力条、推荐起始单元；可以自己选课）。",
+  ctx=["契约（只读）：core:data PaperRepository.placementPaper()（不计时、自由翻页的定级卷）、placementOutcome(paperId, sectionScores: Map<分部 id, 得分率 0..1>) → core:model exam 的 PlacementOutcome(level, courseId, unitNo, startNodeId, abilities)；Mock 已实现",
+       "作答复用考试板块已有的 run/ExamRunScreen（看 run/ExamEntry.kt 的写法：AppGraph.exams 的 ExamRuntime.open(paper, practice = true, scope)）；不用成绩报告页，交卷后由本卡算各分部得分率（ExamResult.sections 的 score / max）并调 placementOutcome，然后显示结果页",
+       "入口：Route.PlacementRoute（练习 Tab 工具区、考试 Tab 定级卡已跳转）"],
+  reqs=["placement/PlacementEntry.kt：class PlacementEntry(repos: Repositories, exams: ExamRuntime) : ScreenEntry，route = Route.PlacementRoute::class，fullScreen = true；在 shell/Plugins.kt 的 screens(g) 注册 PlacementEntry(g.repos, g.exams)；页面状态：加载 → 作答 → 计算中 → 结果",
+        "结果页（原型 s-place）：关闭；倾斜的主色 3D 徽章「LEVEL / HSK 2」；标题「你的水平大约是 HSK 2」；说明「建议从 HSK 2 · 第 3 单元开始，前面的单元会标记为已完成」（unitNo 为空时只说等级）；能力条卡片（词汇 / 听力 / 阅读，D-05 LinearBar + 百分比）；底部主按钮「从 HSK 2 · 第 3 单元开始」→ 写设置 currentCourseId = outcome.courseId、nav.back() 后 nav.switchTab(\"learn\")；幽灵按钮「自己选课程」→ nav.back() 后 nav.go(Route.CoursePickerRoute)",
+        "结果整理写成纯函数（placement/PlacementLogic.kt：得分率计算、文案键与参数），文案追加到 ExamStrings（exam.placement.*）"],
+  extra_allow=["feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/ExamStrings.kt"],
+  accept=["截图：placement_result", "单测：分部得分率计算（max 为 0 时按 0）、选「从推荐单元开始」后 settings.currentCourseId 更新"], ui=True, register=True)
 
 # ---------------- M6 账号、班级、我的、付费、组装 ----------------
 ACC = ":feature:account"
