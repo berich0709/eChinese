@@ -76,7 +76,7 @@ class MockAccountRepository(private val clock: Clock) : AccountRepository {
 }
 
 class MockSettingsRepository : SettingsRepository {
-    override val settings = MutableStateFlow(UserSettings())
+    override val settings = MutableStateFlow(UserSettings(currentCourseId = "hsk2"))
     override suspend fun update(transform: (UserSettings) -> UserSettings) { settings.value = transform(settings.value) }
 }
 
