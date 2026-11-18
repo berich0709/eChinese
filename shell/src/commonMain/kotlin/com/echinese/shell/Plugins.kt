@@ -19,6 +19,8 @@ import com.echinese.interactions.cards.wordcard.WordCardStrings
 import com.echinese.interactions.objective.charcompose.CharComposePlugin
 import com.echinese.interactions.objective.charcompose.CharComposeStrings
 import com.echinese.interactions.objective.choice.SingleChoice
+import com.echinese.interactions.objective.fillblank.FillBlankPlugin
+import com.echinese.interactions.objective.fillblank.FillBlankStrings
 import com.echinese.interactions.objective.match.MatchPlugin
 import com.echinese.interactions.objective.match.MatchStrings
 import com.echinese.interactions.objective.reorder.ReorderPlugin
@@ -34,6 +36,7 @@ object Plugins {
     val steps: List<StepPlugin<*, *>> = listOf(
         CharComposePlugin,
         SingleChoice,
+        FillBlankPlugin,
         MatchPlugin,
         ReorderPlugin,
         StrokeTracePlugin,
@@ -56,6 +59,7 @@ object Plugins {
         LessonStrings,
         FallbackStrings,
         ReorderStrings,
+        FillBlankStrings,
         MatchStrings,
         StrokeTraceStrings,
         WordCardStrings,
