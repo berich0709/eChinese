@@ -1,0 +1,207 @@
+{
+  "id": "st-passage-1",
+  "type": "single_choice",
+  "instruction": {
+    "id": "Baca, lalu jawab",
+    "en": "Read and answer",
+    "zh": "阅读后回答"
+  },
+  "stem": [
+    {
+      "type": "passage",
+      "data": {
+        "sentences": [
+          {
+            "chars": [
+              {
+                "c": "今",
+                "pinyin": "jīn"
+              },
+              {
+                "c": "天",
+                "pinyin": "tiān"
+              },
+              {
+                "c": "是",
+                "pinyin": "shì"
+              },
+              {
+                "c": "星",
+                "pinyin": "xīng"
+              },
+              {
+                "c": "期",
+                "pinyin": "qī"
+              },
+              {
+                "c": "六",
+                "pinyin": "liù"
+              },
+              {
+                "c": "。"
+              }
+            ]
+          },
+          {
+            "chars": [
+              {
+                "c": "小",
+                "pinyin": "xiǎo"
+              },
+              {
+                "c": "明",
+                "pinyin": "míng"
+              },
+              {
+                "c": "和",
+                "pinyin": "hé"
+              },
+              {
+                "c": "妈",
+                "pinyin": "mā"
+              },
+              {
+                "c": "妈",
+                "pinyin": "ma"
+              },
+              {
+                "c": "一",
+                "pinyin": "yì"
+              },
+              {
+                "c": "起",
+                "pinyin": "qǐ"
+              },
+              {
+                "c": "去",
+                "pinyin": "qù"
+              },
+              {
+                "c": "饭",
+                "pinyin": "fàn"
+              },
+              {
+                "c": "馆",
+                "pinyin": "guǎn"
+              },
+              {
+                "c": "吃",
+                "pinyin": "chī"
+              },
+              {
+                "c": "饭",
+                "pinyin": "fàn"
+              },
+              {
+                "c": "。"
+              }
+            ]
+          },
+          {
+            "chars": [
+              {
+                "c": "妈",
+                "pinyin": "mā"
+              },
+              {
+                "c": "妈",
+                "pinyin": "ma"
+              },
+              {
+                "c": "要",
+                "pinyin": "yào"
+              },
+              {
+                "c": "了",
+                "pinyin": "le"
+              },
+              {
+                "c": "一",
+                "pinyin": "yì"
+              },
+              {
+                "c": "杯",
+                "pinyin": "bēi"
+              },
+              {
+                "c": "茶",
+                "pinyin": "chá"
+              },
+              {
+                "c": "。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "hanzi_text",
+      "data": {
+        "chars": [
+          {
+            "c": "妈",
+            "pinyin": "mā"
+          },
+          {
+            "c": "妈",
+            "pinyin": "ma"
+          },
+          {
+            "c": "要",
+            "pinyin": "yào"
+          },
+          {
+            "c": "了",
+            "pinyin": "le"
+          },
+          {
+            "c": "什",
+            "pinyin": "shén"
+          },
+          {
+            "c": "么",
+            "pinyin": "me"
+          },
+          {
+            "c": "？"
+          }
+        ]
+      }
+    }
+  ],
+  "payload": {
+    "layout": "list",
+    "options": [
+      {
+        "id": "A",
+        "render": "text",
+        "text": "一碗面条"
+      },
+      {
+        "id": "B",
+        "render": "text",
+        "text": "一杯茶"
+      },
+      {
+        "id": "C",
+        "render": "text",
+        "text": "一杯咖啡"
+      },
+      {
+        "id": "D",
+        "render": "text",
+        "text": "米饭"
+      }
+    ]
+  },
+  "scoring": {
+    "rule": "exact",
+    "spec": {
+      "answer": "B"
+    }
+  },
+  "knowledge": [
+    "skill:reading"
+  ]
+}

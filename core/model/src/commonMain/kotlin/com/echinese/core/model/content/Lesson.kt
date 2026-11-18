@@ -1,0 +1,71 @@
+package com.echinese.core.model.content
+
+import com.echinese.core.model.LenientListSerializer
+import com.echinese.core.model.LocalizedText
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+/** 课时：后端编排好的步骤序列。 */
+@Serializable
+data class Lesson(
+    val id: String,
+    val version: Int = 1,
+    val title: LocalizedText = LocalizedText.Empty,
+    @Serializable(with = StepListSerializer::class)
+    val steps: List<Step> = emptyList(),
+)
+
+/**
+ * 课时里的一步：展示类（词卡、讲解卡、句子）或作答类（各种题型）。
+ * [type] 是开放集合，对应一个 StepPlugin；客户端不认识或版本过高时按 [fallback] 依次降级。
+ */
+@Serializable
+data class Step(
+    val id: String,
+    val type: String,
+    val version: Int = 1,
+    /** 题干块：文本（可点字查词）、拼音、音频、图片、部件、短文…… */
+    val stem: List<StemBlock> = emptyList(),
+    /** 插件自己的数据（选项、候选词、笔画等），由插件 decode。 */
+    val payload: JsonObject = JsonObject(emptyMap()),
+    /** 判分规则；展示类步骤为 null。 */
+    val scoring: ScoringSpec? = null,
+    /** 指令文案（多语言），例如「选出你听到的词」。 */
+    val instruction: LocalizedText? = null,
+    /** 解析（跟随讲解语言）。 */
+    val explanation: LocalizedText? = null,
+    /** 知识点标签：词、字、语法点、技能、HSK 大纲条目。掌握度和薄弱点按它统计。 */
+    val knowledge: List<String> = emptyList(),
+    /** 引用题库时的题目 id 与版本（作答事件要带上）。 */
+    val itemId: String? = null,
+    val itemVersion: Int? = null,
+    /** 降级链：当前客户端不支持本步骤时依次尝试。 */
+    val fallback: List<Step> = emptyList(),
+    /** 「现在不方便听 / 说」可跳过的类别：listening / speaking；为空表示不能跳过。 */
+    val skippable: String? = null,
+)
+
+object StepListSerializer : LenientListSerializer<Step>(Step.serializer())
+
+/** 题干块。[type] 是开放集合：text / audio / image / component / passage …… 由 StemRenderer 渲染。 */
+@Serializable
+data class StemBlock(
+    val type: String,
+    val data: JsonObject = JsonObject(emptyMap()),
+)
+
+/** 判分规则：[rule] 是开放集合（exact / set / order / per_blank / numeric / stroke / remote / teacher），[spec] 是规则参数。 */
+@Serializable
+data class ScoringSpec(
+    val rule: String,
+    val spec: JsonObject = JsonObject(emptyMap()),
+)
+
+/** 媒体资源引用：音频、图片、字体、笔画数据等。按 [hash] 去重和校验。 */
+@Serializable
+data class MediaRef(
+    val url: String,
+    val hash: String? = null,
+    val bytes: Long? = null,
+    val mime: String? = null,
+)

@@ -1,0 +1,72 @@
+{
+  "id": "st-image-1",
+  "type": "single_choice",
+  "instruction": {
+    "id": "Pilih gambar yang sesuai",
+    "en": "Choose the matching picture",
+    "zh": "选出对应的图片"
+  },
+  "stem": [
+    {
+      "type": "hanzi_text",
+      "data": {
+        "chars": [
+          {
+            "c": "面",
+            "pinyin": "miàn"
+          },
+          {
+            "c": "条",
+            "pinyin": "tiáo"
+          }
+        ],
+        "audio": {
+          "url": "media/audio/miantiao.m4a"
+        },
+        "size": "large"
+      }
+    }
+  ],
+  "payload": {
+    "layout": "grid2",
+    "options": [
+      {
+        "id": "a",
+        "render": "image",
+        "image": {
+          "url": "media/img/rice.webp"
+        }
+      },
+      {
+        "id": "b",
+        "render": "image",
+        "image": {
+          "url": "media/img/tea.webp"
+        }
+      },
+      {
+        "id": "c",
+        "render": "image",
+        "image": {
+          "url": "media/img/noodle.webp"
+        }
+      },
+      {
+        "id": "d",
+        "render": "image",
+        "image": {
+          "url": "media/img/coffee.webp"
+        }
+      }
+    ]
+  },
+  "scoring": {
+    "rule": "exact",
+    "spec": {
+      "answer": "c"
+    }
+  },
+  "knowledge": [
+    "word:面条"
+  ]
+}

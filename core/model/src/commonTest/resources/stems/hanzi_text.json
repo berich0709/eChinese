@@ -1,0 +1,44 @@
+{
+  "type": "hanzi_text",
+  "data": {
+    "chars": [
+      {
+        "c": "我",
+        "pinyin": "wǒ"
+      },
+      {
+        "c": "想",
+        "pinyin": "xiǎng"
+      },
+      {
+        "c": "喝",
+        "pinyin": "hē"
+      },
+      {
+        "c": "一",
+        "pinyin": "yì"
+      },
+      {
+        "c": "杯",
+        "pinyin": "bēi"
+      },
+      {
+        "c": "热",
+        "pinyin": "rè",
+        "isNew": true
+      },
+      {
+        "c": "茶",
+        "pinyin": "chá"
+      },
+      {
+        "c": "。"
+      }
+    ],
+    "translation": {
+      "id": "Saya mau minum secangkir teh panas.",
+      "en": "I want a cup of hot tea.",
+      "zh": "我想喝一杯热茶。"
+    }
+  }
+}

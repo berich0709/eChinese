@@ -1,0 +1,77 @@
+{
+  "id": "st-explain-1",
+  "type": "explain_card",
+  "payload": {
+    "title": {
+      "id": "Kata penggolong 杯 dan 碗",
+      "en": "Measure words 杯 and 碗",
+      "zh": "量词「杯」和「碗」"
+    },
+    "blocks": [
+      {
+        "type": "p",
+        "text": {
+          "id": "Bilangan + kata penggolong + benda.",
+          "en": "Number + measure word + noun.",
+          "zh": "数词 + 量词 + 名词。"
+        }
+      },
+      {
+        "type": "example",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "杯",
+            "pinyin": "bēi"
+          },
+          {
+            "c": "茶",
+            "pinyin": "chá"
+          }
+        ],
+        "translation": {
+          "id": "secangkir teh",
+          "en": "a cup of tea",
+          "zh": "一杯茶"
+        }
+      },
+      {
+        "type": "example",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "碗",
+            "pinyin": "wǎn"
+          },
+          {
+            "c": "面",
+            "pinyin": "miàn"
+          },
+          {
+            "c": "条",
+            "pinyin": "tiáo"
+          }
+        ],
+        "translation": {
+          "id": "semangkuk mi",
+          "en": "a bowl of noodles",
+          "zh": "一碗面条"
+        }
+      },
+      {
+        "type": "em",
+        "text": {
+          "id": "Minuman → 杯, makanan berkuah → 碗",
+          "en": "Drinks → 杯, bowl food → 碗",
+          "zh": "饮料用「杯」，碗装食物用「碗」"
+        }
+      }
+    ]
+  }
+}

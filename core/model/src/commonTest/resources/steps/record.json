@@ -1,0 +1,58 @@
+{
+  "id": "st-speak-1",
+  "type": "record",
+  "skippable": "speaking",
+  "instruction": {
+    "id": "Ucapkan kalimat ini",
+    "en": "Say this sentence",
+    "zh": "读出这句话"
+  },
+  "payload": {
+    "sentence": [
+      {
+        "c": "请",
+        "pinyin": "qǐng"
+      },
+      {
+        "c": "给",
+        "pinyin": "gěi"
+      },
+      {
+        "c": "我",
+        "pinyin": "wǒ"
+      },
+      {
+        "c": "一",
+        "pinyin": "yì"
+      },
+      {
+        "c": "杯",
+        "pinyin": "bēi"
+      },
+      {
+        "c": "茶",
+        "pinyin": "chá"
+      },
+      {
+        "c": "。"
+      }
+    ],
+    "translation": {
+      "id": "Tolong beri saya secangkir teh.",
+      "en": "Please give me a cup of tea.",
+      "zh": "请给我一杯茶。"
+    },
+    "audio": {
+      "url": "media/audio/s-speak-1.m4a"
+    }
+  },
+  "scoring": {
+    "rule": "remote",
+    "spec": {
+      "task": "read_aloud"
+    }
+  },
+  "knowledge": [
+    "skill:speaking"
+  ]
+}

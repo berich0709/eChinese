@@ -1,0 +1,76 @@
+{
+  "id": "st-match-1",
+  "type": "match",
+  "instruction": {
+    "id": "Ketuk pasangan yang cocok",
+    "en": "Tap the matching pairs",
+    "zh": "点击配对"
+  },
+  "payload": {
+    "layout": "pairs",
+    "left": [
+      {
+        "id": "l1",
+        "text": "茶",
+        "pinyin": "chá"
+      },
+      {
+        "id": "l2",
+        "text": "米饭",
+        "pinyin": "mǐfàn"
+      },
+      {
+        "id": "l3",
+        "text": "菜单",
+        "pinyin": "càidān"
+      },
+      {
+        "id": "l4",
+        "text": "服务员",
+        "pinyin": "fúwùyuán"
+      }
+    ],
+    "right": [
+      {
+        "id": "r1",
+        "text": "nasi"
+      },
+      {
+        "id": "r2",
+        "text": "pelayan"
+      },
+      {
+        "id": "r3",
+        "text": "teh"
+      },
+      {
+        "id": "r4",
+        "text": "menu"
+      }
+    ]
+  },
+  "scoring": {
+    "rule": "set",
+    "spec": {
+      "answer": [
+        [
+          "l1",
+          "r3"
+        ],
+        [
+          "l2",
+          "r1"
+        ],
+        [
+          "l3",
+          "r4"
+        ],
+        [
+          "l4",
+          "r2"
+        ]
+      ],
+      "mode": "all_or_nothing"
+    }
+  }
+}

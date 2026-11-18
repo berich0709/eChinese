@@ -1,0 +1,74 @@
+{
+  "id": "st-word-1",
+  "type": "word_card",
+  "payload": {
+    "word": {
+      "id": "w-caidan",
+      "hanzi": "菜单",
+      "pinyin": "càidān",
+      "meaning": {
+        "id": "menu",
+        "en": "menu",
+        "zh": "菜单"
+      },
+      "partOfSpeech": {
+        "id": "kata benda",
+        "en": "noun",
+        "zh": "名词"
+      },
+      "hskLevel": "HSK 2",
+      "audio": {
+        "url": "media/audio/caidan.m4a"
+      },
+      "examples": [
+        {
+          "chars": [
+            {
+              "c": "服",
+              "pinyin": "fú"
+            },
+            {
+              "c": "务",
+              "pinyin": "wù"
+            },
+            {
+              "c": "员",
+              "pinyin": "yuán"
+            },
+            {
+              "c": "，"
+            },
+            {
+              "c": "请",
+              "pinyin": "qǐng"
+            },
+            {
+              "c": "给",
+              "pinyin": "gěi"
+            },
+            {
+              "c": "我",
+              "pinyin": "wǒ"
+            },
+            {
+              "c": "菜",
+              "pinyin": "cài"
+            },
+            {
+              "c": "单",
+              "pinyin": "dān"
+            },
+            {
+              "c": "。"
+            }
+          ],
+          "translation": {
+            "id": "Pelayan, tolong beri saya menu.",
+            "en": "Waiter, the menu please.",
+            "zh": "服务员，请给我菜单。"
+          }
+        }
+      ]
+    }
+  }
+}

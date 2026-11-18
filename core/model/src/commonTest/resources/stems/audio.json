@@ -1,0 +1,9 @@
+{
+  "type": "audio",
+  "data": {
+    "audio": {
+      "url": "media/audio/caidan.m4a"
+    },
+    "slow": true
+  }
+}

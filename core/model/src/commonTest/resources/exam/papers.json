@@ -1,0 +1,31 @@
+[
+  {
+    "id": "pp-hsk4-m1",
+    "title": {
+      "id": "Simulasi 1",
+      "en": "Mock test 1",
+      "zh": "模考 1"
+    },
+    "level": "HSK 4",
+    "questionCount": 100,
+    "durationSec": 6300,
+    "free": true,
+    "lastScore": 214,
+    "lastPassed": true,
+    "lastAtMs": 1795500000000
+  },
+  {
+    "id": "pp-hsk4-m2",
+    "title": {
+      "id": "Simulasi 2",
+      "en": "Mock test 2",
+      "zh": "模考 2"
+    },
+    "level": "HSK 4",
+    "questionCount": 100,
+    "durationSec": 6300,
+    "offerIds": [
+      "of-hsk4-mock"
+    ]
+  }
+]

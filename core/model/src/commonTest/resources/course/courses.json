@@ -1,0 +1,41 @@
+[
+  {
+    "id": "hsk2",
+    "subjectId": "hsk",
+    "kind": "main",
+    "layout": "path",
+    "title": {
+      "id": "HSK 2",
+      "en": "HSK 2",
+      "zh": "HSK 2"
+    },
+    "level": "HSK 2",
+    "unitCount": 10,
+    "lessonCount": 50
+  },
+  {
+    "id": "hsk5",
+    "subjectId": "hsk",
+    "kind": "main",
+    "layout": "path",
+    "title": {
+      "id": "HSK 5",
+      "en": "HSK 5",
+      "zh": "HSK 5"
+    },
+    "level": "HSK 5",
+    "unitCount": 18,
+    "lessonCount": 90
+  },
+  {
+    "id": "tones",
+    "subjectId": "hsk",
+    "kind": "special",
+    "layout": "path",
+    "title": {
+      "id": "Nada & pelafalan",
+      "en": "Tones & pronunciation",
+      "zh": "声调与发音"
+    }
+  }
+]

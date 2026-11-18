@@ -1,0 +1,14 @@
+{
+  "type": "text",
+  "data": {
+    "text": {
+      "id": "Saya mau semangkuk mi.",
+      "en": "I want a bowl of noodles.",
+      "zh": "我要一碗面条。"
+    },
+    "audio": {
+      "url": "media/audio/s-order-1.m4a"
+    },
+    "bubble": true
+  }
+}

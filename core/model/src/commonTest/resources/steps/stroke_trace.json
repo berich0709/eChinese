@@ -1,0 +1,116 @@
+{
+  "id": "st-trace-1",
+  "type": "stroke_trace",
+  "instruction": {
+    "id": "Tulis mengikuti urutan goresan",
+    "en": "Trace following the stroke order",
+    "zh": "按笔顺描写"
+  },
+  "payload": {
+    "char": "大",
+    "pinyin": "dà",
+    "meaning": {
+      "id": "besar",
+      "en": "big",
+      "zh": "大"
+    },
+    "showTemplate": true,
+    "strokes": [
+      {
+        "name": "横",
+        "path": "M20 40H80",
+        "median": [
+          [
+            20,
+            40
+          ],
+          [
+            50,
+            40
+          ],
+          [
+            80,
+            40
+          ]
+        ]
+      },
+      {
+        "name": "撇",
+        "path": "M50 14V40Q46 64 22 86",
+        "median": [
+          [
+            50,
+            14
+          ],
+          [
+            50,
+            27
+          ],
+          [
+            50,
+            40
+          ],
+          [
+            48.5,
+            52
+          ],
+          [
+            44,
+            64
+          ],
+          [
+            36,
+            75
+          ],
+          [
+            22,
+            86
+          ]
+        ]
+      },
+      {
+        "name": "捺",
+        "path": "M52 46Q64 68 84 86",
+        "median": [
+          [
+            52,
+            46
+          ],
+          [
+            57,
+            56
+          ],
+          [
+            63,
+            65
+          ],
+          [
+            70,
+            73
+          ],
+          [
+            77,
+            80
+          ],
+          [
+            84,
+            86
+          ]
+        ]
+      }
+    ]
+  },
+  "scoring": {
+    "rule": "stroke",
+    "spec": {
+      "tolerance": {
+        "start": 16,
+        "end": 18,
+        "mean": 9
+      }
+    }
+  },
+  "knowledge": [
+    "char:大"
+  ]
+}

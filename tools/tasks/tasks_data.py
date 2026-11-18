@@ -119,10 +119,11 @@ t(id="E-02", ms="M2", title="判分规则 order", module=SC, pkg="rules", pre=["
   reqs=["支持多个可接受顺序", "可忽略标点与空格（参数控制）"],
   accept=["≥ 6 个单测"])
 t(id="E-03", ms="M2", title="判分规则 stroke（描红）", module=SC, pkg="rules/stroke", pre=["C-03"],
-  goal="纯函数判定一笔描写是否合格：起点距离、终点距离、平均偏离距离。",
-  ctx=["算法参考原型 traceCheck：起点 ≤16、终点 ≤18、平均偏离 <9（坐标系 0–100）；阈值做成参数"],
-  reqs=["输入：用户轨迹点列、标准笔画中线点列", "输出：通过 / 失败原因（起点错、方向反、偏离过大）"],
-  accept=["单测：正确描写、方向相反、起点偏、整体偏移、点数过少"])
+  goal="判分规则 stroke：用 core:model 的 StrokeMatch 复核作答里每一笔的轨迹，全部合格才算对。",
+  ctx=["几何算法已由 Claude 写在 core:model 的 com.echinese.core.model.algo.StrokeMatch（描红插件和本规则共用，保证同一个算法），本任务不要重写算法",
+       "作答格式：{strokes:[{points:[[x,y],…]}, …]}；标准笔画来自规则参数或 payload 的 strokes[].median；阈值来自 spec.tolerance"],
+  reqs=["笔画数不一致直接判错", "detail 里给出每一笔的 Verdict，供解析页展示"],
+  accept=["单测：全部正确、少一笔、某一笔方向反、阈值参数生效"])
 t(id="E-04", ms="M2", title="remote / teacher 规则与待出分", module=SC, pkg="rules/pending", pre=["C-03"], proto=["s-l-speak", "s-exam-result"],
   goal="服务端判分和老师批改都返回 Pending；Mock 服务 2 秒后回填分数。",
   reqs=["Pending 带 ticket；ScoreUpdates 流在分数回填时发出", "Mock：remote 返回 70–95 随机分 + 逐字问题标注；teacher 永远不回填（用于演示待老师评分）"],
@@ -159,7 +160,7 @@ t(id="I-07", ms="M2", title="部首组字 char_compose", module=OBJ, pkg="charco
   accept=["截图：compose_empty / compose_filled / compose_done", "./ci.sh scope I-07 通过（无引擎/页面改动）"], ui=True, register=True)
 t(id="I-08", ms="M2", title="描红 stroke_trace", module=OBJ, pkg="stroketrace", pre=["E-03", "D-07"], proto=["s-l-trace"],
   goal="田字格里按笔顺描写，描对一笔变墨色，描错闪红并提示起笔点。",
-  reqs=["指针事件采样轨迹；每笔抬笔时调用 E-03 的 stroke 判定", "工具按钮：笔顺动画、提示、显示/隐藏模板（隐藏即默写）", "全部笔画完成后提交 {strokes:[…]}"],
+  reqs=["指针事件采样轨迹；每笔抬笔时调用 core:model 的 StrokeMatch.judge 给即时反馈（不要自己写几何算法）", "工具按钮：笔顺动画、提示、显示/隐藏模板（隐藏即默写）", "全部笔画完成后提交 {strokes:[…]}"],
   accept=["截图：trace_empty / trace_one_stroke / trace_done", "单测：按顺序描写、乱序描写被拒"], ui=True, register=True)
 SPK = ":interactions:speaking"
 t(id="I-09", ms="M2", title="跟读 record", module=SPK, pkg="record", pre=["E-04", "C-06"], proto=["s-l-speak"],

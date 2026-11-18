@@ -1,0 +1,6 @@
+{
+  "rule": "remote",
+  "spec": {
+    "task": "read_aloud"
+  }
+}

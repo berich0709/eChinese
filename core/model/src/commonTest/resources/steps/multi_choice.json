@@ -1,0 +1,79 @@
+{
+  "id": "st-parts-1",
+  "type": "multi_choice",
+  "instruction": {
+    "id": "Pilih SEMUA karakter yang memiliki komponen ini",
+    "en": "Select ALL characters with this component",
+    "zh": "选出所有含有这个部件的字"
+  },
+  "stem": [
+    {
+      "type": "component",
+      "data": {
+        "component": "氵",
+        "name": "sān diǎn shuǐ",
+        "meaning": {
+          "id": "air · 三点水",
+          "en": "water · 三点水",
+          "zh": "水 · 三点水"
+        }
+      }
+    }
+  ],
+  "payload": {
+    "columns": 3,
+    "options": [
+      {
+        "id": "he2",
+        "render": "text",
+        "text": "河",
+        "pinyin": "hé"
+      },
+      {
+        "id": "he1",
+        "render": "text",
+        "text": "喝",
+        "pinyin": "hē"
+      },
+      {
+        "id": "hai",
+        "render": "text",
+        "text": "海",
+        "pinyin": "hǎi"
+      },
+      {
+        "id": "chi",
+        "render": "text",
+        "text": "吃",
+        "pinyin": "chī"
+      },
+      {
+        "id": "tang",
+        "render": "text",
+        "text": "汤",
+        "pinyin": "tāng"
+      },
+      {
+        "id": "jiu",
+        "render": "text",
+        "text": "酒",
+        "pinyin": "jiǔ"
+      }
+    ]
+  },
+  "scoring": {
+    "rule": "set",
+    "spec": {
+      "answer": [
+        "he2",
+        "hai",
+        "tang",
+        "jiu"
+      ],
+      "mode": "all_or_nothing"
+    }
+  },
+  "knowledge": [
+    "component:氵"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "st-compose-1",
+  "type": "char_compose",
+  "instruction": {
+    "id": "Gabungkan komponen menjadi karakter ini",
+    "en": "Combine components to form this character",
+    "zh": "用部件拼出这个字"
+  },
+  "payload": {
+    "structure": "left_right",
+    "result": "喝",
+    "target": {
+      "pinyin": "hē",
+      "meaning": {
+        "id": "minum",
+        "en": "drink",
+        "zh": "喝"
+      }
+    },
+    "parts": [
+      {
+        "id": "p1",
+        "text": "氵"
+      },
+      {
+        "id": "p2",
+        "text": "曷"
+      },
+      {
+        "id": "p3",
+        "text": "口"
+      },
+      {
+        "id": "p4",
+        "text": "可"
+      },
+      {
+        "id": "p5",
+        "text": "亻"
+      }
+    ]
+  },
+  "scoring": {
+    "rule": "order",
+    "spec": {
+      "answers": [
+        [
+          "p3",
+          "p2"
+        ]
+      ]
+    }
+  },
+  "knowledge": [
+    "char:喝",
+    "component:口"
+  ]
+}

@@ -8,6 +8,6 @@ val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
 kotlin {
     sourceSets {
-        commonMain.dependencies { implementation(catalog.findLibrary("kotlinx-serialization-json").get()) }
+        commonMain.dependencies { api(catalog.findLibrary("kotlinx-serialization-json").get()) }
     }
 }

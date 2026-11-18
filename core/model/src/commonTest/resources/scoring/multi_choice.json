@@ -1,0 +1,12 @@
+{
+  "rule": "set",
+  "spec": {
+    "answer": [
+      "he2",
+      "hai",
+      "tang",
+      "jiu"
+    ],
+    "mode": "all_or_nothing"
+  }
+}

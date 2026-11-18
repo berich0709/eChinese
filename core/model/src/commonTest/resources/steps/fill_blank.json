@@ -1,0 +1,79 @@
+{
+  "id": "st-fill-1",
+  "type": "fill_blank",
+  "instruction": {
+    "id": "Lengkapi kalimatnya",
+    "en": "Complete the sentence",
+    "zh": "把句子补充完整"
+  },
+  "payload": {
+    "sentence": [
+      {
+        "c": "我",
+        "pinyin": "wǒ"
+      },
+      {
+        "c": "想",
+        "pinyin": "xiǎng"
+      },
+      {
+        "c": "喝",
+        "pinyin": "hē"
+      },
+      {
+        "c": "一",
+        "pinyin": "yì"
+      },
+      {
+        "blank": 0
+      },
+      {
+        "c": "茶",
+        "pinyin": "chá"
+      },
+      {
+        "c": "。"
+      }
+    ],
+    "translation": {
+      "id": "Saya mau minum secangkir teh.",
+      "en": "I want to drink a cup of tea.",
+      "zh": "我想喝一杯茶。"
+    },
+    "candidates": [
+      {
+        "id": "ge",
+        "text": "个",
+        "pinyin": "gè"
+      },
+      {
+        "id": "bei",
+        "text": "杯",
+        "pinyin": "bēi"
+      },
+      {
+        "id": "ben",
+        "text": "本",
+        "pinyin": "běn"
+      },
+      {
+        "id": "wan",
+        "text": "碗",
+        "pinyin": "wǎn"
+      }
+    ]
+  },
+  "scoring": {
+    "rule": "per_blank",
+    "spec": {
+      "answers": [
+        [
+          "bei"
+        ]
+      ]
+    }
+  },
+  "knowledge": [
+    "grammar:量词"
+  ]
+}

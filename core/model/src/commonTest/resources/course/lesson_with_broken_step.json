@@ -1,0 +1,159 @@
+{
+  "id": "ls-broken",
+  "steps": [
+    {
+      "id": "st-word-1",
+      "type": "word_card",
+      "payload": {
+        "word": {
+          "id": "w-caidan",
+          "hanzi": "菜单",
+          "pinyin": "càidān",
+          "meaning": {
+            "id": "menu",
+            "en": "menu",
+            "zh": "菜单"
+          },
+          "partOfSpeech": {
+            "id": "kata benda",
+            "en": "noun",
+            "zh": "名词"
+          },
+          "hskLevel": "HSK 2",
+          "audio": {
+            "url": "media/audio/caidan.m4a"
+          },
+          "examples": [
+            {
+              "chars": [
+                {
+                  "c": "服",
+                  "pinyin": "fú"
+                },
+                {
+                  "c": "务",
+                  "pinyin": "wù"
+                },
+                {
+                  "c": "员",
+                  "pinyin": "yuán"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "请",
+                  "pinyin": "qǐng"
+                },
+                {
+                  "c": "给",
+                  "pinyin": "gěi"
+                },
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "菜",
+                  "pinyin": "cài"
+                },
+                {
+                  "c": "单",
+                  "pinyin": "dān"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Pelayan, tolong beri saya menu.",
+                "en": "Waiter, the menu please.",
+                "zh": "服务员，请给我菜单。"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bad",
+      "stem": "不是列表"
+    },
+    {
+      "id": "st-order-1",
+      "type": "reorder",
+      "instruction": {
+        "id": "Terjemahkan ke bahasa Mandarin",
+        "en": "Translate into Chinese",
+        "zh": "翻译成中文"
+      },
+      "stem": [
+        {
+          "type": "text",
+          "data": {
+            "text": {
+              "id": "Saya mau semangkuk mi.",
+              "en": "I want a bowl of noodles.",
+              "zh": "我要一碗面条。"
+            },
+            "audio": {
+              "url": "media/audio/s-order-1.m4a"
+            },
+            "bubble": true
+          }
+        }
+      ],
+      "payload": {
+        "tokens": [
+          {
+            "id": "t1",
+            "text": "面条",
+            "pinyin": "miàntiáo"
+          },
+          {
+            "id": "t2",
+            "text": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "id": "t3",
+            "text": "碗",
+            "pinyin": "wǎn"
+          },
+          {
+            "id": "t4",
+            "text": "茶",
+            "pinyin": "chá"
+          },
+          {
+            "id": "t5",
+            "text": "要",
+            "pinyin": "yào"
+          },
+          {
+            "id": "t6",
+            "text": "一",
+            "pinyin": "yì"
+          }
+        ]
+      },
+      "scoring": {
+        "rule": "order",
+        "spec": {
+          "answers": [
+            [
+              "t2",
+              "t5",
+              "t6",
+              "t3",
+              "t1"
+            ]
+          ]
+        }
+      },
+      "knowledge": [
+        "grammar:要+数量+名词"
+      ]
+    }
+  ]
+}

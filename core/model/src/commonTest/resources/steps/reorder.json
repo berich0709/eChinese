@@ -1,0 +1,76 @@
+{
+  "id": "st-order-1",
+  "type": "reorder",
+  "instruction": {
+    "id": "Terjemahkan ke bahasa Mandarin",
+    "en": "Translate into Chinese",
+    "zh": "翻译成中文"
+  },
+  "stem": [
+    {
+      "type": "text",
+      "data": {
+        "text": {
+          "id": "Saya mau semangkuk mi.",
+          "en": "I want a bowl of noodles.",
+          "zh": "我要一碗面条。"
+        },
+        "audio": {
+          "url": "media/audio/s-order-1.m4a"
+        },
+        "bubble": true
+      }
+    }
+  ],
+  "payload": {
+    "tokens": [
+      {
+        "id": "t1",
+        "text": "面条",
+        "pinyin": "miàntiáo"
+      },
+      {
+        "id": "t2",
+        "text": "我",
+        "pinyin": "wǒ"
+      },
+      {
+        "id": "t3",
+        "text": "碗",
+        "pinyin": "wǎn"
+      },
+      {
+        "id": "t4",
+        "text": "茶",
+        "pinyin": "chá"
+      },
+      {
+        "id": "t5",
+        "text": "要",
+        "pinyin": "yào"
+      },
+      {
+        "id": "t6",
+        "text": "一",
+        "pinyin": "yì"
+      }
+    ]
+  },
+  "scoring": {
+    "rule": "order",
+    "spec": {
+      "answers": [
+        [
+          "t2",
+          "t5",
+          "t6",
+          "t3",
+          "t1"
+        ]
+      ]
+    }
+  },
+  "knowledge": [
+    "grammar:要+数量+名词"
+  ]
+}

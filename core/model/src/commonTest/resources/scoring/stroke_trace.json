@@ -1,0 +1,10 @@
+{
+  "rule": "stroke",
+  "spec": {
+    "tolerance": {
+      "start": 16,
+      "end": 18,
+      "mean": 9
+    }
+  }
+}

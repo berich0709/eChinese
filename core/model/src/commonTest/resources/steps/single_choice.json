@@ -1,0 +1,68 @@
+{
+  "id": "st-choice-1",
+  "type": "single_choice",
+  "itemId": "it-1001",
+  "itemVersion": 1,
+  "skippable": "listening",
+  "instruction": {
+    "id": "Pilih kata yang Anda dengar",
+    "en": "Select the word you hear",
+    "zh": "选出你听到的词"
+  },
+  "stem": [
+    {
+      "type": "audio",
+      "data": {
+        "audio": {
+          "url": "media/audio/caidan.m4a"
+        },
+        "slow": true
+      }
+    }
+  ],
+  "payload": {
+    "layout": "grid2",
+    "options": [
+      {
+        "id": "a",
+        "render": "text",
+        "text": "米饭",
+        "pinyin": "mǐfàn"
+      },
+      {
+        "id": "b",
+        "render": "text",
+        "text": "菜单",
+        "pinyin": "càidān"
+      },
+      {
+        "id": "c",
+        "render": "text",
+        "text": "服务员",
+        "pinyin": "fúwùyuán"
+      },
+      {
+        "id": "d",
+        "render": "text",
+        "text": "茶",
+        "pinyin": "chá"
+      }
+    ]
+  },
+  "scoring": {
+    "rule": "exact",
+    "spec": {
+      "answer": "b"
+    }
+  },
+  "explanation": {
+    "id": "菜单 càidān = menu",
+    "en": "菜单 càidān = menu",
+    "zh": "菜单 càidān：菜单"
+  },
+  "knowledge": [
+    "word:菜单",
+    "skill:listening"
+  ],
+  "fallback": []
+}

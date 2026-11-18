@@ -1,0 +1,71 @@
+{
+  "id": "st-tone-1",
+  "type": "single_choice",
+  "skippable": "listening",
+  "instruction": {
+    "id": "Dengarkan, lalu pilih nadanya",
+    "en": "Listen, then choose the tone",
+    "zh": "听一听，选出声调"
+  },
+  "stem": [
+    {
+      "type": "audio",
+      "data": {
+        "audio": {
+          "url": "media/audio/cha.m4a"
+        }
+      }
+    },
+    {
+      "type": "hanzi_text",
+      "data": {
+        "chars": [
+          {
+            "c": "茶",
+            "pinyin": "cha"
+          }
+        ],
+        "size": "large",
+        "hidePinyinTone": true
+      }
+    }
+  ],
+  "payload": {
+    "layout": "grid2",
+    "options": [
+      {
+        "id": "t1",
+        "render": "tone",
+        "tone": 1,
+        "label": "chā"
+      },
+      {
+        "id": "t2",
+        "render": "tone",
+        "tone": 2,
+        "label": "chá"
+      },
+      {
+        "id": "t3",
+        "render": "tone",
+        "tone": 3,
+        "label": "chǎ"
+      },
+      {
+        "id": "t4",
+        "render": "tone",
+        "tone": 4,
+        "label": "chà"
+      }
+    ]
+  },
+  "scoring": {
+    "rule": "exact",
+    "spec": {
+      "answer": "t2"
+    }
+  },
+  "knowledge": [
+    "tone:2"
+  ]
+}

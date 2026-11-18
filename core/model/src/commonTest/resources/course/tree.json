@@ -1,0 +1,220 @@
+{
+  "courseId": "hsk2",
+  "version": 3,
+  "nodes": [
+    {
+      "id": "u3",
+      "type": "group",
+      "order": 3,
+      "title": {
+        "id": "Di restoran",
+        "en": "At the restaurant",
+        "zh": "在饭馆"
+      },
+      "payload": {
+        "unitNo": 3,
+        "section": 1,
+        "hanzi": "在饭馆"
+      }
+    },
+    {
+      "id": "u3l1",
+      "type": "lesson",
+      "parentId": "u3",
+      "order": 0,
+      "title": {
+        "id": "Kosakata",
+        "en": "Vocabulary",
+        "zh": "词汇"
+      },
+      "payload": {
+        "lessonId": "ls-u3l1"
+      },
+      "unlockHints": [
+        "u3l2"
+      ]
+    },
+    {
+      "id": "u3l2",
+      "type": "lesson",
+      "parentId": "u3",
+      "order": 1,
+      "title": {
+        "id": "Pola kalimat",
+        "en": "Patterns",
+        "zh": "句型"
+      },
+      "payload": {
+        "lessonId": "ls-u3l2"
+      },
+      "unlockHints": [
+        "u3l3"
+      ]
+    },
+    {
+      "id": "u3l3",
+      "type": "lesson",
+      "parentId": "u3",
+      "order": 2,
+      "title": {
+        "id": "Memesan",
+        "en": "Ordering",
+        "zh": "点菜"
+      },
+      "payload": {
+        "lessonId": "ls-u3l3"
+      },
+      "unlockHints": [
+        "u3l4"
+      ]
+    },
+    {
+      "id": "u3l4",
+      "type": "lesson",
+      "parentId": "u3",
+      "order": 3,
+      "title": {
+        "id": "Mendengar",
+        "en": "Listening",
+        "zh": "听力"
+      },
+      "payload": {
+        "lessonId": "ls-u3l4"
+      },
+      "unlockHints": [
+        "u3c1"
+      ]
+    },
+    {
+      "id": "u3c1",
+      "type": "milestone",
+      "parentId": "u3",
+      "order": 4,
+      "title": {
+        "id": "Peti",
+        "en": "Chest",
+        "zh": "宝箱"
+      },
+      "payload": {},
+      "unlockHints": [
+        "u3l5"
+      ]
+    },
+    {
+      "id": "u3l5",
+      "type": "review",
+      "parentId": "u3",
+      "order": 5,
+      "title": {
+        "id": "Ulasan",
+        "en": "Review",
+        "zh": "复习"
+      },
+      "payload": {
+        "lessonId": "ls-u3l5"
+      },
+      "unlockHints": [
+        "u3t"
+      ]
+    },
+    {
+      "id": "u3t",
+      "type": "checkpoint",
+      "parentId": "u3",
+      "order": 6,
+      "title": {
+        "id": "Uji unit",
+        "en": "Unit test",
+        "zh": "单元测验"
+      },
+      "payload": {
+        "paperId": "pp-u3"
+      },
+      "unlockHints": []
+    },
+    {
+      "id": "u4",
+      "type": "group",
+      "order": 4,
+      "title": {
+        "id": "Belanja",
+        "en": "Shopping",
+        "zh": "购物"
+      },
+      "payload": {
+        "unitNo": 4,
+        "section": 1
+      }
+    },
+    {
+      "id": "u4l1",
+      "type": "lesson",
+      "parentId": "u4",
+      "order": 0,
+      "title": {
+        "id": "Kosakata",
+        "en": "Vocabulary",
+        "zh": "词汇"
+      },
+      "payload": {
+        "lessonId": "ls-u4l1"
+      }
+    },
+    {
+      "id": "x1",
+      "type": "future_node_type",
+      "parentId": "u4",
+      "order": 1
+    }
+  ],
+  "states": {
+    "u3l1": {
+      "kind": "done",
+      "stars": 3
+    },
+    "u3l2": {
+      "kind": "done",
+      "stars": 2
+    },
+    "u3l3": {
+      "kind": "available"
+    },
+    "u3l4": {
+      "kind": "locked",
+      "reason": {
+        "kind": "prerequisite"
+      }
+    },
+    "u3c1": {
+      "kind": "locked",
+      "reason": {
+        "kind": "prerequisite"
+      }
+    },
+    "u3l5": {
+      "kind": "locked",
+      "reason": {
+        "kind": "prerequisite"
+      }
+    },
+    "u3t": {
+      "kind": "locked",
+      "reason": {
+        "kind": "no_entitlement",
+        "offerIds": [
+          "of-hsk2"
+        ]
+      }
+    },
+    "u4l1": {
+      "kind": "locked",
+      "reason": {
+        "kind": "not_yet",
+        "atMs": 1796000000000
+      }
+    },
+    "x1": {
+      "kind": "teleported"
+    }
+  }
+}

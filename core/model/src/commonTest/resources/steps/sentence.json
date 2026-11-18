@@ -1,0 +1,63 @@
+{
+  "id": "st-sentence-1",
+  "type": "sentence",
+  "payload": {
+    "chars": [
+      {
+        "c": "服",
+        "pinyin": "fú"
+      },
+      {
+        "c": "务",
+        "pinyin": "wù"
+      },
+      {
+        "c": "员",
+        "pinyin": "yuán"
+      },
+      {
+        "c": "，"
+      },
+      {
+        "c": "请",
+        "pinyin": "qǐng"
+      },
+      {
+        "c": "给",
+        "pinyin": "gěi"
+      },
+      {
+        "c": "我",
+        "pinyin": "wǒ"
+      },
+      {
+        "c": "一",
+        "pinyin": "yì"
+      },
+      {
+        "c": "杯",
+        "pinyin": "bēi"
+      },
+      {
+        "c": "热",
+        "pinyin": "rè",
+        "isNew": true
+      },
+      {
+        "c": "茶",
+        "pinyin": "chá"
+      },
+      {
+        "c": "。"
+      }
+    ],
+    "translation": {
+      "id": "Pelayan, tolong beri saya secangkir teh panas.",
+      "en": "Waiter, a cup of hot tea please.",
+      "zh": "服务员，请给我一杯热茶。"
+    },
+    "audio": {
+      "url": "media/audio/s-sentence-1.m4a"
+    }
+  }
+}

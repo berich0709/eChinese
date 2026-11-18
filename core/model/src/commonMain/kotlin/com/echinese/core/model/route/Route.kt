@@ -1,0 +1,34 @@
+package com.echinese.core.model.route
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * 路由：只描述「去哪」，不含界面。板块之间跳转、深度链接、扫码、推送都用它。
+ * 每个板块对外可达的页面在这里各有一个 Route；新增页面只需新增一个数据类。
+ */
+@Serializable
+sealed interface Route {
+    // 学习
+    @Serializable @SerialName("course") data class CourseRoute(val courseId: String) : Route
+    @Serializable @SerialName("lesson") data class LessonRoute(val courseId: String, val nodeId: String, val lessonId: String) : Route
+    @Serializable @SerialName("course_picker") data object CoursePickerRoute : Route
+    // 练习
+    @Serializable @SerialName("review") data class ReviewRoute(val source: String = "due") : Route
+    @Serializable @SerialName("pinyin_chart") data object PinyinChartRoute : Route
+    // 考试
+    @Serializable @SerialName("paper") data class PaperRoute(val paperId: String, val mode: String = "exam") : Route
+    @Serializable @SerialName("exam_result") data class ExamResultRoute(val attemptId: String) : Route
+    @Serializable @SerialName("placement") data object PlacementRoute : Route
+    // 班级
+    @Serializable @SerialName("join_class") data class JoinClassRoute(val code: String) : Route
+    @Serializable @SerialName("assignment") data class AssignmentRoute(val assignmentId: String) : Route
+    // 付费
+    @Serializable @SerialName("unlock") data class UnlockRoute(val offerIds: List<String>) : Route
+    @Serializable @SerialName("redeem") data class RedeemRoute(val code: String) : Route
+    // 我的
+    @Serializable @SerialName("downloads") data object DownloadsRoute : Route
+    @Serializable @SerialName("scan") data object ScanRoute : Route
+    // Tab
+    @Serializable @SerialName("tab") data class TabRoute(val tab: String) : Route
+}

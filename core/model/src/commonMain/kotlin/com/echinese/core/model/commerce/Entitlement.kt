@@ -1,0 +1,41 @@
+package com.echinese.core.model.commerce
+
+import com.echinese.core.model.LocalizedText
+import kotlinx.serialization.Serializable
+
+/**
+ * 权益：某人在某段时间可以用某些内容。客户端只认权益，不认付款方式。
+ * [scope] 是开放集合：course / node / paper / paper_pack / feature / quota ……
+ * [source] 是开放集合：redeem_code / org / play_billing / app_store / trial / gift ……
+ */
+@Serializable
+data class Entitlement(
+    val id: String,
+    val scope: String,
+    val refIds: List<String> = emptyList(),
+    val source: String,
+    val startMs: Long? = null,
+    val endMs: Long? = null,
+    val offlineGraceDays: Int = 14,
+)
+
+/** 可以购买或兑换的东西（解锁面板展示）。[provider] 对应 PaymentProvider 的 type。 */
+@Serializable
+data class Offer(
+    val id: String,
+    val title: LocalizedText,
+    val benefits: List<LocalizedText> = emptyList(),
+    val providers: List<String> = emptyList(),
+    val priceText: String? = null,
+)
+
+/** 要检查权益的内容。 */
+@Serializable
+data class ContentRef(val scope: String, val id: String)
+
+/** 权益检查结果。 */
+sealed interface Access {
+    data object Granted : Access
+    data class Locked(val offers: List<Offer>) : Access
+    data object OfflineExpired : Access
+}

@@ -1,0 +1,56 @@
+{
+  "id": "st-tf-1",
+  "type": "true_false",
+  "instruction": {
+    "id": "Benar atau salah?",
+    "en": "True or false?",
+    "zh": "判断对错"
+  },
+  "stem": [
+    {
+      "type": "audio",
+      "data": {
+        "audio": {
+          "url": "media/audio/tf1.m4a"
+        }
+      }
+    },
+    {
+      "type": "hanzi_text",
+      "data": {
+        "chars": [
+          {
+            "c": "他",
+            "pinyin": "tā"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "银",
+            "pinyin": "yín"
+          },
+          {
+            "c": "行",
+            "pinyin": "háng"
+          },
+          {
+            "c": "。"
+          }
+        ]
+      }
+    }
+  ],
+  "payload": {},
+  "scoring": {
+    "rule": "exact",
+    "spec": {
+      "answer": true
+    }
+  }
+}
