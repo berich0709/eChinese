@@ -8,6 +8,8 @@ import com.echinese.core.designsystem.slot.NodePlugin
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
+import com.echinese.feature.classroom.ClassStrings
+import com.echinese.feature.classroom.ClassTab
 import com.echinese.feature.commerce.CommerceStrings
 import com.echinese.feature.commerce.unlock.UnlockEntry
 import com.echinese.feature.exam.ExamStrings
@@ -120,6 +122,7 @@ object Plugins {
         LearnTab(g.repos, layouts, nodes, homeModules(g)),
         PracticeTab(g.repos),
         ExamTab(g.repos, g.platform.clock),
+        ClassTab(g.repos, g.platform.clock),
     )
 
     /** 二级页：一种 Route 一个页面。 */
@@ -155,5 +158,6 @@ object Plugins {
         PathStrings,
         NodeStrings,
         CommerceStrings,
+        ClassStrings,
     )
 }
