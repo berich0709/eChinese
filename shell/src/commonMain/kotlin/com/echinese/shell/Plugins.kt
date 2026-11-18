@@ -9,6 +9,9 @@ import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.fallback.FallbackStrings
 import com.echinese.engine.step.stem.builtInOptions
 import com.echinese.engine.step.stem.builtInStems
+import com.echinese.engine.step.stem.image.ImageOption
+import com.echinese.engine.step.stem.image.ImageStem
+import com.echinese.engine.step.stem.image.ImageStrings
 import com.echinese.engine.step.stem.text.HanziTextStem
 import com.echinese.interactions.objective.charcompose.CharComposePlugin
 import com.echinese.interactions.objective.charcompose.CharComposeStrings
@@ -35,9 +38,11 @@ object Plugins {
 
     val stems: List<StemRenderer> = builtInStems() + listOf(
         HanziTextStem(),
+        ImageStem,
     )
 
     val options: List<OptionRenderer> = builtInOptions() + listOf(
+        ImageOption,
     )
 
     val strings: List<StringTable> = listOf(
@@ -48,5 +53,6 @@ object Plugins {
         ReorderStrings,
         MatchStrings,
         StrokeTraceStrings,
+        ImageStrings,
     )
 }
