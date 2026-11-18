@@ -149,7 +149,7 @@ t(id="I-04", ms="M2", title="配对 match", module=OBJ, pkg="match", pre=["E-01"
   accept=["截图：match_idle / match_partial", "单测：配对、错配、重复点击"], ui=True, register=True)
 t(id="I-05", ms="M2", title="组句 reorder", module=OBJ, pkg="reorder", pre=["E-02", "S-03"], proto=["s-l-order"],
   goal="候选词点一下进入答案线，再点一下放回；支持干扰词。",
-  reqs=["答案线为空时 host.onResponseChanged(null)，引擎禁用「检查」", "作答结果 {order:[…]}；不写判分逻辑"],
+  reqs=["答案线为空时 host.onResponse(null)，引擎禁用「检查」", "作答结果 {order:[…]}；不写判分逻辑"],
   accept=["截图：reorder_initial / reorder_filled", "单测：进出、干扰词不影响结果、编码往返"], ui=True, register=True)
 t(id="I-06", ms="M2", title="句库匹配（match 共用选项模式）", module=OBJ, pkg="match", pre=["I-04"], proto=["s-l-pool"],
   goal="多道问句共用一组回答（A–E），每个回答只能用一次。",
