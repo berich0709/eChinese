@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **49** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **51** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -87,7 +87,7 @@
 | [L-02](L-02.md) | 路径布局 CourseLayout(path) | DeepSeek | `:feature:learn` | C-04、D-05 | s-learn | 6 | ✅ |
 | [L-03](L-03.md) | 节点插件 ×5 | DeepSeek | `:feature:learn` | L-02 | s-learn | 7 | ✅ |
 | [L-04](L-04.md) | 学习页底部双卡 | DeepSeek | `:feature:learn` | L-01 | s-learn | 7 | ✅ |
-| [L-05](L-05.md) | 课程切换面板 | DeepSeek | `:feature:learn` | D-06 | s-course | 6 | ⬜ |
+| [L-05](L-05.md) | 课程切换面板 | DeepSeek | `:feature:learn` | D-06 | s-course | 6 | ✅ |
 | [L-06](L-06.md) | 课时页宿主与刷新 | DeepSeek | `:feature:learn` | E-05、L-03 | — | 8 | ✅ |
 | [X-01](X-01.md) | 练习 Tab | DeepSeek | `:feature:practice` | D-05 | s-practice | 6 | ⬜ |
 | [X-02](X-02.md) | 工具区：拼音表与定级入口 | DeepSeek | `:feature:practice` | X-01 | s-practice | 7 | ⬜ |
@@ -121,7 +121,7 @@
 | [B-02](B-02.md) | Tab 由配置决定 | DeepSeek | `:shell` | H-01 | — | 4 | ⬜ |
 | [M-01](M-01.md) | 我的 Tab | DeepSeek | `:feature:profile` | R-06、D-05 | s-me | 6 | ⬜ |
 | [M-02](M-02.md) | 下载管理页 | DeepSeek | `:feature:profile` | R-05 | s-downloads | 6 | ⬜ |
-| [M-03](M-03.md) | 解锁面板与兑换码 | DeepSeek | `:feature:commerce` | C-04、D-06 | s-unlock | 6 | ⬜ |
+| [M-03](M-03.md) | 解锁面板与兑换码 | DeepSeek | `:feature:commerce` | C-04、D-06 | s-unlock | 6 | ✅ |
 | [H-01](H-01.md) | 导航宿主 | DeepSeek | `:shell` | C-01 | s-learn | 3 | ✅ |
 | [H-02](H-02.md) | 深度链接与扫码路由 | DeepSeek | `:shell` | H-01 | — | 4 | ⬜ |
 | [H-03](H-03.md) | 扫码页 | DeepSeek | `:shell` | H-02、C-06 | s-scan | 5 | ⬜ |
