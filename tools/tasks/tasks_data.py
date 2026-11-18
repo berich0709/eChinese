@@ -280,7 +280,17 @@ t(id="X-04", ms="M4", title="复习 / 错题 / 生词模式", module=PRA, pkg="s
 EXE = ":engine:exam"
 t(id="K-01", ms="M5", title="考试引擎：分部、题组、计时策略", module=EXE, pre=["C-04", "S-02"],
   goal="按试卷配置播放分部和题组；TimingPolicy：paper_total / per_section / untimed。",
-  accept=["单测：两种计时策略的剩余时间与超时自动交卷"])
+  ctx=["契约已定（只读）：engine/exam/.../api/ExamSession.kt（ExamSession、ExamState、ExamResult、SectionResult、SheetCell）；core:model ext 的 TimingPolicy / TimerState / TimerOutcome / NavigationPolicy / Position；照着 engine:lesson 的 LessonSession 写法（StepResolver 解析、encodeResponse + ScoringEngine 判分、LearningRepository 记事件、注入的 Clock）",
+       "示例试卷：core/model/src/commonTest/resources/exam/paper_hsk4_mock1.json（per_section 计时、section_locked 翻页、三个分部、满分 300、及格 180），单测里用 core:data 的 mockRepositories(clock).papers.paper(\"pp-hsk4-m1\")（suspend，用 runTest）读取，MockJson 是 internal 不能直接用；单测里用假插件和假仓库，不依赖具体题型",
+       "翻页策略本卡只实现 free；forward_only / section_locked 是 K-02"],
+  reqs=["session/DefaultExamSession.kt：class DefaultExamSession(paper, practice: Boolean, catalog: StepCatalog, scoring: ScoringEngine, timing: Registry<TimingPolicy>, navigation: Registry<NavigationPolicy>, learning: LearningRepository, clock: Clock, scope: CoroutineScope) : ExamSession；paper.timing / paper.navigation 未注册时分别降级为 untimed / free",
+        "timing/：PaperTotalTiming（整卷计时，键 \"paper\"，时长 paper.durationSec）、PerSectionTiming（每分部一个键，进入分部时切换 activeKey，分部到时 SectionExpired）、UntimedTiming；fun builtInTiming(): List<TimingPolicy>",
+        "navigation/FreeNavigation.kt（任意跳）；fun builtInNavigation(): List<NavigationPolicy>（K-02 往里追加）",
+        "tick：Running 更新计时；SectionExpired 自动 submitSection；PaperExpired 自动 submit；暂停时 tick 不减",
+        "submit：按 ExamResult 的 KDoc 规则算分（分部换算、待出分不计入、passLine 为空时 passed = null），durationSec 来自 Clock；记一条 exam_submit 学习事件（EventContext(\"exam\", paper.id)）",
+        "sheet()：整卷顺序编号，标记优先级 Flagged > Answered > Unanswered"],
+  accept=["单测：paper_total 与 per_section 的剩余时间、分部到时自动进入下一分部、整卷到时自动交卷；暂停只在练习模式生效",
+          "单测：算分（含部分得分、未作答、待出分、passLine 为空）；答题卡编号与标记；next / prev 跨题组跨分部；未注册的 timing / navigation 降级"])
 t(id="K-02", ms="M5", title="翻页策略与分部交卷", module=EXE, pkg="navigation", pre=["K-01"],
   goal="NavigationPolicy：free / forward_only / section_locked；分部交卷后锁定；听力音频只播一次。",
   accept=["单测：交卷后不能再改本分部；未交分部不能进入"])
