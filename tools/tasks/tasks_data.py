@@ -181,8 +181,12 @@ t(id="I-10", ms="M2", title="词卡 word_card", module=CARDS, pkg="wordcard", pr
   accept=["截图：word_card"], ui=True, register=True)
 t(id="I-11", ms="M2", title="讲解卡 explain_card", module=CARDS, pkg="explaincard", pre=["T-01"],
   goal="展示类插件：语法讲解等富文本（标题、段落、例句块、强调）。",
-  reqs=["富文本格式见 core/model 示例 steps/explain_card.json；不支持 HTML"],
-  accept=["截图：explain_card"], ui=True, register=True)
+  ctx=["示例 core/model/src/commonTest/resources/steps/explain_card.json：payload = {title: LocalizedText, blocks: [{type: p | em, text: LocalizedText} | {type: example, chars: [{c, pinyin}], translation: LocalizedText}]}；讲解文字按 host.explainLang 取；不认识的 block type 跳过不崩溃",
+       "展示类插件（answerable = false）：不调 onResponse，引擎显示「继续」",
+       "例句块用 engine:step 的公共逐字排版（stem/text 的 HanziTextRow 或 LocalLookupController 可点字查词，参考 interactions:cards 的 wordcard 例句写法），拼音显示跟随 host.pinyinDisplay",
+       "样式参考原型的讲解卡（.explain：白卡片、标题 H2、段落正文、例句灰底圆角块、强调为主色浅底条）"],
+  reqs=["富文本只支持 p / example / em 三种块，不支持 HTML", "文案（如没有）不需要文案表；如有界面文字写在本包 ExplainStrings（prefix cards.explain.）并注册"],
+  accept=["截图：explain_card", "单测：解析（含未知 block 跳过）"], ui=True, register=True)
 t(id="I-12", ms="M2", title="句子步骤 sentence", module=CARDS, pkg="sentence", pre=["T-02"], proto=["s-l-sentence"],
   goal="展示类插件：一句课文 + 译文 + 发音，整句可点字查词。",
   accept=["截图：sentence_idle / sentence_lookup"], ui=True, register=True)
