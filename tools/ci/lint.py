@@ -6,6 +6,8 @@
   L3 单个 Kotlin 文件不超过 400 行（拆小，避免旧版 561 行的大文件）
   L4 不能留 println / TODO("…") 占位实现
   L5 包名必须和目录一致
+  L6 commonMain 里不能用 java.* / android.* / System.currentTimeMillis（跨平台）
+  L7 不能用 Material / Material3（包体约束，用 foundation + 自有组件）
 """
 import os, re, sys
 
@@ -30,6 +32,8 @@ CJK_LITERAL = re.compile(r'"[^"\n]*[一-鿿][^"\n]*"')
 TEXT_LITERAL = re.compile(r'\bText\(\s*"[A-Za-z]')
 DEBUG = re.compile(r'\bprintln\(|\bTODO\(')
 PKG = re.compile(r'^package\s+([\w.]+)', re.M)
+PLATFORM = re.compile(r'^import\s+(java|javax|android)\.|System\.currentTimeMillis')
+MATERIAL = re.compile(r'^import\s+androidx\.compose\.material3?\.')
 
 def check_file(path, problems):
     rel = os.path.relpath(path, ROOT)
@@ -45,6 +49,10 @@ def check_file(path, problems):
             problems.append(f"{rel}:{i}: L2 硬编码文案，请用 LocalStrings（内容数据请放在 Mock 或示例 JSON 里）")
         if DEBUG.search(code):
             problems.append(f"{rel}:{i}: L4 不要留 println / TODO() 占位")
+        if "/commonMain/" in path and PLATFORM.search(code):
+            problems.append(f"{rel}:{i}: L6 commonMain 里不能用平台 API，请写在 androidMain 或通过 core:platform 注入")
+        if MATERIAL.search(code):
+            problems.append(f"{rel}:{i}: L7 不能用 Material 组件，请用 core:designsystem")
     m = PKG.search(src)
     if m and "/kotlin/" in path:
         expect = os.path.dirname(path.split("/kotlin/", 1)[1]).replace("/", ".")
