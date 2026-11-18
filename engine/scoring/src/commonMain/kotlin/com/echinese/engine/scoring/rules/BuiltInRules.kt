@@ -1,6 +1,8 @@
 package com.echinese.engine.scoring.rules
 
 import com.echinese.engine.scoring.api.ScoringRule
+import com.echinese.engine.scoring.rules.pending.RemoteRule
+import com.echinese.engine.scoring.rules.pending.TeacherRule
 import com.echinese.engine.scoring.rules.stroke.StrokeRule
 
 /**
@@ -13,4 +15,6 @@ fun builtInRules(): List<ScoringRule> = listOf(
     PerBlankRule,
     NumericRule,
     StrokeRule,
+    RemoteRule,
+    TeacherRule,
 )
