@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **39** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **40** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -68,7 +68,7 @@
 
 | ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |
 |---|---|---|---|---|---|---|---|
-| [E-05](E-05.md) | 课时播放器完整版 | DeepSeek | `:engine:lesson` | S-02、D-04、D-05、D-07 | s-l-choice、s-l-speak | 6 | ⬜ |
+| [E-05](E-05.md) | 课时播放器完整版 | DeepSeek | `:engine:lesson` | S-02、D-04、D-05、D-07 | s-l-choice、s-l-speak | 6 | ✅ |
 | [E-06](E-06.md) | 课内退出确认与进度恢复 | DeepSeek | `:engine:lesson` | E-05、R-03、D-06 | — | 7 | ⬜ |
 | [E-07](E-07.md) | 课时完成页与错题再练 | DeepSeek | `:engine:lesson` | E-05 | s-l-done | 7 | ⬜ |
 | [E-08](E-08.md) | 未知步骤降级 | DeepSeek | `:engine:step` | C-02 | — | 4 | ✅ |
