@@ -11,6 +11,8 @@ import com.echinese.engine.lesson.LessonStrings
 import com.echinese.feature.learn.LearnStrings
 import com.echinese.feature.learn.LearnTab
 import com.echinese.feature.learn.hud.HudStrings
+import com.echinese.feature.learn.layout.path.PathLayout
+import com.echinese.feature.learn.layout.path.PathStrings
 import com.echinese.feature.learn.lesson.LessonEntry
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemRenderer
@@ -77,6 +79,7 @@ object Plugins {
 
     /** 课程布局（path / list …）。 */
     val layouts: List<CourseLayout> = listOf(
+        PathLayout,
     )
 
     /** 课程节点（lesson / checkpoint / review / paper / milestone …）。 */
@@ -115,5 +118,6 @@ object Plugins {
         NavStrings,
         LearnStrings,
         HudStrings,
+        PathStrings,
     )
 }
