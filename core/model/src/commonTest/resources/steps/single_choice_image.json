@@ -1,6 +1,7 @@
 {
   "id": "st-image-1",
   "type": "single_choice",
+  "kind": "image",
   "instruction": {
     "id": "Pilih gambar yang sesuai",
     "en": "Choose the matching picture",

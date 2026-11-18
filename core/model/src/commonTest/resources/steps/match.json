@@ -1,6 +1,7 @@
 {
   "id": "st-match-1",
   "type": "match",
+  "kind": "match",
   "instruction": {
     "id": "Ketuk pasangan yang cocok",
     "en": "Tap the matching pairs",

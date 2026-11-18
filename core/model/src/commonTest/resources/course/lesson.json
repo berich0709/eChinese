@@ -10,6 +10,7 @@
     {
       "id": "st-word-1",
       "type": "word_card",
+      "kind": "word",
       "payload": {
         "word": {
           "id": "w-caidan",
@@ -84,6 +85,7 @@
     {
       "id": "st-sentence-1",
       "type": "sentence",
+      "kind": "sentence",
       "payload": {
         "chars": [
           {
@@ -147,6 +149,7 @@
     {
       "id": "st-choice-1",
       "type": "single_choice",
+      "kind": "listening",
       "itemId": "it-1001",
       "itemVersion": 1,
       "skippable": "listening",
@@ -215,6 +218,7 @@
     {
       "id": "st-image-1",
       "type": "single_choice",
+      "kind": "image",
       "instruction": {
         "id": "Pilih gambar yang sesuai",
         "en": "Choose the matching picture",
@@ -287,6 +291,7 @@
     {
       "id": "st-tone-1",
       "type": "single_choice",
+      "kind": "tone",
       "skippable": "listening",
       "instruction": {
         "id": "Dengarkan, lalu pilih nadanya",
@@ -358,6 +363,7 @@
     {
       "id": "st-fill-1",
       "type": "fill_blank",
+      "kind": "fill",
       "instruction": {
         "id": "Lengkapi kalimatnya",
         "en": "Complete the sentence",
@@ -437,6 +443,7 @@
     {
       "id": "st-order-1",
       "type": "reorder",
+      "kind": "order",
       "instruction": {
         "id": "Terjemahkan ke bahasa Mandarin",
         "en": "Translate into Chinese",
@@ -513,6 +520,7 @@
     {
       "id": "st-match-1",
       "type": "match",
+      "kind": "match",
       "instruction": {
         "id": "Ketuk pasangan yang cocok",
         "en": "Tap the matching pairs",
@@ -589,6 +597,7 @@
     {
       "id": "st-parts-1",
       "type": "multi_choice",
+      "kind": "parts",
       "instruction": {
         "id": "Pilih SEMUA karakter yang memiliki komponen ini",
         "en": "Select ALL characters with this component",
@@ -668,6 +677,7 @@
     {
       "id": "st-compose-1",
       "type": "char_compose",
+      "kind": "compose",
       "instruction": {
         "id": "Gabungkan komponen menjadi karakter ini",
         "en": "Combine components to form this character",
@@ -726,6 +736,7 @@
     {
       "id": "st-trace-1",
       "type": "stroke_trace",
+      "kind": "writing",
       "instruction": {
         "id": "Tulis mengikuti urutan goresan",
         "en": "Trace following the stroke order",
@@ -842,6 +853,7 @@
     {
       "id": "st-passage-1",
       "type": "single_choice",
+      "kind": "reading",
       "instruction": {
         "id": "Baca, lalu jawab",
         "en": "Read and answer",
@@ -1049,6 +1061,7 @@
     {
       "id": "st-pool-1",
       "type": "match",
+      "kind": "reading",
       "instruction": {
         "id": "Pilih jawaban yang cocok untuk tiap pertanyaan",
         "en": "Choose the matching answer for each question",
@@ -1116,6 +1129,7 @@
     {
       "id": "st-speak-1",
       "type": "record",
+      "kind": "speaking",
       "skippable": "speaking",
       "instruction": {
         "id": "Ucapkan kalimat ini",

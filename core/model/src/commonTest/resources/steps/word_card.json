@@ -1,6 +1,7 @@
 {
   "id": "st-word-1",
   "type": "word_card",
+  "kind": "word",
   "payload": {
     "word": {
       "id": "w-caidan",

@@ -1,6 +1,7 @@
 {
   "id": "st-passage-1",
   "type": "single_choice",
+  "kind": "reading",
   "instruction": {
     "id": "Baca, lalu jawab",
     "en": "Read and answer",

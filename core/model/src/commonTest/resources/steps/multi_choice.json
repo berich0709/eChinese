@@ -1,6 +1,7 @@
 {
   "id": "st-parts-1",
   "type": "multi_choice",
+  "kind": "parts",
   "instruction": {
     "id": "Pilih SEMUA karakter yang memiliki komponen ini",
     "en": "Select ALL characters with this component",

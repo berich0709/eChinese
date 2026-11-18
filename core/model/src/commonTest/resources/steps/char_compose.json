@@ -1,6 +1,7 @@
 {
   "id": "st-compose-1",
   "type": "char_compose",
+  "kind": "compose",
   "instruction": {
     "id": "Gabungkan komponen menjadi karakter ini",
     "en": "Combine components to form this character",

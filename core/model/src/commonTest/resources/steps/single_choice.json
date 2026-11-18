@@ -1,6 +1,7 @@
 {
   "id": "st-choice-1",
   "type": "single_choice",
+  "kind": "listening",
   "itemId": "it-1001",
   "itemVersion": 1,
   "skippable": "listening",

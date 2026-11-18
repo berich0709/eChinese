@@ -1,6 +1,7 @@
 {
   "id": "st-explain-1",
   "type": "explain_card",
+  "kind": "explain",
   "payload": {
     "title": {
       "id": "Kata penggolong 杯 dan 碗",

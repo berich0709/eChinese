@@ -14,3 +14,4 @@ AGENTS.md
 docs/**
 core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/slot/**
 core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/i18n/Strings.kt
+engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt

@@ -1,6 +1,7 @@
 {
   "id": "st-fill-1",
   "type": "fill_blank",
+  "kind": "fill",
   "instruction": {
     "id": "Lengkapi kalimatnya",
     "en": "Complete the sentence",

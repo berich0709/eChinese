@@ -1,6 +1,7 @@
 {
   "id": "st-speak-1",
   "type": "record",
+  "kind": "speaking",
   "skippable": "speaking",
   "instruction": {
     "id": "Ucapkan kalimat ini",

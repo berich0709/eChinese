@@ -1,6 +1,7 @@
 {
   "id": "st-pool-1",
   "type": "match",
+  "kind": "reading",
   "instruction": {
     "id": "Pilih jawaban yang cocok untuk tiap pertanyaan",
     "en": "Choose the matching answer for each question",

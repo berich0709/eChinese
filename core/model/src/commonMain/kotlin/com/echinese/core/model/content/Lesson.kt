@@ -30,6 +30,8 @@ data class Step(
     val payload: JsonObject = JsonObject(emptyMap()),
     /** 判分规则；展示类步骤为 null。 */
     val scoring: ScoringSpec? = null,
+    /** 题型徽标的类别（开放集合）：listening / reading / speaking / writing / word / sentence / image / tone / fill / order / match / parts / compose / explain …… 由后台编排时给出，引擎只负责映射成文案和图标。 */
+    val kind: String? = null,
     /** 指令文案（多语言），例如「选出你听到的词」。 */
     val instruction: LocalizedText? = null,
     /** 解析（跟随讲解语言）。 */

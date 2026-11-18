@@ -1,6 +1,7 @@
 {
   "id": "st-sentence-1",
   "type": "sentence",
+  "kind": "sentence",
   "payload": {
     "chars": [
       {

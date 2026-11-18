@@ -4,6 +4,7 @@
     {
       "id": "st-word-1",
       "type": "word_card",
+      "kind": "word",
       "payload": {
         "word": {
           "id": "w-caidan",
@@ -82,6 +83,7 @@
     {
       "id": "st-order-1",
       "type": "reorder",
+      "kind": "order",
       "instruction": {
         "id": "Terjemahkan ke bahasa Mandarin",
         "en": "Translate into Chinese",

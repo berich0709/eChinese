@@ -1,6 +1,7 @@
 {
   "id": "st-tf-1",
   "type": "true_false",
+  "kind": "listening",
   "instruction": {
     "id": "Benar atau salah?",
     "en": "True or false?",

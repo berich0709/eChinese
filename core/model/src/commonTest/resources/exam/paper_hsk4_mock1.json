@@ -67,7 +67,8 @@
                 "spec": {
                   "answer": "B"
                 }
-              }
+              },
+              "kind": "listening"
             },
             {
               "id": "pq2",
@@ -102,7 +103,8 @@
                 "spec": {
                   "answer": "A"
                 }
-              }
+              },
+              "kind": "listening"
             }
           ]
         }
@@ -292,7 +294,8 @@
               },
               "knowledge": [
                 "skill:reading"
-              ]
+              ],
+              "kind": "reading"
             }
           ]
         }
@@ -384,7 +387,8 @@
               },
               "knowledge": [
                 "grammar:要+数量+名词"
-              ]
+              ],
+              "kind": "writing"
             },
             {
               "id": "pq5",
@@ -399,7 +403,8 @@
               "scoring": {
                 "rule": "teacher",
                 "spec": {}
-              }
+              },
+              "kind": "writing"
             }
           ]
         }

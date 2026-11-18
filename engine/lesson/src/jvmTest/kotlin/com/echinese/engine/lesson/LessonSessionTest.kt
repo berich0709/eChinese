@@ -1,0 +1,109 @@
+package com.echinese.engine.lesson
+
+import androidx.compose.runtime.Composable
+import com.echinese.core.data.mock.MockLearningRepository
+import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.content.ScoringSpec
+import com.echinese.core.model.content.Step
+import com.echinese.core.platform.fake.FakeClock
+import com.echinese.engine.scoring.api.ScoringEngine
+import com.echinese.engine.scoring.rules.builtInRules
+import com.echinese.engine.step.api.Resolution
+import com.echinese.engine.step.api.StepCatalog
+import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.api.StepPhase
+import com.echinese.engine.step.api.StepPlugin
+import com.echinese.engine.step.api.StepUiState
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/** 假插件：作答是选项 id，编码成 {"answer": id}。 */
+private object FakeChoice : StepPlugin<Unit, String> {
+    override val type = "single_choice"
+    override val answerable = true
+    override fun decode(payload: JsonObject) = Unit
+    override fun encodeResponse(response: String) = JsonObject(mapOf("answer" to JsonPrimitive(response)))
+    override fun decodeResponse(json: JsonObject) = (json["answer"] as JsonPrimitive).content
+    @Composable override fun Content(payload: Unit, state: StepUiState<String>, host: StepHost) {}
+}
+
+private object FakeCard : StepPlugin<Unit, Unit> {
+    override val type = "word_card"
+    override val answerable = false
+    override fun decode(payload: JsonObject) = Unit
+    override fun encodeResponse(response: Unit) = JsonObject(emptyMap())
+    override fun decodeResponse(json: JsonObject) = Unit
+    @Composable override fun Content(payload: Unit, state: StepUiState<Unit>, host: StepHost) {}
+}
+
+class LessonSessionTest {
+    private fun q(id: String, answer: String = "b", skippable: String? = null) = Step(
+        id = id, type = "single_choice", skippable = skippable,
+        scoring = ScoringSpec("exact", JsonObject(mapOf("answer" to JsonPrimitive(answer)))),
+    )
+    private val catalog = StepCatalog(listOf(FakeChoice, FakeCard), emptyList(), emptyList())
+    private val learning = MockLearningRepository()
+
+    private fun TestScope.session(vararg steps: Step) =
+        LessonSession(Lesson("ls-1", steps = steps.toList()), catalog, ScoringEngine(builtInRules()), learning, FakeClock(), this)
+
+    @Test fun 没有作答不能检查() = runTest {
+        val s = session(q("1"))
+        assertFalse(s.state.value.canCheck)
+        s.check()
+        assertEquals(StepPhase.Answering, s.state.value.phase)
+    }
+
+    @Test fun 答对答错计分连对XP与错题() = runTest {
+        val s = session(q("1"), q("2"), q("3"), q("4"))
+        repeat(3) { s.onResponse("b"); s.check(); s.next() }
+        assertEquals(3, s.state.value.combo)
+        assertEquals(30, s.state.value.xp)
+        s.onResponse("a"); s.check()
+        assertEquals(0, s.state.value.combo)
+        assertEquals(listOf("4"), s.state.value.wrongStepIds)
+        s.next()
+        assertTrue(s.state.value.finished)
+        assertEquals(2, s.state.value.stars)
+        assertEquals(listOf("4"), s.retryLesson().steps.map { it.id })
+    }
+
+    @Test fun 跳过同类题不计分() = runTest {
+        val s = session(q("1", skippable = "listening"), q("2"), q("3", skippable = "listening"), q("4"))
+        s.skipCategory("listening")
+        assertEquals("2", s.state.value.step.id)
+        s.onResponse("b"); s.check(); s.next()
+        assertEquals("4", s.state.value.step.id, "第 3 题也是听力，应被跳过")
+        assertEquals(0, s.state.value.wrongStepIds.size)
+    }
+
+    @Test fun 展示类步骤直接继续() = runTest {
+        val s = session(Step("w", "word_card"), q("1"))
+        assertFalse(s.state.value.answerable)
+        s.next()
+        assertEquals("1", s.state.value.step.id)
+    }
+
+    @Test fun 不支持的步骤可以继续() = runTest {
+        val s = session(Step("x", "future_type"), q("1"))
+        assertIs<Resolution.Unsupported>(s.state.value.resolution)
+        s.next()
+        assertEquals("1", s.state.value.step.id)
+    }
+
+    @Test fun 作答事件写入学习仓库() = runTest {
+        val s = session(q("1"))
+        s.onResponse("b"); s.check(); s.next()
+        advanceUntilIdle()
+        assertEquals(listOf("answer", "complete"), learning.events.map { it.kind })
+        assertEquals(JsonObject(mapOf("answer" to JsonPrimitive("b"))), learning.events.first().response)
+    }
+}

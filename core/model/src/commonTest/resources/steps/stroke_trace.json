@@ -1,6 +1,7 @@
 {
   "id": "st-trace-1",
   "type": "stroke_trace",
+  "kind": "writing",
   "instruction": {
     "id": "Tulis mengikuti urutan goresan",
     "en": "Trace following the stroke order",

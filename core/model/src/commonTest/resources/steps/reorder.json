@@ -1,6 +1,7 @@
 {
   "id": "st-order-1",
   "type": "reorder",
+  "kind": "order",
   "instruction": {
     "id": "Terjemahkan ke bahasa Mandarin",
     "en": "Translate into Chinese",

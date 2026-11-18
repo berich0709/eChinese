@@ -1,0 +1,144 @@
+package com.echinese.engine.lesson.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.basic.KindBadge
+import com.echinese.core.designsystem.components.basic.LinearBar
+import com.echinese.core.designsystem.components.button.ButtonTone
+import com.echinese.core.designsystem.components.button.GhostButton
+import com.echinese.core.designsystem.components.button.IconButton
+import com.echinese.core.designsystem.components.button.PrimaryButton
+import com.echinese.core.designsystem.components.text.EText
+import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalStrings
+import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.score.ScoreResult
+import com.echinese.engine.lesson.LessonSession
+import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.step.api.RenderStep
+import com.echinese.engine.step.api.Resolution
+import com.echinese.engine.step.api.StemColumn
+import com.echinese.engine.step.api.StepCatalog
+import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.api.StepPhase
+
+/**
+ * 课时页（原型 #s-l-*）：顶部进度、中间题干 + 插件、底部检查/继续与反馈浮层。
+ * 引擎只认识「步骤」，不认识任何具体题型；题型徽标来自 Step.kind。
+ */
+@Composable
+fun LessonScreen(
+    session: LessonSession,
+    catalog: StepCatalog,
+    host: StepHost,
+    onClose: () -> Unit,
+    onFinished: (LessonState) -> Unit,
+) {
+    val state by session.state.collectAsState()
+    if (state.finished) {
+        onFinished(state)
+        return
+    }
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(state, onClose)
+            // 每一步换一个 key：插件内部的 remember 状态不会带到下一题
+            key(state.index) {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    StepHeader(state)
+                    when (val r = state.resolution) {
+                        is Resolution.Playable -> {
+                            StemColumn(r.step.stem, catalog, host)
+                            RenderStep(r, state.response, state.phase, state.result, host)
+                        }
+                        is Resolution.Unsupported -> UnsupportedStep()
+                    }
+                    val skip = state.step.skippable
+                    if (skip != null && state.phase == StepPhase.Answering) {
+                        GhostButton(s["lesson.skip_$skip"].uppercase(), onClick = { session.skipCategory(skip) },
+                            modifier = Modifier.align(Alignment.CenterHorizontally), color = t.colors.muted)
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
+            Spacer(Modifier.height(if (state.phase == StepPhase.Checked && state.answerable) 0.dp else 0.dp))
+            BottomBar(state, session)
+        }
+        if (state.phase == StepPhase.Checked && state.answerable) {
+            FeedbackPanel(state, host, Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp))
+        }
+    }
+}
+
+@Composable
+private fun TopBar(state: LessonState, onClose: () -> Unit) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(EIcons.X, LocalStrings.current["lesson.close"], onClick = onClose)
+        LinearBar(state.progress, Modifier.weight(1f).padding(horizontal = 8.dp))
+        if (state.combo >= 3) EText(LocalStrings.current.format("lesson.combo", state.combo), style = TextStyles.Micro, color = t.colors.flame)
+    }
+}
+
+@Composable
+private fun StepHeader(state: LessonState) {
+    val kind = state.step.kind
+    if (kind != null) KindBadge(LocalStrings.current["lesson.kind.$kind"], icon = kindIcon(kind))
+    val instruction = state.step.instruction
+    if (instruction != null) EText(instruction[LocalStrings.current.lang], style = TextStyles.Question)
+}
+
+private fun kindIcon(kind: String): ImageVector? = when (kind) {
+    "listening" -> EIcons.Headph
+    "speaking" -> EIcons.Mic
+    "reading", "sentence", "explain" -> EIcons.Book
+    "writing", "fill", "order", "compose" -> EIcons.Pen
+    "word" -> EIcons.Cards
+    "tone" -> EIcons.Tone
+    "image", "match", "parts" -> EIcons.Grid
+    else -> null
+}
+
+@Composable
+private fun BottomBar(state: LessonState, session: LessonSession) {
+    val s = LocalStrings.current
+    val checked = state.phase == StepPhase.Checked || !state.answerable
+    val tone = when ((state.result as? ScoreResult.Graded)?.correct) {
+        true -> ButtonTone.Ok
+        false -> ButtonTone.Bad
+        null -> ButtonTone.Brand
+    }
+    Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp)) {
+        if (checked) {
+            PrimaryButton(s[if (tone == ButtonTone.Bad) "ds.got_it" else "ds.continue"], onClick = session::next, tone = tone)
+        } else {
+            PrimaryButton(s["ds.check"], onClick = session::check, enabled = state.canCheck)
+        }
+    }
+}

@@ -1,6 +1,7 @@
 {
   "id": "st-tone-1",
   "type": "single_choice",
+  "kind": "tone",
   "skippable": "listening",
   "instruction": {
     "id": "Dengarkan, lalu pilih nadanya",
