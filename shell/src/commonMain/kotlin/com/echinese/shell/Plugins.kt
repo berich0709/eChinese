@@ -21,6 +21,7 @@ import com.echinese.engine.step.stem.passage.PassageStrings
 import com.echinese.engine.step.stem.text.HanziTextStem
 import com.echinese.engine.step.stem.tone.ToneContourOption
 import com.echinese.interactions.cards.wordcard.WordCardPlugin
+import com.echinese.shell.nav.NavStrings
 import com.echinese.interactions.cards.wordcard.WordCardStrings
 import com.echinese.interactions.objective.charcompose.CharComposePlugin
 import com.echinese.interactions.objective.charcompose.CharComposeStrings
@@ -86,5 +87,6 @@ object Plugins {
         ImageStrings,
         LookupStrings,
         PassageStrings,
+        NavStrings,
     )
 }
