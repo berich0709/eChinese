@@ -14,6 +14,8 @@ import com.echinese.engine.step.stem.image.ImageStem
 import com.echinese.engine.step.stem.image.ImageStrings
 import com.echinese.engine.step.stem.text.HanziTextStem
 import com.echinese.engine.step.stem.tone.ToneContourOption
+import com.echinese.interactions.cards.wordcard.WordCardPlugin
+import com.echinese.interactions.cards.wordcard.WordCardStrings
 import com.echinese.interactions.objective.charcompose.CharComposePlugin
 import com.echinese.interactions.objective.charcompose.CharComposeStrings
 import com.echinese.interactions.objective.choice.SingleChoice
@@ -35,6 +37,7 @@ object Plugins {
         MatchPlugin,
         ReorderPlugin,
         StrokeTracePlugin,
+        WordCardPlugin,
     )
 
     val stems: List<StemRenderer> = builtInStems() + listOf(
@@ -55,6 +58,7 @@ object Plugins {
         ReorderStrings,
         MatchStrings,
         StrokeTraceStrings,
+        WordCardStrings,
         ImageStrings,
     )
 }
