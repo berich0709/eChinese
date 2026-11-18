@@ -27,6 +27,8 @@ import com.echinese.feature.learn.nodes.MilestoneNode
 import com.echinese.feature.learn.nodes.NodeStrings
 import com.echinese.feature.learn.nodes.PaperNode
 import com.echinese.feature.learn.nodes.ReviewNode
+import com.echinese.feature.practice.PracticeStrings
+import com.echinese.feature.practice.PracticeTab
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepPlugin
@@ -113,6 +115,7 @@ object Plugins {
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
         LearnTab(g.repos, layouts, nodes, homeModules(g)),
+        PracticeTab(g.repos),
     )
 
     /** 二级页：一种 Route 一个页面。 */
@@ -139,6 +142,7 @@ object Plugins {
         PassageStrings,
         NavStrings,
         LearnStrings,
+        PracticeStrings,
         CourseStrings,
         HudStrings,
         HomeStrings,
