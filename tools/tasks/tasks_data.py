@@ -213,7 +213,17 @@ t(id="E-05", ms="M3", title="课时播放器完整版", module=LES, pre=["S-02",
   accept=["单测：用假插件验证跳过、连对计数、XP 累计", "截图：lesson_feedback_ok / lesson_feedback_bad / lesson_combo"], ui=True)
 t(id="E-06", ms="M3", title="课内退出确认与进度恢复", module=LES, pre=["E-05", "R-03", "D-06"],
   goal="点关闭弹出「保存并退出」确认；进度按步骤保存，下次从退出的那一步继续。",
-  accept=["单测：退出后恢复到同一步", "截图：lesson_exit_sheet"], ui=True)
+  ctx=["返回拦截契约（只读）：core:designsystem slot 的 InterceptBack(enabled) { … }；页面主动 nav.back() 不受拦截",
+       "断点契约（只读）：core:data api 的 LessonResumeStore（save(lessonId, stepIndex, statsJson) / load / clear）；AppGraph.resume 已有实现（有数据库时持久化）",
+       "LessonSession（只读）不支持从中间开始：本卡在 engine:lesson 新增 fun resumeLesson(lesson: Lesson, fromIndex: Int): Lesson（取 fromIndex 起的步骤，id 不变），由宿主用它新建会话；已答统计（answered / correct / xp）存在 statsJson 里，完成页时加回去",
+       "宿主：feature:learn 的 lesson/LessonEntry.kt + LessonFlow.kt（L-06 写的），engine:lesson 的 LessonRuntime.Player；LessonRuntime 是只读的，需要的参数通过宿主传",
+       "原型文案（design/eChinese原型.html 的 ex_title / ex_sub / ex_stay / ex_leave）：「退出本课？」「进度已保存，随时可以从这道题继续。」「继续学习」「保存并退出」"],
+  reqs=["engine:lesson ui/exit/ExitSheet.kt：退出确认面板（designsystem ConfirmSheet，学习风格）；LessonScreen 的关闭按钮与系统返回键（InterceptBack）都先弹它",
+        "保存并退出：resume.save(lessonId, 当前步骤下标, 统计 JSON) 后 nav.back()；完成整课时 resume.clear(lessonId)",
+        "再次进入同一课时：LessonEntry 先 load；有断点则用 resumeLesson 从那一步开始播放（进度条按总步数显示正确位置），完成页的统计 = 断点统计 + 本次统计",
+        "复习 / 错题再练（ReviewEntry、错题再练）不保存断点"],
+  extra_allow=["feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/lesson/**", "feature/learn/src/commonTest/kotlin/com/echinese/feature/learn/lesson/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt"],
+  accept=["单测：退出后恢复到同一步；完成后断点清除；统计合并", "截图：lesson_exit_sheet"], ui=True)
 t(id="E-07", ms="M3", title="课时完成页与错题再练", module=LES, pre=["E-05"], proto=["s-l-done"],
   ctx=["完成页是纯界面，放在 ui/done/：@Composable LessonDoneScreen(state: LessonState, streakDays: Int, isGuest: Boolean, motion: MotionLevel, onRetryWrong: (() -> Unit)?, onContinue: () -> Unit, onSignUp: () -> Unit)；连续天数、是否游客由宿主（L-06）传入，本卡不读仓库",
        "错题再练不改 LessonSession（只读）：写纯函数 retryLesson(lesson: Lesson, wrongStepIds: List<String>): Lesson?（没有错题返回 null，入口隐藏），宿主用它新建一个 LessonSession；retry_failed 事件由宿主在再练仍答错时记，本卡只提供函数与单测",
@@ -236,8 +246,16 @@ t(id="R-01", ms="M3", title="本地数据库表结构", module=DATA, pkg="db", p
   accept=["单测：每张表增删改查（JVM 内存驱动），含 learning_event 待上传 / 标记已同步、content_blob 淘汰规则"])
 t(id="R-02", ms="M3", title="内容仓库：缓存优先", module=DATA, pkg="content", pre=["R-01"],
   goal="CourseRepository / PaperRepository 的本地缓存实现：先读缓存，再请求（Mock）网络，按版本号更新。",
-  reqs=["正在学的课时不被新版本打断（学完这节再切换）"],
-  accept=["单测：缓存命中、版本更新、学习中不切换"])
+  ctx=["数据库（只读）：EchineseDb 的 contentBlobQueries（按 (id, version) 取、按 kind 列表、touch lastAccess、按 lastAccess 淘汰未固定的）；样板测试 jvmTest/…/db/",
+       "远端契约（只读）：core:data api/Remote.kt 的 ContentApi（courses / tree / lesson / paper，带 knownVersion，服务端没更新返回 null，网络失败抛异常）；Mock：mock/MockRemote.kt 的 MockContentApi（version、failNext、calls）",
+       "仓库契约（只读）：CourseRepository（courses、tree: Flow、lesson、completeNode）、PaperRepository（papers、paper、recordResult、predictedScore、placementPaper、placementOutcome）；本卡只把「内容」部分（courses / tree / lesson / paper）换成缓存实现，其余方法转给 delegate",
+       "协议 JSON 用 core:model 的 EJson 序列化存进 content_blob.json；kind 取 course_list / tree / lesson / paper"],
+  reqs=["content/CachedCourseRepository.kt：class CachedCourseRepository(db: EchineseDb, api: ContentApi, scope: CoroutineScope, delegate: CourseRepository) : CourseRepository——tree(courseId)：先发缓存（有的话），再后台请求 api.tree(courseId, 缓存版本)，有新版本写缓存并发新值；离线 / 失败时只用缓存，没有缓存且失败则发 delegate 的数据（Mock 兜底）；lesson(lessonId)：缓存命中直接返回并后台刷新，未命中请求网络后写缓存",
+        "正在学的课时不被新版本打断：提供 fun pin(lessonId) / unpin(lessonId)，被 pin 的课时即使有新版本也继续返回旧缓存，unpin 后下一次读取才换新版本",
+        "completeNode 转给 delegate 并让 tree 流随之更新（乐观进度在 R-04 改造）",
+        "content/CachedPaperRepository.kt：paper(paperId) 同样缓存优先；其余方法转给 delegate"],
+  extra_allow=["core/data/src/jvmTest/kotlin/com/echinese/core/data/content/**"],
+  accept=["单测（jvmTest，内存数据库 + MockContentApi + runTest）：缓存命中不请求网络内容、版本更新后发新值、离线用缓存、学习中（pin）不切换版本、无缓存且网络失败时用 delegate"])
 t(id="R-03", ms="M3", title="学习事件与同步队列", module=DATA, pkg="learning", pre=["R-01"],
   goal="LearningRepository.record 写入事件表并进入同步队列；联网后批量上报（Mock），按事件 id 去重。",
   ctx=["数据库（只读，R-01 已建）：EchineseDb 的 learningEventQueries（插入、按 synced = 0 取待上传、批量标记已同步、pendingCount）；样板测试 jvmTest/…/db/TestDatabase.kt",
