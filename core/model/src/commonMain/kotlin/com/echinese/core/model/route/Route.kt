@@ -32,6 +32,8 @@ sealed interface Route {
     // 账号
     /** 登录页。[reason]：save_progress（游客完成课时后）/ class（加入班级前）/ purchase …，决定标题文案。 */
     @Serializable @SerialName("login") data class LoginRoute(val reason: String = "save_progress") : Route
+    /** 目标设置（新用户引导、「我的」页修改目标）。[onboarding] 为 true 时「继续」进入学习 Tab，否则返回上一页。 */
+    @Serializable @SerialName("goal") data class GoalRoute(val onboarding: Boolean = false) : Route
     // Tab
     @Serializable @SerialName("tab") data class TabRoute(val tab: String) : Route
 }

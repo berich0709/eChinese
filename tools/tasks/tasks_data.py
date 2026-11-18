@@ -442,7 +442,17 @@ ACC = ":feature:account"
 t(id="A-01", ms="M6", title="欢迎 / 选语言", module=ACC, pkg="welcome", pre=["D-02", "D-04"], proto=["s-welcome"],
   goal="欢迎页与界面语言三选一，切换立即生效。", accept=["截图：welcome_id / welcome_en / welcome_zh"], ui=True)
 t(id="A-02", ms="M6", title="目标设置", module=ACC, pkg="goal", pre=["D-05"], proto=["s-goal"],
-  goal="学习目的、HSK 目标等级（1–6、7–9）、考试日期、每日目标；定级入口。", accept=["截图：goal"], ui=True)
+  goal="学习目的、HSK 目标等级（1–6、7–9）、考试日期、每日目标；定级入口。",
+  ctx=["契约（只读）：Route.GoalRoute(onboarding)；core:model account 的 LearningGoal(purpose = exam / daily, targetLevel, examDateMs, dailyMinutes)；repos.account.goal（StateFlow，初值为当前目标）、saveGoal(goal)",
+       "日期显示用 core:designsystem i18n/Dates.kt（formatDate、calendarDaysBetween、formatDaysLeft），当前时间用注入的 Clock",
+       "designsystem 没有日期选择器：本卡在 goal/ 包内做一个简单的底部面板（BottomSheet）选日期：年 / 月 / 日各一行 −/+ 步进（用 kotlinx-datetime 的 LocalDate 加减，避免非法日期），确定 / 清除（考试日期可选）；不引入新依赖"],
+  reqs=["goal/GoalEntry.kt：class GoalEntry(repos: Repositories, clock: Clock) : ScreenEntry，route = Route.GoalRoute::class，fullScreen = true；在 shell/Plugins.kt 的 screens(g) 注册 GoalEntry(g.repos, g.platform.clock)",
+        "原型 s-goal：返回；标题「你的学习目标是？」；两张目的卡（备考 HSK / 日常学习，选中主色浅底 + 描边）；「HSK 目标等级」网格（HSK 1–6 + 7–9 占两格）；「不知道自己的水平？定级测试 20 分钟」链接 → Route.PlacementRoute；「考试日期（可选）」行（时钟图标、日期、「还有 N 天」，点开日期面板）；「每日目标」四格（5′ 轻松 / 10′ 正常 / 15′ 认真 / 20′ 冲刺）；底部「继续」",
+        "日常学习时隐藏「HSK 目标等级」和「考试日期」两组",
+        "继续：saveGoal(...)；onboarding 为 true → nav.back() 后 nav.switchTab(\"learn\")，否则 nav.back()",
+        "页面状态写成不可变 GoalUiState + 纯函数（goal/GoalLogic.kt），文案追加到 AccountStrings（account.goal.*）"],
+  extra_allow=["feature/account/src/commonMain/kotlin/com/echinese/feature/account/login/AccountStrings.kt"],
+  accept=["截图：goal（备考、HSK 4、2027-03-12、10 分钟）、goal_daily、goal_date_sheet", "单测：日期步进（月末、闰年）、保存的 LearningGoal、日常学习时不保存等级与日期"], ui=True, register=True)
 t(id="A-03", ms="M6", title="登录页与 AuthProvider（Mock）", module=ACC, pkg="login", pre=["C-04", "D-04"], proto=["s-login"],
   goal="手机号（WhatsApp / 短信验证码）、邮箱、机构账号三种 AuthProvider 的 Mock 实现与登录页。",
   ctx=["契约（只读）：core:model ext 的 AuthProvider（type、kind = Otp / Password / External、labelKey、icon、start(input) → AuthStep、complete(input) → AuthResult）、AuthInput(fields)、AuthStep.NeedInput / Failed、AuthResult.Success(session) / Failed / NeedsAction；Route.LoginRoute(reason)；shell/Plugins.kt 的 authProviders(g) 注册表（目前为空）",
