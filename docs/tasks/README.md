@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **45** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **46** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -85,7 +85,7 @@
 |---|---|---|---|---|---|---|---|
 | [L-01](L-01.md) | 学习 Tab 顶部 HUD | DeepSeek | `:feature:learn` | D-05 | s-learn | 6 | ✅ |
 | [L-02](L-02.md) | 路径布局 CourseLayout(path) | DeepSeek | `:feature:learn` | C-04、D-05 | s-learn | 6 | ✅ |
-| [L-03](L-03.md) | 节点插件 ×5 | DeepSeek | `:feature:learn` | L-02 | s-learn | 7 | ⬜ |
+| [L-03](L-03.md) | 节点插件 ×5 | DeepSeek | `:feature:learn` | L-02 | s-learn | 7 | ✅ |
 | [L-04](L-04.md) | 学习页底部双卡 | DeepSeek | `:feature:learn` | L-01 | s-learn | 7 | ⬜ |
 | [L-05](L-05.md) | 课程切换面板 | DeepSeek | `:feature:learn` | D-06 | s-course | 6 | ⬜ |
 | [L-06](L-06.md) | 课时页宿主与刷新 | DeepSeek | `:feature:learn` | E-05、L-03 | — | 8 | ⬜ |
