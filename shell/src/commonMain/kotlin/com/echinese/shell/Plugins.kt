@@ -9,6 +9,7 @@ import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.fallback.FallbackStrings
 import com.echinese.engine.step.stem.builtInOptions
 import com.echinese.engine.step.stem.builtInStems
+import com.echinese.engine.step.stem.component.ComponentStem
 import com.echinese.engine.step.stem.image.ImageOption
 import com.echinese.engine.step.stem.image.ImageStem
 import com.echinese.engine.step.stem.image.ImageStrings
@@ -44,6 +45,7 @@ object Plugins {
     )
 
     val stems: List<StemRenderer> = builtInStems() + listOf(
+        ComponentStem,
         HanziTextStem(),
         ImageStem,
     )
