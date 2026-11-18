@@ -23,7 +23,8 @@
 
 - 目录：`<层>/<模块>/src/commonMain/kotlin/com/echinese/<层>/<模块>/<子包>/…`；单测在 `commonTest`；截图测试在 `jvmTest`。
 - 包名：`com.echinese.<层>.<模块>.<子包>`；`feature:class` 用 `classroom`。
-- 每个插件、每个题干块一个子包，子包之间**不互相引用**。
+- 每个插件、每个题干块一个子包，**插件子包之间不互相引用**（interactions 里的 A 插件不能引用 B 插件）。
+- `engine:step` 里的公共能力（`stem/text` 的逐字排版、`kit` 的选项卡片等）是给所有插件和题干块复用的，可以引用。
 - 每个模块的 `README.md` 写了它负责什么、能依赖谁、禁止什么。
 
 ## 3. 设计约束（违反就是验收失败）

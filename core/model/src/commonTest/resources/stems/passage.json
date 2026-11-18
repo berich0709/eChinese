@@ -31,7 +31,10 @@
           {
             "c": "。"
           }
-        ]
+        ],
+        "audio": {
+          "url": "media/audio/passage-1-s1.m4a"
+        }
       },
       {
         "chars": [
@@ -86,7 +89,10 @@
           {
             "c": "。"
           }
-        ]
+        ],
+        "audio": {
+          "url": "media/audio/passage-1-s2.m4a"
+        }
       },
       {
         "chars": [
@@ -121,7 +127,10 @@
           {
             "c": "。"
           }
-        ]
+        ],
+        "audio": {
+          "url": "media/audio/passage-1-s3.m4a"
+        }
       }
     ]
   }
