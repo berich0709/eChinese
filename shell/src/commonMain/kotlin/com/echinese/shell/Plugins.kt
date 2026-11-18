@@ -24,6 +24,8 @@ import com.echinese.interactions.objective.fillblank.FillBlankPlugin
 import com.echinese.interactions.objective.fillblank.FillBlankStrings
 import com.echinese.interactions.objective.match.MatchPlugin
 import com.echinese.interactions.objective.match.MatchStrings
+import com.echinese.interactions.objective.multichoice.MultiChoicePlugin
+import com.echinese.interactions.objective.multichoice.MultiChoiceStrings
 import com.echinese.interactions.objective.reorder.ReorderPlugin
 import com.echinese.interactions.objective.reorder.ReorderStrings
 import com.echinese.interactions.objective.stroketrace.StrokeTracePlugin
@@ -39,6 +41,7 @@ object Plugins {
         SingleChoice,
         FillBlankPlugin,
         MatchPlugin,
+        MultiChoicePlugin,
         ReorderPlugin,
         StrokeTracePlugin,
         WordCardPlugin,
@@ -63,6 +66,7 @@ object Plugins {
         ReorderStrings,
         FillBlankStrings,
         MatchStrings,
+        MultiChoiceStrings,
         StrokeTraceStrings,
         WordCardStrings,
         ImageStrings,

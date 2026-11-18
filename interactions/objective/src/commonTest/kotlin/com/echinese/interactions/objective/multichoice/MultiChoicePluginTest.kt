@@ -1,0 +1,201 @@
+package com.echinese.interactions.objective.multichoice
+
+import com.echinese.core.designsystem.i18n.problems
+import com.echinese.core.model.score.ScoreResult
+import com.echinese.engine.step.api.OptionVisual
+import com.echinese.engine.step.api.PayloadException
+import com.echinese.engine.step.api.StepMode
+import com.echinese.engine.step.api.StepPhase
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** I-02 多选：解码、编码往返、勾选切换、set 判分结果解析和检查后的对错标记。 */
+class MultiChoicePluginTest {
+    private fun option(id: String, text: String? = null, pinyin: String? = null) = buildJsonObject {
+        put("id", id)
+        put("render", "text")
+        if (text != null) put("text", text)
+        if (pinyin != null) put("pinyin", pinyin)
+    }
+
+    private fun payload(columns: Int?, vararg options: JsonObject) = buildJsonObject {
+        if (columns != null) put("columns", columns)
+        put("options", buildJsonArray { options.forEach { add(it) } })
+    }
+
+    /** 与 core/model/src/commonTest/resources/steps/multi_choice.json 同构：三列、六个选项。 */
+    private val sample = MultiChoicePlugin.decode(
+        payload(
+            3,
+            option("he2", "河", "hé"),
+            option("he1", "喝", "hē"),
+            option("hai", "海", "hǎi"),
+            option("chi", "吃", "chī"),
+            option("tang", "汤", "tāng"),
+            option("jiu", "酒", "jiǔ"),
+        ),
+    )
+
+    private fun checkResult(vararg expected: String): ScoreResult = ScoreResult.Graded(
+        score = 0.0,
+        detail = buildJsonObject {
+            put("expected", buildJsonArray { expected.forEach { add(JsonPrimitive(it)) } })
+        },
+    )
+
+    @Test
+    fun 解码三列示例payload保留选项顺序() {
+        assertEquals(3, sample.columns)
+        assertEquals(6, sample.options.size)
+        assertEquals(listOf("he2", "he1", "hai", "chi", "tang", "jiu"), sample.options.map(sample::idOf))
+        assertEquals("河", sample.options[0]["text"]?.jsonPrimitive?.content)
+        assertEquals("hé", sample.options[0]["pinyin"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun 缺省或非法列数退回两列() {
+        val options = arrayOf(option("a", "河"), option("b", "海"))
+        assertEquals(2, MultiChoicePlugin.decode(payload(null, *options)).columns)
+        assertEquals(2, MultiChoicePlugin.decode(payload(4, *options)).columns)
+        assertEquals(2, MultiChoicePlugin.decode(payload(1, *options)).columns)
+        assertEquals(3, MultiChoicePlugin.decode(payload(3, *options)).columns)
+    }
+
+    @Test
+    fun 解码非法payload抛PayloadException() {
+        assertFailsWith<PayloadException> { MultiChoicePlugin.decode(JsonObject(emptyMap())) }
+        assertFailsWith<PayloadException> {
+            MultiChoicePlugin.decode(payload(2, option("a", "河")))
+        }
+        assertFailsWith<PayloadException> {
+            MultiChoicePlugin.decode(
+                buildJsonObject {
+                    put("options", buildJsonArray { add(JsonPrimitive("not-an-object")) })
+                },
+            )
+        }
+        assertFailsWith<PayloadException> {
+            MultiChoicePlugin.decode(
+                buildJsonObject {
+                    put("options", buildJsonArray {
+                        add(buildJsonObject { put("text", "河") })
+                        add(option("b", "海"))
+                    })
+                },
+            )
+        }
+        assertFailsWith<PayloadException> {
+            MultiChoicePlugin.decode(payload(2, option("same", "河"), option("same", "海")))
+        }
+    }
+
+    @Test
+    fun 编码为answer数组且不含selected别名() {
+        val response = MultiChoiceResponse(listOf("he2", "hai"))
+        val encoded = MultiChoicePlugin.encodeResponse(response)
+        assertEquals("""["he2","hai"]""", encoded["answer"].toString())
+        assertNull(encoded["selected"])
+        assertEquals(response, MultiChoicePlugin.decodeResponse(encoded))
+    }
+
+    @Test
+    fun 解码只读answer并忽略坏元素() {
+        val decoded = MultiChoicePlugin.decodeResponse(
+            buildJsonObject {
+                put("answer", buildJsonArray {
+                    add(JsonPrimitive("he2"))
+                    add(JsonPrimitive(""))
+                    add(JsonPrimitive(7))
+                    add(buildJsonObject { put("bad", "data") })
+                })
+            },
+        )
+        assertEquals(listOf("he2"), decoded.answer)
+
+        assertEquals(MultiChoiceResponse(), MultiChoicePlugin.decodeResponse(JsonObject(emptyMap())))
+    }
+
+    @Test
+    fun 点击切换选中项_全部取消时返回null() {
+        val first = MultiChoiceLogic.toggle(null, "he2")
+        assertEquals(listOf("he2"), first?.answer)
+        assertTrue(MultiChoiceLogic.isSelected(first, "he2"))
+        assertFalse(MultiChoiceLogic.isSelected(first, "hai"))
+
+        val second = MultiChoiceLogic.toggle(first, "hai")
+        assertEquals(listOf("he2", "hai"), second?.answer)
+
+        val removed = MultiChoiceLogic.toggle(second, "he2")
+        assertEquals(listOf("hai"), removed?.answer)
+
+        assertNull(MultiChoiceLogic.toggle(removed, "hai"))
+    }
+
+    @Test
+    fun 标准答案从set规则的expected解析_缺失或坏数据返回空() {
+        assertEquals(setOf("he2", "hai"), MultiChoiceLogic.expectedIds(checkResult("he2", "hai")))
+        assertEquals(emptySet(), MultiChoiceLogic.expectedIds(null))
+        assertEquals(emptySet(), MultiChoiceLogic.expectedIds(ScoreResult.Ungraded))
+        assertEquals(emptySet(), MultiChoiceLogic.expectedIds(ScoreResult.Graded(0.0)))
+        assertEquals(
+            setOf("he2"),
+            MultiChoiceLogic.expectedIds(
+                ScoreResult.Graded(
+                    0.0,
+                    detail = buildJsonObject {
+                        put("expected", buildJsonArray {
+                            add(JsonPrimitive("he2"))
+                            add(JsonPrimitive(""))
+                            add(buildJsonObject { put("bad", "data") })
+                        })
+                    },
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun 检查后应选标绿误选标红_其余禁用() {
+        val response = MultiChoiceResponse(listOf("he2", "he1"))
+        val result = checkResult("he2", "hai", "tang", "jiu")
+
+        assertEquals(OptionVisual.Right, MultiChoiceLogic.visualOf("he2", response, StepPhase.Checked, StepMode.Learn, result))
+        assertEquals(OptionVisual.Right, MultiChoiceLogic.visualOf("hai", response, StepPhase.Checked, StepMode.Learn, result))
+        assertEquals(OptionVisual.Wrong, MultiChoiceLogic.visualOf("he1", response, StepPhase.Checked, StepMode.Learn, result))
+        assertEquals(OptionVisual.Disabled, MultiChoiceLogic.visualOf("chi", response, StepPhase.Checked, StepMode.Learn, result))
+    }
+
+    @Test
+    fun 作答中显示选中_考试模式即使已出分也不标对错() {
+        val response = MultiChoiceResponse(listOf("he2"))
+        assertEquals(OptionVisual.Selected, MultiChoiceLogic.visualOf("he2", response, StepPhase.Answering, StepMode.Learn, null))
+        assertEquals(OptionVisual.Normal, MultiChoiceLogic.visualOf("hai", response, StepPhase.Answering, StepMode.Learn, null))
+
+        val result = checkResult("he2", "hai")
+        assertEquals(OptionVisual.Selected, MultiChoiceLogic.visualOf("he2", response, StepPhase.Checked, StepMode.Exam, result))
+        assertEquals(OptionVisual.Normal, MultiChoiceLogic.visualOf("hai", response, StepPhase.Checked, StepMode.Exam, result))
+    }
+
+    @Test
+    fun 没有标准答案时不误标红() {
+        val response = MultiChoiceResponse(listOf("he2"))
+        assertEquals(OptionVisual.Selected, MultiChoiceLogic.visualOf("he2", response, StepPhase.Checked, StepMode.Learn, null))
+        assertEquals(OptionVisual.Disabled, MultiChoiceLogic.visualOf("hai", response, StepPhase.Checked, StepMode.Learn, null))
+    }
+
+    @Test
+    fun 文案表三种语言键完整() {
+        assertTrue(MultiChoiceStrings.problems().isEmpty(), MultiChoiceStrings.problems().joinToString())
+    }
+}

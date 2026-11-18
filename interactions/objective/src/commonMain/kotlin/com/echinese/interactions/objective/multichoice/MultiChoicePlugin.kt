@@ -1,0 +1,159 @@
+package com.echinese.interactions.objective.multichoice
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.text.EText
+import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.str
+import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.engine.step.api.OptionVisual
+import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.api.StepPhase
+import com.echinese.engine.step.api.StepPlugin
+import com.echinese.engine.step.api.StepUiState
+import com.echinese.engine.step.kit.OptionCard
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
+
+/** 勾选角标边长（原型 .opts.multi .opt::after 18px）。 */
+private val BadgeSize = 18.dp
+
+/** 角标里的对勾（原型 14px）。 */
+private val BadgeCheckSize = 14.dp
+
+/**
+ * 多选插件（原型 .opts.multi）：右上角勾选角标，至少选一项才上报作答。
+ *
+ * 插件只负责选项区（勾选、选中态、检查后的对错标记）；判分、计时、反馈、按钮都由引擎负责。
+ * 作答按判分约定编码为 {"answer": [...]}，由 engine:scoring 的 set 规则判分。
+ */
+object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
+    override val type = "multi_choice"
+    override val answerable = true
+
+    override fun decode(payload: JsonObject): MultiChoicePayload = MultiChoicePayload.from(payload)
+
+    override fun encodeResponse(response: MultiChoiceResponse): JsonObject =
+        JsonObject(mapOf("answer" to JsonArray(response.answer.map { JsonPrimitive(it) })))
+
+    override fun decodeResponse(json: JsonObject): MultiChoiceResponse {
+        val raw = json["answer"] as? JsonArray ?: return MultiChoiceResponse()
+        return MultiChoiceResponse(
+            raw.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.takeIf(String::isNotBlank) }.distinct(),
+        )
+    }
+
+    @Composable
+    override fun Content(payload: MultiChoicePayload, state: StepUiState<MultiChoiceResponse>, host: StepHost) {
+        val columns = payload.columns
+        val gap = if (columns == 3) 10.dp else 12.dp
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            payload.options.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    row.forEach { option ->
+                        val id = payload.idOf(option)
+                        val visual = MultiChoiceLogic.visualOf(id, state.response, state.phase, host.mode, state.result)
+                        OptionCard(
+                            visual = visual,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                if (state.phase == StepPhase.Answering) {
+                                    host.onResponse(MultiChoiceLogic.toggle(state.response, id))
+                                }
+                            },
+                        ) {
+                            OptionContent(option, visual, columns, host)
+                        }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+
+    /** 选项内容交给选项渲染器；右上角角标由多选插件自己画，不改变选项尺寸。 */
+    @Composable
+    private fun OptionContent(option: JsonObject, visual: OptionVisual, columns: Int, host: StepHost) {
+        val vertical = if (columns == 3) 14.dp else 18.dp
+        val horizontal = if (columns == 3) 4.dp else 8.dp
+        Box(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier.fillMaxWidth().padding(vertical = vertical, horizontal = horizontal),
+                contentAlignment = Alignment.Center,
+            ) {
+                OptionBody(option, visual, host)
+            }
+            CheckBadge(
+                visual = visual,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp),
+            )
+        }
+    }
+
+    @Composable
+    private fun OptionBody(option: JsonObject, visual: OptionVisual, host: StepHost) {
+        val render = option["render"]?.jsonPrimitive?.content ?: "text"
+        val renderer = host.optionRenderer(render) ?: host.optionRenderer("text")
+        if (renderer != null) renderer.Render(option, visual, host)
+        else EText(option["text"]?.jsonPrimitive?.content ?: option["id"]?.jsonPrimitive?.content.orEmpty(), style = TextStyles.HanziM)
+    }
+
+    /** 右上角勾选角标（原型 .opts.multi .opt::after）：未选白底描边，选中 / 应选 / 误选用对应底色 + 白色对勾。 */
+    @Composable
+    private fun CheckBadge(visual: OptionVisual, modifier: Modifier = Modifier) {
+        val t = LocalTokens.current
+        val checked = visual == OptionVisual.Selected || visual == OptionVisual.Right || visual == OptionVisual.Wrong
+        val fill = when (visual) {
+            OptionVisual.Selected -> t.colors.brand
+            OptionVisual.Right -> t.colors.ok
+            OptionVisual.Wrong -> t.colors.bad
+            OptionVisual.Normal, OptionVisual.Disabled -> t.colors.card
+        }
+        val edge = when (visual) {
+            OptionVisual.Normal, OptionVisual.Disabled -> t.colors.line
+            else -> fill
+        }
+        val shape = RoundedCornerShape(t.radii.xs)
+        val state = str(if (checked) "multichoice.checked" else "multichoice.unchecked")
+        Box(
+            modifier
+                .size(BadgeSize)
+                .semantics { stateDescription = state }
+                .clip(shape)
+                .background(fill, shape)
+                .border(2.dp, edge, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) {
+                Image(
+                    painter = rememberVectorPainter(EIcons.Check),
+                    contentDescription = null,
+                    modifier = Modifier.size(BadgeCheckSize),
+                    colorFilter = ColorFilter.tint(t.colors.onBrand),
+                )
+            }
+        }
+    }
+}
