@@ -11,6 +11,8 @@ import com.echinese.engine.lesson.LessonStrings
 import com.echinese.feature.commerce.CommerceStrings
 import com.echinese.feature.commerce.unlock.UnlockEntry
 import com.echinese.feature.learn.LearnStrings
+import com.echinese.feature.learn.courses.CoursePickerEntry
+import com.echinese.feature.learn.courses.CourseStrings
 import com.echinese.feature.learn.LearnTab
 import com.echinese.feature.learn.hud.HudStrings
 import com.echinese.feature.learn.home.DailyQuestModule
@@ -117,6 +119,7 @@ object Plugins {
     fun screens(g: AppGraph): List<ScreenEntry> = listOf(
         LessonEntry(g.repos, g.lessons),
         UnlockEntry(g.repos),
+        CoursePickerEntry(g.repos, g.platform.clock),
     )
 
     val strings: List<StringTable> = listOf(
@@ -136,6 +139,7 @@ object Plugins {
         PassageStrings,
         NavStrings,
         LearnStrings,
+        CourseStrings,
         HudStrings,
         HomeStrings,
         PathStrings,
