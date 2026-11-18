@@ -1,0 +1,17 @@
+-- 键值表：设置、会话等小数据（模块设计 6.1）。值统一存字符串（复杂结构存 JSON）。
+CREATE TABLE kv (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+get:
+SELECT value FROM kv WHERE key = ?;
+
+put:
+INSERT OR REPLACE INTO kv(key, value) VALUES (?, ?);
+
+remove:
+DELETE FROM kv WHERE key = ?;
+
+all:
+SELECT * FROM kv;
