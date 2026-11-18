@@ -492,7 +492,14 @@ t(id="B-01", ms="M6", title="班级 Tab", module=CLS, pkg="", pre=["D-05"], prot
         "整页 LazyColumn；文案写在 ClassStrings（prefix class.），在 Plugins.kt strings 注册；没有班级时显示空态（加入班级入口跳 Route.ScanRoute）"],
   accept=["截图：class_tab", "单测：统一考试按钮状态（未开放 / 进行中 / 已结束）、作业胶囊状态"], ui=True, register=True)
 t(id="B-02", ms="M6", title="Tab 由配置决定", module=":shell", pkg="tabs", pre=["H-01"],
-  goal="ConfigRepository 的 tabs 决定底部 Tab；机构学员才显示班级。", accept=["单测：两种配置下的 Tab 列表"])
+  goal="ConfigRepository 的 tabs 决定底部 Tab；机构学员才显示班级。",
+  ctx=["现状：shell/App.kt 把 Plugins.tabs(graph) 全部交给 NavHost，NavHost / TabBar 再按 TabEntry.visible(session) 过滤；AppConfig.tabs（core:model config）目前没用上",
+       "数据：graph.repos.config.config（StateFlow<AppConfig>，tabs: List<String> 为 Tab type 的顺序）、graph.repos.account.session"],
+  reqs=["tabs/TabPlan.kt：纯函数 fun planTabs(registered: List<TabEntry>, configOrder: List<String>, session: Session?): List<TabEntry>——按配置顺序取已注册的 Tab；配置里没注册的 type 忽略；已注册但配置里没有的不显示；再按 visible(session) 过滤；结果为空时退回全部已注册且可见的 Tab（防止配置错误导致没有 Tab）",
+        "当前 Tab 不在新列表里（例如退出登录后班级 Tab 消失）时，切到列表第一个 Tab（NavState.switchTab）",
+        "在 shell/App.kt 里用 planTabs 的结果交给 NavHost（只改 tabs 那几行）；NavHost / TabBar 里已有的 visible 过滤可以保留"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/jvmTest/kotlin/com/echinese/shell/tabs/**"],
+  accept=["单测：两种配置下的 Tab 列表（含未注册 type、顺序调整、机构学员 / 非机构学员、空配置兜底）；当前 Tab 消失时切到第一个"])
 PRF = ":feature:profile"
 t(id="M-01", ms="M6", title="我的 Tab", module=PRF, pre=["D-05"], proto=["s-me"],
   goal="头像与目标、四格统计、我的课程与权益、离线下载、我的班级、扫码；界面语言、讲解语言、主题；退出登录。",
