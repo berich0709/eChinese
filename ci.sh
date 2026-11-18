@@ -46,7 +46,8 @@ case "$cmd" in
   lint) python3 tools/ci/lint.py ${mod:+"$mod"} ;;
   shot)
     id="${2:-adhoc}"
-    $G "$(task_for jvmTest)" -Proborazzi.test.record=true -Pechinese.shotId="$id"
+    # --rerun：测试任务可能已是最新（先跑过 test），截图测试必须真正重跑才会生成新图
+    $G "$(task_for jvmTest)" --rerun -Proborazzi.test.record=true -Pechinese.shotId="$id"
     python3 tools/ci/collect_shots.py "$id" ${mod:+"$mod"} ;;
   size) $G :androidApp:assembleRelease && python3 tools/ci/size.py ;;
   scope) python3 tools/ci/scope.py "${mod:?用法：./ci.sh scope <任务ID>}" ;;
