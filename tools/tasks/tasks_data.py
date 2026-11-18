@@ -234,11 +234,27 @@ t(id="R-06", ms="M3", title="设置存储", module=DATA, pkg="settings", pre=["R
 # ---------------- M4 学习与练习 ----------------
 LRN = ":feature:learn"
 t(id="L-01", ms="M4", title="学习 Tab 顶部 HUD", module=LRN, pkg="hud", pre=["D-05"], proto=["s-learn"],
-  goal="课程胶囊（点开课程切换）、连续天数、XP、今日目标环。", accept=["截图：learn_hud"], ui=True)
+  goal="课程胶囊（点开课程切换）、连续天数、XP、今日目标环。",
+  ctx=["学习 Tab 骨架已就绪（只读）：LearnTab / LearnScreen / LearnModel。LearnScreen 已调用 hud/LearnHud.kt 里的 LearnHud(course, progress, onCourseClick, modifier)；该文件目前是占位实现，本卡重写它，签名不变",
+       "数据：Course.level（如 HSK 2）、Course.kind；ProgressSnapshot.streakDays / xpToday / minutesToday / dailyGoalMinutes；course 或 progress 为 null 时显示骨架态（不崩溃）",
+       "LearnStrings（feature/learn/.../LearnStrings.kt）可以追加 learn.hud.* 键（三语一致），不要改已有键"],
+  reqs=["原型 .hud：左侧课程胶囊（科目小徽标 + 等级 + 下拉箭头，整块可点）；右侧火焰 + 连续天数、闪电 + 今日 XP（金色）、今日目标环（D-05 RingProgress，minutesToday / dailyGoalMinutes）", "底部 2dp 分隔线（原型）", "图标用 EIcon(EIcons.Flame / Bolt / ChevD …)"],
+  extra_allow=["feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/LearnStrings.kt"],
+  accept=["截图：learn_hud（有数据）、learn_hud_loading（course、progress 为 null）"], ui=True)
 t(id="L-02", ms="M4", title="路径布局 CourseLayout(path)", module=LRN, pkg="layout/path", pre=["C-04", "D-05"], proto=["s-learn"],
   goal="节点左右交错的竖向路径，单元横幅吸顶，单元分隔线。",
-  reqs=["节点由 NodePlugin 渲染，本任务只负责位置与滚动", "初次进入滚动到当前节点"],
-  accept=["截图：path_unit3", "单测：交错偏移计算"], ui=True, register=True)
+  ctx=["契约（只读）：core:designsystem slot/Slots.kt 的 CourseLayout.Layout(course, tree, nodes: Registry<NodePlugin>, onNode)；LearnScreen 按 course.layout 查找并调用，点击分发（锁定提示、解锁面板）已由 LearnScreen 处理，布局只调 onNode(node)",
+       "课程树：NodeTree.children(null) 是单元（type=group，payload 有 unitNo、section、可选 hanzi；标题是 LocalizedText），children(unitId) 是单元内节点，状态用 tree.stateOf(id)；Mock 数据见 core/model/src/commonTest/resources/course/tree.json",
+       "注册：在 shell/Plugins.kt 的 layouts 列表加一行 PathLayout"],
+  reqs=["layout/path/PathLayout.kt：object PathLayout : CourseLayout，type = \"path\"；用 LazyColumn",
+        "单元横幅（原型 .unit-banner）：吸顶（stickyHeader），显示「BAGIAN {section} · UNIT {unitNo}」和标题（hanzi · 当前讲解语言标题），文案键走 LearnStrings 追加 learn.path.*",
+        "节点左右交错（原型：中 → 右 → 右偏 → 中 → 左 …，用一个纯函数 offsetFor(index): Dp 计算，单测覆盖），节点本身由 nodes[node.type]?.PathNode(node, state) { onNode(node) } 渲染；未注册的类型跳过不占位",
+        "单元之间有分隔（原型 .unit-sep）",
+        "初次进入滚动到当前节点（第一个 Available 或 InProgress 的节点）",
+        "列表底部留 140dp 空白，避免被学习页底部双卡（HomeModule）挡住",
+        "截图测试用测试里自建的假 NodePlugin（画一个 70dp 圆，按状态着色），不依赖 L-03"],
+  extra_allow=["feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/LearnStrings.kt"],
+  accept=["截图：path_unit3", "单测：交错偏移计算、当前节点下标计算"], ui=True, register=True)
 t(id="L-03", ms="M4", title="节点插件 ×5", module=LRN, pkg="nodes", pre=["L-02"], proto=["s-learn"],
   goal="lesson、checkpoint、review、paper、group 五种节点：完成（勾 + 星级）/ 当前（呼吸 + 开始气泡）/ 锁定。",
   reqs=["点锁定节点用 Toast 显示锁定原因（前置未完成 / 没有权益 / 还没到日期）", "milestone（宝箱）节点一并实现"],
