@@ -61,6 +61,9 @@ data class ProgressSnapshot(
     val reviewDue: Int = 0,
     /** 课程完成度 0..1（课程切换面板的进度条）；服务端计算。 */
     val completion: Float = 0f,
+    /** 已掌握词数、累计学习分钟（「我的」页统计）；服务端计算。 */
+    val wordsMastered: Int = 0,
+    val studyMinutesTotal: Int = 0,
     /** 掌握度：知识点类别 → 0..1。 */
     val mastery: Map<String, Float> = emptyMap(),
 )

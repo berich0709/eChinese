@@ -39,7 +39,7 @@ import kotlinx.serialization.Serializable
 class MockLearningRepository : LearningRepository {
     val events = mutableListOf<LearningEvent>()
     private val snapshot = MutableStateFlow(
-        ProgressSnapshot("hsk2", xpTotal = 340, xpToday = 30, streakDays = 12, dailyGoalMinutes = 10, minutesToday = 6, reviewDue = 14, completion = 0.45f,
+        ProgressSnapshot("hsk2", xpTotal = 2340, xpToday = 30, streakDays = 12, dailyGoalMinutes = 10, minutesToday = 6, reviewDue = 14, completion = 0.45f, wordsMastered = 412, studyMinutesTotal = 18 * 60,
             mastery = mapOf("vocab" to 0.68f, "grammar" to 0.54f, "listening" to 0.72f, "reading" to 0.61f)),
     )
     private val wrong = MutableStateFlow(List(9) { ItemRef("it-w$it") })
