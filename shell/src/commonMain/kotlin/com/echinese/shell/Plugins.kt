@@ -68,6 +68,8 @@ import com.echinese.interactions.cards.sentence.SentencePlugin
 import com.echinese.interactions.cards.sentence.SentenceStrings
 import com.echinese.interactions.cards.wordcard.WordCardPlugin
 import com.echinese.shell.nav.NavStrings
+import com.echinese.shell.scan.ScanEntry
+import com.echinese.shell.scan.ScanStrings
 import com.echinese.interactions.cards.wordcard.WordCardStrings
 import com.echinese.interactions.objective.charcompose.CharComposePlugin
 import com.echinese.interactions.objective.charcompose.CharComposeStrings
@@ -158,6 +160,7 @@ object Plugins {
 
     /** 二级页：一种 Route 一个页面。 */
     fun screens(g: AppGraph): List<ScreenEntry> = listOf(
+        ScanEntry(g.repos, g.platform.scanner, g.links),
         LessonEntry(g.repos, g.lessons),
         UnlockEntry(g.repos),
         CoursePickerEntry(g.repos, g.platform.clock),
@@ -186,6 +189,7 @@ object Plugins {
         LookupStrings,
         PassageStrings,
         NavStrings,
+        ScanStrings,
         LearnStrings,
         PracticeStrings,
         ToolsStrings,
