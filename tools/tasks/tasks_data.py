@@ -299,7 +299,15 @@ t(id="L-06", ms="M4", title="课时页宿主与刷新", module=LRN, pkg="lesson"
   accept=["单测：LessonFlow 状态转换；完成后当前节点前移（用 mockRepositories：完成 u3l3 后 u3l4 变为 Available）；错题再练完成不重复调用 completeNode", "截图：lesson_flow_done（走完一节只有一步的课后显示的完成页）"], ui=True)
 PRA = ":feature:practice"
 t(id="X-01", ms="M4", title="练习 Tab", module=PRA, pre=["D-05"], proto=["s-practice"],
-  goal="今日复习卡、错题本、生词本、专项练习入口。", accept=["截图：practice_tab"], ui=True)
+  goal="今日复习卡、错题本、生词本、专项练习入口。",
+  ctx=["Tab 契约（只读）：slot/Slots.kt 的 TabEntry（type、labelKey、Icon、visible、Root(nav)）；参考已完成的 feature:learn 的 LearnTab（构造函数拿仓库，Icon 用 EIcon，Root 里 remember 一个模型类再 collectAsState）",
+       "数据：repos.learning.reviewQueue().dueToday.size（Mock 14）、wrongBook().size（Mock 9）、wordBook().size（Mock 126）；预计用时按每题 25 秒取整到分钟",
+       "路由：今日复习 → Route.ReviewRoute(\"due\")；错题本 → ReviewRoute(\"wrong\")；生词本 → ReviewRoute(\"words\")；专项练习（声调 / 听力 / 阅读 / 汉字）→ ReviewRoute(\"tone\" / \"listening\" / \"reading\" / \"hanzi\")；复习页本身是 X-04，本卡只跳转",
+       "「工具」分组（拼音表、定级测试）是 X-02，本卡在列表末尾留一个 PracticeToolsSlot 占位（空 Composable，X-02 填）"],
+  reqs=["PracticeTab.kt：class PracticeTab(repos: Repositories) : TabEntry，type = \"practice\"，图标 EIcons.Practice；在 shell/Plugins.kt 的 tabs(g) 里加一行 PracticeTab(g.repos)",
+        "原型 s-practice：页标题；主色复习大卡（右侧大号「复」字水印、到期数 · 预计分钟、白色「开始复习」按钮）；错题本 / 生词本两张数字卡；「专项练习」分组 2×2 卡片（彩色图标块 + 印尼语名 + 中文小字）",
+        "整页 LazyColumn；文案写在 PracticeStrings（prefix practice.），在 Plugins.kt strings 注册"],
+  accept=["截图：practice_tab", "单测：预计分钟计算；文案三语一致"], ui=True, register=True)
 t(id="X-02", ms="M4", title="工具区：拼音表与定级入口", module=PRA, pkg="tools", pre=["X-01"], proto=["s-practice"],
   goal="拼音表页面（声调、声母、韵母，点读）和定级测试入口。", accept=["截图：pinyin_chart"], ui=True)
 t(id="X-03", ms="M4", title="掌握度", module=PRA, pkg="mastery", pre=["R-03"], proto=["s-practice"],
@@ -332,8 +340,15 @@ t(id="K-02", ms="M5", title="翻页策略与分部交卷", module=EXE, pkg="navi
 EXF = ":feature:exam"
 t(id="K-03", ms="M5", title="考试 Tab", module=EXF, pre=["D-05"], proto=["s-exam"],
   goal="目标与预估分、试卷列表（免费 / 付费锁 / 已完成成绩）、分部练、定级入口、最近成绩。",
-  ctx=["考试板块使用严肃视觉：深蓝头部、细边框，不用 3D 按钮和 XP"],
-  accept=["截图：exam_tab"], ui=True)
+  ctx=["考试板块使用严肃视觉：深蓝头部（tokens 的 exam / exam2 / examSoft 色）、细边框，不用 3D 按钮和 XP",
+       "Tab 契约（只读）：slot/Slots.kt 的 TabEntry；参考 feature:learn 的 LearnTab 写法",
+       "数据：目标 repos.account.goal（LearningGoal.targetLevel、examDateMs，Mock 为 HSK 4、2027-03-12；为 null 时头部显示「设定目标」入口，跳 Route.TabRoute(\"me\") 暂代）；预估分 repos.papers.predictedScore(level)；及格线、满分取该等级第一张模考 Paper 的 scoring（repos.papers.paper(id)），取不到时用 180 / 300；试卷 repos.papers.papers(\"hsk\", level)：kind = mock 为整卷模考，kind = section 为分部练",
+       "锁定：PaperSummary.free 为 true 或 offerIds 为空即免费；否则用 core:model commerce 的 covers(ContentRef(\"paper_pack\", paperId), clock.nowMs()) 判断（Mock 兑换码 HSK4-MOCK-2026 解锁 pp-hsk4-m2）；距考试天数用注入的 Clock",
+       "路由：免费 / 已拥有的试卷 → Route.PaperRoute(id, \"exam\")；锁定 → Route.UnlockRoute(offerIds)；分部练 → PaperRoute(id, \"practice\")；定级测试 → Route.PlacementRoute（作答页是 K-04，本卡只跳转）"],
+  reqs=["ExamTab.kt：class ExamTab(repos: Repositories, clock: Clock) : TabEntry，type = \"exam\"，图标 EIcons.Exam；在 Plugins.kt 的 tabs(g) 加一行 ExamTab(g.repos, g.platform.clock)",
+        "原型 s-exam：深蓝头部（页标题、目标卡：Target HSK 4 · 日期 · N 天后、预估分 x / 300、及格 ≥ 180、进度条带及格线刻度）；「整卷模考」列表（等级方块、标题、已完成显示「完成 · 214 / 300 · 通过」、未完成显示「100 题 · 105 分钟」、右侧 免费 / 🔒Premium 胶囊）；「分部练」三格（中文大字 + 印尼语名 + 练习模式）；定级测试卡",
+        "整页 LazyColumn；文案写在 ExamStrings（prefix exam.），在 Plugins.kt strings 注册；日期按界面语言格式化（只用 kotlinx-datetime，不用 java.time）"],
+  accept=["截图：exam_tab（有目标）、exam_tab_no_goal", "单测：距考试天数、试卷行状态（免费 / 已完成 / 锁定 / 兑换后解锁）"], ui=True, register=True)
 t(id="K-04", ms="M5", title="考试作答页", module=EXF, pkg="run", pre=["K-01", "D-04"], proto=["s-exam-run"],
   goal="深色头部、计时胶囊（最后 1 分钟变红）、分部标签、题号、考试模式下的作答（复用插件，mode = Exam）。",
   accept=["截图：exam_run / exam_run_last_minute"], ui=True)
