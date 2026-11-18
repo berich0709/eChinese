@@ -1,6 +1,9 @@
 package com.echinese.engine.lesson.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,14 +15,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -29,32 +33,134 @@ import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.step.api.StepHost
 
-/** 反馈浮层（原型 .fb）：固定在底部按钮上方，不改变页面高度。 */
+/**
+ * 反馈浮层（原型 .fb）：固定在底部按钮上方，覆盖在内容上，不改变页面高度。
+ * 对 / 错显示标题和标准答案；待出分用中性色，不显示对错；答对时显示 XP，右上角提供「问 AI」入口。
+ */
 @Composable
-internal fun FeedbackPanel(state: LessonState, host: StepHost, modifier: Modifier = Modifier) {
-    val t = LocalTokens.current.colors
+internal fun FeedbackPanel(
+    state: LessonState,
+    host: StepHost,
+    xpGain: Int,
+    modifier: Modifier = Modifier,
+) {
+    val tone = feedbackTone(state.result) ?: return
+    val t = LocalTokens.current
     val s = LocalStrings.current
     val graded = state.result as? ScoreResult.Graded
-    val (bg, ink, accent, titleKey) = when {
-        graded == null -> Quad(t.goldSoft, t.goldDark, t.gold, "lesson.pending")
-        graded.correct -> Quad(t.okBg, t.okDark, t.ok, "lesson.ok")
-        else -> Quad(t.badBg, t.badDark, t.bad, "lesson.bad")
+    val titleKey = when (tone) {
+        FeedbackTone.Ok -> "lesson.ok"
+        FeedbackTone.Bad -> "lesson.bad"
+        FeedbackTone.Pending -> "lesson.pending"
     }
-    Box(modifier.fillMaxWidth().background(bg, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).padding(20.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val background = when (tone) {
+        FeedbackTone.Ok -> t.colors.okBg
+        FeedbackTone.Bad -> t.colors.badBg
+        FeedbackTone.Pending -> t.colors.card
+    }
+    val ink = when (tone) {
+        FeedbackTone.Ok -> t.colors.okDark
+        FeedbackTone.Bad -> t.colors.badDark
+        FeedbackTone.Pending -> t.colors.ink
+    }
+    val accent = when (tone) {
+        FeedbackTone.Ok -> t.colors.ok
+        FeedbackTone.Bad -> t.colors.bad
+        FeedbackTone.Pending -> t.colors.muted
+    }
+    val icon = when (tone) {
+        FeedbackTone.Ok -> EIcons.Check
+        FeedbackTone.Bad -> EIcons.X
+        FeedbackTone.Pending -> EIcons.Clock
+    }
+    val answer = expectedAnswerText(graded?.detail?.get("expected"))
+    val shape = RoundedCornerShape(topStart = t.radii.sheet, topEnd = t.radii.sheet)
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(background, shape)
+            .then(if (tone == FeedbackTone.Pending) Modifier.border(1.dp, t.colors.line, shape) else Modifier)
+            .padding(horizontal = t.spacing.xl, vertical = t.spacing.lg),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(34.dp).background(accent, CircleShape), contentAlignment = Alignment.Center) {
-                    Image(rememberVectorPainter(if (graded?.correct == false) EIcons.X else EIcons.Check), null,
-                        Modifier.size(20.dp), colorFilter = ColorFilter.tint(t.onBrand))
+                    Image(
+                        painter = rememberVectorPainter(icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        colorFilter = ColorFilter.tint(t.colors.onBrand),
+                    )
                 }
-                Spacer(Modifier.width(10.dp))
-                EText(s[titleKey], style = TextStyles.H2, color = ink, modifier = Modifier.weight(1f))
-                if (graded?.correct == true && state.xp > 0) EText("+10", style = TextStyles.Title, color = t.goldDark)
+                Spacer(Modifier.width(t.spacing.sm))
+                EText(s[titleKey], style = TextStyles.H2, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
+                if (tone != FeedbackTone.Pending) {
+                    Spacer(Modifier.width(t.spacing.sm))
+                    AskAiEntry(
+                        label = s["lesson.ask_ai"],
+                        tint = if (tone == FeedbackTone.Bad) t.colors.badDark else t.colors.brandInk,
+                        onClick = { host.event("ask_ai", mapOf("stepId" to state.step.id)) },
+                    )
+                }
             }
-            state.step.explanation?.let { EText(it[host.explainLang], style = TextStyles.Body, color = t.ink2) }
-            if (graded?.correct == false) EText(s["lesson.ask_ai"], style = TextStyles.Small, color = t.badDark)
+            if (answer != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    EText(s["lesson.answer"], style = TextStyles.Body, color = t.colors.ink2)
+                    Spacer(Modifier.width(t.spacing.xs))
+                    EText(answer, style = TextStyles.Title, color = t.colors.ink, modifier = Modifier.weight(1f))
+                    if (tone == FeedbackTone.Ok && xpGain > 0) {
+                        Spacer(Modifier.width(t.spacing.sm))
+                        XpBadge(xpGain)
+                    }
+                }
+            } else if (tone == FeedbackTone.Ok && xpGain > 0) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { XpBadge(xpGain) }
+            }
+            val explanation = state.step.explanation
+            if (explanation != null && tone != FeedbackTone.Pending) {
+                EText(explanation[host.explainLang], style = TextStyles.Body, color = t.colors.ink2)
+            }
         }
     }
 }
 
-private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+/** 答对后的 +XP（原型 .fb-xp）：闪电图标 + 金色数字。 */
+@Composable
+private fun XpBadge(xpGain: Int) {
+    val t = LocalTokens.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painter = rememberVectorPainter(EIcons.Bolt),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            colorFilter = ColorFilter.tint(t.colors.gold),
+        )
+        EText(LocalStrings.current.format("lesson.xp", xpGain), style = TextStyles.Title, color = t.colors.goldDark)
+    }
+}
+
+/** 浮层右上角的「问 AI」入口：只上报事件，不接真实 AI。 */
+@Composable
+private fun AskAiEntry(label: String, tint: Color, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(LocalTokens.current.radii.sm))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painter = rememberVectorPainter(EIcons.Spark),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            colorFilter = ColorFilter.tint(tint),
+        )
+        EText(label, style = TextStyles.Small, color = tint, maxLines = 1)
+    }
+}

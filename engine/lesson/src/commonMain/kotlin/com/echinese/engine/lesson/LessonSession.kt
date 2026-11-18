@@ -32,6 +32,8 @@ data class LessonState(
     /** 连续答对次数（≥3 时显示 KOMBO）。 */
     val combo: Int = 0,
     val xp: Int = 0,
+    /** 最近一次检查获得的 XP（反馈浮层显示 +N；复习模式、答错、待出分为 0）。 */
+    val xpGain: Int = 0,
     val answered: Int = 0,
     val correct: Int = 0,
     val wrongStepIds: List<String> = emptyList(),
@@ -104,13 +106,15 @@ class LessonSession(
         val result = scoring.score(playable.step.scoring, json)
         val graded = result as? ScoreResult.Graded
         val ok = graded?.correct == true
+        val gain = if (ok && mode == StepMode.Learn) xpPerCorrect else 0
         _state.value = s.copy(
             phase = StepPhase.Checked,
             result = result,
             answered = s.answered + if (graded != null) 1 else 0,
             correct = s.correct + if (ok) 1 else 0,
             combo = if (graded == null) s.combo else if (ok) s.combo + 1 else 0,
-            xp = s.xp + if (ok && mode == StepMode.Learn) xpPerCorrect else 0,
+            xp = s.xp + gain,
+            xpGain = gain,
             wrongStepIds = if (graded != null && !ok) s.wrongStepIds + playable.step.id else s.wrongStepIds,
         )
         record("answer", playable.step, json, result)

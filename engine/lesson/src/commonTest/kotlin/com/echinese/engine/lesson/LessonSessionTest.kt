@@ -2,15 +2,18 @@ package com.echinese.engine.lesson
 
 import androidx.compose.runtime.Composable
 import com.echinese.core.data.mock.MockLearningRepository
+import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.content.ScoringSpec
 import com.echinese.core.model.content.Step
+import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.platform.fake.FakeClock
 import com.echinese.engine.scoring.api.ScoringEngine
 import com.echinese.engine.scoring.rules.builtInRules
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepCatalog
 import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
@@ -52,8 +55,8 @@ class LessonSessionTest {
     private val catalog = StepCatalog(listOf(FakeChoice, FakeCard), emptyList(), emptyList())
     private val learning = MockLearningRepository()
 
-    private fun TestScope.session(vararg steps: Step) =
-        LessonSession(Lesson("ls-1", steps = steps.toList()), catalog, ScoringEngine(builtInRules()), learning, FakeClock(), this)
+    private fun TestScope.session(vararg steps: Step, mode: StepMode = StepMode.Learn) =
+        LessonSession(Lesson("ls-1", steps = steps.toList()), catalog, ScoringEngine(builtInRules()), learning, FakeClock(), this, mode = mode)
 
     @Test fun 没有作答不能检查() = runTest {
         val s = session(q("1"))
@@ -76,6 +79,21 @@ class LessonSessionTest {
         assertEquals(listOf("4"), s.retryLesson().steps.map { it.id })
     }
 
+    @Test fun 连对与XP按题逐步累计() = runTest {
+        val s = session(q("1"), q("2"), q("3"))
+        s.onResponse("b"); s.check()
+        assertEquals(1, s.state.value.combo)
+        assertEquals(10, s.state.value.xp)
+        s.next()
+        s.onResponse("b"); s.check()
+        assertEquals(2, s.state.value.combo)
+        assertEquals(20, s.state.value.xp)
+        s.next()
+        s.onResponse("b"); s.check()
+        assertEquals(3, s.state.value.combo)
+        assertEquals(30, s.state.value.xp)
+    }
+
     @Test fun 跳过同类题不计分() = runTest {
         val s = session(q("1", skippable = "listening"), q("2"), q("3", skippable = "listening"), q("4"))
         s.skipCategory("listening")
@@ -83,6 +101,37 @@ class LessonSessionTest {
         s.onResponse("b"); s.check(); s.next()
         assertEquals("4", s.state.value.step.id, "第 3 题也是听力，应被跳过")
         assertEquals(0, s.state.value.wrongStepIds.size)
+    }
+
+    @Test fun 跳过会记录skip事件且不计入作答() = runTest {
+        val s = session(q("1", skippable = "listening"), q("2"))
+        s.skipCategory("listening")
+        advanceUntilIdle()
+        val event = learning.events.single { it.kind == "skip" }
+        assertEquals("1", event.itemId)
+        assertEquals(JsonPrimitive("listening"), event.extra?.get("category"))
+        assertEquals(0, s.state.value.answered)
+        assertEquals(0, s.state.value.correct)
+        assertEquals(0, s.state.value.xp)
+    }
+
+    @Test fun 复习模式发连对但不发XP() = runTest {
+        val s = session(q("1"), mode = StepMode.Review)
+        s.onResponse("b"); s.check()
+        assertEquals(1, s.state.value.combo)
+        assertEquals(0, s.state.value.xp)
+        assertEquals(1, s.state.value.correct)
+    }
+
+    @Test fun 待出分不计对错不发XP() = runTest {
+        val s = session(Step("p1", "single_choice", scoring = ScoringSpec("remote")))
+        s.onResponse("b"); s.check()
+        assertIs<ScoreResult.Pending>(s.state.value.result)
+        assertEquals(StepPhase.Checked, s.state.value.phase)
+        assertEquals(0, s.state.value.answered)
+        assertEquals(0, s.state.value.correct)
+        assertEquals(0, s.state.value.combo)
+        assertEquals(0, s.state.value.xp)
     }
 
     @Test fun 展示类步骤直接继续() = runTest {
@@ -106,4 +155,6 @@ class LessonSessionTest {
         assertEquals(listOf("answer", "complete"), learning.events.map { it.kind })
         assertEquals(JsonObject(mapOf("answer" to JsonPrimitive("b"))), learning.events.first().response)
     }
+
+    @Test fun 三种语言的文案键完整() = assertEquals(emptyList(), LessonStrings.problems())
 }

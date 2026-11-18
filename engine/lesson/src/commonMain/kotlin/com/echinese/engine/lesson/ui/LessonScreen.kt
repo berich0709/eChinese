@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,6 +33,7 @@ import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.motion.slideUpIn
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonSession
@@ -69,6 +71,8 @@ fun LessonScreen(
     }
     val t = LocalTokens.current
     val s = LocalStrings.current
+    val tone = feedbackTone(state.result)
+    val feedbackVisible = state.phase == StepPhase.Checked && state.answerable && tone != null
     // 点字查词：整页共用一个控制器，面板挂在根部（遮罩盖住整页）；换题时关闭
     val lookup = rememberLookupController()
     LaunchedEffect(state.index) { lookup.dismiss() }
@@ -92,17 +96,24 @@ fun LessonScreen(
                     }
                     val skip = state.step.skippable
                     if (skip != null && state.phase == StepPhase.Answering) {
-                        GhostButton(s["lesson.skip_$skip"].uppercase(), onClick = { session.skipCategory(skip) },
+                        GhostButton(s[skipLabelKey(skip)].uppercase(), onClick = { session.skipCategory(skip) },
                             modifier = Modifier.align(Alignment.CenterHorizontally), color = t.colors.muted)
                     }
                     Spacer(Modifier.height(24.dp))
                 }
             }
-            Spacer(Modifier.height(if (state.phase == StepPhase.Checked && state.answerable) 0.dp else 0.dp))
             BottomBar(state, session)
         }
-        if (state.phase == StepPhase.Checked && state.answerable) {
-            FeedbackPanel(state, host, Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp))
+        if (feedbackVisible) {
+            FeedbackPanel(
+                state = state,
+                host = host,
+                xpGain = state.xpGain,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = FeedbackBottomInset)
+                    .slideUpIn(visible = true),
+            )
         }
         LookupPanelHost(lookup, host)
     }
@@ -127,6 +138,13 @@ private fun StepHeader(state: LessonState) {
     if (instruction != null) EText(instruction[LocalStrings.current.lang], style = TextStyles.Question)
 }
 
+/** 「现在不方便听 / 说」按钮的文案键；数据里用 listening / speaking，也兼容简写。 */
+private fun skipLabelKey(category: String): String = when (category) {
+    "listen", "listening" -> "lesson.skip_listening"
+    "speak", "speaking" -> "lesson.skip_speaking"
+    else -> "lesson.skip_$category"
+}
+
 private fun kindIcon(kind: String): ImageVector? = when (kind) {
     "listening" -> EIcons.Headph
     "speaking" -> EIcons.Mic
@@ -137,6 +155,9 @@ private fun kindIcon(kind: String): ImageVector? = when (kind) {
     "image", "match", "parts" -> EIcons.Grid
     else -> null
 }
+
+/** 浮层底边留出底部按钮的高度（52dp 按钮 + 4dp 厚度 + 上下间距）。 */
+private val FeedbackBottomInset = 92.dp
 
 @Composable
 private fun BottomBar(state: LessonState, session: LessonSession) {

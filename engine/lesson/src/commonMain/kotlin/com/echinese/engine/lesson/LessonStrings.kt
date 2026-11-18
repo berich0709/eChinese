@@ -7,7 +7,8 @@ object LessonStrings : StringTable {
     override val prefix = "lesson."
     override val id = mapOf(
         "lesson.combo" to "KOMBO ×{0}",
-        "lesson.ok" to "Bagus sekali!", "lesson.bad" to "Belum tepat", "lesson.pending" to "Terkirim · AI sedang menilai",
+        "lesson.ok" to "Bagus sekali!", "lesson.bad" to "Belum tepat", "lesson.pending" to "Terkirim · skor menyusul",
+        "lesson.answer" to "Jawaban benar:", "lesson.xp" to "+{0}",
         "lesson.ask_ai" to "Tanya AI kenapa", "lesson.skip_listening" to "Tidak bisa mendengar sekarang",
         "lesson.skip_speaking" to "Tidak bisa bicara sekarang", "lesson.unsupported_title" to "Perlu pembaruan aplikasi",
         "lesson.unsupported_body" to "Jenis soal ini butuh versi aplikasi yang lebih baru. Lewati dulu, tidak dihitung salah.",
@@ -19,7 +20,8 @@ object LessonStrings : StringTable {
     )
     override val en = mapOf(
         "lesson.combo" to "COMBO ×{0}",
-        "lesson.ok" to "Excellent!", "lesson.bad" to "Not quite", "lesson.pending" to "Submitted · AI is scoring",
+        "lesson.ok" to "Excellent!", "lesson.bad" to "Not quite", "lesson.pending" to "Submitted · score coming soon",
+        "lesson.answer" to "Correct answer:", "lesson.xp" to "+{0}",
         "lesson.ask_ai" to "Ask AI why", "lesson.skip_listening" to "Can't listen now",
         "lesson.skip_speaking" to "Can't speak now", "lesson.unsupported_title" to "App update needed",
         "lesson.unsupported_body" to "This question type needs a newer app version. Skip it for now — it won't count as wrong.",
@@ -31,7 +33,8 @@ object LessonStrings : StringTable {
     )
     override val zh = mapOf(
         "lesson.combo" to "连对 ×{0}",
-        "lesson.ok" to "太棒了！", "lesson.bad" to "还差一点", "lesson.pending" to "已提交 · AI 评分中",
+        "lesson.ok" to "太棒了！", "lesson.bad" to "还差一点", "lesson.pending" to "已提交，稍后出分",
+        "lesson.answer" to "正确答案：", "lesson.xp" to "+{0}",
         "lesson.ask_ai" to "问 AI 为什么", "lesson.skip_listening" to "现在不方便听",
         "lesson.skip_speaking" to "现在不方便说", "lesson.unsupported_title" to "需要更新 App",
         "lesson.unsupported_body" to "这种题型需要新版本 App。可以先跳过，不算错题。",
