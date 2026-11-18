@@ -71,6 +71,8 @@ import com.echinese.interactions.objective.reorder.ReorderPlugin
 import com.echinese.interactions.objective.reorder.ReorderStrings
 import com.echinese.interactions.objective.stroketrace.StrokeTracePlugin
 import com.echinese.interactions.objective.stroketrace.StrokeTraceStrings
+import com.echinese.interactions.objective.truefalse.TrueFalsePlugin
+import com.echinese.interactions.objective.truefalse.TrueFalseStrings
 
 /**
  * ★ 插件注册表：新增题型、题干块、选项渲染器、文案表都只在这里加一行（只允许新增行，./ci.sh scope 会检查）。
@@ -80,6 +82,7 @@ object Plugins {
     val steps: List<StepPlugin<*, *>> = listOf(
         CharComposePlugin,
         SingleChoice,
+        TrueFalsePlugin,
         FillBlankPlugin,
         MatchPlugin,
         MultiChoicePlugin,
@@ -148,6 +151,7 @@ object Plugins {
         FillBlankStrings,
         MatchStrings,
         MultiChoiceStrings,
+        TrueFalseStrings,
         StrokeTraceStrings,
         WordCardStrings,
         SentenceStrings,
