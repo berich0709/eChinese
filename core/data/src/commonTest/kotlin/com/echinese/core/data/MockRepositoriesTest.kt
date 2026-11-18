@@ -30,11 +30,14 @@ class MockRepositoriesTest {
     }
 
     @Test fun 完成课时后乐观解锁下一节() = runTest {
-        val courses = repos.courses as MockCourseRepository
-        courses.complete("u3l3", 3)
+        val courses = repos.courses
+        courses.completeNode("hsk2", "u3l3", 3)
         val tree = courses.tree("hsk2").first()
         assertEquals(NodeState.Done(3), tree.stateOf("u3l3"))
         assertEquals(NodeState.Available, tree.stateOf("u3l4"))
+        // 星级只升不降
+        courses.completeNode("hsk2", "u3l1", 1)
+        assertEquals(NodeState.Done(3), courses.tree("hsk2").first().stateOf("u3l1"))
     }
 
     @Test fun 点字查词() = runTest {

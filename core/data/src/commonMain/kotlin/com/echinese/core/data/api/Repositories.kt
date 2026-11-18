@@ -34,6 +34,11 @@ interface CourseRepository {
     /** 课程树 + 服务端算好的节点状态；离线完成课时后会先乐观更新，联网后被服务端覆盖。 */
     fun tree(courseId: String): Flow<NodeTree>
     suspend fun lesson(lessonId: String): Lesson
+    /**
+     * 乐观进度：课时完成后本地先把节点标为完成（星级取较高值），并按 Node.unlockHints 解锁后续节点，
+     * 路径立刻刷新；联网同步后 [tree] 以服务端状态为准覆盖。
+     */
+    suspend fun completeNode(courseId: String, nodeId: String, stars: Int)
 }
 
 interface PaperRepository {

@@ -36,11 +36,12 @@ class MockCourseRepository : CourseRepository {
         if (lessonId == "ls-u3l3") fullLesson
         else fullLesson.copy(id = lessonId, steps = fullLesson.steps.take(4))
 
-    /** 乐观进度：本地先把节点标为完成并解锁提示里的下一节（Mock 里也当作服务端结果）。 */
-    fun complete(nodeId: String, stars: Int) {
+    /** 乐观进度：本地先把节点标为完成并解锁提示里的下一节（Mock 里也当作服务端结果）。星级只升不降，已开放的节点不回退。 */
+    override suspend fun completeNode(courseId: String, nodeId: String, stars: Int) {
         val t = tree.value
-        val next = t.nodes.firstOrNull { it.id == nodeId }?.unlockHints.orEmpty()
-        tree.value = t.copy(states = t.states + (nodeId to NodeState.Done(stars)) + next.associateWith { NodeState.Available })
+        val before = (t.states[nodeId] as? NodeState.Done)?.stars ?: 0
+        val next = t.nodes.firstOrNull { it.id == nodeId }?.unlockHints.orEmpty().filter { t.states[it] is NodeState.Locked || it !in t.states }
+        tree.value = t.copy(states = t.states + (nodeId to NodeState.Done(maxOf(before, stars))) + next.associateWith { NodeState.Available })
     }
 }
 
