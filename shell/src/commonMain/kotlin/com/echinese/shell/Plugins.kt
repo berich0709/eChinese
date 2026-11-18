@@ -17,6 +17,8 @@ import com.echinese.interactions.objective.match.MatchPlugin
 import com.echinese.interactions.objective.match.MatchStrings
 import com.echinese.interactions.objective.reorder.ReorderPlugin
 import com.echinese.interactions.objective.reorder.ReorderStrings
+import com.echinese.interactions.objective.stroketrace.StrokeTracePlugin
+import com.echinese.interactions.objective.stroketrace.StrokeTraceStrings
 
 /**
  * ★ 插件注册表：新增题型、题干块、选项渲染器、文案表都只在这里加一行（只允许新增行，./ci.sh scope 会检查）。
@@ -28,6 +30,7 @@ object Plugins {
         SingleChoice,
         MatchPlugin,
         ReorderPlugin,
+        StrokeTracePlugin,
     )
 
     val stems: List<StemRenderer> = builtInStems() + listOf(
@@ -44,5 +47,6 @@ object Plugins {
         FallbackStrings,
         ReorderStrings,
         MatchStrings,
+        StrokeTraceStrings,
     )
 }
