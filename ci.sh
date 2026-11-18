@@ -21,11 +21,12 @@ fi
 gradle_retry() {
   local out rc
   for attempt in 1 2 3; do
-    out="$(./gradlew --console=plain -q ${SANDBOX_ARGS[@]+"${SANDBOX_ARGS[@]}"} "$@" 2>&1)"; rc=$?
+    # 注意 set -e：命令替换失败会直接退出脚本，必须用 || 接住退出码，否则错误输出会丢失
+    rc=0; out="$(./gradlew --console=plain -q ${SANDBOX_ARGS[@]+"${SANDBOX_ARGS[@]}"} "$@" 2>&1)" || rc=$?
     if [ $rc -ne 0 ] && grep -qE "Could not create service of type|Timeout waiting to lock|could not start your build" <<<"$out" && [ $attempt -lt 3 ]; then
       echo "Gradle 启动失败（锁竞争），${attempt} 秒后重试……" >&2; sleep $((attempt * 5)); continue
     fi
-    [ -n "$out" ] && printf '%s\n' "$out"
+    if [ -n "$out" ]; then printf '%s\n' "$out"; fi
     return $rc
   done
 }
