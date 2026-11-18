@@ -1,5 +1,8 @@
 package com.echinese.engine.step.stem.text
 
+import com.echinese.engine.step.stem.lookup.LocalLookupController
+import com.echinese.engine.step.stem.lookup.LookupHanziText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,7 +27,7 @@ import com.echinese.engine.step.api.StepHost
  *
  * 拼音档位来自 [StepHost.pinyinDisplay]（all / new_words / off）；同一份组件也接受
  * [PinyinMode] 参数，题干宿主可以临时覆盖（T-06 的 .pytoggle 用）。
- * [onCharTap] 是为 T-02 点字查词预留的回调，本任务不实现查词。
+ * 页面提供了 [LocalLookupController] 时汉字可点、弹出查词面板（T-02）；也可以显式传 [onCharTap] 覆盖。
  */
 class HanziTextStem(
     private val onCharTap: ((HanziTextChar) -> Unit)? = null,
@@ -34,12 +37,18 @@ class HanziTextStem(
     @Composable
     override fun Render(block: StemBlock, host: StepHost) {
         val data = HanziTextData.from(block.data) ?: return
-        HanziTextContent(
-            data = data,
-            pinyinMode = PinyinMode.from(host.pinyinDisplay),
-            explainLang = host.explainLang,
-            onCharTap = onCharTap,
-        )
+        val lookup = LocalLookupController.current
+        if (lookup != null && onCharTap == null) {
+            // 页面提供了查词能力：汉字可点，面板由页面根部的 LookupPanelHost 渲染
+            LookupHanziText(data, PinyinMode.from(host.pinyinDisplay), host, lookup)
+        } else {
+            HanziTextContent(
+                data = data,
+                pinyinMode = PinyinMode.from(host.pinyinDisplay),
+                explainLang = host.explainLang,
+                onCharTap = onCharTap,
+            )
+        }
     }
 }
 

@@ -43,6 +43,11 @@ import com.echinese.engine.step.api.StepCatalog
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.fallback.FallbackPolicy
+import com.echinese.engine.step.stem.lookup.LocalLookupController
+import com.echinese.engine.step.stem.lookup.LookupPanelHost
+import com.echinese.engine.step.stem.lookup.rememberLookupController
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import com.echinese.engine.step.fallback.FallbackStepCard
 
 /**
@@ -64,6 +69,10 @@ fun LessonScreen(
     }
     val t = LocalTokens.current
     val s = LocalStrings.current
+    // 点字查词：整页共用一个控制器，面板挂在根部（遮罩盖住整页）；换题时关闭
+    val lookup = rememberLookupController()
+    LaunchedEffect(state.index) { lookup.dismiss() }
+    CompositionLocalProvider(LocalLookupController provides lookup) {
     Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             TopBar(state, onClose)
@@ -95,6 +104,8 @@ fun LessonScreen(
         if (state.phase == StepPhase.Checked && state.answerable) {
             FeedbackPanel(state, host, Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp))
         }
+        LookupPanelHost(lookup, host)
+    }
     }
 }
 

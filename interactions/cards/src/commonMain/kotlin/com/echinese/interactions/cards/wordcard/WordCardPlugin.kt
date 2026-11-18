@@ -48,6 +48,7 @@ import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import com.echinese.engine.step.stem.text.HanziTextChar
+import com.echinese.engine.step.stem.lookup.LocalLookupController
 import com.echinese.engine.step.stem.text.HanziTextRow
 import com.echinese.engine.step.stem.text.HanziTextSize
 import com.echinese.engine.step.stem.text.PinyinMode
@@ -241,10 +242,15 @@ private fun ExampleBlock(example: Example, host: StepHost) {
             .padding(horizontal = t.spacing.lg, vertical = t.spacing.md),
         verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
     ) {
+        val lookupController = LocalLookupController.current
         HanziTextRow(
             chars = chars,
             pinyinMode = PinyinMode.from(host.pinyinDisplay),
-            onCharTap = { char -> host.event("lookup", mapOf("char" to char.text)) },
+            onCharTap = { char ->
+                // 页面提供了查词能力就弹出面板，否则只记事件
+                val lookup = lookupController
+                if (lookup != null) lookup.onCharTap(host, chars.indexOf(char), char) else host.event("lookup", mapOf("char" to char.text))
+            },
             size = HanziTextSize.Small,
             align = Alignment.Start,
         )

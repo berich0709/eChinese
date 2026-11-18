@@ -77,3 +77,9 @@ fun rememberLookupController(): LookupController {
     val scope = rememberCoroutineScope()
     return remember(scope) { LookupController(scope) }
 }
+
+/**
+ * 页面提供的查词控制器。课时页等页面在根部提供它并挂 [LookupPanelHost]；
+ * 题干块和插件读到非 null 时启用点字查词，读到 null 时只显示文字（例如后台预览）。
+ */
+val LocalLookupController = androidx.compose.runtime.staticCompositionLocalOf<LookupController?> { null }
