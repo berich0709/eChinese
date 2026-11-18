@@ -33,6 +33,8 @@ import com.echinese.feature.learn.nodes.NodeStrings
 import com.echinese.feature.learn.nodes.PaperNode
 import com.echinese.feature.learn.nodes.ReviewNode
 import com.echinese.feature.practice.PracticeStrings
+import com.echinese.feature.practice.session.ReviewEntry
+import com.echinese.feature.practice.session.ReviewStrings
 import com.echinese.feature.profile.ProfileStrings
 import com.echinese.feature.profile.ProfileTab
 import com.echinese.feature.practice.PracticeTab
@@ -134,6 +136,7 @@ object Plugins {
         UnlockEntry(g.repos),
         CoursePickerEntry(g.repos, g.platform.clock),
         ExamEntry(g.repos, g.exams),
+        ReviewEntry(g.repos, g.lessons),
     )
 
     val strings: List<StringTable> = listOf(
@@ -154,6 +157,7 @@ object Plugins {
         NavStrings,
         LearnStrings,
         PracticeStrings,
+        ReviewStrings,
         ExamStrings,
         CourseStrings,
         HudStrings,
