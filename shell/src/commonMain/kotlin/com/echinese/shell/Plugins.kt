@@ -33,6 +33,8 @@ import com.echinese.feature.learn.nodes.NodeStrings
 import com.echinese.feature.learn.nodes.PaperNode
 import com.echinese.feature.learn.nodes.ReviewNode
 import com.echinese.feature.practice.PracticeStrings
+import com.echinese.feature.profile.ProfileStrings
+import com.echinese.feature.profile.ProfileTab
 import com.echinese.feature.practice.PracticeTab
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemRenderer
@@ -123,6 +125,7 @@ object Plugins {
         PracticeTab(g.repos),
         ExamTab(g.repos, g.platform.clock),
         ClassTab(g.repos, g.platform.clock),
+        ProfileTab(g.repos),
     )
 
     /** 二级页：一种 Route 一个页面。 */
@@ -159,5 +162,6 @@ object Plugins {
         NodeStrings,
         CommerceStrings,
         ClassStrings,
+        ProfileStrings,
     )
 }

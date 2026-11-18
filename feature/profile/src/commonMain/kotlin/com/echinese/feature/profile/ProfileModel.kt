@@ -1,0 +1,128 @@
+package com.echinese.feature.profile
+
+import com.echinese.core.data.api.Repositories
+import com.echinese.core.model.LangCode
+import com.echinese.core.model.Langs
+import com.echinese.core.model.account.LearningGoal
+import com.echinese.core.model.account.Session
+import com.echinese.core.model.content.Course
+import com.echinese.core.model.learning.ProgressSnapshot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+
+/** 「我的」页的不可变界面状态。 */
+internal data class ProfileUiState(
+    val session: Session? = null,
+    val goal: LearningGoal? = null,
+    val progress: ProgressSnapshot? = null,
+    val entitlementCount: Int = 0,
+    val usedBytes: Long = 0L,
+    /** 第一个班的机构名简称；没有班级时为 null。 */
+    val orgShortName: String? = null,
+    val uiLang: LangCode = Langs.ID,
+    val explainLang: LangCode = Langs.ID,
+    val skinId: String = "jade",
+)
+
+/**
+ * 把账号、目标、当前课程进度、权益、下载、班级和设置拼成 [ProfileUiState]。
+ *
+ * 当前课程与学习 Tab 用同一条规则：设置里的 currentCourseId，没有就取第一门主线课。
+ * 设置流在 [flatMapLatest] 外层，换语言 / 换肤后整页状态会用新的设置重新拼一次。
+ */
+internal class ProfileModel(
+    private val repos: Repositories,
+    private val subjectId: String = DEFAULT_SUBJECT,
+) {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val state: Flow<ProfileUiState> =
+        combine(repos.settings.settings, repos.courses.courses(subjectId)) { settings, courses ->
+            settings to pickCurrentCourse(courses, settings.currentCourseId)
+        }.flatMapLatest { (settings, course) ->
+            val progress = course?.let { repos.learning.progress(it.id) } ?: flowOf(EMPTY_PROGRESS)
+            val counts = combine(repos.entitlements.entitlements, repos.downloads.usedBytes) { entitlements, bytes ->
+                Counts(entitlements.size, bytes)
+            }
+            combine(
+                repos.account.session,
+                repos.account.goal,
+                counts,
+                repos.classes.classes(),
+                progress,
+            ) { session, goal, countAndBytes, classes, snapshot ->
+                ProfileUiState(
+                    session = session,
+                    goal = goal,
+                    progress = snapshot,
+                    entitlementCount = countAndBytes.entitlements,
+                    usedBytes = countAndBytes.usedBytes,
+                    orgShortName = classes.firstOrNull()?.orgName?.let(::shortOrgName),
+                    uiLang = settings.uiLang,
+                    explainLang = settings.explainLang,
+                    skinId = settings.skinId,
+                )
+            }
+        }
+
+    suspend fun selectUiLang(lang: LangCode) {
+        repos.settings.update { it.copy(uiLang = lang) }
+    }
+
+    suspend fun selectExplainLang(lang: LangCode) {
+        repos.settings.update { it.copy(explainLang = lang) }
+    }
+
+    suspend fun selectSkin(skinId: String) {
+        repos.settings.update { it.copy(skinId = skinId) }
+    }
+
+    private data class Counts(val entitlements: Int, val usedBytes: Long)
+
+    companion object {
+        /** 与学习 Tab 一致：HSK 学科。 */
+        const val DEFAULT_SUBJECT: String = "hsk"
+
+        private val EMPTY_PROGRESS = ProgressSnapshot(courseId = "")
+    }
+}
+
+/** 当前课程：设置里的 id 优先，否则第一门主线课，最后退回第一门课。 */
+internal fun pickCurrentCourse(courses: List<Course>, currentId: String?): Course? =
+    courses.firstOrNull { it.id == currentId } ?: courses.firstOrNull { it.kind == "main" } ?: courses.firstOrNull()
+
+/**
+ * 机构名简称：取机构名最后一个词（「Lembaga Mandarin Jaya」→「Jaya」）。
+ * 协议没有单独的简称字段，原型行里展示的也是最后一个词。
+ */
+internal fun shortOrgName(orgName: String): String =
+    orgName.trim().split(WHITESPACE).lastOrNull().orEmpty()
+
+private val WHITESPACE = Regex("\\s+")
+
+/** XP 千分位：印尼语用点、英语用逗号、中文不分隔（与任务卡一致）。 */
+internal fun formatXp(value: Int, lang: LangCode): String = groupThousands(value, xpSeparator(lang))
+
+internal fun xpSeparator(lang: LangCode): String = when (lang) {
+    Langs.ID -> "."
+    Langs.EN -> ","
+    else -> ""
+}
+
+internal fun groupThousands(value: Int, separator: String): String {
+    if (separator.isEmpty()) return value.toString()
+    val negative = value < 0
+    val digits = if (negative) (-value.toLong()).toString() else value.toLong().toString()
+    val grouped = digits.reversed().chunked(3).joinToString(separator).reversed()
+    return if (negative) "-$grouped" else grouped
+}
+
+/** 学习时长按完整小时向下取整；不足一小时按 0 小时显示。 */
+internal fun studyHours(minutes: Int): Int = minutes.coerceAtLeast(0) / 60
+
+/** 下载占用按十进制 MB 显示（186_000_000 B → 186 MB）。 */
+internal fun downloadMegabytes(bytes: Long): Long = bytes.coerceAtLeast(0L) / BYTES_PER_MB
+
+private const val BYTES_PER_MB = 1_000_000L
