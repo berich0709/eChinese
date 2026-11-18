@@ -364,7 +364,17 @@ t(id="K-04", ms="M5", title="考试作答页", module=EXF, pkg="run", pre=["K-01
   extra_allow=["feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/ExamStrings.kt"],
   accept=["截图：exam_run（听力分部第一题已选 B）、exam_run_last_minute（剩余 0:45 红色计时）", "单测：计时格式 mm:ss、底部按钮在分部末题 / 整卷末题的切换逻辑"], ui=True, register=True)
 t(id="K-05", ms="M5", title="答题卡面板", module=EXF, pkg="sheet", pre=["K-02", "D-06"], proto=["s-exam-card"],
-  goal="按分部分组的题号网格、图例、跳题、交本部分、未答数量。", accept=["截图：answer_sheet"], ui=True)
+  goal="按分部分组的题号网格、图例、跳题、交本部分、未答数量。",
+  ctx=["考试作答页（K-04）已在 run/ExamEntry.kt 把底部中间按钮接到 ExamRunScreen 的 onOpenSheet = {}（空回调）；本卡把它接上：页面内用一个状态控制答题卡面板显示（不走路由）",
+       "数据全部来自 ExamSession（engine:exam api，只读）：sheet()（整卷题号、位置、标记 Answered / Unanswered / Flagged）、state（position、submittedSections）、section(i)、go(position)（翻页策略不允许时返回 false）、submitSection()、toggleFlag(itemId)",
+       "面板用 designsystem 的 BottomSheet；考试风格（深蓝、细边框），不用 3D 按钮"],
+  reqs=["sheet/AnswerSheet.kt：@Composable AnswerSheet(session: ExamSession, onDismiss: () -> Unit)；在 run/ExamEntry.kt 里接上（只改 onOpenSheet 那一处和显示面板的几行）",
+        "原型 s-exam-card：标题「答题卡」；图例（已答深蓝实心 / 未答描边 / 标记黄底 / 当前蓝框）；按分部分组：分部标题「中文 · 名称 起–止题号」，已交或未开放的分部标题后加锁、格子变淡不可点；格子 9 列网格",
+        "点可去的格子：session.go(position) 后关闭面板；不允许去的格子不可点",
+        "底部：「本部分还有 N 题未答」（N = 当前分部未答数，为 0 时不显示）；「返回」幽灵按钮关闭面板；「交本部分」深蓝按钮 → session.submitSection() 后关闭面板（sectionSubmit 为 false 的翻页策略下改为「交卷」→ session.submit()）",
+        "作答页题目区域加一个「标记」小按钮（右上角旗子图标 EIcons.Flag，已标记时黄底）调 toggleFlag；文案追加到 ExamStrings（exam.sheet.*）"],
+  extra_allow=["feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/run/ExamEntry.kt", "feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/run/ExamRunScreen.kt", "feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/ExamStrings.kt"],
+  accept=["截图：answer_sheet（示例试卷，第 1 题已答、第 2 题标记、当前第 2 题）", "单测：格子状态（已答 / 未答 / 标记 / 当前 / 锁定）、未答数量、底部按钮文字随翻页策略变化"], ui=True)
 t(id="K-06", ms="M5", title="返回拦截与交卷确认", module=EXF, pkg="run", pre=["K-04"],
   goal="考试中按返回弹出确认；交卷前提示未答题数。", accept=["单测：返回事件被拦截"])
 t(id="K-07", ms="M5", title="成绩报告", module=EXF, pkg="result", pre=["K-05", "E-04"], proto=["s-exam-result"],
@@ -403,9 +413,17 @@ t(id="B-01", ms="M6", title="班级 Tab", module=CLS, pkg="", pre=["D-05"], prot
 t(id="B-02", ms="M6", title="Tab 由配置决定", module=":shell", pkg="tabs", pre=["H-01"],
   goal="ConfigRepository 的 tabs 决定底部 Tab；机构学员才显示班级。", accept=["单测：两种配置下的 Tab 列表"])
 PRF = ":feature:profile"
-t(id="M-01", ms="M6", title="我的 Tab", module=PRF, pre=["R-06", "D-05"], proto=["s-me"],
-  goal="资料、学习数据四宫格、课程与权益、下载、班级、扫码、界面语言、讲解语言、主题、提醒、拼音显示、省流量、退出。",
-  accept=["截图：me_tab"], ui=True)
+t(id="M-01", ms="M6", title="我的 Tab", module=PRF, pre=["D-05"], proto=["s-me"],
+  goal="头像与目标、四格统计、我的课程与权益、离线下载、我的班级、扫码；界面语言、讲解语言、主题；退出登录。",
+  ctx=["Tab 契约（只读）：slot/Slots.kt 的 TabEntry；参考 feature:learn 的 LearnTab 写法",
+       "数据：repos.account.session（displayName，取首字母做头像；为空时显示「游客」和登录入口，跳 Route.TabRoute(\"me\") 暂代）、account.goal（targetLevel、examDateMs，日期用 designsystem Dates.kt 的 formatDate）；repos.learning.progress(当前课程)（streakDays、xpTotal、wordsMastered、studyMinutesTotal）；entitlements.entitlements.size；downloads.usedBytes；classes.classes()（第一个班的机构名简称）；settings.settings（uiLang、explainLang、skinId）",
+       "设置写回：repos.settings.update { it.copy(uiLang = …) }，整个 App 会立刻换语言 / 换肤（App 根读 settings）；可选项：语言 id / en / zh（显示各自的本地名），主题来自 designsystem tokens 的 Skins.all（显示名用文案键 profile.skin.<skinId>）",
+       "数字格式：XP 用千分位（印尼语用点：2.340，英语逗号，中文不分隔）；学习时间按小时取整「18 j」；下载大小 MB"],
+  reqs=["ProfileTab.kt：class ProfileTab(repos: Repositories) : TabEntry，type = \"me\"，图标 EIcons.Me；在 shell/Plugins.kt 的 tabs(g) 加一行 ProfileTab(g.repos)",
+        "原型 s-me：头像圆（首字母）+ 姓名 + 「Target HSK 4 · ujian 12 Mar 2027」；2×2 统计卡（火焰、闪电、卡片、时钟图标）；分组列表一：我的课程与权益（N 个有效）、离线下载（大小 → Route.DownloadsRoute）、我的班级（机构简称）、扫码（Route.ScanRoute）；分组列表二：界面语言、讲解语言、主题（点开底部选择面板，选中后立即生效）；最后「退出登录」（account.signOut()）",
+        "选择面板用 designsystem 的 BottomSheet，页面内状态控制，不走路由",
+        "整页 LazyColumn；文案写在 ProfileStrings（prefix profile.），在 Plugins.kt strings 注册"],
+  accept=["截图：me_tab、me_language_sheet", "单测：数字千分位格式（三语）、学习时间取整、选语言后 settings 更新"], ui=True, register=True)
 t(id="M-02", ms="M6", title="下载管理页", module=PRF, pkg="downloads", pre=["R-05"], proto=["s-downloads"],
   goal="存储用量、仅 Wi-Fi、课程下载列表（完成 / 下载中 / 未下载）、同步状态。", accept=["截图：downloads"], ui=True)
 COM = ":feature:commerce"

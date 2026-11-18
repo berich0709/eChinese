@@ -119,7 +119,7 @@
 | [A-05](A-05.md) | 游客模式与数据合并 | DeepSeek | `:feature:account` | A-03、R-03 | — | 7 | ⬜ |
 | [B-01](B-01.md) | 班级 Tab | DeepSeek | `:feature:class` | D-05 | s-class | 6 | ✅ |
 | [B-02](B-02.md) | Tab 由配置决定 | DeepSeek | `:shell` | H-01 | — | 4 | ⬜ |
-| [M-01](M-01.md) | 我的 Tab | DeepSeek | `:feature:profile` | R-06、D-05 | s-me | 6 | ⬜ |
+| [M-01](M-01.md) | 我的 Tab | DeepSeek | `:feature:profile` | D-05 | s-me | 6 | ⬜ |
 | [M-02](M-02.md) | 下载管理页 | DeepSeek | `:feature:profile` | R-05 | s-downloads | 6 | ⬜ |
 | [M-03](M-03.md) | 解锁面板与兑换码 | DeepSeek | `:feature:commerce` | C-04、D-06 | s-unlock | 6 | ✅ |
 | [H-01](H-01.md) | 导航宿主 | DeepSeek | `:shell` | C-01 | s-learn | 3 | ✅ |
