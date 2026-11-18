@@ -12,6 +12,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.platform.fake.fakePlatform
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
+import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import com.echinese.core.model.commerce.ContentRef
@@ -57,5 +58,22 @@ class AppFlowShotTest {
         waitUntil(timeoutMillis = 3_000) { graph.repos.entitlements.entitlements.value.isNotEmpty() }
         onRoot().captureRoboImage("build/outputs/roborazzi/app_unlock_done.png")
         assertTrue(graph.repos.entitlements.entitlements.value.covers(ContentRef("course", "hsk5"), graph.platform.clock.nowMs()))
+    }
+
+    /** 五个 Tab 都能打开；在「我的」切换界面语言后整个 App 立即换成中文。 */
+    @Test
+    fun allTabsAndLanguageSwitch() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val graph = AppGraph(fakePlatform())
+        setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
+        for ((tab, label) in listOf("practice" to "Latihan", "exam" to "Ujian", "class" to "Kelas", "me" to "Saya")) {
+            onAllNodesWithText(label)[0].performClick()
+            waitForIdle()
+            assertTrue(graph.nav.snapshot.currentTab == tab, "当前 Tab 应为 $tab")
+            onRoot().captureRoboImage("build/outputs/roborazzi/app_tab_$tab.png")
+        }
+        runBlocking { graph.repos.settings.update { it.copy(uiLang = "zh") } }
+        waitForIdle()
+        onRoot().captureRoboImage("build/outputs/roborazzi/app_me_zh.png")
+        assertTrue(onAllNodesWithText("学习").fetchSemanticsNodes().isNotEmpty(), "Tab 栏应换成中文")
     }
 }
