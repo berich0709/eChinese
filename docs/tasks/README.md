@@ -36,7 +36,7 @@
 | [D-05](D-05.md) | 卡片、胶囊标签、进度条、进度环 | DeepSeek | `:core:designsystem` | S-01 | s-learn、s-practice、s-exam | 5 | ⬜ |
 | [D-06](D-06.md) | 底部面板、确认框、Toast | DeepSeek | `:core:designsystem` | S-01 | s-course、s-unlock、s-exam-card | 5 | ⬜ |
 | [D-07](D-07.md) | 动效分级 | DeepSeek | `:core:designsystem` | S-01、C-06 | — | 5 | ⬜ |
-| [T-01](T-01.md) | 文本题干块（汉字 + 拼音） | DeepSeek | `:engine:step` | S-03、D-01 | s-l-fill、s-l-speak | 7 | ⬜ |
+| [T-01](T-01.md) | 文本题干块（汉字 + 拼音） | DeepSeek | `:engine:step` | S-03、S-01 | s-l-fill、s-l-speak | 7 | ⬜ |
 | [T-02](T-02.md) | 点字查词 | DeepSeek | `:engine:step` | T-01、D-06 | s-l-sentence | 8 | ⬜ |
 | [T-03](T-03.md) | 图片题干块与图片选项 | DeepSeek | `:engine:step` | S-03 | s-l-image | 7 | ⬜ |
 | [T-04](T-04.md) | 声调曲线选项 | DeepSeek | `:engine:step` | S-03 | s-l-tone | 7 | ⬜ |

@@ -320,3 +320,12 @@ t(id="P-02", ms="M6", title="最低版本强制升级", module=SH, pkg="update",
   goal="AppConfig.minVersion 高于当前版本时显示升级页。", accept=["单测"])
 t(id="P-03", ms="M6", title="性能与包体", module=":", owner="Claude", pre=["L-06", "K-08", "M-01", "B-01"],
   goal="Baseline Profile、启动耗时测量、包体预算（≤10MB）检查加入 ci.sh。", accept=["预算超标时 ./ci.sh size 失败"])
+
+# ---------------- 统一调整 ----------------
+for _x in T:
+    # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
+    if _x["id"].startswith("T-"):
+        _x["register"] = True
+    # D-01 现在是组件画廊，不再是其他任务的前置
+    _x["pre"] = ["S-01" if p == "D-01" else p for p in _x["pre"]]
+    _x["pre"] = list(dict.fromkeys(_x["pre"]))
