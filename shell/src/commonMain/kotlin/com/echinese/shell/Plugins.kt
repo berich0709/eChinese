@@ -54,6 +54,7 @@ import com.echinese.engine.step.stem.passage.PassageStem
 import com.echinese.engine.step.stem.passage.PassageStrings
 import com.echinese.engine.step.stem.text.HanziTextStem
 import com.echinese.engine.step.stem.tone.ToneContourOption
+import com.echinese.interactions.cards.explaincard.ExplainCardPlugin
 import com.echinese.interactions.cards.sentence.SentencePlugin
 import com.echinese.interactions.cards.sentence.SentenceStrings
 import com.echinese.interactions.cards.wordcard.WordCardPlugin
@@ -91,6 +92,7 @@ object Plugins {
         StrokeTracePlugin,
         WordCardPlugin,
         SentencePlugin,
+        ExplainCardPlugin,
     )
 
     val stems: List<StemRenderer> = builtInStems() + listOf(
