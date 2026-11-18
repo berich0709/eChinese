@@ -52,16 +52,17 @@ t(id="S-03", ms="M0", owner="Claude", title="样板：single_choice 端到端", 
 
 # ---------------- M1 设计系统与题干 ----------------
 DS = ":core:designsystem"
-t(id="D-01", ms="M1", title="全量设计 token 与 3 套皮肤", module=DS, pkg="tokens", pre=["S-01"], proto=["s-welcome", "s-exam"],
-  goal="把原型 :root 里的全部 CSS 变量变成 Tokens，并提供翡翠绿、天空蓝、蜡染红三套皮肤。",
-  ctx=["来源：design/eChinese原型.html 顶部 <style> 的 --brand … --lock-ink 变量，以及 html[data-skin=…] 覆盖", "考试相关颜色（--exam、--exam2、--exam-soft）不随皮肤变化"],
-  reqs=["Tokens 数据类：颜色、圆角（6/10/14/16/18/22/26）、字号阶梯、间距（4 的倍数）", "Skin 注册表：key → Tokens；默认 jade", "LocalTokens 由 S-01 提供，只扩充字段，不改变已有字段名"],
-  accept=["单测：3 套皮肤的品牌色与原型一致；非品牌色三套相同", "截图：色板页 tokens_jade / tokens_sky / tokens_batik"], ui=True)
-t(id="D-02", ms="M1", title="三语文案包与运行时切换", module=DS, pkg="i18n", pre=["S-01"], proto=["s-welcome", "s-me"],
-  goal="把原型里的界面文案整理成 id/en/zh 三语文案包，内置加载，运行时切换不重启。",
-  ctx=["来源：原型 <script> 里的 D 对象（en、zh）与 HTML 中 data-t 的印尼语默认文本", "只收界面文案；释义、例句、课程标题属于内容，跟随讲解语言，不进文案包"],
-  reqs=["resources/strings/{id,en,zh}.json；键名沿用原型的 data-t 键", "Strings 访问方式和 S-01 样板一致；缺失键回退到印尼语并记录日志", "切换语言后所有使用 LocalStrings 的界面即时刷新"],
-  accept=["单测：三份文案键集合完全一致", "单测：缺失键回退印尼语"])
+t(id="D-01", ms="M1", title="组件画廊（调试页）", module=DS, pkg="gallery", pre=["S-01"], proto=["s-welcome", "s-exam"],
+  goal="一个调试页面，集中展示全部 token（三套皮肤的色板、圆角、字号阶梯）和设计系统组件，作为验收与回归的截图基准。",
+  ctx=["token 与三套皮肤已由 S-01 写好（tokens/Tokens.kt、tokens/Skins.kt），本任务不修改它们", "画廊只在 Debug 构建入口可见，由 shell 决定是否挂出入口"],
+  reqs=["GalleryScreen(skinId)：色板、圆角样例、TextStyles 全部字号、已有组件全部状态", "随着 D-04 / D-05 / D-06 完成，组件会增加；画廊按组件分区，新增组件只追加分区"],
+  accept=["截图：gallery_jade / gallery_sky / gallery_batik"], ui=True)
+t(id="D-02", ms="M1", title="服务端语言包覆盖机制", module=DS, pkg="i18n/pack", pre=["S-01"], proto=["s-me"],
+  goal="支持服务端下发的语言包覆盖内置文案：新增一种语言、修正翻译都不需要发版。",
+  ctx=["文案机制已由 S-01 写好：每个模块一张 StringTable（i18n/Strings.kt），Strings 支持 overrides；本任务不修改 Strings.kt 的已有签名",
+       "语言包格式：{\"lang\":\"vi\",\"version\":3,\"strings\":{\"learn.hud.streak\":\"…\"}}"],
+  reqs=["LanguagePack 数据类与解析（容错：坏条目跳过）", "LanguagePacks：按语言合并内置文案与语言包，生成 Strings；语言包版本更高才替换", "内置文案里没有的语言（如 vi）：语言包提供的键用语言包，其余回退印尼语"],
+  accept=["单测：覆盖、回退、版本比较、坏条目跳过"])
 t(id="D-03", ms="M1", title="图标集", module=DS, pkg="icons", pre=["S-01"], proto=["s-learn", "s-me"],
   goal="把原型 <svg> 里的约 45 个 symbol（i-* 与 p-*）转成 ImageVector。",
   reqs=["线性图标统一 24×24、描边 2；实心图标（星、火、闪电、声音）保留填充", "EIcons.Check、EIcons.Lock … 命名与原型 id 对应（i-check → Check）", "插画类（p-rice、p-noodle、p-tea、p-coffee）单独放 Illustrations"],

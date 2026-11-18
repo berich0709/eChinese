@@ -29,8 +29,8 @@
 
 | ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |
 |---|---|---|---|---|---|---|---|
-| [D-01](D-01.md) | 全量设计 token 与 3 套皮肤 | DeepSeek | `:core:designsystem` | S-01 | s-welcome、s-exam | 5 | ⬜ |
-| [D-02](D-02.md) | 三语文案包与运行时切换 | DeepSeek | `:core:designsystem` | S-01 | s-welcome、s-me | 5 | ⬜ |
+| [D-01](D-01.md) | 组件画廊（调试页） | DeepSeek | `:core:designsystem` | S-01 | s-welcome、s-exam | 5 | ⬜ |
+| [D-02](D-02.md) | 服务端语言包覆盖机制 | DeepSeek | `:core:designsystem` | S-01 | s-me | 5 | ⬜ |
 | [D-03](D-03.md) | 图标集 | DeepSeek | `:core:designsystem` | S-01 | s-learn、s-me | 5 | ⬜ |
 | [D-04](D-04.md) | 按钮全套 | DeepSeek | `:core:designsystem` | D-01 | s-l-choice、s-login、s-exam-run | 6 | ⬜ |
 | [D-05](D-05.md) | 卡片、胶囊标签、进度条、进度环 | DeepSeek | `:core:designsystem` | D-01 | s-learn、s-practice、s-exam | 6 | ⬜ |

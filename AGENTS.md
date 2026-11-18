@@ -34,7 +34,9 @@
    - 不做持续动画、大面积模糊、阴影叠加；动效一律走 `core:designsystem` 的动效分级（MotionLevel），不要自己写 `infiniteTransition`；
    - 图片按显示尺寸加载；不在组合函数里做 IO 和重计算（用 `remember` / 在 ViewModel 里算好）。
 3. **包体小**：不加依赖。**不用 Material / Material3**（工程里没有这个依赖），只用 `foundation` + 我们自己的组件。
-4. **换肤、换语言零改动**：颜色、圆角、字号、间距只从 `LocalTokens` 取；界面文案只从 `LocalStrings` 取。学习内容（汉字、拼音、释义、例句）来自数据，不是界面文案。
+4. **换肤、换语言零改动**：颜色、圆角、字号、间距只从 `LocalTokens` 取；界面文案只从 `LocalStrings` 取（`str("learn.hud.streak")`）。学习内容（汉字、拼音、释义、例句）来自数据，不是界面文案。
+   - 每个模块在自己的包里写一张文案表 `object XxxStrings : StringTable`（`prefix` 用模块名，如 `"learn."`），印尼语、英语、中文三份键必须一致；
+   - 单测里调用 `XxxStrings.problems()` 断言为空；文案表在 `shell/.../Plugins.kt` 里注册一行。
 5. **插件化**：新增题型、节点、题干块只能「新增文件 + 在 `shell/.../Plugins.kt` 加一行注册」，不能修改引擎和页面。
 
 ## 4. 写界面
