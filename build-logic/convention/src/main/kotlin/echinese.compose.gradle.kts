@@ -3,6 +3,7 @@ plugins {
     id("echinese.kmp")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("io.github.takahirom.roborazzi")
 }
 
 val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
@@ -17,6 +18,8 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(compose.desktop.currentOs)
+            implementation(library("compose-ui-test"))
+            implementation(library("roborazzi-compose-desktop"))
         }
     }
 }
