@@ -6,6 +6,7 @@ import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.exam.Paper
 import com.echinese.core.model.exam.PaperScoring
 import com.echinese.core.model.exam.PaperSummary
+import com.echinese.core.model.exam.PlacementOutcome
 import com.echinese.core.model.exam.Section
 import com.echinese.core.model.ext.Position
 import com.echinese.core.model.score.Grader
@@ -158,6 +159,9 @@ class ResultLogicTest {
         override fun papers(subjectId: String, level: String?): Flow<List<PaperSummary>> = flowOf(emptyList())
         override suspend fun paper(paperId: String): Paper = error("成绩测试不需要取试卷")
         override fun predictedScore(level: String): Flow<Int?> = flowOf(null)
+        override suspend fun placementPaper(): Paper = error("成绩测试不需要取定级卷")
+        override suspend fun placementOutcome(paperId: String, sectionScores: Map<String, Float>): PlacementOutcome =
+            error("成绩测试不需要定级结果")
 
         override suspend fun recordResult(paperId: String, score: Int, passed: Boolean) {
             calls += 1
