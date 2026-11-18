@@ -41,7 +41,7 @@ def allow(x):
     if x["id"] == "D-02": out.append(f"`{d}/src/commonMain/composeResources/files/strings/**`")
     if m == ":engine:scoring":
         out.append("`engine/scoring/src/commonMain/kotlin/com/echinese/engine/scoring/rules/BuiltInRules.kt`（只允许新增注册行）")
-    if x["register"] and m != ":shell":
+    if x["register"]:  # shell 子包的卡也要能在 Plugins.kt 注册
         out.append("`shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt`（只允许新增注册行）")
     out += [f"`{p}`" for p in x["extra_allow"]]
     return out
