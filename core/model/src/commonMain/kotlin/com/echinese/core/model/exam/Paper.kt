@@ -80,3 +80,16 @@ data class PaperSummary(
 
 object SectionListSerializer : LenientListSerializer<Section>(Section.serializer())
 object GroupListSerializer : LenientListSerializer<Group>(Group.serializer())
+
+/**
+ * 定级结果（服务端按定级卷各部分得分计算）：建议等级、建议起始课程与单元，以及能力条。
+ * [abilities] 键为能力类别（vocab / listening / reading / writing …），值 0..1。
+ */
+@Serializable
+data class PlacementOutcome(
+    val level: String,
+    val courseId: String,
+    val unitNo: Int? = null,
+    val startNodeId: String? = null,
+    val abilities: Map<String, Float> = emptyMap(),
+)

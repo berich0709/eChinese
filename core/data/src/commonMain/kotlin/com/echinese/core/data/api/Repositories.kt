@@ -16,6 +16,7 @@ import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.content.NodeTree
 import com.echinese.core.model.exam.Paper
 import com.echinese.core.model.exam.PaperSummary
+import com.echinese.core.model.exam.PlacementOutcome
 import com.echinese.core.model.learning.ItemRef
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.learning.ProgressSnapshot
@@ -49,6 +50,10 @@ interface PaperRepository {
     suspend fun recordResult(paperId: String, score: Int, passed: Boolean)
     /** 预估分（按最近几次模考计算）。 */
     fun predictedScore(level: String): Flow<Int?>
+    /** 定级测试卷（服务端按目标与已有记录出卷，不计时、可自由翻页）。 */
+    suspend fun placementPaper(): Paper
+    /** 交定级卷：[sectionScores] 为各分部得分率 0..1，服务端返回建议等级与起始单元。 */
+    suspend fun placementOutcome(paperId: String, sectionScores: Map<String, Float>): PlacementOutcome
 }
 
 interface LearningRepository {

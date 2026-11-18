@@ -11,6 +11,7 @@ import com.echinese.core.model.content.NodeState
 import com.echinese.core.model.content.NodeTree
 import com.echinese.core.model.exam.Paper
 import com.echinese.core.model.exam.PaperSummary
+import com.echinese.core.model.exam.PlacementOutcome
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +58,32 @@ class MockPaperRepository : PaperRepository {
 
     override suspend fun recordResult(paperId: String, score: Int, passed: Boolean) {
         list.value = list.value.map { if (it.id == paperId) it.copy(lastScore = score, lastPassed = passed) else it }
+    }
+
+    /** Mock 定级卷：用示例卷改成定级用（不计时、自由翻页）。 */
+    override suspend fun placementPaper(): Paper =
+        paper.copy(id = "pp-placement", kind = "placement", timing = "untimed", navigation = "free", durationSec = null)
+
+    /** Mock 定级：平均得分率越高建议等级越高；能力条按分部映射到词汇 / 听力 / 阅读。 */
+    override suspend fun placementOutcome(paperId: String, sectionScores: Map<String, Float>): PlacementOutcome {
+        val avg = if (sectionScores.isEmpty()) 0f else sectionScores.values.average().toFloat()
+        val level = when {
+            avg >= 0.85f -> 4
+            avg >= 0.7f -> 3
+            avg >= 0.4f -> 2
+            else -> 1
+        }
+        return PlacementOutcome(
+            level = "HSK $level",
+            courseId = "hsk$level",
+            unitNo = if (level == 2) 3 else 1,
+            startNodeId = if (level == 2) "u3l3" else null,
+            abilities = mapOf(
+                "vocab" to (sectionScores["writing"] ?: avg),
+                "listening" to (sectionScores["listening"] ?: avg),
+                "reading" to (sectionScores["reading"] ?: avg),
+            ),
+        )
     }
 
     override fun predictedScore(level: String): StateFlow<Int?> =
