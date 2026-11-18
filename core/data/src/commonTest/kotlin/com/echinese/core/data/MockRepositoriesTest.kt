@@ -75,4 +75,12 @@ class MockRepositoriesTest {
     @Test fun 游客会话() = runTest {
         assertTrue(repos.account.startGuest().guest)
     }
+
+    @Test fun 练习课时按来源编排且不为空() = runTest {
+        for (source in listOf("due", "wrong", "words", "tone", "listening", "hanzi")) {
+            val lesson = repos.learning.practiceLesson(source)
+            assertTrue(lesson.steps.isNotEmpty(), source)
+            assertEquals("practice-$source", lesson.id)
+        }
+    }
 }

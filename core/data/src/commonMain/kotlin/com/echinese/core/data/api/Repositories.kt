@@ -56,6 +56,11 @@ interface LearningRepository {
     suspend fun record(event: LearningEvent)
     fun progress(courseId: String): StateFlow<ProgressSnapshot>
     fun reviewQueue(): Flow<ReviewQueue>
+    /**
+     * 复习 / 错题 / 生词 / 专项练习的一节课：由服务端按 [source]（due / wrong / words / tone / listening / reading / hanzi …）
+     * 挑题编排好下发，客户端用课时播放器以复习模式播放。没有可练的题时返回步骤为空的课时。
+     */
+    suspend fun practiceLesson(source: String): Lesson
     fun wrongBook(): Flow<List<ItemRef>>
     /** 生词本：查词面板「加入生词本」、词卡收藏写入；练习 Tab 显示数量。 */
     fun wordBook(): Flow<List<ItemRef>>

@@ -8,6 +8,7 @@ import com.echinese.core.data.api.DownloadState
 import com.echinese.core.data.api.DownloadTask
 import com.echinese.core.data.api.EntitlementRepository
 import com.echinese.core.data.api.JoinResult
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.LearningRepository
 import com.echinese.core.data.api.RedeemResult
 import com.echinese.core.data.api.Repositories
@@ -32,11 +33,12 @@ import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import com.echinese.core.model.content.Lesson
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 
-class MockLearningRepository : LearningRepository {
+class MockLearningRepository(private val courses: CourseRepository? = null) : LearningRepository {
     val events = mutableListOf<LearningEvent>()
     private val snapshot = MutableStateFlow(
         ProgressSnapshot("hsk2", xpTotal = 2340, xpToday = 30, streakDays = 12, dailyGoalMinutes = 10, minutesToday = 6, reviewDue = 14, completion = 0.45f, wordsMastered = 412, studyMinutesTotal = 18 * 60,
@@ -67,6 +69,18 @@ class MockLearningRepository : LearningRepository {
     override fun wordBook(): Flow<List<ItemRef>> = words
     override suspend fun addWord(item: ItemRef) { words.value = (words.value + item).distinctBy { it.itemId } }
     override fun scoreUpdates(): Flow<ScoreUpdate> = updates
+
+    /** Mock：从演示课时里按来源挑几步（真实实现由服务端编排）。 */
+    override suspend fun practiceLesson(source: String): Lesson {
+        val full = courses?.lesson("ls-u3l3") ?: return Lesson("practice-$source", steps = emptyList())
+        val steps = when (source) {
+            "tone" -> full.steps.filter { it.type.contains("tone") || it.stem.any { b -> b.type.contains("tone") } }
+            "listening" -> full.steps.filter { it.skippable == "listening" }
+            "hanzi" -> full.steps.filter { it.type in setOf("stroke_trace", "char_compose") }
+            else -> full.steps.filter { it.scoring != null }.take(6)
+        }.ifEmpty { full.steps.filter { it.scoring != null }.take(4) }
+        return full.copy(id = "practice-$source", steps = steps)
+    }
 }
 
 class MockAccountRepository(private val clock: Clock, initial: Session? = null) : AccountRepository {
@@ -145,10 +159,15 @@ class MockDownloadRepository : DownloadRepository {
 }
 
 /** 一整套 Mock 仓库（shell 在 DataSourceMode.Mock 下使用）。 */
-fun mockRepositories(clock: Clock, joinedClass: Boolean = true): Repositories = Repositories(
-    courses = MockCourseRepository(),
+fun mockRepositories(clock: Clock, joinedClass: Boolean = true): Repositories {
+    val courses = MockCourseRepository()
+    return mockRepositoriesWith(clock, joinedClass, courses)
+}
+
+private fun mockRepositoriesWith(clock: Clock, joinedClass: Boolean, courses: MockCourseRepository): Repositories = Repositories(
+    courses = courses,
     papers = MockPaperRepository(),
-    learning = MockLearningRepository(),
+    learning = MockLearningRepository(courses),
     dictionary = MockDictionaryRepository(),
     // 原型里的演示用户：机构学员（班级 Tab 可见）；joinedClass = false 时是没登录的新用户
     account = MockAccountRepository(clock, if (joinedClass) Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")) else null),
