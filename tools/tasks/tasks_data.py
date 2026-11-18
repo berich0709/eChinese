@@ -301,7 +301,11 @@ t(id="K-01", ms="M5", title="考试引擎：分部、题组、计时策略", mod
           "单测：算分（含部分得分、未作答、待出分、passLine 为空）；答题卡编号与标记；next / prev 跨题组跨分部；未注册的 timing / navigation 降级"])
 t(id="K-02", ms="M5", title="翻页策略与分部交卷", module=EXE, pkg="navigation", pre=["K-01"],
   goal="NavigationPolicy：free / forward_only / section_locked；分部交卷后锁定；听力音频只播一次。",
-  accept=["单测：交卷后不能再改本分部；未交分部不能进入"])
+  ctx=["K-01 已有：engine/exam 的 DefaultExamSession、navigation/FreeNavigation.kt、navigation/BuiltInNavigation.kt（builtInNavigation() 列表，本卡往里追加）；契约 core:model ext 的 NavigationPolicy（只读）",
+       "forward_only：只能往后翻（同分部、跨分部都不能回到之前的题），sectionSubmit = false",
+       "section_locked（HSK 模考用）：分部内自由翻；不能进入还没开放的后续分部（必须先交本分部）；已交分部不能回去；sectionSubmit = true；DefaultExamSession 已在 sectionSubmit 时写 submittedSections 并拒绝改已交分部的作答",
+       "音频次数：forward_only / section_locked 的 audioPlays(group) = group.audioPlays ?: 1（材料里有音频的题组只播一次，数据可覆盖）；free 保持 group.audioPlays"],
+  accept=["单测：交卷后不能再改本分部；未交分部不能进入；forward_only 不能回翻；音频次数限制（用 DefaultExamSession + 示例试卷 pp-hsk4-m1 跑一遍完整流程）"])
 EXF = ":feature:exam"
 t(id="K-03", ms="M5", title="考试 Tab", module=EXF, pre=["D-05"], proto=["s-exam"],
   goal="目标与预估分、试卷列表（免费 / 付费锁 / 已完成成绩）、分部练、定级入口、最近成绩。",
