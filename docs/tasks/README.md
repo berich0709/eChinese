@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **72** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **74** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -74,10 +74,10 @@
 | [E-08](E-08.md) | 未知步骤降级 | DeepSeek | `:engine:step` | C-02 | — | 4 | ✅ |
 | [R-01](R-01.md) | 本地数据库表结构 | DeepSeek | `:core:data` | C-05 | — | 4 | ✅ |
 | [R-02](R-02.md) | 内容仓库：缓存优先 | DeepSeek | `:core:data` | R-01 | — | 5 | ⬜ |
-| [R-03](R-03.md) | 学习事件与同步队列 | DeepSeek | `:core:data` | R-01 | — | 5 | ⬜ |
+| [R-03](R-03.md) | 学习事件与同步队列 | DeepSeek | `:core:data` | R-01 | — | 5 | ✅ |
 | [R-04](R-04.md) | 乐观进度 | DeepSeek | `:core:data` | R-03 | — | 6 | ⬜ |
 | [R-05](R-05.md) | 下载管理器 | DeepSeek | `:core:data` | R-01、C-06 | s-downloads | 5 | ⬜ |
-| [R-06](R-06.md) | 设置存储 | DeepSeek | `:core:data` | R-01 | s-me | 5 | ⬜ |
+| [R-06](R-06.md) | 设置存储 | DeepSeek | `:core:data` | R-01 | s-me | 5 | ✅ |
 
 ## M4 学习与练习板块（10 张）
 
