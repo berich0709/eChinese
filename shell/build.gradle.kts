@@ -12,5 +12,7 @@ kotlin {
                 ":feature:class", ":feature:commerce", ":feature:profile",
             ).forEach { api(project(it)) }
         }
+        // 整机测试用内存 SQLite 验证「重启后数据还在」
+        jvmTest.dependencies { implementation(libs.sqldelight.sqlite.driver) }
     }
 }

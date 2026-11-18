@@ -1,6 +1,12 @@
 package com.echinese.shell
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.settings.DbSettingsRepository
+import com.echinese.core.data.mock.MockSyncApi
+import com.echinese.core.data.learning.DbLearningRepository
+import com.echinese.core.data.db.createDatabase
+import com.echinese.core.data.db.EchineseDb
+import app.cash.sqldelight.db.SqlDriver
 import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.platform.api.PlatformServices
 import com.echinese.engine.scoring.api.PendingScoreService
@@ -27,12 +33,25 @@ enum class DataSourceMode { Real, Mock }
 class AppGraph(
     val platform: PlatformServices,
     mode: DataSourceMode = DataSourceMode.Mock,
+    /** 本地数据库驱动（Android 壳传 AndroidSqliteDriver）；为 null 时全部用内存 Mock（截图测试、预览）。 */
+    driver: SqlDriver? = null,
 ) {
-    val repos: Repositories = when (mode) {
-        DataSourceMode.Mock, DataSourceMode.Real -> mockRepositories(platform.clock) // Real 在后端联调时接入
-    }
     /** 应用级协程作用域（后台同步、待出分回填）。 */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** 本地数据库（模块设计 6.1）。 */
+    val db: EchineseDb? = driver?.let(::createDatabase)
+
+    val repos: Repositories = run {
+        val base = when (mode) {
+            DataSourceMode.Mock, DataSourceMode.Real -> mockRepositories(platform.clock) // Real 在后端联调时接入
+        }
+        val local = db ?: return@run base
+        // 已经有本地实现的仓库换成数据库版本：设置持久化、学习事件先落库再同步（上报暂用 Mock 接口）
+        base.copy(
+            settings = DbSettingsRepository(local),
+            learning = DbLearningRepository(local, MockSyncApi(), platform.device.online, appScope, base.learning),
+        )
+    }
     val catalog = StepCatalog(Plugins.steps, Plugins.stems, Plugins.options)
     val scoring = ScoringEngine(builtInRules())
     /** 待出分服务：后端就绪前用 Mock（2 秒后给出 70–95 分与逐字标注；老师批改不回填）。 */
