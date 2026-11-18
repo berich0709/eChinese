@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **42** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **43** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -83,7 +83,7 @@
 
 | ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |
 |---|---|---|---|---|---|---|---|
-| [L-01](L-01.md) | 学习 Tab 顶部 HUD | DeepSeek | `:feature:learn` | D-05 | s-learn | 6 | ⬜ |
+| [L-01](L-01.md) | 学习 Tab 顶部 HUD | DeepSeek | `:feature:learn` | D-05 | s-learn | 6 | ✅ |
 | [L-02](L-02.md) | 路径布局 CourseLayout(path) | DeepSeek | `:feature:learn` | C-04、D-05 | s-learn | 6 | ⬜ |
 | [L-03](L-03.md) | 节点插件 ×5 | DeepSeek | `:feature:learn` | L-02 | s-learn | 7 | ⬜ |
 | [L-04](L-04.md) | 学习页底部双卡 | DeepSeek | `:feature:learn` | L-01 | s-learn | 7 | ⬜ |
