@@ -18,6 +18,10 @@ android {
         versionName = "2.0.0-dev"
     }
     buildTypes {
+        debug {
+            // 开发版与旧版 eChinese（com.echinese.app）共存，互不覆盖
+            applicationIdSuffix = ".v2dev"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

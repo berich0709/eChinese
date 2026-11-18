@@ -1,0 +1,118 @@
+package com.echinese.interactions.objective.choice
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.text.EText
+import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.score.ScoreResult
+import com.echinese.engine.step.api.OptionVisual
+import com.echinese.engine.step.api.PayloadException
+import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.api.StepPhase
+import com.echinese.engine.step.api.StepPlugin
+import com.echinese.engine.step.api.StepUiState
+import com.echinese.engine.step.kit.OptionCard
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** 单选 payload：选项是原样的 JSON（由选项渲染器解释），layout 为 grid2 或 list。 */
+data class ChoicePayload(val layout: String, val options: List<JsonObject>) {
+    fun idOf(option: JsonObject): String = option["id"]?.jsonPrimitive?.content.orEmpty()
+}
+
+/**
+ * ★ 样板插件：单选（听音选字、看字选图、声调、短文阅读都用它，区别只在题干块和选项渲染器）。
+ * 作答是选项 id，编码成 {"answer": id}，由 exact 规则判分。
+ * 插件只负责选项区：点选、选中态、检查后的对错标记。其余（按钮、反馈、计分）都由引擎负责。
+ */
+object SingleChoice : StepPlugin<ChoicePayload, String> {
+    override val type = "single_choice"
+    override val answerable = true
+
+    override fun decode(payload: JsonObject): ChoicePayload {
+        val options = (payload["options"] as? JsonArray)?.map { it.jsonObject } ?: throw PayloadException("missing options")
+        if (options.size < 2) throw PayloadException("need at least 2 options")
+        val layout = (payload["layout"] as? JsonPrimitive)?.content ?: "grid2"
+        return ChoicePayload(layout, options)
+    }
+
+    override fun encodeResponse(response: String) = JsonObject(mapOf("answer" to JsonPrimitive(response)))
+    override fun decodeResponse(json: JsonObject): String = json["answer"]?.jsonPrimitive?.content.orEmpty()
+
+    @Composable
+    override fun Content(payload: ChoicePayload, state: StepUiState<String>, host: StepHost) {
+        val expected = ((state.result as? ScoreResult.Graded)?.detail?.get("expected") as? JsonPrimitive)?.content
+        val showResult = state.phase != StepPhase.Answering && host.mode != com.echinese.engine.step.api.StepMode.Exam
+        fun visualOf(id: String): OptionVisual = when {
+            !showResult -> if (id == state.response) OptionVisual.Selected else OptionVisual.Normal
+            id == expected -> OptionVisual.Right
+            id == state.response -> OptionVisual.Wrong
+            else -> OptionVisual.Disabled
+        }
+        val select = { id: String -> if (state.phase == StepPhase.Answering) host.onResponse(id) }
+        if (payload.layout == "list") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                payload.options.forEachIndexed { i, o ->
+                    val id = payload.idOf(o)
+                    OptionCard(visualOf(id), onClick = { select(id) }) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Letter(i)
+                            Spacer(Modifier.width(14.dp))
+                            OptionBody(o, visualOf(id), host)
+                        }
+                    }
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                payload.options.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { o ->
+                            val id = payload.idOf(o)
+                            OptionCard(visualOf(id), Modifier.weight(1f), onClick = { select(id) }) {
+                                Box(Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                                    OptionBody(o, visualOf(id), host)
+                                }
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+
+    /** 选项内容交给选项渲染器（text / image / tone ……）；没有对应渲染器时退回显示文字。 */
+    @Composable
+    private fun OptionBody(option: JsonObject, visual: OptionVisual, host: StepHost) {
+        val render = option["render"]?.jsonPrimitive?.content ?: "text"
+        val renderer = host.optionRenderer(render) ?: host.optionRenderer("text")
+        if (renderer != null) renderer.Render(option, visual, host)
+        else EText(option["text"]?.jsonPrimitive?.content ?: option["id"]?.jsonPrimitive?.content.orEmpty(), style = TextStyles.HanziM)
+    }
+
+    @Composable
+    private fun Letter(index: Int) {
+        val c = LocalTokens.current.colors
+        Box(Modifier.size(30.dp).background(c.bg, CircleShape), contentAlignment = Alignment.Center) {
+            EText(('A' + index).toString(), style = TextStyles.Small, color = c.muted)
+        }
+    }
+}

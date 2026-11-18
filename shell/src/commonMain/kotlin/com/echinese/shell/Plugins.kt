@@ -1,0 +1,32 @@
+package com.echinese.shell
+
+import com.echinese.core.designsystem.i18n.DesignStrings
+import com.echinese.core.designsystem.i18n.StringTable
+import com.echinese.engine.lesson.LessonStrings
+import com.echinese.engine.step.api.OptionRenderer
+import com.echinese.engine.step.api.StemRenderer
+import com.echinese.engine.step.api.StepPlugin
+import com.echinese.engine.step.stem.builtInOptions
+import com.echinese.engine.step.stem.builtInStems
+import com.echinese.interactions.objective.choice.SingleChoice
+
+/**
+ * ★ 插件注册表：新增题型、题干块、选项渲染器、文案表都只在这里加一行（只允许新增行，./ci.sh scope 会检查）。
+ * 这是唯一同时认识所有插件的地方（规则 R7）。
+ */
+object Plugins {
+    val steps: List<StepPlugin<*, *>> = listOf(
+        SingleChoice,
+    )
+
+    val stems: List<StemRenderer> = builtInStems() + listOf(
+    )
+
+    val options: List<OptionRenderer> = builtInOptions() + listOf(
+    )
+
+    val strings: List<StringTable> = listOf(
+        DesignStrings,
+        LessonStrings,
+    )
+}

@@ -39,8 +39,10 @@ MATERIAL = re.compile(r'^import\s+androidx\.compose\.material3?\.')
 
 def check_file(path, problems):
     rel = os.path.relpath(path, ROOT)
-    business = rel.split("/")[0] in LAYERS
     src = open(path, encoding="utf-8").read()
+    business = rel.split("/")[0] in LAYERS
+    # 文案表（实现 StringTable 的文件）本来就是放文案的地方，不查 L2
+    string_table = re.search(r":\s*StringTable\b", src) is not None
     lines = src.splitlines()
     if len(lines) > MAX_LINES:
         problems.append(f"{rel}: L3 文件 {len(lines)} 行，超过 {MAX_LINES} 行，请拆分")
@@ -51,7 +53,7 @@ def check_file(path, problems):
         code = line.split("//")[0]
         if business and COLOR.search(code):
             problems.append(f"{rel}:{i}: L1 硬编码颜色，请用 LocalTokens")
-        if business and (CJK_LITERAL.search(code) or TEXT_LITERAL.search(code)):
+        if business and not string_table and (CJK_LITERAL.search(code) or TEXT_LITERAL.search(code)):
             problems.append(f"{rel}:{i}: L2 硬编码文案，请用 LocalStrings（内容数据请放在 Mock 或示例 JSON 里）")
         if DEBUG.search(code):
             problems.append(f"{rel}:{i}: L4 不要留 println / TODO() 占位")
