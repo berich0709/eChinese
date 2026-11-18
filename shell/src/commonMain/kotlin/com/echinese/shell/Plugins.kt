@@ -10,6 +10,8 @@ import com.echinese.engine.step.fallback.FallbackStrings
 import com.echinese.engine.step.stem.builtInOptions
 import com.echinese.engine.step.stem.builtInStems
 import com.echinese.interactions.objective.choice.SingleChoice
+import com.echinese.interactions.objective.reorder.ReorderPlugin
+import com.echinese.interactions.objective.reorder.ReorderStrings
 
 /**
  * ★ 插件注册表：新增题型、题干块、选项渲染器、文案表都只在这里加一行（只允许新增行，./ci.sh scope 会检查）。
@@ -18,6 +20,7 @@ import com.echinese.interactions.objective.choice.SingleChoice
 object Plugins {
     val steps: List<StepPlugin<*, *>> = listOf(
         SingleChoice,
+        ReorderPlugin,
     )
 
     val stems: List<StemRenderer> = builtInStems() + listOf(
@@ -30,5 +33,6 @@ object Plugins {
         DesignStrings,
         LessonStrings,
         FallbackStrings,
+        ReorderStrings,
     )
 }
