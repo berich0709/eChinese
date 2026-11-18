@@ -138,7 +138,7 @@ t(id="I-01", ms="M2", title="判断题 true_false", module=OBJ, pkg="truefalse",
 t(id="I-02", ms="M2", title="多选 multi_choice", module=OBJ, pkg="multichoice", pre=["S-03", "T-05"], proto=["s-l-parts"],
   goal="多选题：选项右上角勾选角标，至少选一个才能检查。",
   reqs=["支持 2 列和 3 列布局（payload.columns）", "检查后：应选的标绿，误选的标红"],
-  accept=["截图：multi_idle / multi_selected / multi_checked", "单测：作答结果 {selected:[…]}"], ui=True, register=True)
+  accept=["截图：multi_idle / multi_selected / multi_checked", "单测：作答结果 {answer:[…]}"], ui=True, register=True)
 t(id="I-03", ms="M2", title="选词填空 fill_blank", module=OBJ, pkg="fillblank", pre=["E-01", "T-01"], proto=["s-l-fill"],
   goal="句子里有一个或多个空格，点候选词填入，点已填的词取回。",
   reqs=["多个空时，填入当前选中的空；填完自动跳到下一个空", "作答结果 {blanks:[…]}；判分交给 per_blank"],
