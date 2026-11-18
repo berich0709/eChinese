@@ -23,3 +23,12 @@ kotlin {
         }
     }
 }
+
+// skiko（桌面截图测试的原生图形库）默认解压到 ~/.skiko 并加文件锁；DeepSeek 的沙箱里那里不可写。
+// 统一放到工程根目录 build/ 下（每个工作区一份，沙箱内可写），沙箱内外行为一致。
+val skikoDataDir = rootProject.layout.buildDirectory.dir("skiko-data")
+tasks.withType<Test>().configureEach {
+    val dir = skikoDataDir.get().asFile
+    doFirst { dir.mkdirs() }
+    systemProperty("skiko.data.path", dir.absolutePath)
+}
