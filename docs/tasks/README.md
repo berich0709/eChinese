@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **57** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **59** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -92,7 +92,7 @@
 | [X-01](X-01.md) | 练习 Tab | DeepSeek | `:feature:practice` | D-05 | s-practice | 6 | ✅ |
 | [X-02](X-02.md) | 工具区：拼音表与定级入口 | DeepSeek | `:feature:practice` | X-01 | s-practice | 7 | ⬜ |
 | [X-03](X-03.md) | 掌握度 | DeepSeek | `:feature:practice` | R-03 | s-practice | 6 | ⬜ |
-| [X-04](X-04.md) | 复习 / 错题 / 生词模式 | DeepSeek | `:feature:practice` | E-05 | — | 7 | ⬜ |
+| [X-04](X-04.md) | 复习 / 错题 / 生词模式 | DeepSeek | `:feature:practice` | E-05 | — | 7 | ✅ |
 
 ## M5 考试板块（9 张）
 
@@ -103,7 +103,7 @@
 | [K-03](K-03.md) | 考试 Tab | DeepSeek | `:feature:exam` | D-05 | s-exam | 6 | ✅ |
 | [K-04](K-04.md) | 考试作答页 | DeepSeek | `:feature:exam` | K-01、D-04 | s-exam-run | 7 | ✅ |
 | [K-05](K-05.md) | 答题卡面板 | DeepSeek | `:feature:exam` | K-02、D-06 | s-exam-card | 8 | ✅ |
-| [K-06](K-06.md) | 返回拦截与交卷确认 | DeepSeek | `:feature:exam` | K-04 | — | 8 | ⬜ |
+| [K-06](K-06.md) | 返回拦截与交卷确认 | DeepSeek | `:feature:exam` | K-04 | — | 8 | ✅ |
 | [K-07](K-07.md) | 成绩报告 | DeepSeek | `:feature:exam` | K-05、E-04 | s-exam-result | 9 | ⬜ |
 | [K-08](K-08.md) | 成绩回写与预估分 | DeepSeek | `:feature:exam` | K-07 | s-exam | 10 | ⬜ |
 | [K-09](K-09.md) | 定级测试结果页 | DeepSeek | `:feature:exam` | K-01 | s-place | 7 | ⬜ |
