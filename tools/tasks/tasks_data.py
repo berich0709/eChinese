@@ -240,7 +240,14 @@ t(id="R-02", ms="M3", title="内容仓库：缓存优先", module=DATA, pkg="con
   accept=["单测：缓存命中、版本更新、学习中不切换"])
 t(id="R-03", ms="M3", title="学习事件与同步队列", module=DATA, pkg="learning", pre=["R-01"],
   goal="LearningRepository.record 写入事件表并进入同步队列；联网后批量上报（Mock），按事件 id 去重。",
-  accept=["单测：离线写入、联网上报、重复上报去重"])
+  ctx=["数据库（只读，R-01 已建）：EchineseDb 的 learningEventQueries（插入、按 synced = 0 取待上传、批量标记已同步、pendingCount）；样板测试 jvmTest/…/db/TestDatabase.kt",
+       "远端契约（只读）：core:data api/Remote.kt 的 SyncApi.uploadEvents(events) → SyncAck(acceptedIds)，网络失败抛异常；Mock：mock/MockRemote.kt 的 MockSyncApi（failNext 模拟失败、received 记录收到的事件）",
+       "联网状态：core:platform DeviceProfile.online（StateFlow<Boolean>）；时钟用注入的 Clock；协程作用域由调用方传入",
+       "LearningEvent 里 6.1 表没有单列的字段（stepType、durationMs、knowledge、extra 等）整体序列化进 JSON 列，读出时完整还原"],
+  reqs=["learning/DbLearningRepository.kt：class DbLearningRepository(db: EchineseDb, api: SyncApi, online: StateFlow<Boolean>, scope: CoroutineScope, delegate: LearningRepository) : LearningRepository——record() 先写事件表（synced = 0）再调度同步；progress / reviewQueue / wrongBook / wordBook / addWord / scoreUpdates / practiceLesson 暂时转给 delegate（后续卡替换）",
+        "learning/SyncWorker.kt：flush()：取待上传（每批最多 50 条，按时间排序）→ uploadEvents → 把 acceptedIds 标记已同步；失败时保留未同步并指数退避（1s、2s、4s… 上限 60s）；online 由 false 变 true 时立即 flush；record 后在线就尽快 flush（合并 300ms 内的多次写入）",
+        "暴露 val pendingCount: StateFlow<Int>（「我的」页以后显示「N 条待同步」）"],
+  accept=["单测（JVM 内存数据库 + MockSyncApi + 可控 online 流 + runTest 虚拟时间）：离线写入不上报、恢复联网后批量上报、上报失败后退避重试成功、重复上报同一 id 服务端只记一次、事件 JSON 往返完整"])
 t(id="R-04", ms="M3", title="乐观进度", module=DATA, pkg="progress", pre=["R-03"],
   goal="离线完成课时后，按节点的 unlockHints 先解锁下一节；同步后以服务端返回的状态覆盖。",
   accept=["单测：离线解锁、服务端纠正"])
@@ -249,7 +256,11 @@ t(id="R-05", ms="M3", title="下载管理器", module=DATA, pkg="download", pre=
   accept=["单测：优先级排序、暂停续传、超出上限淘汰未固定内容"])
 t(id="R-06", ms="M3", title="设置存储", module=DATA, pkg="settings", pre=["R-01"], proto=["s-me"],
   goal="界面语言、讲解语言、皮肤、拼音显示、省流量、提醒时间的持久化与 StateFlow。",
-  accept=["单测：读写与默认值（界面和讲解语言默认印尼语）"])
+  ctx=["数据库（只读）：EchineseDb 的 kvQueries（get / put / remove / all）；样板测试 jvmTest/…/db/KvTableTest.kt",
+       "契约（只读）：core:data api 的 SettingsRepository（settings: StateFlow<UserSettings>、update(transform)）；UserSettings 在 core:model account（含 currentCourseId）"],
+  reqs=["settings/DbSettingsRepository.kt：class DbSettingsRepository(db: EchineseDb, defaults: UserSettings = UserSettings()) : SettingsRepository——启动时从 kv 表读出（键 \"settings\"，值为 UserSettings 的 JSON，用 core:model 的 EJson）；读不到或 JSON 损坏时用默认值；update 先更新 StateFlow 再写库",
+        "新增字段向前兼容：旧 JSON 缺字段时取默认值（EJson 已忽略未知键 / 缺省值）"],
+  accept=["单测：读写与默认值（界面和讲解语言默认印尼语）、重启后（新建仓库读同一个数据库）设置还在、损坏 JSON 回退默认"])
 
 # ---------------- M4 学习与练习 ----------------
 LRN = ":feature:learn"
