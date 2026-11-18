@@ -553,7 +553,16 @@ t(id="H-02", ms="M6", title="深度链接与扫码路由", module=SH, pkg="links
   extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt"],
   accept=["单测：每种链接的解析（两种前缀、大小写、多余斜杠、查询参数）与非法链接（空、未知路径、缺段、别的域名）"])
 t(id="H-03", ms="M6", title="扫码页", module=SH, pkg="scan", pre=["H-02", "C-06"], proto=["s-scan"],
-  goal="调用系统扫码（Android：Google 码扫描）；手动输入码；结果交给 RouteHandler。", accept=["截图：scan"], ui=True)
+  goal="调用系统扫码（Android：Google 码扫描）；手动输入码；结果交给 RouteHandler。",
+  ctx=["入口：Route.ScanRoute（「我的」扫码、解锁面板「扫描机构二维码」、班级空态都会跳过来）",
+       "扫码：PlatformServices.scanner.scan()（core:platform，返回扫到的字符串或 null；Android 实现用系统 Google 码扫描，由壳提供；Mock 的 FakeScanner 可在测试里设定返回值）；页面不自己开相机",
+       "解析：AppGraph.links（H-02 的 LinkRouter.route(uri) → Route?）；扫到的不是链接（例如手动输入的 JAYA-HSK4-2711）时按「码」处理：先 repos.classes.join(code)，失败再 repos.entitlements.redeem(code)，都失败显示「无效的码」",
+       "解析出的 Route：JoinClassRoute → classes.join(code)；RedeemRoute → entitlements.redeem(code)；成功后 Toast 提示并 nav.back()，加入班级成功再 nav.switchTab(\"class\")；其他 Route（课程、课时、试卷、作业）→ nav.back() 后 nav.go(route)",
+       "输入框用 designsystem 的 ETextField；Mock 码：班级 JAYA-HSK4-2711；兑换 HSK4-MOCK-2026、HSK-ADV-2026"],
+  reqs=["scan/ScanEntry.kt：class ScanEntry(repos: Repositories, scanner: Scanner, links: LinkRouter) : ScreenEntry，route = Route.ScanRoute::class，fullScreen = true；在 shell/Plugins.kt 的 screens(g) 注册 ScanEntry(g.repos, g.platform.scanner, g.links)",
+        "原型 s-scan：深色背景、关闭按钮、取景框四角（静态，扫描线动画按 MotionLevel，Off 不动）、说明「对准班级、作业或激活码的二维码」；点取景框区域或进入页面时调用 scanner.scan()；底部白色卡片「手动输入」：输入框 + 主按钮「加入」（输入为空时禁用）",
+        "处理逻辑写成可单测的类（scan/ScanFlow.kt：输入字符串 → 动作：Go(route) / Joined / Redeemed / Invalid），界面只渲染；处理中按钮显示加载态；文案写在 scan/ScanStrings.kt（prefix scan.）并在 Plugins.kt strings 注册"],
+  accept=["截图：scan、scan_invalid", "单测：链接 / 班级码 / 兑换码 / 无效码 / 其他路由的处理结果"], ui=True, register=True)
 t(id="P-01", ms="M6", title="崩溃上报与埋点接入", module=":androidApp", pre=["C-06"],
   goal="CrashReporter、Analytics 的 Android 实现（供应商由用户确认后再接，先接本地日志实现）。", accept=["编译通过；事件写入日志"])
 t(id="P-02", ms="M6", title="最低版本强制升级", module=SH, pkg="update", pre=["H-01"],
