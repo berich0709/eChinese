@@ -226,9 +226,14 @@ t(id="E-08", ms="M3", title="未知步骤降级", module=":engine:step", pkg="fa
   accept=["单测：Learn / Exam 两种模式的行为", "截图：fallback_step"], ui=True)
 DATA = ":core:data"
 t(id="R-01", ms="M3", title="本地数据库表结构", module=DATA, pkg="db", pre=["C-05"],
-  goal="SQLDelight 表：content_cache、learning_event、sync_queue、progress、download、settings。",
-  ctx=["表结构见模块设计第 6 章；内容以 JSON 列存储，新增题型不需要迁移"],
-  accept=["单测：每张表增删改查（JVM 驱动）"])
+  goal="SQLDelight 表：content_blob、learning_event、outbox、progress_overlay、license、download（kv 已有）。",
+  ctx=["表结构见 docs/模块设计.md 第 6.1 节（content_blob、learning_event、outbox、progress_overlay、license、kv）；下载任务另建 download 表（courseId、state、bytesDone、bytesTotal、priority、pinned、updatedAt）；内容以 JSON 列存储，新增题型不需要迁移",
+       "SQLDelight 已接好（Claude 配置，构建脚本只读）：数据库 EchineseDb，包 com.echinese.core.data.db；样板 Kv.sq（src/commonMain/sqldelight/com/echinese/core/data/db/）与样板测试 jvmTest/…/db/KvTableTest.kt（内存 JdbcSqliteDriver + EchineseDb.Schema.create）；每张表一个 .sq 文件，照样板写",
+       "本卡只建表和查询，不改仓库实现（R-02…R-06 再接）"],
+  reqs=["每张表的常用查询：按主键取、插入或替换、删除；learning_event 按 synced = 0 取待上传（按 ts 排序、限条数）与批量标记已同步；content_blob 按 (id, version) 取、按 kind 列表、按 lastAccess 淘汰未固定的；outbox 按 nextAt 取到期任务、attempts 自增；progress_overlay 按 nodeId 取、按 source 清理",
+        "时间字段一律 epoch 毫秒（INTEGER），布尔用 INTEGER 0/1"],
+  extra_allow=["core/data/src/commonMain/sqldelight/com/echinese/core/data/db/**", "core/data/src/jvmTest/kotlin/com/echinese/core/data/db/**"],
+  accept=["单测：每张表增删改查（JVM 内存驱动），含 learning_event 待上传 / 标记已同步、content_blob 淘汰规则"])
 t(id="R-02", ms="M3", title="内容仓库：缓存优先", module=DATA, pkg="content", pre=["R-01"],
   goal="CourseRepository / PaperRepository 的本地缓存实现：先读缓存，再请求（Mock）网络，按版本号更新。",
   reqs=["正在学的课时不被新版本打断（学完这节再切换）"],
