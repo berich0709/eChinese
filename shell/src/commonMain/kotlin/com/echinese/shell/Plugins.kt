@@ -26,6 +26,8 @@ import com.echinese.engine.step.stem.passage.PassageStem
 import com.echinese.engine.step.stem.passage.PassageStrings
 import com.echinese.engine.step.stem.text.HanziTextStem
 import com.echinese.engine.step.stem.tone.ToneContourOption
+import com.echinese.interactions.cards.sentence.SentencePlugin
+import com.echinese.interactions.cards.sentence.SentenceStrings
 import com.echinese.interactions.cards.wordcard.WordCardPlugin
 import com.echinese.shell.nav.NavStrings
 import com.echinese.interactions.cards.wordcard.WordCardStrings
@@ -57,6 +59,7 @@ object Plugins {
         ReorderPlugin,
         StrokeTracePlugin,
         WordCardPlugin,
+        SentencePlugin,
     )
 
     val stems: List<StemRenderer> = builtInStems() + listOf(
@@ -104,6 +107,7 @@ object Plugins {
         MultiChoiceStrings,
         StrokeTraceStrings,
         WordCardStrings,
+        SentenceStrings,
         ImageStrings,
         LookupStrings,
         PassageStrings,
