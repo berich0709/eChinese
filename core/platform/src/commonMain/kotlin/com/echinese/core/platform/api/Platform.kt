@@ -1,0 +1,95 @@
+package com.echinese.core.platform.api
+
+import com.echinese.core.model.content.MediaRef
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+/*
+ * 平台服务接口。业务代码只依赖这些接口；Android 实现放在 core:platform 的 androidMain（无第三方依赖）
+ * 或 androidApp（需要第三方 SDK 的，如崩溃上报）。iOS 以后各自实现，接口不变。
+ */
+
+/** 音频播放：全局只有一个播放器（低端机内存）。 */
+interface AudioPlayer {
+    val state: StateFlow<AudioState>
+    /** 播放；[speed] 0.6 为慢速。同时只播一个，新的会打断旧的。 */
+    fun play(ref: MediaRef, speed: Float = 1f)
+    fun pause()
+    fun stop()
+}
+
+sealed interface AudioState {
+    data object Idle : AudioState
+    data class Loading(val url: String) : AudioState
+    data class Playing(val url: String, val positionMs: Long = 0, val durationMs: Long = 0) : AudioState
+    data class Failed(val url: String, val reason: String) : AudioState
+}
+
+/** 录音：跟读题使用。没有权限时 [start] 返回 false，由界面给出「现在不方便说」入口。 */
+interface Recorder {
+    val level: Flow<Float>
+    suspend fun hasPermission(): Boolean
+    suspend fun requestPermission(): Boolean
+    suspend fun start(): Boolean
+    /** 结束录音，返回本地录音引用；没在录音时返回 null。 */
+    suspend fun stop(): Recording?
+}
+
+data class Recording(val localPath: String, val durationMs: Long)
+
+/** 设备档位：决定动效分级、预取策略、音视频码率。 */
+enum class DeviceTier { Low, Mid, High }
+
+interface DeviceProfile {
+    val tier: DeviceTier
+    val ramMb: Int
+    /** 是否在计费网络（移动数据）上：决定是否预取、是否下载。 */
+    val metered: StateFlow<Boolean>
+    val online: StateFlow<Boolean>
+    val appVersionCode: Int
+}
+
+/** 时钟：业务代码不要直接取系统时间（便于测试与跨平台）。 */
+fun interface Clock {
+    fun nowMs(): Long
+}
+
+interface Haptics {
+    fun tap() {}
+    fun success() {}
+    fun error() {}
+}
+
+interface CrashReporter {
+    fun record(t: Throwable, context: Map<String, String> = emptyMap())
+    fun breadcrumb(message: String)
+    fun setUser(id: String?)
+}
+
+/** 行为埋点（和学习事件分开：埋点可以丢，学习事件不能丢）。 */
+interface Analytics {
+    fun track(event: String, params: Map<String, Any?> = emptyMap())
+}
+
+interface PushService {
+    suspend fun token(): String?
+    val messages: Flow<Map<String, String>>
+}
+
+/** 扫码：用系统能力（Android：Google 码扫描服务），不打包扫码库。取消时返回 null。 */
+interface Scanner {
+    suspend fun scan(): String?
+}
+
+/** 一个应用里所有平台服务的集合，由 androidApp / iosApp 提供实现，shell 组装时注入。 */
+data class PlatformServices(
+    val audio: AudioPlayer,
+    val recorder: Recorder,
+    val device: DeviceProfile,
+    val clock: Clock,
+    val haptics: Haptics,
+    val crash: CrashReporter,
+    val analytics: Analytics,
+    val push: PushService,
+    val scanner: Scanner,
+)
