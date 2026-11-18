@@ -10,6 +10,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import com.echinese.core.data.api.LessonResumeStore
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.slot.ScreenEntry
@@ -31,7 +32,12 @@ import kotlin.reflect.KClass
  * 错题再练交给 [LessonFlow] / [LessonEntryModel]。中途关闭直接回路径；完成页的「继续」也回路径，
  * 路径因为 completeNode 的乐观进度已经刷新。
  */
-class LessonEntry(private val repos: Repositories, private val runtime: LessonRuntime) : ScreenEntry {
+class LessonEntry(
+    private val repos: Repositories,
+    private val runtime: LessonRuntime,
+    /** 课时断点（E-06 接入「保存并退出 / 从上次的步骤继续」）。 */
+    private val resume: LessonResumeStore,
+) : ScreenEntry {
     override val route: KClass<out Route> = Route.LessonRoute::class
 
     @Composable

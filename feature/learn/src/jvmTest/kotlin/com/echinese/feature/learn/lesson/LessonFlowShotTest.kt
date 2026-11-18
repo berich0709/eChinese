@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import com.echinese.core.data.api.CourseRepository
+import com.echinese.core.data.mock.MockResumeStore
 import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.i18n.DesignStrings
@@ -142,7 +143,7 @@ class LessonFlowShotTest {
                         strings = Strings(Langs.ID, listOf(LessonStrings, DesignStrings, FallbackStrings)),
                         motion = MotionLevel.Off,
                     ) {
-                        LessonEntry(repos, runtime).Content(
+                        LessonEntry(repos, runtime, MockResumeStore()).Content(
                             route = Route.LessonRoute(courseId = "hsk2", nodeId = node.id, lessonId = lesson.id),
                             nav = SilentNavigator(),
                         )

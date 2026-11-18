@@ -161,7 +161,7 @@ object Plugins {
     /** 二级页：一种 Route 一个页面。 */
     fun screens(g: AppGraph): List<ScreenEntry> = listOf(
         ScanEntry(g.repos, g.platform.scanner, g.links),
-        LessonEntry(g.repos, g.lessons),
+        LessonEntry(g.repos, g.lessons, g.resume),
         UnlockEntry(g.repos),
         CoursePickerEntry(g.repos, g.platform.clock),
         ExamEntry(g.repos, g.exams),
