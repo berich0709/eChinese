@@ -8,6 +8,8 @@ import com.echinese.core.designsystem.slot.NodePlugin
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
+import com.echinese.feature.commerce.CommerceStrings
+import com.echinese.feature.commerce.unlock.UnlockEntry
 import com.echinese.feature.learn.LearnStrings
 import com.echinese.feature.learn.LearnTab
 import com.echinese.feature.learn.hud.HudStrings
@@ -114,6 +116,7 @@ object Plugins {
     /** 二级页：一种 Route 一个页面。 */
     fun screens(g: AppGraph): List<ScreenEntry> = listOf(
         LessonEntry(g.repos, g.lessons),
+        UnlockEntry(g.repos),
     )
 
     val strings: List<StringTable> = listOf(
@@ -137,5 +140,6 @@ object Plugins {
         HomeStrings,
         PathStrings,
         NodeStrings,
+        CommerceStrings,
     )
 }
