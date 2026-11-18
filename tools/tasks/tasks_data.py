@@ -172,8 +172,15 @@ t(id="I-08", ms="M2", title="描红 stroke_trace", module=OBJ, pkg="stroketrace"
 SPK = ":interactions:speaking"
 t(id="I-09", ms="M2", title="跟读 record", module=SPK, pkg="record", pre=["E-04", "C-06"], proto=["s-l-speak"],
   goal="跟读：听示范 → 录音 → 上传 → 待出分 → 显示分数和逐字标注。",
-  reqs=["录音通过 StepHost.recorder()；没有麦克风权限时显示「现在不方便说」跳过入口", "评分期间显示「AI 正在评分」，结果回来后在原句上标出有问题的字", "作答结果 {audioRef, durationMs}"],
-  accept=["截图：record_idle / record_recording / record_scored"], ui=True, register=True)
+  ctx=["示例 core/model/src/commonTest/resources/steps/record.json：payload = {sentence: [{c, pinyin}], translation, audio}；判分 rule = remote（ScoreResult.Pending），Mock 待出分服务约 2 秒后回填 Graded：detail = {percent, chars: [{index, char, ok}], issues: [{index, char, kind: tone | initial | final | fluency}], expected}",
+       "流程由引擎负责：插件给出作答后，引擎「检查」→ 判分 Pending → 课时页显示「已提交，稍后出分」→ 回填后 StepUiState.result 变成 Graded，插件据此在原句上标字；插件不自己判分、不自己轮询",
+       "录音：host.recorder（core:platform Recorder：hasPermission / requestPermission / start / stop → Recording(localPath, durationMs) / level 音量流）；作答 {audioRef: localPath, durationMs}；示范音频 host.audio.play(payload.audio)",
+       "跳过：步骤 skippable = speaking 时引擎已显示「现在不方便说」；没有麦克风权限且用户拒绝授权时，插件提示并保持未作答（onResponse(null)）",
+       "Mock 平台 FakeRecorder 可直接录到假文件，截图测试用它"],
+  reqs=["原型 s-l-speak：句子（engine:step 公共逐字排版 HanziTextRow，带拼音）+ 译文；示范播放按钮（可 0.6× 慢速）；大圆形麦克风按钮：点一下开始录音（按钮变红 + 音量波形，波形按 MotionLevel 分级，Off 时只显示静态条）、再点停止 → onResponse({audioRef, durationMs})；可重录（再次录音覆盖作答）",
+        "评分回填后：句子上有问题的字标成红色并在字下加小点；顶部显示分数「85 分」与等级文案（≥ 90 很棒 / ≥ 75 不错 / 其余 再练练）；issue kind 的说明文案（声调 / 声母 / 韵母 / 流利度）列在句子下方",
+        "考试模式：只录音不显示评分（交卷后由成绩报告显示）；文案写在 record/RecordStrings.kt（prefix speaking.record.），在 Plugins.kt strings 注册"],
+  accept=["截图：record_idle / record_recording / record_scored", "单测：作答编码解码；评分 detail 解析（缺字段不崩溃）；分数等级文案"], ui=True, register=True)
 CARDS = ":interactions:cards"
 t(id="I-10", ms="M2", title="词卡 word_card", module=CARDS, pkg="wordcard", pre=["T-01"], proto=["s-l-card"],
   goal="展示类插件：汉字、拼音、发音、释义（讲解语言）、词性、HSK 等级、例句。",
@@ -425,7 +432,11 @@ t(id="K-07", ms="M5", title="成绩报告", module=EXF, pkg="result", pre=["K-05
   accept=["截图：exam_result（含一个待评分分部）、exam_result_failed", "单测：格子状态、待评分判断、用时分钟、recordResult 只调用一次"], ui=True)
 t(id="K-08", ms="M5", title="成绩回写与预估分", module=EXF, pkg="result", pre=["K-07"], proto=["s-exam"],
   ctx=["K-01 遗留：DefaultExamSession 对未作答题按 Graded(0, max = 1) 计入分母，满分不是 1 的题（多空填空等）会被低估；回写成绩时按 ScoringSpec 的满分修正（需要时在 engine:exam 的 session 里改，并补单测）"],
-  goal="交卷后试卷列表显示「已完成 · 分数」，预估分更新。", accept=["单测：交卷后列表状态"])
+  goal="交卷后试卷列表显示「已完成 · 分数」，预估分更新；修正未作答题的满分计算。",
+  extra_allow=["engine/exam/src/commonMain/kotlin/com/echinese/engine/exam/session/**", "engine/exam/src/commonTest/kotlin/com/echinese/engine/exam/session/**"],
+  reqs=["成绩报告（K-07）已在交卷后调 repos.papers.recordResult；确认考试 Tab 的试卷列表与预估分随之刷新（Mock 仓库是 StateFlow），没刷新的地方修好",
+        "engine:exam 的 DefaultExamSession：未作答题当前按 Graded(0, max = 1) 计入分母；改为按该题判分规则的满分计算——ScoringSpec.spec 里有 max 用 max，填空 / 多空题按空数（spec.answers 的长度），否则 1；补单测（多空题未作答时分部得分率正确）"],
+  accept=["单测：交卷后列表状态（已完成 · 分数）与预估分；未作答多空题的分母"])
 t(id="K-09", ms="M5", title="定级测试结果页", module=EXF, pkg="placement", pre=["K-01"], proto=["s-place"],
   goal="定级测试整条流程：作答（复用考试作答页）→ 交卷 → 结果页（建议等级徽章、能力条、推荐起始单元；可以自己选课）。",
   ctx=["契约（只读）：core:data PaperRepository.placementPaper()（不计时、自由翻页的定级卷）、placementOutcome(paperId, sectionScores: Map<分部 id, 得分率 0..1>) → core:model exam 的 PlacementOutcome(level, courseId, unitNo, startNodeId, abilities)；Mock 已实现",
