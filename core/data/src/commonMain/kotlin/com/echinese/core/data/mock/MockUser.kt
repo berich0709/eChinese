@@ -121,7 +121,8 @@ class MockEntitlementRepository : EntitlementRepository {
     }
 }
 
-class MockClassRepository(joined: Boolean = true) : ClassRepository {
+/** [account]：加入班级成功后把机构写进会话（真实后端会返回更新后的会话），班级 Tab 随之出现。 */
+class MockClassRepository(joined: Boolean = true, private val account: MockAccountRepository? = null) : ClassRepository {
     private val mine = MutableStateFlow(if (joined) classroom.classes else emptyList())
     override fun classes(): Flow<List<ClassInfo>> = mine
     override fun assignments(classId: String): Flow<List<Assignment>> = MutableStateFlow(classroom.assignments.filter { it.classId == classId })
@@ -131,6 +132,10 @@ class MockClassRepository(joined: Boolean = true) : ClassRepository {
         val id = classroom.joinCodes[code.trim().uppercase()] ?: return JoinResult.Failed("class.join_invalid")
         val c = classroom.classes.first { it.id == id }
         mine.value = (mine.value + c).distinctBy { it.id }
+        account?.let { acc ->
+            val s = acc.session.value ?: Session("u-guest", guest = true)
+            acc.session.value = s.copy(orgIds = (s.orgIds + c.orgId).distinct())
+        }
         return JoinResult.Joined(c)
     }
 }
@@ -164,16 +169,21 @@ fun mockRepositories(clock: Clock, joinedClass: Boolean = true): Repositories {
     return mockRepositoriesWith(clock, joinedClass, courses)
 }
 
-private fun mockRepositoriesWith(clock: Clock, joinedClass: Boolean, courses: MockCourseRepository): Repositories = Repositories(
+private fun mockRepositoriesWith(clock: Clock, joinedClass: Boolean, courses: MockCourseRepository): Repositories {
+    // 原型里的演示用户：机构学员（班级 Tab 可见）；joinedClass = false 时是没登录的新用户
+    val account = MockAccountRepository(clock, if (joinedClass) Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")) else null)
+    return mockRepositoriesWith(clock, joinedClass, courses, account)
+}
+
+private fun mockRepositoriesWith(clock: Clock, joinedClass: Boolean, courses: MockCourseRepository, account: MockAccountRepository): Repositories = Repositories(
     courses = courses,
     papers = MockPaperRepository(),
     learning = MockLearningRepository(courses),
     dictionary = MockDictionaryRepository(),
-    // 原型里的演示用户：机构学员（班级 Tab 可见）；joinedClass = false 时是没登录的新用户
-    account = MockAccountRepository(clock, if (joinedClass) Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")) else null),
+    account = account,
     settings = MockSettingsRepository(),
     entitlements = MockEntitlementRepository(),
-    classes = MockClassRepository(joinedClass),
+    classes = MockClassRepository(joinedClass, account),
     config = MockConfigRepository(),
     downloads = MockDownloadRepository(),
 )

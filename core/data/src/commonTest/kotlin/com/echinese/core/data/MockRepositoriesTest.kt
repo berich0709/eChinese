@@ -90,4 +90,11 @@ class MockRepositoriesTest {
         papers.recordResult("pp-hsk4-m2", 230, true)
         assertEquals(230, papers.predictedScore("HSK 4").first())
     }
+
+    @Test fun 加入班级后会话带上机构() = runTest {
+        val fresh = mockRepositories(FakeClock(), joinedClass = false)
+        assertEquals(null, fresh.account.session.value)
+        assertTrue(fresh.classes.join("jaya-hsk4-2711") is JoinResult.Joined)
+        assertEquals(listOf("org-jaya"), fresh.account.session.value?.orgIds)
+    }
 }
