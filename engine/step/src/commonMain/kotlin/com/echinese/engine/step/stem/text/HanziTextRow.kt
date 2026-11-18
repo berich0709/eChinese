@@ -26,6 +26,9 @@ private val HanziLargeStyle = TextStyles.HanziL.copy(fontSize = 54.sp, lineHeigh
 /** 拼音 12sp / 行高 15sp（原型 .tc::before，任务卡要求 12sp）。 */
 private val PinyinStyle = TextStyles.Pinyin.copy(fontSize = 12.sp, lineHeight = 15.sp)
 private val PinyinRowHeight = PinyinStyle.lineHeight.value.dp
+private val HanziSmallStyle = TextStyles.HanziS.copy(fontSize = 18.sp, lineHeight = 24.sp)
+private val SmallPinyinStyle = TextStyles.Pinyin.copy(fontSize = 10.sp, lineHeight = 12.sp)
+private val SmallPinyinRowHeight = SmallPinyinStyle.lineHeight.value.dp
 
 /**
  * hanzi_text 的逐字排版：每个字上方可显示拼音，汉字在下方；整行居中、可换行。
@@ -40,10 +43,12 @@ fun HanziTextRow(
     modifier: Modifier = Modifier,
     onCharTap: ((HanziTextChar) -> Unit)? = null,
     size: HanziTextSize = HanziTextSize.Normal,
+    /** 水平对齐：题干居中，例句、短文左对齐。 */
+    align: Alignment.Horizontal = Alignment.CenterHorizontally,
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(if (size == HanziTextSize.Small) 0.dp else 2.dp, align),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.Bottom,
     ) {
@@ -71,6 +76,7 @@ private fun CharCell(
     val minWidth = when {
         char.isPunctuation -> 0.dp
         size == HanziTextSize.Large -> 56.dp
+        size == HanziTextSize.Small -> 20.dp
         else -> 38.dp
     }
     Column(
@@ -80,11 +86,11 @@ private fun CharCell(
         if (reserve) {
             // 固定高度的拼音槽：不同字的字形升降部不同，固定槽位才能保证汉字基线和
             // 拼音行都不跳动；标点不进入这里。
-            Box(Modifier.height(PinyinRowHeight), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.height(if (size == HanziTextSize.Small) SmallPinyinRowHeight else PinyinRowHeight), contentAlignment = Alignment.BottomCenter) {
                 if (pinyin != null) {
                     EText(
                         text = pinyin,
-                        style = PinyinStyle,
+                        style = if (size == HanziTextSize.Small) SmallPinyinStyle else PinyinStyle,
                         color = if (char.isNew) t.colors.brandInk else t.colors.muted,
                         align = TextAlign.Center,
                         maxLines = 1,
@@ -94,7 +100,11 @@ private fun CharCell(
         }
         EText(
             text = char.text,
-            style = if (size == HanziTextSize.Large) HanziLargeStyle else HanziStyle,
+            style = when (size) {
+                HanziTextSize.Large -> HanziLargeStyle
+                HanziTextSize.Small -> HanziSmallStyle
+                HanziTextSize.Normal -> HanziStyle
+            },
             color = t.colors.ink,
             align = TextAlign.Center,
             maxLines = 1,

@@ -23,12 +23,18 @@ enum class PinyinMode(val value: String) {
 
 /** 题目给的显示尺寸（原型 .rc 与 .stem-word）。未知值按普通句子处理。 */
 enum class HanziTextSize {
+    /** 例句、短文内的小号排版（汉字 18sp）。 */
+    Small,
     Normal,
     Large,
     ;
 
     companion object {
-        fun from(raw: String?): HanziTextSize = if (raw == "large") Large else Normal
+        fun from(raw: String?): HanziTextSize = when (raw) {
+            "large" -> Large
+            "small" -> Small
+            else -> Normal
+        }
     }
 }
 
