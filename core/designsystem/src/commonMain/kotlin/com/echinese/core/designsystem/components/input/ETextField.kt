@@ -16,6 +16,13 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import com.echinese.core.designsystem.icons.EIcons
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -49,7 +56,10 @@ fun ETextField(
     isError: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** 密码框：输入内容显示为圆点，右侧眼睛按钮切换可见。 */
+    password: Boolean = false,
 ) {
+    var revealed by remember { mutableStateOf(false) }
     val t = LocalTokens.current
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -69,6 +79,7 @@ fun ETextField(
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         interactionSource = source,
+        visualTransformation = if (password && !revealed) PasswordVisualTransformation() else VisualTransformation.None,
         modifier = modifier.fillMaxWidth(),
         decorationBox = { inner ->
             Row(
@@ -85,6 +96,13 @@ fun ETextField(
                 Box(Modifier.weight(1f)) {
                     if (value.isEmpty()) EText(placeholder, style = FieldTextStyle, color = t.colors.muted, maxLines = 1)
                     inner()
+                }
+                if (password) {
+                    EIcon(
+                        if (revealed) EIcons.EyeOff else EIcons.Eye,
+                        t.colors.muted,
+                        Modifier.clickable(role = Role.Button) { revealed = !revealed },
+                    )
                 }
             }
         },

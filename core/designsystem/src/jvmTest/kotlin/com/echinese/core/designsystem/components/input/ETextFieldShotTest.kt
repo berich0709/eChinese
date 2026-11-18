@@ -31,6 +31,8 @@ class ETextFieldShotTest {
                         ETextField("HSK-ADV-2026", {}, "Masukkan kode aktivasi", leadingIcon = EIcons.Key)
                         ETextField("SALAH", {}, "Masukkan kode aktivasi", leadingIcon = EIcons.Key, isError = true)
                         ETextField("", {}, "812 3456 7890", prefix = "+62")
+                        ETextField("rahasia123", {}, "Kata sandi", leadingIcon = EIcons.Key, password = true)
+                        com.echinese.core.designsystem.components.button.PrimaryButton("Kirim kode via WhatsApp", {}, icon = EIcons.WhatsApp)
                     }
                 }
             }

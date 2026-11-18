@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
+import com.echinese.core.designsystem.icons.EIcon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,6 +41,8 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     tone: ButtonTone = ButtonTone.Brand,
+    /** 文字前的图标（如「通过 WhatsApp 发送」）。 */
+    icon: ImageVector? = null,
 ) {
     val t = LocalTokens.current
     val c = t.colors
@@ -64,7 +70,10 @@ fun PrimaryButton(
             Modifier.fillMaxWidth().height(t.buttonHeight).offset(y = sink).background(face, shape).padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
-            EText(text.uppercase(), style = TextStyles.Button, color = label, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (icon != null) EIcon(icon, label, size = 22.dp)
+                EText(text.uppercase(), style = TextStyles.Button, color = label, maxLines = 1)
+            }
         }
     }
 }

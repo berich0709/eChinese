@@ -5,6 +5,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 object EIcons {
     val Check: ImageVector get() = IconCheck
     val Lock: ImageVector get() = IconLock
+    val WhatsApp: ImageVector get() = IconWhatsApp
+    val Eye: ImageVector get() = IconEye
+    val EyeOff: ImageVector get() = IconEyeOff
     val Chest: ImageVector get() = IconChest
     val Trophy: ImageVector get() = IconTrophy
     val Book: ImageVector get() = IconBook
