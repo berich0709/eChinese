@@ -267,13 +267,28 @@ t(id="L-03", ms="M4", title="节点插件 ×5", module=LRN, pkg="nodes", pre=["L
         "文案（MULAI 等）写在 nodes/NodeStrings.kt（prefix learn.node.），在 Plugins.kt strings 注册；节点在 Plugins.kt 的 nodes 列表注册"],
   accept=["截图：nodes_all_states（五种节点 × 完成/当前/锁定）、learn_path（用真实 PathLayout + Mock 课程树）", "单测：每种节点每种状态的 open() 路由"], ui=True, register=True)
 t(id="L-04", ms="M4", title="学习页底部双卡", module=LRN, pkg="home", pre=["L-01"], proto=["s-learn"],
-  goal="今日任务（进度条）+ 复习（到期数），作为 HomeModule 注册。", accept=["截图：learn_cards"], ui=True, register=True)
+  goal="今日任务（进度条）+ 复习（到期数），作为 HomeModule 注册。",
+  ctx=["契约（只读）：slot/Slots.kt 的 HomeModule（type + Content(config, nav)）；LearnScreen 已按 AppConfig.homeModules（默认 daily_quest、review_due）并排摆放在路径底部，本卡只画卡片本身",
+       "需要数据的模块用构造函数拿仓库：class DailyQuestModule(repos: Repositories)、class ReviewDueModule(repos: Repositories)；在 shell/Plugins.kt 的 homeModules(g) 里各加一行 XxxModule(g.repos)",
+       "当前课程的进度复用 LearnModel(repos).state（取 progress），不要重新写选课逻辑；复习到期数用 repos.learning.reviewQueue() 的 dueToday.size"],
+  reqs=["原型 .qcard 两张：今日任务（目标图标、「Misi hari ini」、minutesToday / dailyGoalMinutes 分钟、金色进度条 D-05 LinearBar）；复习（复习图标、「Ulasan」、N 到期）",
+        "复习卡点击 → nav.go(Route.ReviewRoute(\"due\"))；今日任务卡不可点",
+        "数据为空时显示 0，不崩溃；文案写在 home/HomeStrings.kt（prefix learn.home.），在 Plugins.kt strings 注册"],
+  accept=["截图：learn_cards（两张卡并排）", "单测：进度比例计算（目标为 0、超过目标）"], ui=True, register=True)
 t(id="L-05", ms="M4", title="课程切换面板", module=LRN, pkg="courses", pre=["D-06"], proto=["s-course"],
   goal="主线课（HSK 1 … 7–9）、专项课；当前课高亮；无权益显示 Premium 并打开解锁面板（通过路由）。",
   accept=["截图：course_sheet"], ui=True)
 t(id="L-06", ms="M4", title="课时页宿主与刷新", module=LRN, pkg="lesson", pre=["E-05", "L-03"],
-  goal="从节点进入课时，完成后回到路径，刷新节点状态（先乐观，后以服务端为准）。",
-  accept=["单测：完成后当前节点前移"])
+  goal="从节点进入课时，完成后显示完成页，回到路径时节点状态已刷新（先乐观，后以服务端为准）。",
+  ctx=["已有（Claude 写的骨架，本卡在它上面改）：feature/learn/.../lesson/LessonEntry.kt（ScreenEntry，LessonRoute → 取课时 → LessonRuntime.Player）；当前关闭和完成都直接 nav.back()",
+       "可用：engine:lesson 的 LessonRuntime.Player(lesson, onClose, onFinished, mode, context, key)、ui/done/LessonDoneScreen(state, streakDays, isGuest, motion, onRetryWrong, onContinue, onSignUp, subtitle)、retryLesson(lesson, wrongStepIds)；core:data 的 CourseRepository.completeNode(courseId, nodeId, stars)、LearningRepository.progress(courseId)、AccountRepository.session；LocalMotion",
+       "LessonRoute 带 courseId、nodeId、lessonId；副标题用课程树里该节点父单元的中文标题 + 节点中文标题（如「在饭馆 · 点菜」），取不到就不显示"],
+  reqs=["页面状态（不可变 UiState + 单向数据流）：Playing → Done → (Retrying → Done) …；写成纯 Kotlin 的小状态机（lesson/LessonFlow.kt）便于单测，界面只渲染它",
+        "完成：先调 completeNode(courseId, nodeId, state.stars)（只在第一次完成时调，错题再练完成不再调），再显示完成页；连续天数取 progress(courseId).streakDays；isGuest = session 为空或 session.guest",
+        "完成页「继续」→ nav.back() 回到路径（路径已因 completeNode 刷新）；「错题再练」→ 用 retryLesson 生成的课时重新播放，EventContext(\"retry\", lesson.id)，key 变化保证重新开始；再练结束后再次显示完成页（没有错题时入口自动隐藏）",
+        "游客注册引导 onSignUp：账号板块还没有，先 nav.switchTab(\"me\")",
+        "课中点关闭仍然直接 nav.back()（退出确认是 E-06）"],
+  accept=["单测：LessonFlow 状态转换；完成后当前节点前移（用 mockRepositories：完成 u3l3 后 u3l4 变为 Available）；错题再练完成不重复调用 completeNode", "截图：lesson_flow_done（走完一节只有一步的课后显示的完成页）"], ui=True)
 PRA = ":feature:practice"
 t(id="X-01", ms="M4", title="练习 Tab", module=PRA, pre=["D-05"], proto=["s-practice"],
   goal="今日复习卡、错题本、生词本、专项练习入口。", accept=["截图：practice_tab"], ui=True)
