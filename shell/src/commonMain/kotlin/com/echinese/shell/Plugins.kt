@@ -10,6 +10,8 @@ import com.echinese.engine.step.fallback.FallbackStrings
 import com.echinese.engine.step.stem.builtInOptions
 import com.echinese.engine.step.stem.builtInStems
 import com.echinese.engine.step.stem.text.HanziTextStem
+import com.echinese.interactions.objective.charcompose.CharComposePlugin
+import com.echinese.interactions.objective.charcompose.CharComposeStrings
 import com.echinese.interactions.objective.choice.SingleChoice
 import com.echinese.interactions.objective.reorder.ReorderPlugin
 import com.echinese.interactions.objective.reorder.ReorderStrings
@@ -20,6 +22,7 @@ import com.echinese.interactions.objective.reorder.ReorderStrings
  */
 object Plugins {
     val steps: List<StepPlugin<*, *>> = listOf(
+        CharComposePlugin,
         SingleChoice,
         ReorderPlugin,
     )
@@ -32,6 +35,7 @@ object Plugins {
     )
 
     val strings: List<StringTable> = listOf(
+        CharComposeStrings,
         DesignStrings,
         LessonStrings,
         FallbackStrings,
