@@ -13,6 +13,7 @@ import com.echinese.engine.step.stem.image.ImageOption
 import com.echinese.engine.step.stem.image.ImageStem
 import com.echinese.engine.step.stem.image.ImageStrings
 import com.echinese.engine.step.stem.text.HanziTextStem
+import com.echinese.engine.step.stem.tone.ToneContourOption
 import com.echinese.interactions.objective.charcompose.CharComposePlugin
 import com.echinese.interactions.objective.charcompose.CharComposeStrings
 import com.echinese.interactions.objective.choice.SingleChoice
@@ -43,6 +44,7 @@ object Plugins {
 
     val options: List<OptionRenderer> = builtInOptions() + listOf(
         ImageOption,
+        ToneContourOption,
     )
 
     val strings: List<StringTable> = listOf(
