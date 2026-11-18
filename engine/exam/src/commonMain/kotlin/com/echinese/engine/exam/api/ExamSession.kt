@@ -72,6 +72,8 @@ interface ExamSession {
     val state: StateFlow<ExamState>
     /** 交卷后才有值。 */
     val result: StateFlow<ExamResult?>
+    /** 是否按分部交卷（来自翻页策略）：true 时答题卡底部是「交本部分」，false 时是「交卷」。 */
+    val sectionSubmit: Boolean
 
     fun section(index: Int): Section
     fun group(position: Position): Group

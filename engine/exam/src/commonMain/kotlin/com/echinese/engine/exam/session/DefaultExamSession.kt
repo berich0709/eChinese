@@ -54,6 +54,7 @@ class DefaultExamSession(
 ) : ExamSession {
     private val timingPolicy: TimingPolicy = timing[paper.timing] ?: timing[UntimedTiming.type] ?: UntimedTiming
     private val navigationPolicy: NavigationPolicy = navigation[paper.navigation] ?: navigation[FreeNavigation.type] ?: FreeNavigation
+    override val sectionSubmit: Boolean get() = navigationPolicy.sectionSubmit
 
     /** 整卷顺序的有效题目位置；空题组不占位置。 */
     private val positions: List<Position> = buildList {
