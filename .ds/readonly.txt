@@ -1,0 +1,14 @@
+# DeepSeek 不得修改的路径（接口与契约）。./ci.sh scope 会检查。
+# 修改这些文件需要 Claude 先更新接口设计。
+core/model/src/commonMain/**
+engine/step/src/commonMain/kotlin/com/echinese/engine/step/api/**
+engine/scoring/src/commonMain/kotlin/com/echinese/engine/scoring/api/**
+core/data/src/commonMain/kotlin/com/echinese/core/data/api/**
+core/platform/src/commonMain/kotlin/com/echinese/core/platform/api/**
+build-logic/**
+gradle/**
+settings.gradle.kts
+**/build.gradle.kts
+.ds/**
+AGENTS.md
+docs/**

@@ -1,0 +1,47 @@
+# 依赖版本的唯一来源。新增依赖必须由 Claude 加在这里，并在任务卡里说明体积影响。
+[versions]
+kotlin = "2.4.21"
+agp = "9.5.1"
+cmp = "1.12.2"
+coroutines = "1.11.0"
+serialization = "1.13.0"
+datetime = "0.8.0"
+ktor = "3.6.1"
+sqldelight = "2.4.1"
+coil = "3.6.3"
+roborazzi = "1.79.0"
+lifecycle-cmp = "2.11.0"
+navigation-cmp = "2.10.0"
+activity-compose = "1.13.0"
+android-compileSdk = "37"
+android-compileSdkMinor = "2"
+android-minSdk = "24"
+android-targetSdk = "36"
+
+[libraries]
+# 构建插件（供 build-logic 使用）
+gradle-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+gradle-compose-compiler = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+gradle-serialization = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+gradle-agp = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+gradle-cmp = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "cmp" }
+gradle-sqldelight = { module = "app.cash.sqldelight:gradle-plugin", version.ref = "sqldelight" }
+gradle-roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi-gradle-plugin", version.ref = "roborazzi" }
+
+# 运行时
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "cmp" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "cmp" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "cmp" }
+compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "cmp" }
+compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "cmp" }
+lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle-cmp" }
+navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigation-cmp" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+roborazzi-compose-desktop = { module = "io.github.takahirom.roborazzi:roborazzi-compose-desktop", version.ref = "roborazzi" }

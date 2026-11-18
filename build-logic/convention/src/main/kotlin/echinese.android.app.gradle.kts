@@ -1,0 +1,33 @@
+// Android 壳：只放 Application、Activity 和第三方 SDK 的实现。
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
+fun version(name: String) = catalog.findVersion(name).get().requiredVersion
+
+android {
+    namespace = "com.echinese.app"
+    compileSdk { version = release(version("android-compileSdk").toInt()) { minorApiLevel = version("android-compileSdkMinor").toInt() } }
+    defaultConfig {
+        applicationId = "com.echinese.app"
+        minSdk = version("android-minSdk").toInt()
+        targetSdk = version("android-targetSdk").toInt()
+        versionCode = 1
+        versionName = "2.0.0-dev"
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin { jvmToolchain(17) }
