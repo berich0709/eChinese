@@ -91,9 +91,9 @@ private fun ReviewFlowView(
                 },
                 onContinue = { nav.back() },
                 onSignUp = {
-                    // 与学习课时页一致：先离开复习页，再切到「我的」引导注册
+                    // 先离开课时页（返回时停在路径上），再打开登录页保存进度
                     nav.back()
-                    nav.switchTab("me")
+                    nav.go(Route.LoginRoute("save_progress"))
                 },
             )
         }

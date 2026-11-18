@@ -69,7 +69,7 @@ internal fun ProfileScreen(
                 ProfileHeader(
                     state = state,
                     strings = strings,
-                    onSignIn = { nav.go(Route.TabRoute(ME_TAB)) },
+                    onSignIn = { nav.go(Route.LoginRoute("save_progress")) },
                 )
             }
             item(key = "profile-stats") {

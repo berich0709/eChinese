@@ -90,9 +90,9 @@ private fun LessonFlowView(
                 },
                 onContinue = { nav.back() },
                 onSignUp = {
-                    // 先离开课时页，切回学习 Tab 时不再停留在这节课
+                    // 先离开课时页（返回时停在路径上），再打开登录页保存进度
                     nav.back()
-                    nav.switchTab("me")
+                    nav.go(Route.LoginRoute("save_progress"))
                 },
                 subtitle = state.subtitle,
             )

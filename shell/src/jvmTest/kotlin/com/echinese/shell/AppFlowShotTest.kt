@@ -12,6 +12,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.platform.fake.fakePlatform
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
@@ -75,5 +76,30 @@ class AppFlowShotTest {
         waitForIdle()
         onRoot().captureRoboImage("build/outputs/roborazzi/app_me_zh.png")
         assertTrue(onAllNodesWithText("学习").fetchSemanticsNodes().isNotEmpty(), "Tab 栏应换成中文")
+    }
+
+    /** 账号闭环：退出登录 → 登录页 → 机构账号登录 → 会话带机构（班级 Tab 可见）。 */
+    @Test
+    fun orgAccountLogin() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val graph = AppGraph(fakePlatform())
+        runBlocking { graph.repos.account.signOut() }
+        setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
+        waitForIdle()
+        assertTrue(onAllNodesWithText("Kelas").fetchSemanticsNodes().isEmpty(), "未登录时不显示班级 Tab")
+        graph.nav.go(Route.LoginRoute())
+        waitForIdle()
+        onAllNodesWithText("Akun dari lembaga")[0].performClick()
+        waitForIdle()
+        val fields = onAllNodes(hasSetTextAction())
+        fields[0].performTextInput("jaya001")
+        fields[1].performTextInput("123456")
+        onRoot().captureRoboImage("build/outputs/roborazzi/app_login_org.png")
+        onAllNodesWithText("MASUK", ignoreCase = true).fetchSemanticsNodes().size.let { assertTrue(it > 0) }
+        onAllNodesWithText("MASUK", ignoreCase = true).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()
+        waitUntil(timeoutMillis = 3_000) { graph.repos.account.session.value != null }
+        waitForIdle()
+        assertEquals(listOf("org-jaya"), graph.repos.account.session.value?.orgIds)
+        assertTrue(graph.nav.snapshot.top == null, "登录成功后回到原页面")
+        assertTrue(onAllNodesWithText("Kelas").fetchSemanticsNodes().isNotEmpty(), "机构学员显示班级 Tab")
     }
 }
