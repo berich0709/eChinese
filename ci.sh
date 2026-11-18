@@ -14,8 +14,14 @@ cd "$(dirname "$0")"
 G="gradle_retry"
 # DeepSeek 在沙箱里运行（DS_SANDBOX=1）时用独立的 Gradle 守护进程池：
 # 沙箱里启动的守护进程只能写沙箱工作区，被主仓库复用会出现 "Operation not permitted"。
+# 不能依赖环境变量（DSH 沙箱会清理环境），直接探测：沙箱里写不了 ~/Library/Caches。
 SANDBOX_ARGS=()
-if [ "${DS_SANDBOX:-}" = "1" ]; then
+in_sandbox() {
+  local probe="$HOME/Library/Caches/.echinese-sandbox-probe"
+  if ( : > "$probe" ) 2>/dev/null; then rm -f "$probe"; return 1; fi
+  return 0
+}
+if [ "${DS_SANDBOX:-}" = "1" ] || in_sandbox; then
   SANDBOX_ARGS=("-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Decho.sandbox=1")
 fi
 gradle_retry() {
