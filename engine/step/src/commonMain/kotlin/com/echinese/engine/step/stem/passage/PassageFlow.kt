@@ -58,11 +58,13 @@ internal fun layoutPassage(
     cells: List<PassageCell>,
     maxWidthPx: Float,
     lineStepPx: Float,
+    /** 字与字之间的水平间距（与 HanziTextRow 的 Small 档一致）。 */
+    gapPx: Float = 0f,
 ): PassageFlowLayout {
     var x = 0f
     var line = 0
     val placed = cells.map { cell ->
-        if (x > 0f && x + cell.widthPx > maxWidthPx) {
+        if (x > 0f && x + cell.widthPx > maxWidthPx + 0.5f) {
             x = 0f
             line += 1
         }
@@ -73,7 +75,7 @@ internal fun layoutPassage(
             leftPx = x,
             widthPx = cell.widthPx,
         )
-        x += cell.widthPx
+        x += cell.widthPx + gapPx
         result
     }
     return PassageFlowLayout(placed, lineStepPx)

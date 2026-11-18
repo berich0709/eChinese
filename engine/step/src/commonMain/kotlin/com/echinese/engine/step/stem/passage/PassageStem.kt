@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
@@ -42,6 +43,8 @@ import com.echinese.core.model.content.StemBlock
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.stem.lookup.LocalLookupController
+import com.echinese.engine.step.stem.text.HanziSmallCellGap
+import com.echinese.engine.step.stem.text.HanziSmallLineGap
 import com.echinese.engine.step.stem.text.HanziTextRow
 import com.echinese.engine.step.stem.text.HanziTextSize
 import com.echinese.engine.step.stem.text.PinyinMode
@@ -50,20 +53,16 @@ import com.echinese.engine.step.stem.text.PinyinMode
 private val ToggleStyle = TextStyles.Label.copy(letterSpacing = 0.sp)
 
 /** 与 T-01 的 HanziTextSize.Small 排版一致，仅用于命中测试时测量字格宽度。 */
-private val HanziSmallStyle = TextStyles.HanziS.copy(fontSize = 18.sp, lineHeight = 24.sp)
+private val HanziSmallStyle = TextStyles.HanziS.copy(fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.Normal)
 private val PinyinSmallStyle = TextStyles.Pinyin.copy(fontSize = 10.sp, lineHeight = 12.sp)
 
 /** 短文里每个字的水平最小宽度（与 T-01 Small 档一致）。 */
 private val CellMinWidth = 20.dp
 
-/** HanziTextRow 的纵向行间距（FlowRow verticalArrangement = spacedBy(6.dp)）。 */
-private val LineGap = 6.dp
 
 /** 拼音槽固定高度（与 T-01 Small 档一致）。 */
 private val PinyinSlotHeight = 12.dp
 
-/** 每个字拼音后的窄空格：T-01 Small 档只保证 20dp 最小宽度，宽拼音仍会相邻粘连。 */
-private const val PinyinGap = "\u2009"
 
 /**
  * passage 题干块（原型 #s-l-passage 的 .passage）：多句短文 + 自己的拼音开关。
@@ -138,14 +137,14 @@ private fun PassageParagraph(
     val pinyinSlotPx = with(density) { PinyinSlotHeight.toPx() }
     val hanziLinePx = with(density) { HanziSmallStyle.lineHeight.toPx() }
     val lineHeightPx = if (pinyinOn) pinyinSlotPx + hanziLinePx else hanziLinePx
-    val lineStepPx = lineHeightPx + with(density) { LineGap.toPx() }
+    val lineStepPx = lineHeightPx + with(density) { HanziSmallLineGap.toPx() }
     val readLabel = str("passage.read_sentence")
     val downTracker = remember { DownTracker() }
     val lookupController = LocalLookupController.current
     val displayChars = remember(chars) {
         chars.map { entry ->
             val pinyin = entry.char.pinyin ?: return@map entry.char
-            entry.char.copy(pinyin = pinyin + PinyinGap)
+            entry.char.copy(pinyin = pinyin)
         }
     }
 
@@ -171,7 +170,7 @@ private fun PassageParagraph(
                     widthPx = maxOf(minWidth, hanziWidth, pinyinWidth),
                 )
             }
-            layoutPassage(cells, maxWidthPx, lineStepPx)
+            layoutPassage(cells, maxWidthPx, lineStepPx, gapPx = with(density) { HanziSmallCellGap.toPx() })
         }
         val punctuationOverlays = remember(flow, chars, sentences) {
             chars.mapIndexedNotNull { index, entry ->

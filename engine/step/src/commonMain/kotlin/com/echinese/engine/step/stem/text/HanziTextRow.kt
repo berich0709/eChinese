@@ -37,6 +37,10 @@ private val SmallPinyinRowHeight = SmallPinyinStyle.lineHeight.value.dp
  * 点击回调按字给出（[HanziTextChar]），本组件不做查词；T-02 传入 onCharTap 即可。
  */
 @OptIn(ExperimentalLayoutApi::class)
+/** Small 档的字间距与行间距：短文的点句命中测试（passage）要用同样的数值复算排版，公开出来避免两处不一致。 */
+val HanziSmallCellGap = 4.dp
+val HanziSmallLineGap = 10.dp
+
 @Composable
 fun HanziTextRow(
     chars: List<HanziTextChar>,
@@ -49,8 +53,8 @@ fun HanziTextRow(
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(if (size == HanziTextSize.Small) 0.dp else 2.dp, align),
-        verticalArrangement = Arrangement.spacedBy(if (size == HanziTextSize.Small) 10.dp else 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (size == HanziTextSize.Small) HanziSmallCellGap else 2.dp, align),
+        verticalArrangement = Arrangement.spacedBy(if (size == HanziTextSize.Small) HanziSmallLineGap else 6.dp),
         itemVerticalAlignment = Alignment.Bottom,
     ) {
         chars.forEach { char ->
