@@ -137,6 +137,23 @@
       },
       "providers": [
         "redeem_code"
+      ],
+      "benefits": [
+        {
+          "id": "Kursus HSK 5, 6 dan 7–9 lengkap",
+          "en": "Full HSK 5, 6 and 7–9 courses",
+          "zh": "HSK 5、6、7–9 全部课程"
+        },
+        {
+          "id": "Menulis & terjemahan dinilai AI dan guru",
+          "en": "Writing & translation graded by AI and teachers",
+          "zh": "写作与翻译由 AI 和老师评分"
+        },
+        {
+          "id": "Bisa dipelajari offline",
+          "en": "Study offline",
+          "zh": "可离线学习"
+        }
       ]
     }
   ]
