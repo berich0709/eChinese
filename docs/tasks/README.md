@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **26** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **27** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -54,11 +54,11 @@
 | [I-01](I-01.md) | 判断题 true_false | DeepSeek | `:interactions:objective` | S-03 | — | 7 | ⬜ |
 | [I-02](I-02.md) | 多选 multi_choice | DeepSeek | `:interactions:objective` | S-03、T-05 | s-l-parts | 9 | ⬜ |
 | [I-03](I-03.md) | 选词填空 fill_blank | DeepSeek | `:interactions:objective` | E-01、T-01 | s-l-fill | 8 | ⬜ |
-| [I-04](I-04.md) | 配对 match | DeepSeek | `:interactions:objective` | E-01、S-03 | s-l-match | 7 | 🟦 |
+| [I-04](I-04.md) | 配对 match | DeepSeek | `:interactions:objective` | E-01、S-03 | s-l-match | 7 | 🔁 |
 | [I-05](I-05.md) | 组句 reorder | DeepSeek | `:interactions:objective` | E-02、S-03 | s-l-order | 7 | ✅ |
 | [I-06](I-06.md) | 句库匹配（match 共用选项模式） | DeepSeek | `:interactions:objective` | I-04 | s-l-pool | 8 | ⬜ |
-| [I-07](I-07.md) | 部首组字 char_compose | DeepSeek | `:interactions:objective` | E-02、S-03 | s-l-radical | 7 | 🟦 |
-| [I-08](I-08.md) | 描红 stroke_trace | DeepSeek | `:interactions:objective` | E-03、D-07 | s-l-trace | 6 | ⬜ |
+| [I-07](I-07.md) | 部首组字 char_compose | DeepSeek | `:interactions:objective` | E-02、S-03 | s-l-radical | 7 | ✅ |
+| [I-08](I-08.md) | 描红 stroke_trace | DeepSeek | `:interactions:objective` | E-03、D-07 | s-l-trace | 6 | 🟦 |
 | [I-09](I-09.md) | 跟读 record | DeepSeek | `:interactions:speaking` | E-04、C-06 | s-l-speak | 5 | ⬜ |
 | [I-10](I-10.md) | 词卡 word_card | DeepSeek | `:interactions:cards` | T-01 | s-l-card | 8 | ⬜ |
 | [I-11](I-11.md) | 讲解卡 explain_card | DeepSeek | `:interactions:cards` | T-01 | — | 8 | ⬜ |
