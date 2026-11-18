@@ -13,6 +13,8 @@ import com.echinese.engine.step.stem.text.HanziTextStem
 import com.echinese.interactions.objective.charcompose.CharComposePlugin
 import com.echinese.interactions.objective.charcompose.CharComposeStrings
 import com.echinese.interactions.objective.choice.SingleChoice
+import com.echinese.interactions.objective.match.MatchPlugin
+import com.echinese.interactions.objective.match.MatchStrings
 import com.echinese.interactions.objective.reorder.ReorderPlugin
 import com.echinese.interactions.objective.reorder.ReorderStrings
 
@@ -24,6 +26,7 @@ object Plugins {
     val steps: List<StepPlugin<*, *>> = listOf(
         CharComposePlugin,
         SingleChoice,
+        MatchPlugin,
         ReorderPlugin,
     )
 
@@ -40,5 +43,6 @@ object Plugins {
         LessonStrings,
         FallbackStrings,
         ReorderStrings,
+        MatchStrings,
     )
 }
