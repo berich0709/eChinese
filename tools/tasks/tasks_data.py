@@ -391,7 +391,15 @@ t(id="A-05", ms="M6", title="游客模式与数据合并", module=ACC, pkg="gues
   goal="不登录也能学第一课；登录后把本地学习事件合并到账号。", accept=["单测：合并后事件不重复"])
 CLS = ":feature:class"
 t(id="B-01", ms="M6", title="班级 Tab", module=CLS, pkg="", pre=["D-05"], proto=["s-class"],
-  goal="机构信息、统一考试卡（倒计时、未开始）、作业列表、老师评分和评语、通知。", accept=["截图：class_tab"], ui=True)
+  goal="机构信息、统一考试卡（倒计时、未开始）、作业列表、老师评分和评语、通知。",
+  ctx=["Tab 契约（只读）：slot/Slots.kt 的 TabEntry；参考 feature:learn 的 LearnTab；班级 Tab 只对机构学员显示：visible(session) = session?.orgIds?.isNotEmpty() == true（Tab 列表由配置决定是 B-02，本卡只实现 visible）",
+       "数据：repos.classes 的 classes()（取第一个班）、scheduledExams(classId)、assignments(classId)（kind、progressDone / Total、dueAtMs、teacherScore / teacherComment 等字段见 core:model classroom）、notices(classId)；Mock 数据在 core/data/mock/classroom.json",
+       "日期时间全部用 core:designsystem i18n/Dates.kt：formatShortDate（Sab, 23 Nov）、formatClock（09:00）、formatCountdown（2 hari 14 jam）、formatDate、calendarDaysBetween；当前时间用注入的 Clock",
+       "路由：统一考试开放后（opensAtMs ≤ now < closesAtMs）按钮可点 → Route.PaperRoute(paperId, \"exam\")；未开放显示「未开放」禁用；作业行 → assignment.target（为空不可点）"],
+  reqs=["ClassTab.kt：class ClassTab(repos: Repositories, clock: Clock) : TabEntry，type = \"class\"，图标 EIcons.Class；在 shell/Plugins.kt 的 tabs(g) 加一行 ClassTab(g.repos, g.platform.clock)",
+        "原型 s-class：页标题；机构行（主色 3D 方块 + 机构图标、机构名、「班级名 · 时间 · 老师」）；深蓝统一考试卡（UJIAN BERSAMA 小标、标题、「短日期 · 开始–结束时刻」、时钟图标 + 「N 后开放」、右侧按钮）；「作业」列表（图标按 kind：lesson 学习、writing 笔、speaking 麦克风、paper/section 耳机或试卷；右上胶囊：进度 2/3、老师评分「Nilai guru 85」、已完成；有老师评语时显示灰底评语框「老师名: 评语」）；「通知」列表",
+        "整页 LazyColumn；文案写在 ClassStrings（prefix class.），在 Plugins.kt strings 注册；没有班级时显示空态（加入班级入口跳 Route.ScanRoute）"],
+  accept=["截图：class_tab", "单测：统一考试按钮状态（未开放 / 进行中 / 已结束）、作业胶囊状态"], ui=True, register=True)
 t(id="B-02", ms="M6", title="Tab 由配置决定", module=":shell", pkg="tabs", pre=["H-01"],
   goal="ConfigRepository 的 tabs 决定底部 Tab；机构学员才显示班级。", accept=["单测：两种配置下的 Tab 列表"])
 PRF = ":feature:profile"
