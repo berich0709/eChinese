@@ -536,7 +536,15 @@ t(id="H-01", ms="M6", title="导航宿主", module=SH, pkg="nav", pre=["C-01"],
         "截图测试放 shell/src/jvmTest/kotlin/com/echinese/shell/nav/，用测试里自建的假 TabEntry（5 个：learn / practice / exam / class / me，图标用 EIcons 已有图标）"],
   accept=["单测：返回规则（二级页回上一级、非学习 Tab 回学习、根页退出）、Tab 切换保留各自返回栈、重复点 Tab 回根、未注册 Route 不崩溃", "截图：nav_tabbar（学习 Tab 选中）、nav_unknown_route"])
 t(id="H-02", ms="M6", title="深度链接与扫码路由", module=SH, pkg="links", pre=["H-01"],
-  goal="RouteHandler：join / redeem / course / lesson / paper / assignment 链接解析到 Route。", accept=["单测：每种链接的解析与非法链接"])
+  goal="RouteHandler：join / redeem / course / lesson / paper / assignment 链接解析到 Route。",
+  ctx=["契约（只读）：core:model ext 的 fun interface RouteHandler { fun match(uri: String): Route? }；Route 见 core:model route/Route.kt",
+       "链接格式（与后台、机构二维码约定）：echinese://<路径> 与 https://echinese.app/<路径> 两种前缀等价；路径：join/<班级码> → JoinClassRoute；redeem/<兑换码> → RedeemRoute；course/<courseId> → CourseRoute；lesson/<courseId>/<nodeId>/<lessonId> → LessonRoute；paper/<paperId>[?mode=practice] → PaperRoute；assignment/<id> → AssignmentRoute；码统一转大写并去掉首尾空白",
+       "扫码页（H-03）和 Android 的外部链接都会调用本卡的入口；本卡不做界面"],
+  reqs=["links/：每种链接一个 RouteHandler 实现；links/LinkRouter.kt：class LinkRouter(handlers: List<RouteHandler>) { fun route(uri: String): Route? }（按顺序第一个命中的为准，非法 / 不认识的链接返回 null，不抛异常）；fun builtInLinkHandlers(): List<RouteHandler>",
+        "在 shell/AppGraph.kt 里加一行 val links = LinkRouter(builtInLinkHandlers())（只加这一行和 import）",
+        "纯 Kotlin，不依赖平台的 Uri 类；查询参数自己解析"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt"],
+  accept=["单测：每种链接的解析（两种前缀、大小写、多余斜杠、查询参数）与非法链接（空、未知路径、缺段、别的域名）"])
 t(id="H-03", ms="M6", title="扫码页", module=SH, pkg="scan", pre=["H-02", "C-06"], proto=["s-scan"],
   goal="调用系统扫码（Android：Google 码扫描）；手动输入码；结果交给 RouteHandler。", accept=["截图：scan"], ui=True)
 t(id="P-01", ms="M6", title="崩溃上报与埋点接入", module=":androidApp", pre=["C-06"],
