@@ -12,6 +12,7 @@ import com.echinese.feature.commerce.CommerceStrings
 import com.echinese.feature.commerce.unlock.UnlockEntry
 import com.echinese.feature.exam.ExamStrings
 import com.echinese.feature.exam.ExamTab
+import com.echinese.feature.exam.run.ExamEntry
 import com.echinese.feature.learn.LearnStrings
 import com.echinese.feature.learn.courses.CoursePickerEntry
 import com.echinese.feature.learn.courses.CourseStrings
@@ -126,6 +127,7 @@ object Plugins {
         LessonEntry(g.repos, g.lessons),
         UnlockEntry(g.repos),
         CoursePickerEntry(g.repos, g.platform.clock),
+        ExamEntry(g.repos, g.exams),
     )
 
     val strings: List<StringTable> = listOf(
