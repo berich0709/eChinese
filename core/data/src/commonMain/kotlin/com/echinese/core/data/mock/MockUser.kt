@@ -11,7 +11,7 @@ import com.echinese.core.data.api.JoinResult
 import com.echinese.core.data.api.LearningRepository
 import com.echinese.core.data.api.RedeemResult
 import com.echinese.core.data.api.Repositories
-import com.echinese.core.data.api.ScoreUpdate
+import com.echinese.core.model.score.ScoreUpdate
 import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.model.EJson
 import com.echinese.core.model.account.LearningGoal
@@ -52,9 +52,7 @@ class MockLearningRepository : LearningRepository {
             if (graded.correct) snapshot.value = snapshot.value.let { it.copy(xpTotal = it.xpTotal + 10, xpToday = it.xpToday + 10) }
             else event.itemId?.let { id -> wrong.value = (wrong.value + ItemRef(id, event.itemVersion, event.knowledge)).distinctBy { it.itemId } }
         }
-        // 待出分：Mock 服务 2 秒后回填（真实实现由同步层轮询或推送）
-        val ticket = (event.result as? ScoreResult.Pending)?.ticket
-        if (ticket != null) updates.tryEmit(ScoreUpdate(ticket, ScoreResult.Graded(0.86, 1.0)))
+        // 待出分的回填由判分引擎的 PendingScoreService 负责（Mock 见 engine:scoring）；这里只记录事件
     }
 
     override fun progress(courseId: String): StateFlow<ProgressSnapshot> = snapshot

@@ -56,7 +56,7 @@ fun App(graph: AppGraph) {
 private fun DemoLesson(graph: AppGraph, lesson: Lesson, round: Int, explainLang: String, pinyin: String, onFinished: (LessonState) -> Unit) {
     val scope = rememberCoroutineScope()
     val session = remember(lesson, round) {
-        LessonSession(lesson, graph.catalog, graph.scoring, graph.repos.learning, graph.platform.clock, scope)
+        LessonSession(lesson, graph.catalog, graph.scoring, graph.repos.learning, graph.platform.clock, scope, pending = graph.pendingScores)
     }
     val host = remember(session) {
         LessonHost(session, graph.catalog, graph.repos.dictionary, explainLang, com.echinese.core.designsystem.motion.MotionLevel.Full,

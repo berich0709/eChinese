@@ -29,7 +29,8 @@ object SetRule : ScoringRule {
             Mode.AllOrNothing -> if (actual == expected) 1.0 else 0.0
             Mode.Proportional -> ((matched - wrong).toDouble() / expected.size).coerceIn(0.0, 1.0)
         }
-        return ScoreResult.Graded(score)
+        // 约定：detail.expected 放标准答案集合，插件据此标出正确项
+        return ScoreResult.Graded(score, detail = spec["answer"]?.let { JsonObject(mapOf("expected" to it)) })
     }
 
     private fun expectedSet(spec: JsonObject): Set<String>? {

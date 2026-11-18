@@ -6,6 +6,7 @@ import com.echinese.engine.lesson.LessonStrings
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepPlugin
+import com.echinese.engine.step.fallback.FallbackStrings
 import com.echinese.engine.step.stem.builtInOptions
 import com.echinese.engine.step.stem.builtInStems
 import com.echinese.interactions.objective.choice.SingleChoice
@@ -28,5 +29,6 @@ object Plugins {
     val strings: List<StringTable> = listOf(
         DesignStrings,
         LessonStrings,
+        FallbackStrings,
     )
 }

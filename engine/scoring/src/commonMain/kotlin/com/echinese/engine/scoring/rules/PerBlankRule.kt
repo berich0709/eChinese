@@ -26,7 +26,9 @@ object PerBlankRule : ScoringRule {
             val value = actual?.getOrNull(index) ?: return@count false
             value.setKey() in accepted[index]
         }
-        return ScoreResult.Graded(correct.toDouble() / accepted.size)
+        // 约定：detail.expected 放标准答案（每个空的第一个可接受答案），插件据此标出正确项
+        val expected = spec["answers"]?.let { JsonObject(mapOf("expected" to it)) }
+        return ScoreResult.Graded(correct.toDouble() / accepted.size, detail = expected)
     }
 
     private fun acceptedAnswers(spec: JsonObject): List<Set<String>>? {

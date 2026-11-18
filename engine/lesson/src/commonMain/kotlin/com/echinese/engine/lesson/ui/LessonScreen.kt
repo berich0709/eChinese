@@ -42,6 +42,8 @@ import com.echinese.engine.step.api.StemColumn
 import com.echinese.engine.step.api.StepCatalog
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPhase
+import com.echinese.engine.step.fallback.FallbackPolicy
+import com.echinese.engine.step.fallback.FallbackStepCard
 
 /**
  * 课时页（原型 #s-l-*）：顶部进度、中间题干 + 插件、底部检查/继续与反馈浮层。
@@ -77,7 +79,7 @@ fun LessonScreen(
                             StemColumn(r.step.stem, catalog, host)
                             RenderStep(r, state.response, state.phase, state.result, host)
                         }
-                        is Resolution.Unsupported -> UnsupportedStep()
+                        is Resolution.Unsupported -> FallbackStepCard(FallbackPolicy.forResolution(r, session.mode), onSkip = session::next)
                     }
                     val skip = state.step.skippable
                     if (skip != null && state.phase == StepPhase.Answering) {

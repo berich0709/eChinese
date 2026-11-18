@@ -20,7 +20,7 @@ import com.echinese.core.model.learning.ItemRef
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.learning.ProgressSnapshot
 import com.echinese.core.model.learning.ReviewQueue
-import com.echinese.core.model.score.ScoreResult
+import com.echinese.core.model.score.ScoreUpdate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -45,9 +45,6 @@ interface PaperRepository {
     /** 预估分（按最近几次模考计算）。 */
     fun predictedScore(level: String): Flow<Int?>
 }
-
-/** 待出分的题目出分后的通知。 */
-data class ScoreUpdate(val ticket: String, val result: ScoreResult)
 
 interface LearningRepository {
     /** 记一条学习事件：先写本地，再进入同步队列。 */

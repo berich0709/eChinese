@@ -11,10 +11,21 @@ import kotlin.test.assertEquals
 class OrderRuleTest {
     private val engine = ScoringEngine(builtInRules())
 
-    private fun score(spec: String, response: String): ScoreResult = engine.score(
+    /** 原始判分结果（含 detail）。 */
+    private fun raw(spec: String, response: String): ScoreResult = engine.score(
         ScoringSpec("order", Json.parseToJsonElement(spec) as JsonObject),
         Json.parseToJsonElement(response) as JsonObject,
     )
+
+    /** 只比较分数：detail（含 expected）由下面的专门用例检查。 */
+    private fun score(spec: String, response: String): ScoreResult =
+        raw(spec, response).let { (it as? ScoreResult.Graded)?.copy(detail = null) ?: it }
+
+    @Test
+    fun 结果带标准答案() {
+        val graded = raw("""{"answers":[["t2","t5"],["t5","t2"]]}""", "{}") as ScoreResult.Graded
+        assertEquals(Json.parseToJsonElement("""["t2","t5"]"""), graded.detail?.get("expected"))
+    }
 
     @Test
     fun 单一顺序全对得满分() {

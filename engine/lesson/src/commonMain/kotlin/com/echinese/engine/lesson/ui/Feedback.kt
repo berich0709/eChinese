@@ -57,16 +57,4 @@ internal fun FeedbackPanel(state: LessonState, host: StepHost, modifier: Modifie
     }
 }
 
-/** 整条降级链都不支持的步骤（E-08 会完善样式）。 */
-@Composable
-internal fun UnsupportedStep() {
-    val s = LocalStrings.current
-    ECard(Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            EText(s["lesson.unsupported_title"], style = TextStyles.Title)
-            EText(s["lesson.unsupported_body"], style = TextStyles.Small, color = LocalTokens.current.colors.muted)
-        }
-    }
-}
-
 private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)

@@ -1,5 +1,8 @@
 package com.echinese.engine.scoring.rules.pending
 
+import com.echinese.core.model.score.ScoreUpdate
+import com.echinese.engine.scoring.api.PendingScoreService
+
 import com.echinese.core.model.score.Grader
 import com.echinese.core.model.score.ScoreResult
 import kotlinx.coroutines.CoroutineScope
@@ -14,13 +17,6 @@ import kotlin.random.Random
 /** Mock 服务回填分数所用的延时（毫秒）。 */
 const val MOCK_REMOTE_BACKFILL_DELAY_MS: Long = 2_000L
 
-/**
- * 分数回填通知：工单号 + 回填后的判分结果。
- *
- * 字段与 `core:data` 的 `ScoreUpdate` 一致，但 `engine:scoring` 不能依赖数据层，
- * 所以这里保留一份同构类型；数据层接线时直接按字段映射即可。
- */
-data class PendingScoreUpdate(val ticket: String, val result: ScoreResult)
 
 /**
  * 待出分的 Mock 回填服务，用于演示「服务端 2 秒后出分」和「待老师评分」。
@@ -39,26 +35,26 @@ class MockPendingScoreService(
     private val scope: CoroutineScope,
     private val random: Random = Random.Default,
     private val delayMs: Long = MOCK_REMOTE_BACKFILL_DELAY_MS,
-) {
-    private val _updates = MutableSharedFlow<PendingScoreUpdate>(extraBufferCapacity = 8)
+) : PendingScoreService {
+    private val _updates = MutableSharedFlow<ScoreUpdate>(extraBufferCapacity = 8)
 
     /** 所有工单的分数回填通知；没有订阅者时回填结果会丢弃，不积压。 */
-    val updates: SharedFlow<PendingScoreUpdate> = _updates.asSharedFlow()
+    override val updates: SharedFlow<ScoreUpdate> = _updates.asSharedFlow()
 
     /**
      * 提交一个待出分工单。没有 ticket 的工单无法匹配回填，直接忽略。
      * teacher 工单只登记「待老师评分」，不会排期。
      */
-    fun submit(
+    override fun submit(
         pending: ScoreResult.Pending,
-        spec: JsonObject = JsonObject(emptyMap()),
-        response: JsonObject = JsonObject(emptyMap()),
+        spec: JsonObject,
+        response: JsonObject,
     ) {
         val ticket = pending.ticket ?: return
         if (pending.by != Grader.Remote) return
         scope.launch {
             delay(delayMs)
-            _updates.emit(PendingScoreUpdate(ticket, MockRemoteGrading.grade(spec, response, random)))
+            _updates.emit(ScoreUpdate(ticket, MockRemoteGrading.grade(spec, response, random)))
         }
     }
 }

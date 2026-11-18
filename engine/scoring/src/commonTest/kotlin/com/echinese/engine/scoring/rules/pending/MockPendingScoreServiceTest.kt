@@ -1,5 +1,6 @@
 package com.echinese.engine.scoring.rules.pending
 
+import com.echinese.core.model.score.ScoreUpdate
 import com.echinese.core.model.content.ScoringSpec
 import com.echinese.core.model.score.Grader
 import com.echinese.core.model.score.ScoreResult
@@ -34,7 +35,7 @@ class MockPendingScoreServiceTest {
         assertTrue(pending is ScoreResult.Pending)
 
         val service = MockPendingScoreService(backgroundScope, Random(7))
-        val updates = mutableListOf<PendingScoreUpdate>()
+        val updates = mutableListOf<ScoreUpdate>()
         backgroundScope.launch { service.updates.collect { updates += it } }
         runCurrent()
 
@@ -54,7 +55,7 @@ class MockPendingScoreServiceTest {
     @Test
     fun remote回填70到95分并带逐字问题标注() = runTest {
         val service = MockPendingScoreService(backgroundScope, Random(11))
-        val updates = mutableListOf<PendingScoreUpdate>()
+        val updates = mutableListOf<ScoreUpdate>()
         backgroundScope.launch { service.updates.collect { updates += it } }
         runCurrent()
 
@@ -98,7 +99,7 @@ class MockPendingScoreServiceTest {
     @Test
     fun teacher永不回填() = runTest {
         val service = MockPendingScoreService(backgroundScope, Random(3))
-        val updates = mutableListOf<PendingScoreUpdate>()
+        val updates = mutableListOf<ScoreUpdate>()
         backgroundScope.launch { service.updates.collect { updates += it } }
         runCurrent()
 
@@ -112,7 +113,7 @@ class MockPendingScoreServiceTest {
     @Test
     fun 没有工单号不排期() = runTest {
         val service = MockPendingScoreService(backgroundScope, Random(3))
-        val updates = mutableListOf<PendingScoreUpdate>()
+        val updates = mutableListOf<ScoreUpdate>()
         backgroundScope.launch { service.updates.collect { updates += it } }
         runCurrent()
 
@@ -126,7 +127,7 @@ class MockPendingScoreServiceTest {
     @Test
     fun 文本为空时仍然出分只是没有逐字标注() = runTest {
         val service = MockPendingScoreService(backgroundScope, Random(5))
-        val updates = mutableListOf<PendingScoreUpdate>()
+        val updates = mutableListOf<ScoreUpdate>()
         backgroundScope.launch { service.updates.collect { updates += it } }
         runCurrent()
 

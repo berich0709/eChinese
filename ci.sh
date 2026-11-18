@@ -10,7 +10,25 @@
 #   ./ci.sh all                    rules + build + test + lint
 set -euo pipefail
 cd "$(dirname "$0")"
-G="./gradlew --console=plain -q"
+# 多个工作区并行构建时，Gradle 偶尔会因为抢 ~/.gradle 的锁而启动失败（与代码无关）：遇到这类错误自动重试。
+G="gradle_retry"
+# DeepSeek 在沙箱里运行（DS_SANDBOX=1）时用独立的 Gradle 守护进程池：
+# 沙箱里启动的守护进程只能写沙箱工作区，被主仓库复用会出现 "Operation not permitted"。
+SANDBOX_ARGS=()
+if [ "${DS_SANDBOX:-}" = "1" ]; then
+  SANDBOX_ARGS=("-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Decho.sandbox=1")
+fi
+gradle_retry() {
+  local out rc
+  for attempt in 1 2 3; do
+    out="$(./gradlew --console=plain -q ${SANDBOX_ARGS[@]+"${SANDBOX_ARGS[@]}"} "$@" 2>&1)"; rc=$?
+    if [ $rc -ne 0 ] && grep -qE "Could not create service of type|Timeout waiting to lock|could not start your build" <<<"$out" && [ $attempt -lt 3 ]; then
+      echo "Gradle 启动失败（锁竞争），${attempt} 秒后重试……" >&2; sleep $((attempt * 5)); continue
+    fi
+    [ -n "$out" ] && printf '%s\n' "$out"
+    return $rc
+  done
+}
 cmd="${1:-all}"; shift || true
 mod="${1:-}"
 

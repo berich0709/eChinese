@@ -32,8 +32,10 @@ object OrderRule : ScoringRule {
             whitespace = flag(spec, "ignore_whitespace"),
         )
         val accepted = acceptedOrders(spec, normalize) ?: return ScoreResult.Ungraded
-        val actual = (response["order"] as? JsonArray)?.mapNotNull(normalize) ?: return ScoreResult.Graded(0.0)
-        return ScoreResult.Graded(if (actual in accepted) 1.0 else 0.0)
+        // 约定：detail.expected 放第一种可接受顺序，插件据此展示正确答案
+        val detail = (spec["answers"] as? JsonArray)?.firstOrNull()?.let { JsonObject(mapOf("expected" to it)) }
+        val actual = (response["order"] as? JsonArray)?.mapNotNull(normalize) ?: return ScoreResult.Graded(0.0, detail = detail)
+        return ScoreResult.Graded(if (actual in accepted) 1.0 else 0.0, detail = detail)
     }
 
     private fun acceptedOrders(spec: JsonObject, normalize: (JsonElement) -> String?): List<List<String>>? {

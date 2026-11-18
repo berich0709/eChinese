@@ -11,10 +11,21 @@ import kotlin.test.assertEquals
 class SetRuleTest {
     private val engine = ScoringEngine(builtInRules())
 
-    private fun score(spec: String, response: String): ScoreResult = engine.score(
+    /** 原始判分结果（含 detail）。 */
+    private fun raw(spec: String, response: String): ScoreResult = engine.score(
         ScoringSpec("set", Json.parseToJsonElement(spec) as JsonObject),
         Json.parseToJsonElement(response) as JsonObject,
     )
+
+    /** 只比较分数：detail（含 expected）由下面的专门用例检查。 */
+    private fun score(spec: String, response: String): ScoreResult =
+        raw(spec, response).let { (it as? ScoreResult.Graded)?.copy(detail = null) ?: it }
+
+    @Test
+    fun 结果带标准答案() {
+        val graded = raw("""{"answer":["a","b"]}""", "{}") as ScoreResult.Graded
+        assertEquals(Json.parseToJsonElement("""["a","b"]"""), graded.detail?.get("expected"))
+    }
 
     @Test
     fun 多选全对_顺序无关() {

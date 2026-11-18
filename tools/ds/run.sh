@@ -30,5 +30,5 @@ ADD_DIRS=(--add-dir "$HOME/.gradle" --add-dir "$HOME/.android" --add-dir "$HOME/
 mkdir -p "$HOME/.kotlin"
 
 # Kotlin 编译放在 Gradle 进程内，避免守护进程写沙箱外的临时目录（变量名带点号，只能用 env 传）
-env "ORG_GRADLE_PROJECT_kotlin.compiler.execution.strategy=in-process" python3 "$BRIDGE" run --task-file "$LOG/task.md" --cwd "$WT" --log-dir "$LOG" \
+env DS_SANDBOX=1 "ORG_GRADLE_PROJECT_kotlin.compiler.execution.strategy=in-process" python3 "$BRIDGE" run --task-file "$LOG/task.md" --cwd "$WT" --log-dir "$LOG" \
   --permission-mode workspace-write --approval-policy never --timeout-ms "${DS_TIMEOUT_MS:-3600000}" "${ADD_DIRS[@]}" "$@"

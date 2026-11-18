@@ -7,6 +7,7 @@ import com.echinese.core.model.learning.EventContext
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.platform.api.Clock
+import com.echinese.engine.scoring.api.PendingScoreService
 import com.echinese.engine.scoring.api.ScoringEngine
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepCatalog
@@ -64,11 +65,24 @@ class LessonSession(
     private val context: EventContext = EventContext("lesson", lesson.id),
     /** 每答对一题的 XP（规则以后由后台配置）。 */
     private val xpPerCorrect: Int = 10,
+    /** 待出分服务（跟读、写作）；为 null 时待出分的题保持「AI 评分中」。 */
+    private val pending: PendingScoreService? = null,
 ) {
     private val steps = lesson.steps
     private val _state = MutableStateFlow(stateAt(0, LessonState(lesson.id, 0, steps.size, resolve(0), startedAtMs = clock.nowMs())))
     val state: StateFlow<LessonState> = _state
     private var stepStartedMs = clock.nowMs()
+
+    init {
+        // 待出分的题出分后：如果还停在这一题，就把结果换成分数（反馈浮层随之更新）
+        if (pending != null) scope.launch {
+            pending.updates.collect { update ->
+                val s = _state.value
+                val current = s.result as? ScoreResult.Pending
+                if (current?.ticket == update.ticket) _state.value = s.copy(result = update.result)
+            }
+        }
+    }
 
     private fun resolve(i: Int): Resolution = StepResolver.resolve(steps[i], catalog, mode)
 
@@ -100,6 +114,7 @@ class LessonSession(
             wrongStepIds = if (graded != null && !ok) s.wrongStepIds + playable.step.id else s.wrongStepIds,
         )
         record("answer", playable.step, json, result)
+        if (result is ScoreResult.Pending) pending?.submit(result, playable.step.scoring?.spec ?: kotlinx.serialization.json.JsonObject(emptyMap()), json)
     }
 
     /** 继续：进入下一个没被跳过的步骤；没有了就结束。 */
