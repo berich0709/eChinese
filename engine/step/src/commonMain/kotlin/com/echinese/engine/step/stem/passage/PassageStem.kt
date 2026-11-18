@@ -41,6 +41,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.content.StemBlock
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.stem.lookup.LocalLookupController
 import com.echinese.engine.step.stem.text.HanziTextRow
 import com.echinese.engine.step.stem.text.HanziTextSize
 import com.echinese.engine.step.stem.text.PinyinMode
@@ -140,6 +141,7 @@ private fun PassageParagraph(
     val lineStepPx = lineHeightPx + with(density) { LineGap.toPx() }
     val readLabel = str("passage.read_sentence")
     val downTracker = remember { DownTracker() }
+    val lookupController = LocalLookupController.current
     val displayChars = remember(chars) {
         chars.map { entry ->
             val pinyin = entry.char.pinyin ?: return@map entry.char
@@ -199,7 +201,14 @@ private fun PassageParagraph(
             HanziTextRow(
                 chars = displayChars,
                 pinyinMode = pinyinMode,
-                onCharTap = { char -> host.event("lookup", mapOf("char" to char.text)) },
+                onCharTap = { char ->
+                    val lookup = lookupController
+                    if (lookup != null) {
+                        lookup.onCharTap(host, displayChars.indexOfFirst { it === char }, char)
+                    } else {
+                        host.event("lookup", mapOf("char" to char.text))
+                    }
+                },
                 size = HanziTextSize.Small,
                 align = Alignment.Start,
             )

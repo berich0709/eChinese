@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.text.EText
@@ -26,7 +27,7 @@ private val HanziLargeStyle = TextStyles.HanziL.copy(fontSize = 54.sp, lineHeigh
 /** 拼音 12sp / 行高 15sp（原型 .tc::before，任务卡要求 12sp）。 */
 private val PinyinStyle = TextStyles.Pinyin.copy(fontSize = 12.sp, lineHeight = 15.sp)
 private val PinyinRowHeight = PinyinStyle.lineHeight.value.dp
-private val HanziSmallStyle = TextStyles.HanziS.copy(fontSize = 18.sp, lineHeight = 24.sp)
+private val HanziSmallStyle = TextStyles.HanziS.copy(fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.Normal)
 private val SmallPinyinStyle = TextStyles.Pinyin.copy(fontSize = 10.sp, lineHeight = 12.sp)
 private val SmallPinyinRowHeight = SmallPinyinStyle.lineHeight.value.dp
 
@@ -49,7 +50,7 @@ fun HanziTextRow(
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(if (size == HanziTextSize.Small) 0.dp else 2.dp, align),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (size == HanziTextSize.Small) 10.dp else 6.dp),
         itemVerticalAlignment = Alignment.Bottom,
     ) {
         chars.forEach { char ->
