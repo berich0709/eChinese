@@ -14,6 +14,12 @@ import com.echinese.feature.learn.hud.HudStrings
 import com.echinese.feature.learn.layout.path.PathLayout
 import com.echinese.feature.learn.layout.path.PathStrings
 import com.echinese.feature.learn.lesson.LessonEntry
+import com.echinese.feature.learn.nodes.CheckpointNode
+import com.echinese.feature.learn.nodes.LessonNode
+import com.echinese.feature.learn.nodes.MilestoneNode
+import com.echinese.feature.learn.nodes.NodeStrings
+import com.echinese.feature.learn.nodes.PaperNode
+import com.echinese.feature.learn.nodes.ReviewNode
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepPlugin
@@ -84,6 +90,11 @@ object Plugins {
 
     /** 课程节点（lesson / checkpoint / review / paper / milestone …）。 */
     val nodes: List<NodePlugin> = listOf(
+        LessonNode,
+        ReviewNode,
+        CheckpointNode,
+        PaperNode,
+        MilestoneNode,
     )
 
     /** 学习页底部模块（daily_quest / review_due …），需要数据的从 graph 取。 */
@@ -119,5 +130,6 @@ object Plugins {
         LearnStrings,
         HudStrings,
         PathStrings,
+        NodeStrings,
     )
 }
