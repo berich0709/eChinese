@@ -39,3 +39,14 @@ sealed interface Access {
     data class Locked(val offers: List<Offer>) : Access
     data object OfflineExpired : Access
 }
+
+/**
+ * 是否已拥有某项内容：任一权益的 scope 与 [ref] 一致、refIds 包含 ref.id（refIds 为空表示整个 scope），且在有效期内。
+ * 离线宽限期由 EntitlementChecker 处理，这里只看时间窗。
+ */
+fun List<Entitlement>.covers(ref: ContentRef, nowMs: Long): Boolean = any { e ->
+    e.scope == ref.scope &&
+        (e.refIds.isEmpty() || ref.id in e.refIds) &&
+        (e.startMs == null || nowMs >= e.startMs) &&
+        (e.endMs == null || nowMs < e.endMs)
+}

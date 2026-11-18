@@ -31,6 +31,8 @@ data class Course(
     /** 课程卡片上显示的统计，如单元数、课时数。 */
     val unitCount: Int = 0,
     val lessonCount: Int = 0,
+    /** 解锁这门课需要的权益 offer；为空表示免费。是否已拥有用 [com.echinese.core.model.commerce.covers] 判断。 */
+    val offerIds: List<String> = emptyList(),
 )
 
 /**

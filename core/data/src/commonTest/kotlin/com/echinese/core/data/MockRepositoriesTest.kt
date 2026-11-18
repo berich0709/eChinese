@@ -22,7 +22,7 @@ class MockRepositoriesTest {
     private val repos = mockRepositories(FakeClock())
 
     @Test fun 课程与课时() = runTest {
-        assertEquals(2, repos.courses.courses("hsk").first().count { it.kind == "main" })
+        assertEquals(7, repos.courses.courses("hsk").first().count { it.kind == "main" })
         assertEquals(14, repos.courses.lesson("ls-u3l3").steps.size)
         assertEquals(4, repos.courses.lesson("ls-u3l1").steps.size)
         val tree = repos.courses.tree("hsk2").first()

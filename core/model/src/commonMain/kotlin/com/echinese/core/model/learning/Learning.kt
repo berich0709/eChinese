@@ -59,6 +59,8 @@ data class ProgressSnapshot(
     val dailyGoalMinutes: Int = 10,
     val minutesToday: Int = 0,
     val reviewDue: Int = 0,
+    /** 课程完成度 0..1（课程切换面板的进度条）；服务端计算。 */
+    val completion: Float = 0f,
     /** 掌握度：知识点类别 → 0..1。 */
     val mastery: Map<String, Float> = emptyMap(),
 )

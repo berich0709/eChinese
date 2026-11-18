@@ -1,122 +1,143 @@
 {
- "classes": [
-  {
-   "id": "c-jaya-hsk4",
-   "orgId": "org-jaya",
-   "orgName": "Lembaga Mandarin Jaya",
-   "name": "Kelas HSK 4",
-   "teacherName": "Lin Wei",
-   "schedule": "Sabtu sore"
-  }
- ],
- "assignments": [
-  {
-   "id": "as-1",
-   "classId": "c-jaya-hsk4",
-   "title": "Unit 3 · 在饭馆",
-   "kind": "lesson",
-   "target": {
-    "type": "lesson",
-    "courseId": "hsk2",
-    "nodeId": "u3l3",
-    "lessonId": "ls-u3l3"
-   },
-   "dueAtMs": 1795700000000,
-   "progressDone": 2,
-   "progressTotal": 3
-  },
-  {
-   "id": "as-2",
-   "classId": "c-jaya-hsk4",
-   "title": "写作：介绍你的家",
-   "kind": "writing",
-   "teacherScore": 85,
-   "teacherComment": "Bagus! Perhatikan posisi 了 di kalimat ke-2.",
-   "done": true
-  },
-  {
-   "id": "as-3",
-   "classId": "c-jaya-hsk4",
-   "title": "听力 · Bagian 2",
-   "kind": "paper",
-   "target": {
-    "type": "paper",
-    "paperId": "pp-hsk4-m1",
-    "mode": "practice"
-   },
-   "done": true
-  }
- ],
- "exams": [
-  {
-   "id": "ex-1",
-   "classId": "c-jaya-hsk4",
-   "paperId": "pp-hsk4-m1",
-   "title": {
-    "id": "HSK 4 · Simulasi kelas",
-    "en": "HSK 4 · Class mock test",
-    "zh": "HSK 4 · 班级模考"
-   },
-   "opensAtMs": 1795800000000,
-   "closesAtMs": 1795806300000
-  }
- ],
- "notices": [
-  {
-   "id": "n-1",
-   "classId": "c-jaya-hsk4",
-   "text": "Kelas Sabtu ini pindah ke ruang 3B. Bawa buku latihan.",
-   "author": "Lin Wei",
-   "atMs": 1795500000000
-  }
- ],
- "joinCodes": {
-  "JAYA-HSK4-2711": "c-jaya-hsk4"
- },
- "redeemCodes": {
-  "HSK4-MOCK-2026": {
-   "id": "en-hsk4-mock",
-   "scope": "paper_pack",
-   "refIds": [
-    "pp-hsk4-m2"
-   ],
-   "source": "redeem_code"
-  }
- },
- "offers": [
-  {
-   "id": "of-hsk4-mock",
-   "title": {
-    "id": "Buka Simulasi HSK 4 lengkap",
-    "en": "Unlock all HSK 4 mock tests",
-    "zh": "解锁全部 HSK 4 模考"
-   },
-   "benefits": [
+  "classes": [
     {
-     "id": "10 set simulasi lengkap + pembahasan",
-     "en": "10 full mock tests + explanations",
-     "zh": "10 套全真模考 + 解析"
+      "id": "c-jaya-hsk4",
+      "orgId": "org-jaya",
+      "orgName": "Lembaga Mandarin Jaya",
+      "name": "Kelas HSK 4",
+      "teacherName": "Lin Wei",
+      "schedule": "Sabtu sore"
+    }
+  ],
+  "assignments": [
+    {
+      "id": "as-1",
+      "classId": "c-jaya-hsk4",
+      "title": "Unit 3 · 在饭馆",
+      "kind": "lesson",
+      "target": {
+        "type": "lesson",
+        "courseId": "hsk2",
+        "nodeId": "u3l3",
+        "lessonId": "ls-u3l3"
+      },
+      "dueAtMs": 1795700000000,
+      "progressDone": 2,
+      "progressTotal": 3
     },
     {
-     "id": "Menulis & berbicara dinilai AI dan guru",
-     "en": "Writing & speaking graded by AI and teachers",
-     "zh": "写作和口语由 AI 与老师评分"
+      "id": "as-2",
+      "classId": "c-jaya-hsk4",
+      "title": "写作：介绍你的家",
+      "kind": "writing",
+      "teacherScore": 85,
+      "teacherComment": "Bagus! Perhatikan posisi 了 di kalimat ke-2.",
+      "done": true
+    },
+    {
+      "id": "as-3",
+      "classId": "c-jaya-hsk4",
+      "title": "听力 · Bagian 2",
+      "kind": "paper",
+      "target": {
+        "type": "paper",
+        "paperId": "pp-hsk4-m1",
+        "mode": "practice"
+      },
+      "done": true
     }
-   ],
-   "providers": [
-    "redeem_code"
-   ]
+  ],
+  "exams": [
+    {
+      "id": "ex-1",
+      "classId": "c-jaya-hsk4",
+      "paperId": "pp-hsk4-m1",
+      "title": {
+        "id": "HSK 4 · Simulasi kelas",
+        "en": "HSK 4 · Class mock test",
+        "zh": "HSK 4 · 班级模考"
+      },
+      "opensAtMs": 1795800000000,
+      "closesAtMs": 1795806300000
+    }
+  ],
+  "notices": [
+    {
+      "id": "n-1",
+      "classId": "c-jaya-hsk4",
+      "text": "Kelas Sabtu ini pindah ke ruang 3B. Bawa buku latihan.",
+      "author": "Lin Wei",
+      "atMs": 1795500000000
+    }
+  ],
+  "joinCodes": {
+    "JAYA-HSK4-2711": "c-jaya-hsk4"
   },
-  {
-   "id": "of-hsk2",
-   "title": {
-    "id": "Buka kursus HSK 2",
-    "en": "Unlock HSK 2 course",
-    "zh": "解锁 HSK 2 课程"
-   },
-   "providers": [
-    "redeem_code"
-   ]
-  }
- ]
+  "redeemCodes": {
+    "HSK4-MOCK-2026": {
+      "id": "en-hsk4-mock",
+      "scope": "paper_pack",
+      "refIds": [
+        "pp-hsk4-m2"
+      ],
+      "source": "redeem_code"
+    },
+    "HSK-ADV-2026": {
+      "id": "en-hsk-adv",
+      "scope": "course",
+      "refIds": [
+        "hsk5",
+        "hsk6",
+        "hsk79"
+      ],
+      "source": "redeem_code"
+    }
+  },
+  "offers": [
+    {
+      "id": "of-hsk4-mock",
+      "title": {
+        "id": "Buka Simulasi HSK 4 lengkap",
+        "en": "Unlock all HSK 4 mock tests",
+        "zh": "解锁全部 HSK 4 模考"
+      },
+      "benefits": [
+        {
+          "id": "10 set simulasi lengkap + pembahasan",
+          "en": "10 full mock tests + explanations",
+          "zh": "10 套全真模考 + 解析"
+        },
+        {
+          "id": "Menulis & berbicara dinilai AI dan guru",
+          "en": "Writing & speaking graded by AI and teachers",
+          "zh": "写作和口语由 AI 与老师评分"
+        }
+      ],
+      "providers": [
+        "redeem_code"
+      ]
+    },
+    {
+      "id": "of-hsk2",
+      "title": {
+        "id": "Buka kursus HSK 2",
+        "en": "Unlock HSK 2 course",
+        "zh": "解锁 HSK 2 课程"
+      },
+      "providers": [
+        "redeem_code"
+      ]
+    },
+    {
+      "id": "of-hsk-adv",
+      "title": {
+        "id": "Buka HSK 5–9",
+        "en": "Unlock HSK 5–9",
+        "zh": "解锁 HSK 5–9"
+      },
+      "providers": [
+        "redeem_code"
+      ]
+    }
+  ]
 }

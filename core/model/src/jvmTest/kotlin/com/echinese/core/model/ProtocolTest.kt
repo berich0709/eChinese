@@ -72,7 +72,7 @@ class ProtocolTest {
     @Test
     fun 课程列表和试卷能解析() {
         val courses = EJson.decodeFromString(ListSerializer(Course.serializer()), Samples.text("course/courses.json"))
-        assertEquals(3, courses.size)
+        assertEquals(8, courses.size)
         val paper = EJson.decodeFromString(Paper.serializer(), Samples.text("exam/paper_hsk4_mock1.json"))
         assertEquals(listOf("listening", "reading", "writing"), paper.sections.map { it.id })
         assertEquals(1, paper.sections[0].groups[0].audioPlays)

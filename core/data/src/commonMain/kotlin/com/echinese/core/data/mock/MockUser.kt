@@ -39,7 +39,7 @@ import kotlinx.serialization.Serializable
 class MockLearningRepository : LearningRepository {
     val events = mutableListOf<LearningEvent>()
     private val snapshot = MutableStateFlow(
-        ProgressSnapshot("hsk2", xpTotal = 340, xpToday = 30, streakDays = 12, dailyGoalMinutes = 10, minutesToday = 6, reviewDue = 14,
+        ProgressSnapshot("hsk2", xpTotal = 340, xpToday = 30, streakDays = 12, dailyGoalMinutes = 10, minutesToday = 6, reviewDue = 14, completion = 0.45f,
             mastery = mapOf("vocab" to 0.68f, "grammar" to 0.54f, "listening" to 0.72f, "reading" to 0.61f)),
     )
     private val wrong = MutableStateFlow<List<ItemRef>>(emptyList())
@@ -55,7 +55,12 @@ class MockLearningRepository : LearningRepository {
         // 待出分的回填由判分引擎的 PendingScoreService 负责（Mock 见 engine:scoring）；这里只记录事件
     }
 
-    override fun progress(courseId: String): StateFlow<ProgressSnapshot> = snapshot
+    /** 其他课程的完成度（课程切换面板用）；hsk2 是当前在学的课，用完整快照。 */
+    private val otherCompletion = mapOf("hsk1" to 1f)
+
+    override fun progress(courseId: String): StateFlow<ProgressSnapshot> =
+        if (courseId == snapshot.value.courseId) snapshot
+        else MutableStateFlow(snapshot.value.copy(courseId = courseId, completion = otherCompletion[courseId] ?: 0f))
     override fun reviewQueue(): Flow<ReviewQueue> = MutableStateFlow(ReviewQueue(dueToday = List(14) { ItemRef("it-r$it") }))
     override fun wrongBook(): Flow<List<ItemRef>> = wrong
     override fun scoreUpdates(): Flow<ScoreUpdate> = updates

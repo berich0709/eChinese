@@ -1,5 +1,19 @@
 [
   {
+    "id": "hsk1",
+    "subjectId": "hsk",
+    "kind": "main",
+    "layout": "path",
+    "title": {
+      "id": "HSK 1",
+      "en": "HSK 1",
+      "zh": "HSK 1"
+    },
+    "level": "HSK 1",
+    "unitCount": 8,
+    "lessonCount": 40
+  },
+  {
     "id": "hsk2",
     "subjectId": "hsk",
     "kind": "main",
@@ -14,6 +28,34 @@
     "lessonCount": 50
   },
   {
+    "id": "hsk3",
+    "subjectId": "hsk",
+    "kind": "main",
+    "layout": "path",
+    "title": {
+      "id": "HSK 3",
+      "en": "HSK 3",
+      "zh": "HSK 3"
+    },
+    "level": "HSK 3",
+    "unitCount": 12,
+    "lessonCount": 60
+  },
+  {
+    "id": "hsk4",
+    "subjectId": "hsk",
+    "kind": "main",
+    "layout": "path",
+    "title": {
+      "id": "HSK 4",
+      "en": "HSK 4",
+      "zh": "HSK 4"
+    },
+    "level": "HSK 4",
+    "unitCount": 15,
+    "lessonCount": 75
+  },
+  {
     "id": "hsk5",
     "subjectId": "hsk",
     "kind": "main",
@@ -25,7 +67,44 @@
     },
     "level": "HSK 5",
     "unitCount": 18,
-    "lessonCount": 90
+    "lessonCount": 90,
+    "offerIds": [
+      "of-hsk-adv"
+    ]
+  },
+  {
+    "id": "hsk6",
+    "subjectId": "hsk",
+    "kind": "main",
+    "layout": "path",
+    "title": {
+      "id": "HSK 6",
+      "en": "HSK 6",
+      "zh": "HSK 6"
+    },
+    "level": "HSK 6",
+    "unitCount": 20,
+    "lessonCount": 100,
+    "offerIds": [
+      "of-hsk-adv"
+    ]
+  },
+  {
+    "id": "hsk79",
+    "subjectId": "hsk",
+    "kind": "main",
+    "layout": "path",
+    "title": {
+      "id": "HSK 7–9",
+      "en": "HSK 7–9",
+      "zh": "HSK 7–9"
+    },
+    "level": "HSK 7–9",
+    "unitCount": 24,
+    "lessonCount": 120,
+    "offerIds": [
+      "of-hsk-adv"
+    ]
   },
   {
     "id": "tones",

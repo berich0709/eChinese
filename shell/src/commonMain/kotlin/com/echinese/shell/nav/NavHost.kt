@@ -23,6 +23,7 @@ import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.account.Session
+import com.echinese.core.model.route.Route
 
 /**
  * 导航宿主：按 [NavState] 的当前快照渲染一个 Tab 根页或栈顶二级页。
@@ -43,27 +44,36 @@ fun NavHost(
 ) {
     val snapshot by state.state.collectAsState()
     val currentTab = tabs.firstOrNull { it.type == snapshot.currentTab }
-    val top = snapshot.top
-    val screen = top?.let { route -> screens.firstOrNull { it.route.isInstance(route) } }
+    val stack = snapshot.stack
+    fun entryOf(route: Route) = screens.firstOrNull { it.route.isInstance(route) }
+    // 面板（sheet）页盖在下面那一页上：下面那一页照常渲染，面板画在最上层
+    val top = stack.lastOrNull()
+    val topEntry = top?.let(::entryOf)
+    val sheet = if (top != null && topEntry?.sheet == true) top to topEntry else null
+    val page = if (sheet != null) stack.dropLast(1).lastOrNull() else top
+    val pageEntry = page?.let(::entryOf)
     val t = LocalTokens.current
 
-    Column(Modifier.fillMaxSize().background(t.colors.bg)) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                top != null && screen != null -> screen.Content(top, state)
-                top != null -> UnsupportedScreen(onBack = state::back)
-                currentTab != null -> currentTab.Root(state)
-                else -> UnsupportedScreen(onBack = null)
+    Box(Modifier.fillMaxSize().background(t.colors.bg)) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    page != null && pageEntry != null -> pageEntry.Content(page, state)
+                    page != null -> UnsupportedScreen(onBack = state::back)
+                    currentTab != null -> currentTab.Root(state)
+                    else -> UnsupportedScreen(onBack = null)
+                }
+            }
+            if (page == null || pageEntry?.fullScreen == false) {
+                TabBar(
+                    tabs = tabs,
+                    currentTab = snapshot.currentTab,
+                    onSelect = state::switchTab,
+                    session = session,
+                )
             }
         }
-        if (top == null || screen?.fullScreen == false) {
-            TabBar(
-                tabs = tabs,
-                currentTab = snapshot.currentTab,
-                onSelect = state::switchTab,
-                session = session,
-            )
-        }
+        sheet?.let { (route, entry) -> entry.Content(route, state) }
     }
 }
 

@@ -35,6 +35,11 @@ interface ScreenEntry {
     val route: KClass<out Route>
     /** true：盖住底部 Tab 栏（课时、考试作答这类沉浸页）；false：Tab 栏保留。 */
     val fullScreen: Boolean get() = true
+    /**
+     * true：底部面板（课程切换、解锁面板）。宿主先照常渲染下面那一页，再把本页画在最上层；
+     * Content 自己用 designsystem 的 BottomSheet 画面板，关闭时调 nav.back()。此时 [fullScreen] 不起作用。
+     */
+    val sheet: Boolean get() = false
     @Composable fun Content(route: Route, nav: Navigator)
 }
 
