@@ -200,6 +200,9 @@ t(id="E-06", ms="M3", title="课内退出确认与进度恢复", module=LES, pre
   goal="点关闭弹出「保存并退出」确认；进度按步骤保存，下次从退出的那一步继续。",
   accept=["单测：退出后恢复到同一步", "截图：lesson_exit_sheet"], ui=True)
 t(id="E-07", ms="M3", title="课时完成页与错题再练", module=LES, pre=["E-05"], proto=["s-l-done"],
+  ctx=["完成页是纯界面，放在 ui/done/：@Composable LessonDoneScreen(state: LessonState, streakDays: Int, isGuest: Boolean, motion: MotionLevel, onRetryWrong: (() -> Unit)?, onContinue: () -> Unit, onSignUp: () -> Unit)；连续天数、是否游客由宿主（L-06）传入，本卡不读仓库",
+       "错题再练不改 LessonSession（只读）：写纯函数 retryLesson(lesson: Lesson, wrongStepIds: List<String>): Lesson?（没有错题返回 null，入口隐藏），宿主用它新建一个 LessonSession；retry_failed 事件由宿主在再练仍答错时记，本卡只提供函数与单测",
+       "用时 = finishedAtMs - startedAtMs；正确率 = correct / answered（answered 为 0 时不显示）"],
   goal="完成页：奖杯、星级、XP / 正确率 / 用时、连续天数、错题再练入口；游客显示注册引导。",
   reqs=["错题再练：用本课错题重新启动播放器，再错进入复习（记 retry_failed 事件）", "动效分级：Off 时星星直接显示"],
   accept=["截图：lesson_done / lesson_done_guest", "单测：错题再练的题目列表"], ui=True)
