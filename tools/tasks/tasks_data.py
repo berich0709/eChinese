@@ -313,7 +313,15 @@ t(id="X-02", ms="M4", title="工具区：拼音表与定级入口", module=PRA, 
 t(id="X-03", ms="M4", title="掌握度", module=PRA, pkg="mastery", pre=["R-03"], proto=["s-practice"],
   goal="按知识点类别（词汇、语法、听力、阅读）显示掌握度条。", accept=["截图：mastery_card"], ui=True)
 t(id="X-04", ms="M4", title="复习 / 错题 / 生词模式", module=PRA, pkg="session", pre=["E-05"],
-  goal="用课时播放器的 Review 模式播放复习队列、错题本、生词本。", accept=["单测：三种来源生成的步骤列表"])
+  goal="用课时播放器的 Review 模式播放复习队列、错题本、生词本和专项练习。",
+  ctx=["入口：练习 Tab（X-01）已跳 Route.ReviewRoute(source)，source = due / wrong / words / tone / listening / reading / hanzi",
+       "数据：repos.learning.practiceLesson(source)（服务端编排好的一节课，Mock 已实现）；播放用 engine:lesson 的 LessonRuntime.Player(lesson, onClose, onFinished, mode = StepMode.Review, context = EventContext(\"review\", source), key)；完成页用 engine:lesson ui/done/LessonDoneScreen（错题再练用 retryLesson）；可参考 feature:learn 的 lesson/LessonEntry.kt + LessonFlow.kt 的写法（不能直接引用 feature:learn，规则 R1）",
+       "复习模式不发 XP（LessonSession 已按 mode 处理）"],
+  reqs=["session/ReviewEntry.kt：class ReviewEntry(repos: Repositories, runtime: LessonRuntime) : ScreenEntry，route = Route.ReviewRoute::class，fullScreen = true；在 shell/Plugins.kt 的 screens(g) 注册 ReviewEntry(g.repos, g.lessons)",
+        "加载中显示空白底；课时步骤为空时显示空态页（「暂时没有要复习的内容」+ 返回按钮）",
+        "完成后显示完成页：副标题按来源显示（今日复习 / 错题本 / 生词本 / 声调 …），继续 → nav.back()；有错题时可再练",
+        "文案写在 session/ReviewStrings.kt（prefix practice.review.），在 Plugins.kt strings 注册"],
+  accept=["单测：来源 → 副标题文案键；空课时走空态；完成后状态转换", "截图：review_empty、review_done"], ui=True, register=True)
 
 # ---------------- M5 考试 ----------------
 EXE = ":engine:exam"
@@ -376,7 +384,17 @@ t(id="K-05", ms="M5", title="答题卡面板", module=EXF, pkg="sheet", pre=["K-
   extra_allow=["feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/run/ExamEntry.kt", "feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/run/ExamRunScreen.kt", "feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/ExamStrings.kt"],
   accept=["截图：answer_sheet（示例试卷，第 1 题已答、第 2 题标记、当前第 2 题）", "单测：格子状态（已答 / 未答 / 标记 / 当前 / 锁定）、未答数量、底部按钮文字随翻页策略变化"], ui=True)
 t(id="K-06", ms="M5", title="返回拦截与交卷确认", module=EXF, pkg="run", pre=["K-04"],
-  goal="考试中按返回弹出确认；交卷前提示未答题数。", accept=["单测：返回事件被拦截"])
+  goal="考试中按返回弹出确认；交卷前提示未答题数。",
+  ctx=["返回拦截契约（只读）：core:designsystem slot/Slots.kt 的 InterceptBack(enabled) { … }——页面在组合中时系统返回键交给它；页面自己调 nav.back() 不受拦截（确认退出后直接 nav.back() 即可）",
+       "确认面板用 designsystem 的 ConfirmSheet（D-06）；考试风格（深蓝主按钮）",
+       "已有：run/ExamEntry.kt、run/ExamRunScreen.kt（关闭按钮 onClose、交卷 / 交本部分按钮）、sheet/AnswerSheet.kt（交本部分 / 交卷按钮）；ExamSession.state.value.responses / sheet() 可算未答数"],
+  reqs=["考试进行中（未交卷）：InterceptBack 生效；系统返回键和左上角关闭按钮都弹「退出考试？」确认：说明「计时不会暂停，已作答的内容会保留到交卷」（练习模式说明改为「进度不会保存」），按钮「继续作答」「退出」；退出 → nav.back()",
+        "交卷确认：作答页的「交卷」按钮和答题卡的「交卷」都先弹确认：「还有 N 题未答，确定交卷？」（N = 整卷未答数；为 0 时文案为「确定交卷？」），按钮「再检查一下」「交卷」→ session.submit()",
+        "交本部分确认：同上，N 为本分部未答数，文案说明「交本部分后不能再修改」",
+        "计时到自动交卷时不弹确认",
+        "确认逻辑写成纯函数（run/ConfirmLogic.kt：给出要弹的确认种类与文案键、未答数），界面只渲染；文案追加到 ExamStrings（exam.confirm.*）"],
+  extra_allow=["feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/sheet/**", "feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/ExamStrings.kt", "feature/exam/src/jvmTest/kotlin/com/echinese/feature/exam/run/**"],
+  accept=["单测：返回事件被拦截（考试中拦截、交卷后不拦截）；确认种类与未答数", "截图：exam_exit_confirm、exam_submit_confirm"], ui=True)
 t(id="K-07", ms="M5", title="成绩报告", module=EXF, pkg="result", pre=["K-05", "E-04"], proto=["s-exam-result"],
   goal="总分与及格、分部得分（含待老师评分）、作答详情网格、薄弱点直达课时、AI 复盘、查看解析。",
   accept=["截图：exam_result"], ui=True)
