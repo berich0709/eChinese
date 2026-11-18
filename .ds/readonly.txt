@@ -12,3 +12,5 @@ settings.gradle.kts
 .ds/**
 AGENTS.md
 docs/**
+core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/slot/**
+core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/i18n/Strings.kt
