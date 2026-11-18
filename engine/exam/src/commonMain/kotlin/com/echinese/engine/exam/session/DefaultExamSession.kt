@@ -2,6 +2,7 @@ package com.echinese.engine.exam.session
 
 import com.echinese.core.data.api.LearningRepository
 import com.echinese.core.model.Registry
+import com.echinese.core.model.content.ScoringSpec
 import com.echinese.core.model.content.Step
 import com.echinese.core.model.exam.Group
 import com.echinese.core.model.exam.Paper
@@ -33,6 +34,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.roundToInt
 
 /**
@@ -257,10 +260,25 @@ class DefaultExamSession(
 
     private fun scoreItem(position: Position, step: Step, response: Any?): ScoreResult {
         if (response == null) {
-            return if (step.scoring == null) ScoreResult.Ungraded else ScoreResult.Graded(score = 0.0)
+            val scoring = step.scoring ?: return ScoreResult.Ungraded
+            return ScoreResult.Graded(score = 0.0, max = unansweredMax(scoring))
         }
         val playable = resolve(position) as? Resolution.Playable ?: return ScoreResult.Ungraded
         return scoring.score(playable.step.scoring, encodeResponse(playable.plugin, response))
+    }
+
+    /**
+     * 未作答题的满分，必须和该题判分规则一致，否则分部得分率的分母会被低估：
+     * 规则参数里有 max 用 max；填空 / 多空题（per_blank）按空数（answers 的长度）；其余按 1。
+     */
+    private fun unansweredMax(scoring: ScoringSpec): Double {
+        val explicit = (scoring.spec["max"] as? JsonPrimitive)?.content?.toDoubleOrNull()
+        if (explicit != null && explicit > 0.0) return explicit
+        if (scoring.rule == PER_BLANK_RULE) {
+            val blanks = (scoring.spec["answers"] as? JsonArray)?.size ?: 0
+            if (blanks > 0) return blanks.toDouble()
+        }
+        return DEFAULT_ITEM_MAX
     }
 
     private fun sectionResult(section: Section, items: List<ScoredItem>): SectionResult {
@@ -296,3 +314,9 @@ class DefaultExamSession(
 
 /** 判分中间结果：原始位置 + 原步骤 + 逐题判分。 */
 private data class ScoredItem(val position: Position, val step: Step, val result: ScoreResult)
+
+/** 填空 / 多空题的判分规则名；只有它的 answers 表示「每个空的可接受答案」。 */
+private const val PER_BLANK_RULE = "per_blank"
+
+/** 规则没有提供满分的题目按一题一分计。 */
+private const val DEFAULT_ITEM_MAX = 1.0

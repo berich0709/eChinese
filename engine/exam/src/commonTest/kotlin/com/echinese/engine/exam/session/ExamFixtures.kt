@@ -21,6 +21,7 @@ import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -49,6 +50,16 @@ internal fun testStep(
 
 internal fun exactStep(id: String, answer: String): Step =
     testStep(id, scoring = ScoringSpec("exact", JsonObject(mapOf("answer" to JsonPrimitive(answer)))))
+
+/** 多空填空：answers 每个元素是一个空的可接受答案；max 可选，用来覆盖默认的空数满分。 */
+internal fun perBlankStep(id: String, blanks: Int, max: Double? = null): Step {
+    val answers = JsonArray(List(blanks) { index -> JsonArray(listOf(JsonPrimitive("blank-$index"))) })
+    val spec = buildMap {
+        put("answers", answers)
+        if (max != null) put("max", JsonPrimitive(max))
+    }
+    return testStep(id, type = "fill_blank", scoring = ScoringSpec("per_blank", JsonObject(spec)))
+}
 
 internal fun testGroup(id: String, items: List<Step>, audioPlays: Int? = null): Group =
     Group(id = id, audioPlays = audioPlays, items = items)

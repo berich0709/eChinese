@@ -232,6 +232,59 @@ class DefaultExamSessionTest {
         assertTrue(result.pendingItemIds.isEmpty())
     }
 
+    @Test fun 未作答的多空题按空数计入分部得分率分母() = runTest {
+        val paper = testPaper(
+            sections = listOf(
+                testSection(
+                    "s1",
+                    groups = listOf(
+                        testGroup("g1", items = listOf(perBlankStep("i1", blanks = 3), exactStep("i2", "A"))),
+                    ),
+                ),
+            ),
+            scoring = PaperScoring(sectionMax = mapOf("s1" to 100), totalMax = 100, passLine = 50),
+        )
+        val harness = harness(paper)
+        harness.session.onResponse("i2", answer("A"))
+        harness.session.submit()
+
+        val result = harness.session.result.value ?: error("expected result")
+        val blank = assertIs<ScoreResult.Graded>(result.items["i1"])
+        assertEquals(0.0, blank.score)
+        assertEquals(3.0, blank.max, "多空题未作答时按空数计满分")
+        // 分母 3（空数）+ 1（答对的单选题）= 4，答对 1 分 → 25%
+        assertEquals(25, result.sections[0].score)
+        assertEquals(25, result.total)
+        assertEquals(1, result.sections[0].correct)
+        assertEquals(2, result.sections[0].count)
+    }
+
+    @Test fun 未作答的满分优先取规则参数里的max() = runTest {
+        val paper = testPaper(
+            sections = listOf(
+                testSection(
+                    "s1",
+                    groups = listOf(
+                        testGroup(
+                            "g1",
+                            items = listOf(perBlankStep("i1", blanks = 2, max = 5.0), exactStep("i2", "A")),
+                        ),
+                    ),
+                ),
+            ),
+            scoring = PaperScoring(sectionMax = mapOf("s1" to 100), totalMax = 100, passLine = 50),
+        )
+        val harness = harness(paper)
+        harness.session.onResponse("i2", answer("A"))
+        harness.session.submit()
+
+        val result = harness.session.result.value ?: error("expected result")
+        assertEquals(5.0, assertIs<ScoreResult.Graded>(result.items["i1"]).max)
+        // 分母 5 + 1 = 6，答对 1 分 → 16.67% 四舍五入 17
+        assertEquals(17, result.sections[0].score)
+        assertEquals(17, result.total)
+    }
+
     @Test fun 没有配置分部满分时得分等于答对题数() = runTest {
         val paper = testPaper(
             sections = listOf(
