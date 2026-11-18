@@ -42,8 +42,10 @@ import com.echinese.engine.step.api.StepUiState
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** 原型 .mi：高 70dp，底边 4dp（box-shadow），md 间距 12dp。 */
 private val CellHeight = 70.dp
@@ -73,12 +75,28 @@ object MatchPlugin : StepPlugin<MatchPayload, MatchResponse> {
 
     override fun decode(payload: JsonObject): MatchPayload {
         val layout = (payload["layout"] as? JsonPrimitive)?.content ?: "pairs"
-        if (layout != "pairs") throw PayloadException("unsupported layout: $layout")
-        val left = decodeColumn(payload["left"], "left")
-        val right = decodeColumn(payload["right"], "right")
-        val ids = (left + right).map { it.id }
+        return when (layout) {
+            "pairs" -> {
+                val left = decodeColumn(payload["left"], "left")
+                val right = decodeColumn(payload["right"], "right")
+                requireUniqueIds(left + right)
+                MatchPayload(left, right)
+            }
+            "pool" -> {
+                val questions = decodeColumn(payload["questions"], "questions")
+                val options = decodeColumn(payload["options"], "options")
+                requireUniqueIds(questions)
+                requireUniqueIds(options)
+                MatchPayload(questions, options, MatchLayout.Pool)
+            }
+            else -> throw PayloadException("unsupported layout: $layout")
+        }
+    }
+
+    /** pairs 的 id 全局唯一；pool 的问句和回答分属两个命名空间，各自唯一即可。 */
+    private fun requireUniqueIds(items: List<MatchItem>) {
+        val ids = items.map { it.id }
         if (ids.distinct().size != ids.size) throw PayloadException("duplicate item id")
-        return MatchPayload(left, right)
     }
 
     private fun decodeColumn(element: JsonElement?, side: String): List<MatchItem> {
@@ -91,8 +109,14 @@ object MatchPlugin : StepPlugin<MatchPayload, MatchResponse> {
         }
     }
 
-    /** 作答编码。配对统一为 {answer:[[l,r],…]}，由 set 规则判分。 */
+    /** 作答编码。pairs 为 {answer:[[l,r],…]}（set 规则）；pool 为 {blanks:[…]}（per_blank 规则）。 */
     override fun encodeResponse(response: MatchResponse): JsonObject {
+        if (response.isPool) {
+            val blanks = JsonArray(
+                response.blanks.map { blank -> blank?.let(::JsonPrimitive) ?: JsonNull },
+            )
+            return JsonObject(mapOf("blanks" to blanks))
+        }
         val pairs = JsonArray(
             response.pairs.map { pair -> JsonArray(listOf(JsonPrimitive(pair.left), JsonPrimitive(pair.right))) },
         )
@@ -100,12 +124,23 @@ object MatchPlugin : StepPlugin<MatchPayload, MatchResponse> {
     }
 
     override fun decodeResponse(json: JsonObject): MatchResponse {
+        (json["blanks"] as? JsonArray)?.let { raw ->
+            return MatchResponse(
+                blanks = raw.map { element ->
+                    (element as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+                },
+            )
+        }
         val raw = json["answer"] as? JsonArray ?: return MatchResponse()
         return MatchResponse(raw.mapNotNull { it.toMatchPair() }.distinct())
     }
 
     @Composable
     override fun Content(payload: MatchPayload, state: StepUiState<MatchResponse>, host: StepHost) {
+        if (payload.isPool) {
+            MatchPoolContent(payload, state, host)
+            return
+        }
         val t = LocalTokens.current
         val answering = state.phase == StepPhase.Answering
         // 考试不即时判对错；学习 / 复习模式在数据带 key 时即时反馈。

@@ -10,14 +10,26 @@ import kotlinx.serialization.json.contentOrNull
 /** 配对的一侧。同一个 payload 里左右两列的 id 全局唯一，因此 [MatchSelection.id] 不会歧义。 */
 enum class MatchSide { Left, Right }
 
+/** match 插件的两种布局：pairs = 左右两列配对；pool = 多道问句共用一组回答（句库匹配）。 */
+enum class MatchLayout { Pairs, Pool }
+
 /** 当前选中的单元。点另一边时用它组成一对。 */
 data class MatchSelection(val side: MatchSide, val id: String)
 
 /** 一对完成配对：[left] 是左列 id，[right] 是右列 id。 */
 data class MatchPair(val left: String, val right: String)
 
-/** 配对作答：完成的对，编码为 {answer:[[l,r],…]}，交给 set 规则判分。 */
-data class MatchResponse(val pairs: List<MatchPair> = emptyList())
+/**
+ * match 作答。pairs 布局用 [pairs]，编码为 {answer:[[l,r],…]} 交给 set 规则；
+ * pool 布局用 [blanks]（按问句顺序，未作答为 null），编码为 {blanks:[…]} 交给 per_blank 规则。
+ */
+data class MatchResponse(
+    val pairs: List<MatchPair> = emptyList(),
+    val blanks: List<String?> = emptyList(),
+) {
+    /** 有 blanks 就是 pool 作答；pool 没有作答时会由插件上报 null，不会走到编码。 */
+    val isPool: Boolean get() = blanks.isNotEmpty()
+}
 
 /** 插件自己的界面状态：临时选择、刚点错的两项（用于抖动）和抖动计数。 */
 data class MatchUiState(
@@ -37,17 +49,26 @@ data class MatchItem(val id: String, val raw: JsonObject) {
     val key: String? get() = raw.string("key")
 }
 
-/** 配对 payload：layout = pairs，左右两列按题目数据给出的顺序展示（不洗牌，保证截图和回看稳定）。 */
-data class MatchPayload(val left: List<MatchItem>, val right: List<MatchItem>) {
+/**
+ * 配对 payload。pairs 布局的 [left] / [right] 是左右两列；
+ * pool 布局的 [left] 是问句、[right] 是共用回答（按题目数据给出的顺序展示，不洗牌，保证截图和回看稳定）。
+ */
+data class MatchPayload(
+    val left: List<MatchItem>,
+    val right: List<MatchItem>,
+    val layout: MatchLayout = MatchLayout.Pairs,
+) {
+    val isPool: Boolean get() = layout == MatchLayout.Pool
+
     fun items(side: MatchSide): List<MatchItem> = if (side == MatchSide.Left) left else right
 
     fun contains(selection: MatchSelection): Boolean = item(selection) != null
 
     fun item(selection: MatchSelection): MatchItem? = items(selection.side).firstOrNull { it.id == selection.id }
 
-    /** 所有单元都带配对键时，学习模式可以边点边判（考试模式仍然只看 host.mode）。 */
+    /** 所有单元都带配对键时，学习模式可以边点边判（考试模式仍然只看 host.mode）。只用于 pairs 布局。 */
     val keyed: Boolean
-        get() = left.isNotEmpty() && right.isNotEmpty() &&
+        get() = layout == MatchLayout.Pairs && left.isNotEmpty() && right.isNotEmpty() &&
             left.all { it.key != null } && right.all { it.key != null }
 }
 
@@ -108,8 +129,9 @@ internal object MatchLogic {
     fun pairedIds(response: MatchResponse): Set<String> =
         response.pairs.flatMapTo(mutableSetOf()) { listOf(it.left, it.right) }
 
-    /** 全部左列单元都配上了才自动提交；右列多出来的干扰项不影响完成判定。 */
+    /** 全部左列单元都配上了才自动提交；右列多出来的干扰项不影响完成判定。只用于 pairs 布局。 */
     fun isComplete(payload: MatchPayload, response: MatchResponse): Boolean {
+        if (payload.isPool) return false
         val leftPaired = response.pairs.mapTo(mutableSetOf()) { it.left }
         return payload.left.isNotEmpty() && payload.left.all { it.id in leftPaired }
     }
