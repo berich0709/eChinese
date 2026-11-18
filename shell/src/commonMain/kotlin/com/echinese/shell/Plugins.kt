@@ -14,6 +14,8 @@ import com.echinese.engine.step.stem.image.ImageOption
 import com.echinese.engine.step.stem.image.ImageStem
 import com.echinese.engine.step.stem.image.ImageStrings
 import com.echinese.engine.step.stem.lookup.LookupStrings
+import com.echinese.engine.step.stem.passage.PassageStem
+import com.echinese.engine.step.stem.passage.PassageStrings
 import com.echinese.engine.step.stem.text.HanziTextStem
 import com.echinese.engine.step.stem.tone.ToneContourOption
 import com.echinese.interactions.cards.wordcard.WordCardPlugin
@@ -52,6 +54,7 @@ object Plugins {
         ComponentStem,
         HanziTextStem(),
         ImageStem,
+        PassageStem,
     )
 
     val options: List<OptionRenderer> = builtInOptions() + listOf(
@@ -72,5 +75,6 @@ object Plugins {
         WordCardStrings,
         ImageStrings,
         LookupStrings,
+        PassageStrings,
     )
 }
