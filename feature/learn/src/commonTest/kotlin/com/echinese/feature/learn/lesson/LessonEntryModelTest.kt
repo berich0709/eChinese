@@ -46,7 +46,7 @@ class LessonEntryModelTest {
 
     @Test
     fun 完成后乐观刷新当前节点的下一节() = runTest {
-        val base = mockRepositories(FakeClock())
+        val base = mockRepositories(FakeClock(), joinedClass = false)
         val counting = CountingCourses(base.courses)
         val repos = base.copy(courses = counting)
         val lesson = repos.courses.lesson("ls-u3l3")

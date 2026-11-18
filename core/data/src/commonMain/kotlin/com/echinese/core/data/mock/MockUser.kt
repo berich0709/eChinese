@@ -69,8 +69,8 @@ class MockLearningRepository : LearningRepository {
     override fun scoreUpdates(): Flow<ScoreUpdate> = updates
 }
 
-class MockAccountRepository(private val clock: Clock) : AccountRepository {
-    override val session = MutableStateFlow<Session?>(null)
+class MockAccountRepository(private val clock: Clock, initial: Session? = null) : AccountRepository {
+    override val session = MutableStateFlow(initial)
     /** 原型里的备考目标：HSK 4，考试日 2027-03-12。 */
     override val goal = MutableStateFlow<LearningGoal?>(LearningGoal(purpose = "exam", targetLevel = "HSK 4", examDateMs = 1_804_809_600_000))
     override suspend fun startGuest(): Session = Session("guest-${clock.nowMs()}", guest = true).also { session.value = it }
@@ -150,7 +150,8 @@ fun mockRepositories(clock: Clock, joinedClass: Boolean = true): Repositories = 
     papers = MockPaperRepository(),
     learning = MockLearningRepository(),
     dictionary = MockDictionaryRepository(),
-    account = MockAccountRepository(clock),
+    // 原型里的演示用户：机构学员（班级 Tab 可见）；joinedClass = false 时是没登录的新用户
+    account = MockAccountRepository(clock, if (joinedClass) Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")) else null),
     settings = MockSettingsRepository(),
     entitlements = MockEntitlementRepository(),
     classes = MockClassRepository(joinedClass),
