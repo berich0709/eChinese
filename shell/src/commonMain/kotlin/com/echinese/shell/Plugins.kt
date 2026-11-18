@@ -9,6 +9,11 @@ import com.echinese.core.designsystem.slot.NodePlugin
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
+import com.echinese.feature.account.login.AccountStrings
+import com.echinese.feature.account.login.LoginEntry
+import com.echinese.feature.account.login.providers.EmailProvider
+import com.echinese.feature.account.login.providers.OrgAccountProvider
+import com.echinese.feature.account.login.providers.PhoneOtpProvider
 import com.echinese.feature.classroom.ClassStrings
 import com.echinese.feature.classroom.ClassTab
 import com.echinese.feature.commerce.CommerceStrings
@@ -129,6 +134,10 @@ object Plugins {
 
     /** 登录方式（手机验证码、邮箱、机构账号、Google …）；登录页按注册顺序显示，新增方式只加一行。 */
     fun authProviders(g: AppGraph): List<AuthProvider> = listOf(
+        PhoneOtpProvider("whatsapp"),
+        PhoneOtpProvider("sms"),
+        EmailProvider,
+        OrgAccountProvider,
     )
 
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
@@ -147,6 +156,7 @@ object Plugins {
         CoursePickerEntry(g.repos, g.platform.clock),
         ExamEntry(g.repos, g.exams),
         ReviewEntry(g.repos, g.lessons),
+        LoginEntry(g.repos, authProviders(g)),
     )
 
     val strings: List<StringTable> = listOf(
@@ -178,5 +188,6 @@ object Plugins {
         CommerceStrings,
         ClassStrings,
         ProfileStrings,
+        AccountStrings,
     )
 }
