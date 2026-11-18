@@ -86,8 +86,9 @@ class MockPaperRepository : PaperRepository {
         )
     }
 
-    override fun predictedScore(level: String): StateFlow<Int?> =
-        MutableStateFlow(list.value.filter { it.level == level }.mapNotNull { it.lastScore }.lastOrNull())
+    /** 预估分随试卷列表派生：成绩回写后自动更新（Mock 用最近一次成绩代替服务端模型）。 */
+    override fun predictedScore(level: String): Flow<Int?> =
+        list.map { all -> all.filter { it.level == level }.mapNotNull { it.lastScore }.lastOrNull() }
 }
 
 class MockDictionaryRepository : DictionaryRepository {

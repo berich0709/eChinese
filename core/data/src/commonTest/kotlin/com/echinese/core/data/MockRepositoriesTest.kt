@@ -83,4 +83,11 @@ class MockRepositoriesTest {
             assertEquals("practice-$source", lesson.id)
         }
     }
+
+    @Test fun 成绩回写后预估分随之更新() = runTest {
+        val papers = repos.papers
+        assertEquals(214, papers.predictedScore("HSK 4").first())
+        papers.recordResult("pp-hsk4-m2", 230, true)
+        assertEquals(230, papers.predictedScore("HSK 4").first())
+    }
 }
