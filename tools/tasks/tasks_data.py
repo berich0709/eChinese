@@ -351,7 +351,18 @@ t(id="K-03", ms="M5", title="考试 Tab", module=EXF, pre=["D-05"], proto=["s-ex
   accept=["截图：exam_tab（有目标）、exam_tab_no_goal", "单测：距考试天数、试卷行状态（免费 / 已完成 / 锁定 / 兑换后解锁）"], ui=True, register=True)
 t(id="K-04", ms="M5", title="考试作答页", module=EXF, pkg="run", pre=["K-01", "D-04"], proto=["s-exam-run"],
   goal="深色头部、计时胶囊（最后 1 分钟变红）、分部标签、题号、考试模式下的作答（复用插件，mode = Exam）。",
-  accept=["截图：exam_run / exam_run_last_minute"], ui=True)
+  ctx=["已有（只读）：engine:exam 的 api/ExamSession（state / result / section / group / item / resolve / sheet / onResponse / go / next / prev / canPlayAudio / onAudioPlayed / tick / submitSection / submit）、runtime/ExamRuntime.open(paper, practice, scope)、runtime/ExamHost(session, itemId, catalog, explainLang, motion, audio, recorder)；AppGraph 已有 exams: ExamRuntime",
+       "插件渲染：engine:step 的 RenderStep(playable, response, StepPhase.Answering, null, host)；题组材料用 StemColumn(blocks, catalog, host)；不支持的题型用 engine:step fallback 的 FallbackStepCard；选项卡片的考试风格由页面提供 CompositionLocalProvider(LocalOptionStyle provides OptionStyle.Exam)（engine:step kit），插件不用改",
+       "入口：Route.PaperRoute(paperId, mode)（mode = practice 为练习模式）；关闭按钮先直接 nav.back()（返回拦截与交卷确认是 K-06）；答题卡面板是 K-05，本卡底部中间按钮先只显示「已答 / 总数」，点了不做事（留回调）；成绩报告是 K-07，交卷后先 nav.back()",
+       "示例试卷 pp-hsk4-m1：per_section 计时、section_locked 翻页（分部内自由翻，跨分部要交本部分）"],
+  reqs=["run/ExamEntry.kt：class ExamEntry(repos: Repositories, exams: ExamRuntime) : ScreenEntry，route = Route.PaperRoute::class，fullScreen = true；在 shell/Plugins.kt 的 screens(g) 注册 ExamEntry(g.repos, g.exams)",
+        "页面状态与计时：remember 一个 ExamSession（rememberCoroutineScope 作为 scope）；LaunchedEffect 每秒 session.tick()（delay(1000)），finished 后停止",
+        "原型 s-exam-run：深色头部（关闭、「HSK 4 · 试卷标题」、计时胶囊 mm:ss，剩余 ≤ 60 秒变红；untimed 不显示）；分部标签（中文 · 界面语言标题，当前分部白底，已交或未开放的分部变暗不可点）；正文：「第 n 部分 · 题组说明（没有就省略）」+ 右侧「第 x / 本分部题数」；题组材料；题号 + 题目（插件）",
+        "材料音频（原型 .exam-audio）：题组材料里的 audio 块不交给 StemColumn，由本页画一条音频条：可播放次数受 session.canPlayAudio(groupId) 限制，播放时调 session.onAudioPlayed 再 host.audio.play；次数用完显示「音频只能播放一次」并禁用",
+        "底部：上一题（第一题禁用）/ 中间「已答 n / 总数」/ 下一题（深蓝实心）；分部最后一题时下一题变为「交本部分」（session.submitSection()），整卷最后一题变为「交卷」（session.submit()）",
+        "文案追加到 ExamStrings（exam.run.*），三语一致"],
+  extra_allow=["feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/ExamStrings.kt"],
+  accept=["截图：exam_run（听力分部第一题已选 B）、exam_run_last_minute（剩余 0:45 红色计时）", "单测：计时格式 mm:ss、底部按钮在分部末题 / 整卷末题的切换逻辑"], ui=True, register=True)
 t(id="K-05", ms="M5", title="答题卡面板", module=EXF, pkg="sheet", pre=["K-02", "D-06"], proto=["s-exam-card"],
   goal="按分部分组的题号网格、图例、跳题、交本部分、未答数量。", accept=["截图：answer_sheet"], ui=True)
 t(id="K-06", ms="M5", title="返回拦截与交卷确认", module=EXF, pkg="run", pre=["K-04"],

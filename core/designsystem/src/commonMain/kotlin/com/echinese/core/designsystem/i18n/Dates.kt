@@ -2,6 +2,7 @@ package com.echinese.core.designsystem.i18n
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -29,3 +30,27 @@ fun Strings.formatDaysLeft(days: Int): String = if (days <= 0) this["ds.today"] 
 
 /** 「N 天前」；当天为「今天」。 */
 fun Strings.formatDaysAgo(days: Int): String = if (days <= 0) this["ds.today"] else format("ds.days_ago", days)
+
+/** 带星期的短日期：id「Sab, 23 Nov」/ en「Sat, Nov 23」/ zh「11月23日 周六」。 */
+fun Strings.formatShortDate(epochMs: Long, zone: TimeZone = TimeZone.currentSystemDefault()): String {
+    val d = localDate(epochMs, zone)
+    return format("ds.date_short", this["ds.weekday.${d.dayOfWeek.isoDayNumber}"], d.day, this["ds.month.${d.month.number}"])
+}
+
+/** 24 小时制时刻「09:00」。 */
+fun formatClock(epochMs: Long, zone: TimeZone = TimeZone.currentSystemDefault()): String {
+    val t = Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(zone)
+    return "${t.hour.toString().padStart(2, '0')}:${t.minute.toString().padStart(2, '0')}"
+}
+
+/** 倒计时「2 天 14 小时」：超过一天显示天 + 小时，不到一天显示小时 + 分钟，不到一分钟按 1 分钟。 */
+fun Strings.formatCountdown(fromMs: Long, toMs: Long): String {
+    val minutes = ((toMs - fromMs).coerceAtLeast(0) / 60_000).coerceAtLeast(1)
+    val days = minutes / (24 * 60)
+    val hours = (minutes / 60) % 24
+    return when {
+        days > 0 -> format("ds.countdown_dh", days, hours)
+        hours > 0 -> format("ds.countdown_hm", hours, minutes % 60)
+        else -> format("ds.countdown_m", minutes)
+    }
+}

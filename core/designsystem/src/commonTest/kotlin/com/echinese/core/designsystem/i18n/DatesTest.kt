@@ -32,4 +32,18 @@ class DatesTest {
     @Test fun 文案三语一致() {
         assertTrue(DesignStrings.problems().isEmpty(), DesignStrings.problems().toString())
     }
+
+    @Test fun 星期短日期与时刻() {
+        val mon = 1_795_399_200_000L // 2026-11-23 09:00 WIB（周一）
+        assertEquals("Sen, 23 Nov", Strings("id", listOf(DesignStrings)).formatShortDate(mon, jakarta))
+        assertEquals("09:00", formatClock(mon, jakarta))
+    }
+
+    @Test fun 倒计时() {
+        val s = Strings("id", listOf(DesignStrings))
+        val h = 3_600_000L
+        assertEquals("2 hari 14 jam", s.formatCountdown(0, 62 * h))
+        assertEquals("3 jam 5 menit", s.formatCountdown(0, 3 * h + 5 * 60_000))
+        assertEquals("1 menit", s.formatCountdown(0, 10_000))
+    }
 }
