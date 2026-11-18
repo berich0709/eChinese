@@ -26,6 +26,9 @@ import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import com.echinese.engine.step.kit.OptionCard
+import androidx.compose.foundation.border
+import com.echinese.engine.step.kit.OptionStyle
+import com.echinese.engine.step.kit.LocalOptionStyle
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -73,7 +76,7 @@ object SingleChoice : StepPlugin<ChoicePayload, String> {
                     val id = payload.idOf(o)
                     OptionCard(visualOf(id), onClick = { select(id) }) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Letter(i)
+                            Letter(i, visualOf(id) == OptionVisual.Selected)
                             Spacer(Modifier.width(14.dp))
                             OptionBody(o, visualOf(id), host)
                         }
@@ -109,10 +112,18 @@ object SingleChoice : StepPlugin<ChoicePayload, String> {
     }
 
     @Composable
-    private fun Letter(index: Int) {
+    private fun Letter(index: Int, selected: Boolean) {
         val c = LocalTokens.current.colors
-        Box(Modifier.size(30.dp).background(c.bg, CircleShape), contentAlignment = Alignment.Center) {
-            EText(('A' + index).toString(), style = TextStyles.Small, color = c.muted)
+        // 考试风格（原型 .exam .opt .k）：描边圆圈，选中时填考试深蓝
+        val exam = LocalOptionStyle.current == OptionStyle.Exam
+        val bg = when {
+            exam && selected -> c.exam
+            exam -> c.card
+            else -> c.bg
+        }
+        val ring = if (exam && !selected) Modifier.border(1.5.dp, c.line, CircleShape) else Modifier
+        Box(Modifier.size(30.dp).background(bg, CircleShape).then(ring), contentAlignment = Alignment.Center) {
+            EText(('A' + index).toString(), style = TextStyles.Small, color = if (exam && selected) c.onBrand else if (exam) c.exam else c.muted)
         }
     }
 }
