@@ -1,0 +1,74 @@
+package com.echinese.core.data
+
+import com.echinese.core.data.api.JoinResult
+import com.echinese.core.data.api.RedeemResult
+import com.echinese.core.data.mock.MockCourseRepository
+import com.echinese.core.data.mock.mockRepositories
+import com.echinese.core.model.content.NodeState
+import com.echinese.core.model.learning.EventContext
+import com.echinese.core.model.learning.LearningEvent
+import com.echinese.core.model.score.ScoreResult
+import com.echinese.core.platform.fake.FakeClock
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class MockRepositoriesTest {
+    private val repos = mockRepositories(FakeClock())
+
+    @Test fun 课程与课时() = runTest {
+        assertEquals(2, repos.courses.courses("hsk").first().count { it.kind == "main" })
+        assertEquals(14, repos.courses.lesson("ls-u3l3").steps.size)
+        assertEquals(4, repos.courses.lesson("ls-u3l1").steps.size)
+        val tree = repos.courses.tree("hsk2").first()
+        assertEquals(NodeState.Available, tree.stateOf("u3l3"))
+    }
+
+    @Test fun 完成课时后乐观解锁下一节() = runTest {
+        val courses = repos.courses as MockCourseRepository
+        courses.complete("u3l3", 3)
+        val tree = courses.tree("hsk2").first()
+        assertEquals(NodeState.Done(3), tree.stateOf("u3l3"))
+        assertEquals(NodeState.Available, tree.stateOf("u3l4"))
+    }
+
+    @Test fun 点字查词() = runTest {
+        val e = assertNotNull(repos.dictionary.lookup("茶"))
+        assertEquals("chá", e.pinyin)
+        assertEquals(3, e.words.size)
+        assertNull(repos.dictionary.lookup("龘"))
+    }
+
+    @Test fun 成绩回写试卷列表() = runTest {
+        repos.papers.recordResult("pp-hsk4-m2", 190, true)
+        val p = repos.papers.papers("hsk", "HSK 4").first().first { it.id == "pp-hsk4-m2" }
+        assertEquals(190, p.lastScore)
+        assertEquals(3, repos.papers.paper("pp-hsk4-m1").sections.size)
+    }
+
+    @Test fun 兑换码与加入班级() = runTest {
+        assertIs<RedeemResult.Success>(repos.entitlements.redeem("hsk4-mock-2026"))
+        assertIs<RedeemResult.Failed>(repos.entitlements.redeem("NOPE"))
+        assertEquals(1, repos.entitlements.entitlements.value.size)
+        assertIs<JoinResult.Joined>(repos.classes.join("JAYA-HSK4-2711"))
+        assertEquals(3, repos.classes.assignments("c-jaya-hsk4").first().size)
+    }
+
+    @Test fun 学习事件累计XP与错题() = runTest {
+        val before = repos.learning.progress("hsk2").value.xpTotal
+        fun ev(id: String, ok: Boolean) = LearningEvent(id, 0, "answer", EventContext("lesson", "ls-u3l3"), itemId = "it-$id", result = ScoreResult.Graded(if (ok) 1.0 else 0.0))
+        repos.learning.record(ev("1", true))
+        repos.learning.record(ev("2", false))
+        assertEquals(before + 10, repos.learning.progress("hsk2").value.xpTotal)
+        assertEquals(listOf("it-2"), repos.learning.wrongBook().first().map { it.itemId })
+    }
+
+    @Test fun 游客会话() = runTest {
+        assertTrue(repos.account.startGuest().guest)
+    }
+}

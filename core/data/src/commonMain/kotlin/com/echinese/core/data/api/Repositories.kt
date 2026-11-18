@@ -1,0 +1,141 @@
+package com.echinese.core.data.api
+
+import com.echinese.core.model.account.LearningGoal
+import com.echinese.core.model.account.Session
+import com.echinese.core.model.account.UserSettings
+import com.echinese.core.model.classroom.Assignment
+import com.echinese.core.model.classroom.ClassInfo
+import com.echinese.core.model.classroom.Notice
+import com.echinese.core.model.classroom.ScheduledExam
+import com.echinese.core.model.commerce.Entitlement
+import com.echinese.core.model.commerce.Offer
+import com.echinese.core.model.config.AppConfig
+import com.echinese.core.model.content.Course
+import com.echinese.core.model.content.DictEntry
+import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.content.NodeTree
+import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.exam.PaperSummary
+import com.echinese.core.model.learning.ItemRef
+import com.echinese.core.model.learning.LearningEvent
+import com.echinese.core.model.learning.ProgressSnapshot
+import com.echinese.core.model.learning.ReviewQueue
+import com.echinese.core.model.score.ScoreResult
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+/*
+ * 仓库接口：页面和引擎只依赖这些接口。每个仓库都有真实实现和 Mock 实现，由 shell 组装时选择。
+ * 规则：对外用 Flow / StateFlow / suspend，不依赖 Compose；编排结果（节点状态、复习队列）以服务端为准。
+ */
+
+interface CourseRepository {
+    fun courses(subjectId: String): Flow<List<Course>>
+    /** 课程树 + 服务端算好的节点状态；离线完成课时后会先乐观更新，联网后被服务端覆盖。 */
+    fun tree(courseId: String): Flow<NodeTree>
+    suspend fun lesson(lessonId: String): Lesson
+}
+
+interface PaperRepository {
+    /** 试卷列表，含最近一次成绩（成绩回写）。 */
+    fun papers(subjectId: String, level: String? = null): Flow<List<PaperSummary>>
+    suspend fun paper(paperId: String): Paper
+    /** 交卷后回写成绩，列表和预估分随之更新。 */
+    suspend fun recordResult(paperId: String, score: Int, passed: Boolean)
+    /** 预估分（按最近几次模考计算）。 */
+    fun predictedScore(level: String): Flow<Int?>
+}
+
+/** 待出分的题目出分后的通知。 */
+data class ScoreUpdate(val ticket: String, val result: ScoreResult)
+
+interface LearningRepository {
+    /** 记一条学习事件：先写本地，再进入同步队列。 */
+    suspend fun record(event: LearningEvent)
+    fun progress(courseId: String): StateFlow<ProgressSnapshot>
+    fun reviewQueue(): Flow<ReviewQueue>
+    fun wrongBook(): Flow<List<ItemRef>>
+    fun scoreUpdates(): Flow<ScoreUpdate>
+}
+
+interface DictionaryRepository {
+    suspend fun lookup(char: String): DictEntry?
+}
+
+interface AccountRepository {
+    val session: StateFlow<Session?>
+    val goal: StateFlow<LearningGoal?>
+    suspend fun startGuest(): Session
+    suspend fun signIn(session: Session)
+    suspend fun signOut()
+    suspend fun saveGoal(goal: LearningGoal)
+}
+
+interface SettingsRepository {
+    val settings: StateFlow<UserSettings>
+    suspend fun update(transform: (UserSettings) -> UserSettings)
+}
+
+sealed interface RedeemResult {
+    data class Success(val entitlement: Entitlement) : RedeemResult
+    data class Failed(val messageKey: String) : RedeemResult
+}
+
+interface EntitlementRepository {
+    val entitlements: StateFlow<List<Entitlement>>
+    suspend fun offers(ids: List<String>): List<Offer>
+    suspend fun redeem(code: String): RedeemResult
+}
+
+sealed interface JoinResult {
+    data class Joined(val classInfo: ClassInfo) : JoinResult
+    data class Failed(val messageKey: String) : JoinResult
+}
+
+interface ClassRepository {
+    fun classes(): Flow<List<ClassInfo>>
+    fun assignments(classId: String): Flow<List<Assignment>>
+    fun scheduledExams(classId: String): Flow<List<ScheduledExam>>
+    fun notices(classId: String): Flow<List<Notice>>
+    suspend fun join(code: String): JoinResult
+}
+
+interface ConfigRepository {
+    val config: StateFlow<AppConfig>
+}
+
+/** 一个下载任务：以课程包为单位。 */
+data class DownloadTask(
+    val courseId: String,
+    val titleKey: String,
+    val totalBytes: Long,
+    val doneBytes: Long,
+    val state: DownloadState,
+    val version: Int = 1,
+    val pinned: Boolean = true,
+)
+
+enum class DownloadState { Queued, Running, Paused, Done, Failed }
+
+interface DownloadRepository {
+    val tasks: StateFlow<List<DownloadTask>>
+    val usedBytes: StateFlow<Long>
+    val limitBytes: Long
+    fun enqueue(courseId: String)
+    fun pause(courseId: String)
+    fun remove(courseId: String)
+}
+
+/** 全部仓库：shell 组装时创建一份，注入到各板块。 */
+data class Repositories(
+    val courses: CourseRepository,
+    val papers: PaperRepository,
+    val learning: LearningRepository,
+    val dictionary: DictionaryRepository,
+    val account: AccountRepository,
+    val settings: SettingsRepository,
+    val entitlements: EntitlementRepository,
+    val classes: ClassRepository,
+    val config: ConfigRepository,
+    val downloads: DownloadRepository,
+)

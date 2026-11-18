@@ -1,0 +1,153 @@
+package com.echinese.core.data.mock
+
+import com.echinese.core.data.api.AccountRepository
+import com.echinese.core.data.api.ClassRepository
+import com.echinese.core.data.api.ConfigRepository
+import com.echinese.core.data.api.DownloadRepository
+import com.echinese.core.data.api.DownloadState
+import com.echinese.core.data.api.DownloadTask
+import com.echinese.core.data.api.EntitlementRepository
+import com.echinese.core.data.api.JoinResult
+import com.echinese.core.data.api.LearningRepository
+import com.echinese.core.data.api.RedeemResult
+import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.ScoreUpdate
+import com.echinese.core.data.api.SettingsRepository
+import com.echinese.core.model.EJson
+import com.echinese.core.model.account.LearningGoal
+import com.echinese.core.model.account.Session
+import com.echinese.core.model.account.UserSettings
+import com.echinese.core.model.classroom.Assignment
+import com.echinese.core.model.classroom.ClassInfo
+import com.echinese.core.model.classroom.Notice
+import com.echinese.core.model.classroom.ScheduledExam
+import com.echinese.core.model.commerce.Entitlement
+import com.echinese.core.model.commerce.Offer
+import com.echinese.core.model.config.AppConfig
+import com.echinese.core.model.learning.ItemRef
+import com.echinese.core.model.learning.LearningEvent
+import com.echinese.core.model.learning.ProgressSnapshot
+import com.echinese.core.model.learning.ReviewQueue
+import com.echinese.core.model.score.ScoreResult
+import com.echinese.core.platform.api.Clock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.Serializable
+
+class MockLearningRepository : LearningRepository {
+    val events = mutableListOf<LearningEvent>()
+    private val snapshot = MutableStateFlow(
+        ProgressSnapshot("hsk2", xpTotal = 340, xpToday = 30, streakDays = 12, dailyGoalMinutes = 10, minutesToday = 6, reviewDue = 14,
+            mastery = mapOf("vocab" to 0.68f, "grammar" to 0.54f, "listening" to 0.72f, "reading" to 0.61f)),
+    )
+    private val wrong = MutableStateFlow<List<ItemRef>>(emptyList())
+    private val updates = MutableSharedFlow<ScoreUpdate>(extraBufferCapacity = 8)
+
+    override suspend fun record(event: LearningEvent) {
+        events += event
+        val graded = event.result as? ScoreResult.Graded
+        if (event.kind == "answer" && graded != null) {
+            if (graded.correct) snapshot.value = snapshot.value.let { it.copy(xpTotal = it.xpTotal + 10, xpToday = it.xpToday + 10) }
+            else event.itemId?.let { id -> wrong.value = (wrong.value + ItemRef(id, event.itemVersion, event.knowledge)).distinctBy { it.itemId } }
+        }
+        // 待出分：Mock 服务 2 秒后回填（真实实现由同步层轮询或推送）
+        val ticket = (event.result as? ScoreResult.Pending)?.ticket
+        if (ticket != null) updates.tryEmit(ScoreUpdate(ticket, ScoreResult.Graded(0.86, 1.0)))
+    }
+
+    override fun progress(courseId: String): StateFlow<ProgressSnapshot> = snapshot
+    override fun reviewQueue(): Flow<ReviewQueue> = MutableStateFlow(ReviewQueue(dueToday = List(14) { ItemRef("it-r$it") }))
+    override fun wrongBook(): Flow<List<ItemRef>> = wrong
+    override fun scoreUpdates(): Flow<ScoreUpdate> = updates
+}
+
+class MockAccountRepository(private val clock: Clock) : AccountRepository {
+    override val session = MutableStateFlow<Session?>(null)
+    override val goal = MutableStateFlow<LearningGoal?>(null)
+    override suspend fun startGuest(): Session = Session("guest-${clock.nowMs()}", guest = true).also { session.value = it }
+    override suspend fun signIn(session: Session) { this.session.value = session }
+    override suspend fun signOut() { session.value = null }
+    override suspend fun saveGoal(goal: LearningGoal) { this.goal.value = goal }
+}
+
+class MockSettingsRepository : SettingsRepository {
+    override val settings = MutableStateFlow(UserSettings())
+    override suspend fun update(transform: (UserSettings) -> UserSettings) { settings.value = transform(settings.value) }
+}
+
+@Serializable
+private data class ClassroomData(
+    val classes: List<ClassInfo>,
+    val assignments: List<Assignment>,
+    val exams: List<ScheduledExam>,
+    val notices: List<Notice>,
+    val joinCodes: Map<String, String>,
+    val redeemCodes: Map<String, Entitlement>,
+    val offers: List<Offer>,
+)
+
+private val classroom by lazy { EJson.decodeFromString(ClassroomData.serializer(), MockJson["classroom.json"]) }
+
+class MockEntitlementRepository : EntitlementRepository {
+    override val entitlements = MutableStateFlow<List<Entitlement>>(emptyList())
+    override suspend fun offers(ids: List<String>): List<Offer> = classroom.offers.filter { it.id in ids }
+    override suspend fun redeem(code: String): RedeemResult {
+        val e = classroom.redeemCodes[code.trim().uppercase()] ?: return RedeemResult.Failed("commerce.redeem_invalid")
+        entitlements.value = entitlements.value + e
+        return RedeemResult.Success(e)
+    }
+}
+
+class MockClassRepository(joined: Boolean = true) : ClassRepository {
+    private val mine = MutableStateFlow(if (joined) classroom.classes else emptyList())
+    override fun classes(): Flow<List<ClassInfo>> = mine
+    override fun assignments(classId: String): Flow<List<Assignment>> = MutableStateFlow(classroom.assignments.filter { it.classId == classId })
+    override fun scheduledExams(classId: String): Flow<List<ScheduledExam>> = MutableStateFlow(classroom.exams.filter { it.classId == classId })
+    override fun notices(classId: String): Flow<List<Notice>> = MutableStateFlow(classroom.notices.filter { it.classId == classId })
+    override suspend fun join(code: String): JoinResult {
+        val id = classroom.joinCodes[code.trim().uppercase()] ?: return JoinResult.Failed("class.join_invalid")
+        val c = classroom.classes.first { it.id == id }
+        mine.value = (mine.value + c).distinctBy { it.id }
+        return JoinResult.Joined(c)
+    }
+}
+
+class MockConfigRepository(initial: AppConfig = AppConfig()) : ConfigRepository {
+    override val config = MutableStateFlow(initial)
+}
+
+class MockDownloadRepository : DownloadRepository {
+    override val tasks = MutableStateFlow(
+        listOf(
+            DownloadTask("hsk2", "profile.dl_c1", 124_000_000, 124_000_000, DownloadState.Done, version = 3),
+            DownloadTask("hsk4-mock", "profile.dl_c2", 62_000_000, 62_000_000, DownloadState.Done),
+            DownloadTask("hsk3", "profile.dl_c3", 126_000_000, 58_000_000, DownloadState.Running),
+        ),
+    )
+    override val usedBytes: StateFlow<Long> = MutableStateFlow(186_000_000)
+    override val limitBytes: Long = 2_000_000_000
+    override fun enqueue(courseId: String) {
+        tasks.value = tasks.value + DownloadTask(courseId, "profile.dl_course", 38_000_000, 0, DownloadState.Queued)
+    }
+    override fun pause(courseId: String) {
+        tasks.value = tasks.value.map { if (it.courseId == courseId) it.copy(state = DownloadState.Paused) else it }
+    }
+    override fun remove(courseId: String) { tasks.value = tasks.value.filterNot { it.courseId == courseId } }
+}
+
+/** 一整套 Mock 仓库（shell 在 DataSourceMode.Mock 下使用）。 */
+fun mockRepositories(clock: Clock, joinedClass: Boolean = true): Repositories = Repositories(
+    courses = MockCourseRepository(),
+    papers = MockPaperRepository(),
+    learning = MockLearningRepository(),
+    dictionary = MockDictionaryRepository(),
+    account = MockAccountRepository(clock),
+    settings = MockSettingsRepository(),
+    entitlements = MockEntitlementRepository(),
+    classes = MockClassRepository(joinedClass),
+    config = MockConfigRepository(),
+    downloads = MockDownloadRepository(),
+)
+
