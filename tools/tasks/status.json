@@ -20,7 +20,8 @@
  "F-03": "done",
  "F-04": "done",
  "F-05": "done",
- "I-03": "rework",
+ "I-02": "running",
+ "I-03": "done",
  "I-04": "done",
  "I-05": "done",
  "I-06": "done",
@@ -33,5 +34,6 @@
  "T-01": "done",
  "T-03": "done",
  "T-04": "done",
- "T-05": "running"
+ "T-05": "done",
+ "T-06": "running"
 }
