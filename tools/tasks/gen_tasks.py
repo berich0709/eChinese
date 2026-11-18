@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """根据 tasks_data.py 生成 docs/tasks/<ID>.md 与看板 README.md。"""
-import os, sys
+import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from tasks_data import T
 
@@ -81,18 +81,22 @@ os.makedirs(OUT, exist_ok=True)
 for x in T:
     open(os.path.join(OUT, f"{x['id']}.md"), "w", encoding="utf-8").write(render(x))
 
-# 看板
+# 看板（状态来自 tools/tasks/status.json：done / running / review / rework）
+_status_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "status.json")
+STATUS = json.load(open(_status_path)) if os.path.exists(_status_path) else {}
+ICON = {"done": "✅", "running": "🟦", "review": "🟨", "rework": "🔁"}
 ms_name = {"M0": "骨架、契约、样板", "M1": "设计系统与题干", "M2": "判分与交互插件", "M3": "课时引擎与数据层", "M4": "学习与练习板块", "M5": "考试板块", "M6": "账号、班级、我的、付费、组装"}
 B = ["# 任务看板", "", "> 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。", ""]
 cnt = {"Claude": 0, "DeepSeek": 0}
 for x in T: cnt[x["owner"]] += 1
-B += [f"共 **{len(T)}** 张卡：Claude {cnt['Claude']} 张，DeepSeek {cnt['DeepSeek']} 张。", ""]
+done_n = sum(1 for x in T if STATUS.get(x["id"]) == "done")
+B += [f"共 **{len(T)}** 张卡：Claude {cnt['Claude']} 张，DeepSeek {cnt['DeepSeek']} 张。已完成 **{done_n}** 张。", ""]
 B += ["状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收", ""]
 for ms in ["M0", "M1", "M2", "M3", "M4", "M5", "M6"]:
     xs = [x for x in T if x["ms"] == ms]
     B += [f"## {ms} {ms_name[ms]}（{len(xs)} 张）", "", "| ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |", "|---|---|---|---|---|---|---|---|"]
     for x in xs:
-        B.append(f"| [{x['id']}]({x['id']}.md) | {x['title']} | {x['owner']} | `{x['module']}` | {'、'.join(x['pre']) or '—'} | {'、'.join(x['proto']) or '—'} | {level[x['id']]} | ⬜ |")
+        B.append(f"| [{x['id']}]({x['id']}.md) | {x['title']} | {x['owner']} | `{x['module']}` | {'、'.join(x['pre']) or '—'} | {'、'.join(x['proto']) or '—'} | {level[x['id']]} | {ICON.get(STATUS.get(x['id']), '⬜')} |")
     B.append("")
 B += ["## 并行批次", "", "「批次」= 依赖链上的层数。同一批次、且前置都已验收的卡可以并行执行（建议同时 2–3 张）。", ""]
 for k in sorted(set(level.values())):
