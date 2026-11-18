@@ -69,11 +69,13 @@ t(id="D-03", ms="M1", title="图标集", module=DS, pkg="icons", pre=["S-01"], p
   accept=["截图：全部图标网格 icons_all", "原型中每个 symbol 都有对应的 ImageVector"], ui=True)
 t(id="D-04", ms="M1", title="按钮全套", module=DS, pkg="components/button", pre=["S-01"], proto=["s-l-choice", "s-login", "s-exam-run"],
   goal="实现原型中所有按钮样式。",
-  reqs=["PrimaryButton：3D 底边（.btn），状态 normal / pressed（下沉 3dp）/ disabled / ok / bad", "GhostButton（.btn-ghost）、LineButton（.btn-line）、IconButton（.iconbtn）、ExamButton（.xbtn / .xbtn.pri，考试专用扁平样式）", "按压动画走 D-07 的动效分级（若 D-07 未完成，先用常量，留 TODO 注释）"],
+  ctx=["PrimaryButton（3D，含 Brand / Ok / Bad / 禁用）和 GhostButton 已由 S-01 写好（components/button/PrimaryButton.kt），不要修改，只新增"],
+  reqs=["LineButton（.btn-line：白底描边 + 3dp 厚度，可带前置图标）", "IconButton（.iconbtn：40dp 方形热区，图标颜色 muted）", "ExamButton（.xbtn / .xbtn.pri：考试专用扁平样式，无 3D 厚度）", "SmallButton（.smallbtn / .smallbtn.pri）", "全部放在 components/button/ 下的新文件里"],
   accept=["截图：buttons_all（每种状态一张）与原型对应按钮对比"], ui=True)
 t(id="D-05", ms="M1", title="卡片、胶囊标签、进度条、进度环", module=DS, pkg="components/basic", pre=["S-01"], proto=["s-learn", "s-practice", "s-exam"],
   goal="实现通用展示组件。",
-  reqs=["ECard（.card 描边卡）", "Chip：free / prem / pend / brand / grey 五种（.chip.*）", "LinearBar（.lbar，带高光条）、MiniBar（.minibar / .mbar）、RingProgress（.ring-mini）", "SectionTitle（.sec-t）、KindBadge（.kind 题型徽标）"],
+  ctx=["ECard 与 EText / TextStyles 已由 S-01 写好（components/basic/ECard.kt、components/text/EText.kt），不要修改，只新增"],
+  reqs=["Chip：free / prem / pend / brand / grey 五种（.chip.*）", "LinearBar（.lbar，带高光条）、MiniBar（.minibar / .mbar）、RingProgress（.ring-mini）", "SectionTitle（.sec-t）、KindBadge（.kind 题型徽标）"],
   accept=["截图：basic_components"], ui=True)
 t(id="D-06", ms="M1", title="底部面板、确认框、Toast", module=DS, pkg="components/overlay", pre=["S-01"], proto=["s-course", "s-unlock", "s-exam-card"],
   goal="实现覆盖层组件。",
