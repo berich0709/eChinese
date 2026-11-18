@@ -10,6 +10,8 @@ import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
 import com.echinese.feature.commerce.CommerceStrings
 import com.echinese.feature.commerce.unlock.UnlockEntry
+import com.echinese.feature.exam.ExamStrings
+import com.echinese.feature.exam.ExamTab
 import com.echinese.feature.learn.LearnStrings
 import com.echinese.feature.learn.courses.CoursePickerEntry
 import com.echinese.feature.learn.courses.CourseStrings
@@ -116,6 +118,7 @@ object Plugins {
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
         LearnTab(g.repos, layouts, nodes, homeModules(g)),
         PracticeTab(g.repos),
+        ExamTab(g.repos, g.platform.clock),
     )
 
     /** 二级页：一种 Route 一个页面。 */
@@ -143,6 +146,7 @@ object Plugins {
         NavStrings,
         LearnStrings,
         PracticeStrings,
+        ExamStrings,
         CourseStrings,
         HudStrings,
         HomeStrings,
