@@ -84,6 +84,8 @@ import com.echinese.interactions.objective.stroketrace.StrokeTracePlugin
 import com.echinese.interactions.objective.stroketrace.StrokeTraceStrings
 import com.echinese.interactions.objective.truefalse.TrueFalsePlugin
 import com.echinese.interactions.objective.truefalse.TrueFalseStrings
+import com.echinese.interactions.speaking.record.RecordPlugin
+import com.echinese.interactions.speaking.record.RecordStrings
 
 /**
  * ★ 插件注册表：新增题型、题干块、选项渲染器、文案表都只在这里加一行（只允许新增行，./ci.sh scope 会检查）。
@@ -102,6 +104,7 @@ object Plugins {
         WordCardPlugin,
         SentencePlugin,
         ExplainCardPlugin,
+        RecordPlugin,
     )
 
     val stems: List<StemRenderer> = builtInStems() + listOf(
@@ -197,5 +200,6 @@ object Plugins {
         ClassStrings,
         ProfileStrings,
         AccountStrings,
+        RecordStrings,
     )
 }
