@@ -19,7 +19,3 @@ object ExactRule : ScoringRule {
         return ScoreResult.Graded(if (actual == expected) 1.0 else 0.0, detail = detail)
     }
 }
-
-/** 内置规则清单。新增规则：新建一个 object，再在这里加一项。 */
-fun builtInRules(): List<com.echinese.engine.scoring.api.ScoringRule> =
-    listOf(ExactRule, OrderRule, SetRule, PerBlankRule, NumericRule)
