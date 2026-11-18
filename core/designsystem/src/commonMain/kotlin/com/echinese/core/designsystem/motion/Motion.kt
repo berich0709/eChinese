@@ -10,3 +10,21 @@ import androidx.compose.runtime.staticCompositionLocalOf
 enum class MotionLevel { Full, Reduced, Off }
 
 val LocalMotion = staticCompositionLocalOf { MotionLevel.Full }
+
+/**
+ * 设备性能档位。[core:designsystem] 只依赖 `core:model`，不能引用 `core:platform` 的
+ * `DeviceTier`；由 shell 在组装时把 `DeviceProfile.tier` 映射成这个档位。
+ */
+enum class MotionDeviceTier { Low, Mid, High }
+
+/**
+ * 按设备档位和省流量设置选择动效档位：
+ * - 低端机或开启省流量：关闭动效（Off），对应产品设计 4.3「低端机 / 省流量关闭动效」；
+ * - 中端机：只保留短促过渡（Reduced）；
+ * - 高端机：完整动效（Full）。
+ */
+fun motionLevelFor(tier: MotionDeviceTier, dataSaver: Boolean = false): MotionLevel = when {
+    dataSaver || tier == MotionDeviceTier.Low -> MotionLevel.Off
+    tier == MotionDeviceTier.Mid -> MotionLevel.Reduced
+    else -> MotionLevel.Full
+}
