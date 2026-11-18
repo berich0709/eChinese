@@ -10,6 +10,7 @@ import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
 import com.echinese.feature.learn.LearnStrings
 import com.echinese.feature.learn.LearnTab
+import com.echinese.feature.learn.hud.HudStrings
 import com.echinese.feature.learn.lesson.LessonEntry
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemRenderer
@@ -113,5 +114,6 @@ object Plugins {
         PassageStrings,
         NavStrings,
         LearnStrings,
+        HudStrings,
     )
 }
