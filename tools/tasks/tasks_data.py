@@ -255,9 +255,17 @@ t(id="L-02", ms="M4", title="路径布局 CourseLayout(path)", module=LRN, pkg="
         "截图测试用测试里自建的假 NodePlugin（画一个 70dp 圆，按状态着色），不依赖 L-03"],
   accept=["截图：path_unit3", "单测：交错偏移计算、当前节点下标计算"], ui=True, register=True)
 t(id="L-03", ms="M4", title="节点插件 ×5", module=LRN, pkg="nodes", pre=["L-02"], proto=["s-learn"],
-  goal="lesson、checkpoint、review、paper、group 五种节点：完成（勾 + 星级）/ 当前（呼吸 + 开始气泡）/ 锁定。",
-  reqs=["点锁定节点用 Toast 显示锁定原因（前置未完成 / 没有权益 / 还没到日期）", "milestone（宝箱）节点一并实现"],
-  accept=["截图：nodes_all_states"], ui=True, register=True)
+  goal="lesson、checkpoint、review、paper、milestone 五种节点：完成（勾 + 星级）/ 当前（呼吸 + 开始气泡）/ 锁定。",
+  ctx=["契约（只读）：slot/Slots.kt 的 NodePlugin（PathNode 画节点、open 给路由）；路径布局 L-02 已负责位置，节点只画自己（约 70dp 圆 + 下方元素）",
+       "锁定节点的提示和「没有权益打开解锁面板」已由 LearnScreen 处理：锁定时 open() 返回 null 即可；不要在节点里弹 Toast",
+       "group 是单元，不在路径上画，不需要节点插件",
+       "路由：lesson / review 用 payload.lessonId → Route.LessonRoute(courseId, node.id, lessonId)；checkpoint / paper 用 payload.paperId → Route.PaperRoute(paperId)；milestone 打开时不跳转（返回 null，领取宝箱以后做）"],
+  reqs=["nodes/ 下每种节点一个 object（LessonNode、ReviewNode、CheckpointNode、PaperNode、MilestoneNode），共用的圆形底座写在 nodes/kit/",
+        "状态（原型 .node / .node.done / .node.cur / .node.lock）：Done = 主色圆 + 白勾 + 下方星级（Done.stars，满 3）；Available / InProgress = 主色圆 + 节点图标、外圈光环、上方「MULAI」气泡、下方标题胶囊（node.title，按界面语言取，没有就不显示）；Locked = 灰圆 + 锁；Unknown 按锁定画",
+        "图标：lesson 星、review 复习、checkpoint 奖杯、paper 试卷、milestone 宝箱（EIcons 已有）",
+        "当前节点的光环用 designsystem 的脉冲修饰符（motion/MotionModifiers.kt 里的 pulse，已按 MotionLevel 分级：Off / Reduced 不动），不自己写 infiniteTransition",
+        "文案（MULAI 等）写在 nodes/NodeStrings.kt（prefix learn.node.），在 Plugins.kt strings 注册；节点在 Plugins.kt 的 nodes 列表注册"],
+  accept=["截图：nodes_all_states（五种节点 × 完成/当前/锁定）、learn_path（用真实 PathLayout + Mock 课程树）", "单测：每种节点每种状态的 open() 路由"], ui=True, register=True)
 t(id="L-04", ms="M4", title="学习页底部双卡", module=LRN, pkg="home", pre=["L-01"], proto=["s-learn"],
   goal="今日任务（进度条）+ 复习（到期数），作为 HomeModule 注册。", accept=["截图：learn_cards"], ui=True, register=True)
 t(id="L-05", ms="M4", title="课程切换面板", module=LRN, pkg="courses", pre=["D-06"], proto=["s-course"],
