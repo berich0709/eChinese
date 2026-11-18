@@ -9,6 +9,7 @@ import com.echinese.core.designsystem.slot.NodePlugin
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
+import com.echinese.feature.account.goal.GoalEntry
 import com.echinese.feature.account.login.AccountStrings
 import com.echinese.feature.account.login.LoginEntry
 import com.echinese.feature.account.login.providers.EmailProvider
@@ -159,6 +160,7 @@ object Plugins {
         ExamEntry(g.repos, g.exams),
         ReviewEntry(g.repos, g.lessons),
         LoginEntry(g.repos, authProviders(g)),
+        GoalEntry(g.repos, g.platform.clock),
         PinyinChartEntry(g.platform.audio),
     )
 
