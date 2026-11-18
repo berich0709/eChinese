@@ -1,0 +1,14 @@
+# 构建与 IDE
+.gradle/
+build/
+.kotlin/
+.idea/
+*.iml
+local.properties
+.DS_Store
+# 签名与密钥：一律不进仓库
+*.jks
+*.keystore
+.env
+# DeepSeek 运行日志（体积大，按需保留在本地）
+.ds/runs/

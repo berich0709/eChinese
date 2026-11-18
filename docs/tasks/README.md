@@ -1,0 +1,147 @@
+# 任务看板
+
+> 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
+
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。
+
+状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
+
+## M0 骨架、契约、样板（14 张）
+
+| ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |
+|---|---|---|---|---|---|---|---|
+| [F-01](F-01.md) | KMP 工程与构建约定 | Claude | `:` | — | — | 0 | ⬜ |
+| [F-02](F-02.md) | 20 个模块空壳与依赖规则检查 | Claude | `:` | F-01 | — | 1 | ⬜ |
+| [F-03](F-03.md) | ci.sh 与门禁脚本 | Claude | `:` | F-02 | — | 2 | ⬜ |
+| [F-04](F-04.md) | 截图测试与原型截图导出 | Claude | `:` | F-03 | — | 3 | ⬜ |
+| [F-05](F-05.md) | AGENTS.md 编码规范 | Claude | `:` | F-02 | — | 2 | ⬜ |
+| [C-01](C-01.md) | 协议模型与示例 JSON | Claude | `:core:model` | F-02 | — | 2 | ⬜ |
+| [C-02](C-02.md) | 步骤插件接口 | Claude | `:engine:step` | C-01 | — | 3 | ⬜ |
+| [C-03](C-03.md) | 判分接口 | Claude | `:engine:scoring` | C-01 | — | 3 | ⬜ |
+| [C-04](C-04.md) | 其他扩展点接口 | Claude | `:core:model` | C-01 | — | 3 | ⬜ |
+| [C-05](C-05.md) | 仓库接口与 Mock 数据 | Claude | `:core:data` | C-01 | — | 3 | ⬜ |
+| [C-06](C-06.md) | 平台服务接口 | Claude | `:core:platform` | C-01 | — | 3 | ⬜ |
+| [S-01](S-01.md) | 样板：token、文案、按钮、卡片 | Claude | `:core:designsystem` | C-01、F-04 | — | 4 | ⬜ |
+| [S-02](S-02.md) | 样板：课时播放器最小版 | Claude | `:engine:lesson` | C-02、C-03、S-01 | — | 5 | ⬜ |
+| [S-03](S-03.md) | 样板：single_choice 端到端 | Claude | `:interactions:objective` | S-02 | s-l-choice | 6 | ⬜ |
+
+## M1 设计系统与题干（13 张）
+
+| ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |
+|---|---|---|---|---|---|---|---|
+| [D-01](D-01.md) | 全量设计 token 与 3 套皮肤 | DeepSeek | `:core:designsystem` | S-01 | s-welcome、s-exam | 5 | ⬜ |
+| [D-02](D-02.md) | 三语文案包与运行时切换 | DeepSeek | `:core:designsystem` | S-01 | s-welcome、s-me | 5 | ⬜ |
+| [D-03](D-03.md) | 图标集 | DeepSeek | `:core:designsystem` | S-01 | s-learn、s-me | 5 | ⬜ |
+| [D-04](D-04.md) | 按钮全套 | DeepSeek | `:core:designsystem` | D-01 | s-l-choice、s-login、s-exam-run | 6 | ⬜ |
+| [D-05](D-05.md) | 卡片、胶囊标签、进度条、进度环 | DeepSeek | `:core:designsystem` | D-01 | s-learn、s-practice、s-exam | 6 | ⬜ |
+| [D-06](D-06.md) | 底部面板、确认框、Toast | DeepSeek | `:core:designsystem` | D-01 | s-course、s-unlock、s-exam-card | 6 | ⬜ |
+| [D-07](D-07.md) | 动效分级 | DeepSeek | `:core:designsystem` | D-01、C-06 | — | 6 | ⬜ |
+| [T-01](T-01.md) | 文本题干块（汉字 + 拼音） | DeepSeek | `:engine:step` | S-03、D-01 | s-l-fill、s-l-speak | 7 | ⬜ |
+| [T-02](T-02.md) | 点字查词 | DeepSeek | `:engine:step` | T-01、D-06 | s-l-sentence | 8 | ⬜ |
+| [T-03](T-03.md) | 图片题干块与图片选项 | DeepSeek | `:engine:step` | S-03 | s-l-image | 7 | ⬜ |
+| [T-04](T-04.md) | 声调曲线选项 | DeepSeek | `:engine:step` | S-03 | s-l-tone | 7 | ⬜ |
+| [T-05](T-05.md) | 部件题干块 | DeepSeek | `:engine:step` | T-01 | s-l-parts | 8 | ⬜ |
+| [T-06](T-06.md) | 短文题干块 | DeepSeek | `:engine:step` | T-01 | s-l-passage | 8 | ⬜ |
+
+## M2 判分与交互插件（16 张）
+
+| ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |
+|---|---|---|---|---|---|---|---|
+| [E-01](E-01.md) | 判分规则 set / per_blank / numeric | DeepSeek | `:engine:scoring` | C-03 | — | 4 | ⬜ |
+| [E-02](E-02.md) | 判分规则 order | DeepSeek | `:engine:scoring` | C-03 | — | 4 | ⬜ |
+| [E-03](E-03.md) | 判分规则 stroke（描红） | DeepSeek | `:engine:scoring` | C-03 | — | 4 | ⬜ |
+| [E-04](E-04.md) | remote / teacher 规则与待出分 | DeepSeek | `:engine:scoring` | C-03 | s-l-speak、s-exam-result | 4 | ⬜ |
+| [I-01](I-01.md) | 判断题 true_false | DeepSeek | `:interactions:objective` | S-03 | — | 7 | ⬜ |
+| [I-02](I-02.md) | 多选 multi_choice | DeepSeek | `:interactions:objective` | S-03、T-05 | s-l-parts | 9 | ⬜ |
+| [I-03](I-03.md) | 选词填空 fill_blank | DeepSeek | `:interactions:objective` | E-01、T-01 | s-l-fill | 8 | ⬜ |
+| [I-04](I-04.md) | 配对 match | DeepSeek | `:interactions:objective` | E-01、S-03 | s-l-match | 7 | ⬜ |
+| [I-05](I-05.md) | 组句 reorder | DeepSeek | `:interactions:objective` | E-02、S-03 | s-l-order | 7 | ⬜ |
+| [I-06](I-06.md) | 句库匹配（match 共用选项模式） | DeepSeek | `:interactions:objective` | I-04 | s-l-pool | 8 | ⬜ |
+| [I-07](I-07.md) | 部首组字 char_compose | DeepSeek | `:interactions:objective` | E-02、S-03 | s-l-radical | 7 | ⬜ |
+| [I-08](I-08.md) | 描红 stroke_trace | DeepSeek | `:interactions:objective` | E-03、D-07 | s-l-trace | 7 | ⬜ |
+| [I-09](I-09.md) | 跟读 record | DeepSeek | `:interactions:speaking` | E-04、C-06 | s-l-speak | 5 | ⬜ |
+| [I-10](I-10.md) | 词卡 word_card | DeepSeek | `:interactions:cards` | T-01 | s-l-card | 8 | ⬜ |
+| [I-11](I-11.md) | 讲解卡 explain_card | DeepSeek | `:interactions:cards` | T-01 | — | 8 | ⬜ |
+| [I-12](I-12.md) | 句子步骤 sentence | DeepSeek | `:interactions:cards` | T-02 | s-l-sentence | 9 | ⬜ |
+
+## M3 课时引擎与数据层（10 张）
+
+| ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |
+|---|---|---|---|---|---|---|---|
+| [E-05](E-05.md) | 课时播放器完整版 | DeepSeek | `:engine:lesson` | S-02、D-04、D-05、D-07 | s-l-choice、s-l-speak | 7 | ⬜ |
+| [E-06](E-06.md) | 课内退出确认与进度恢复 | DeepSeek | `:engine:lesson` | E-05、R-03、D-06 | — | 8 | ⬜ |
+| [E-07](E-07.md) | 课时完成页与错题再练 | DeepSeek | `:engine:lesson` | E-05 | s-l-done | 8 | ⬜ |
+| [E-08](E-08.md) | 未知步骤降级 | DeepSeek | `:engine:step` | C-02 | — | 4 | ⬜ |
+| [R-01](R-01.md) | 本地数据库表结构 | DeepSeek | `:core:data` | C-05 | — | 4 | ⬜ |
+| [R-02](R-02.md) | 内容仓库：缓存优先 | DeepSeek | `:core:data` | R-01 | — | 5 | ⬜ |
+| [R-03](R-03.md) | 学习事件与同步队列 | DeepSeek | `:core:data` | R-01 | — | 5 | ⬜ |
+| [R-04](R-04.md) | 乐观进度 | DeepSeek | `:core:data` | R-03 | — | 6 | ⬜ |
+| [R-05](R-05.md) | 下载管理器 | DeepSeek | `:core:data` | R-01、C-06 | s-downloads | 5 | ⬜ |
+| [R-06](R-06.md) | 设置存储 | DeepSeek | `:core:data` | R-01 | s-me | 5 | ⬜ |
+
+## M4 学习与练习板块（10 张）
+
+| ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |
+|---|---|---|---|---|---|---|---|
+| [L-01](L-01.md) | 学习 Tab 顶部 HUD | DeepSeek | `:feature:learn` | D-05 | s-learn | 7 | ⬜ |
+| [L-02](L-02.md) | 路径布局 CourseLayout(path) | DeepSeek | `:feature:learn` | C-04、D-05 | s-learn | 7 | ⬜ |
+| [L-03](L-03.md) | 节点插件 ×5 | DeepSeek | `:feature:learn` | L-02 | s-learn | 8 | ⬜ |
+| [L-04](L-04.md) | 学习页底部双卡 | DeepSeek | `:feature:learn` | L-01 | s-learn | 8 | ⬜ |
+| [L-05](L-05.md) | 课程切换面板 | DeepSeek | `:feature:learn` | D-06 | s-course | 7 | ⬜ |
+| [L-06](L-06.md) | 课时页宿主与刷新 | DeepSeek | `:feature:learn` | E-05、L-03 | — | 9 | ⬜ |
+| [X-01](X-01.md) | 练习 Tab | DeepSeek | `:feature:practice` | D-05 | s-practice | 7 | ⬜ |
+| [X-02](X-02.md) | 工具区：拼音表与定级入口 | DeepSeek | `:feature:practice` | X-01 | s-practice | 8 | ⬜ |
+| [X-03](X-03.md) | 掌握度 | DeepSeek | `:feature:practice` | R-03 | s-practice | 6 | ⬜ |
+| [X-04](X-04.md) | 复习 / 错题 / 生词模式 | DeepSeek | `:feature:practice` | E-05 | — | 8 | ⬜ |
+
+## M5 考试板块（9 张）
+
+| ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |
+|---|---|---|---|---|---|---|---|
+| [K-01](K-01.md) | 考试引擎：分部、题组、计时策略 | DeepSeek | `:engine:exam` | C-04、S-02 | — | 6 | ⬜ |
+| [K-02](K-02.md) | 翻页策略与分部交卷 | DeepSeek | `:engine:exam` | K-01 | — | 7 | ⬜ |
+| [K-03](K-03.md) | 考试 Tab | DeepSeek | `:feature:exam` | D-05 | s-exam | 7 | ⬜ |
+| [K-04](K-04.md) | 考试作答页 | DeepSeek | `:feature:exam` | K-01、D-04 | s-exam-run | 7 | ⬜ |
+| [K-05](K-05.md) | 答题卡面板 | DeepSeek | `:feature:exam` | K-02、D-06 | s-exam-card | 8 | ⬜ |
+| [K-06](K-06.md) | 返回拦截与交卷确认 | DeepSeek | `:feature:exam` | K-04 | — | 8 | ⬜ |
+| [K-07](K-07.md) | 成绩报告 | DeepSeek | `:feature:exam` | K-05、E-04 | s-exam-result | 9 | ⬜ |
+| [K-08](K-08.md) | 成绩回写与预估分 | DeepSeek | `:feature:exam` | K-07 | s-exam | 10 | ⬜ |
+| [K-09](K-09.md) | 定级测试结果页 | DeepSeek | `:feature:exam` | K-01 | s-place | 7 | ⬜ |
+
+## M6 账号、班级、我的、付费、组装（16 张）
+
+| ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |
+|---|---|---|---|---|---|---|---|
+| [A-01](A-01.md) | 欢迎 / 选语言 | DeepSeek | `:feature:account` | D-02、D-04 | s-welcome | 7 | ⬜ |
+| [A-02](A-02.md) | 目标设置 | DeepSeek | `:feature:account` | D-05 | s-goal | 7 | ⬜ |
+| [A-03](A-03.md) | 登录页与 AuthProvider（Mock） | DeepSeek | `:feature:account` | C-04、D-04 | s-login | 7 | ⬜ |
+| [A-04](A-04.md) | Google 登录 | DeepSeek | `:androidApp` | A-03 | — | 8 | ⬜ |
+| [A-05](A-05.md) | 游客模式与数据合并 | DeepSeek | `:feature:account` | A-03、R-03 | — | 8 | ⬜ |
+| [B-01](B-01.md) | 班级 Tab | DeepSeek | `:feature:class` | D-05 | s-class | 7 | ⬜ |
+| [B-02](B-02.md) | Tab 由配置决定 | DeepSeek | `:shell` | H-01 | — | 4 | ⬜ |
+| [M-01](M-01.md) | 我的 Tab | DeepSeek | `:feature:profile` | R-06、D-05 | s-me | 7 | ⬜ |
+| [M-02](M-02.md) | 下载管理页 | DeepSeek | `:feature:profile` | R-05 | s-downloads | 6 | ⬜ |
+| [M-03](M-03.md) | 解锁面板与兑换码 | DeepSeek | `:feature:commerce` | C-04、D-06 | s-unlock | 7 | ⬜ |
+| [H-01](H-01.md) | 导航宿主 | DeepSeek | `:shell` | C-01 | — | 3 | ⬜ |
+| [H-02](H-02.md) | 深度链接与扫码路由 | DeepSeek | `:shell` | H-01 | — | 4 | ⬜ |
+| [H-03](H-03.md) | 扫码页 | DeepSeek | `:shell` | H-02、C-06 | s-scan | 5 | ⬜ |
+| [P-01](P-01.md) | 崩溃上报与埋点接入 | DeepSeek | `:androidApp` | C-06 | — | 4 | ⬜ |
+| [P-02](P-02.md) | 最低版本强制升级 | DeepSeek | `:shell` | H-01 | — | 4 | ⬜ |
+| [P-03](P-03.md) | 性能与包体 | Claude | `:` | L-06、K-08、M-01、B-01 | — | 11 | ⬜ |
+
+## 并行批次
+
+「批次」= 依赖链上的层数。同一批次、且前置都已验收的卡可以并行执行（建议同时 2–3 张）。
+
+- 批次 0：F-01
+- 批次 1：F-02
+- 批次 2：F-03、F-05、C-01
+- 批次 3：F-04、C-02、C-03、C-04、C-05、C-06、H-01
+- 批次 4：S-01、E-01、E-02、E-03、E-04、E-08、R-01、B-02、H-02、P-01、P-02
+- 批次 5：S-02、D-01、D-02、D-03、I-09、R-02、R-03、R-05、R-06、H-03
+- 批次 6：S-03、D-04、D-05、D-06、D-07、R-04、X-03、K-01、M-02
+- 批次 7：T-01、T-03、T-04、I-01、I-04、I-05、I-07、I-08、E-05、L-01、L-02、L-05、X-01、K-02、K-03、K-04、K-09、A-01、A-02、A-03、B-01、M-01、M-03
+- 批次 8：T-02、T-05、T-06、I-03、I-06、I-10、I-11、E-06、E-07、L-03、L-04、X-02、X-04、K-05、K-06、A-04、A-05
+- 批次 9：I-02、I-12、L-06、K-07
+- 批次 10：K-08
+- 批次 11：P-03

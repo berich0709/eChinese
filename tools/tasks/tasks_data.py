@@ -1,0 +1,318 @@
+# -*- coding: utf-8 -*-
+# eChinese v2 任务卡数据。字段：
+# id, title, ms(里程碑), owner(Claude/DeepSeek), module(gradle 路径), pkg(包内子目录, 可空),
+# pre(前置), proto(原型页面 id 列表), goal, ctx(背景与约束), extra_allow(额外允许路径),
+# reqs(要求), accept(验收标准), ui(是否需要截图测试), register(是否允许在 shell 注册一行)
+
+T = []
+def t(**kw):
+    kw.setdefault("pkg", ""); kw.setdefault("pre", []); kw.setdefault("proto", [])
+    kw.setdefault("ctx", []); kw.setdefault("extra_allow", []); kw.setdefault("reqs", [])
+    kw.setdefault("accept", []); kw.setdefault("ui", False); kw.setdefault("register", False)
+    kw.setdefault("owner", "DeepSeek")
+    T.append(kw)
+
+# ---------------- M0 骨架 / 契约 / 样板（Claude） ----------------
+t(id="F-01", ms="M0", owner="Claude", title="KMP 工程与构建约定", module=":", goal="建立 KMP + Compose Multiplatform 工程，版本目录与 build-logic 约定插件就绪。",
+  reqs=["Gradle wrapper、gradle/libs.versions.toml（Kotlin、CMP、Ktor、kotlinx.serialization、SQLDelight、kotlin-inject、Coil3、Roborazzi）",
+        "build-logic 约定插件：echinese.core / echinese.engine / echinese.interaction / echinese.feature / echinese.app，统一 Android 与 iOS 目标、JVM 17、Compose 开关",
+        "根目录 settings.gradle.kts 引入 20 个模块"],
+  accept=["./gradlew help 通过", "新增一个模块只需要 plugins { id(\"echinese.feature\") }"])
+t(id="F-02", ms="M0", owner="Claude", title="20 个模块空壳与依赖规则检查", module=":", pre=["F-01"], goal="按模块设计第 2 章建立全部模块，并让依赖规则 R1–R7 由构建强制执行。",
+  reqs=["每个模块一个 README.md：职责、可以依赖谁、禁止什么", "checkModuleRules 任务：违反 R1–R7 时构建失败", "接口文件所在目录写进 .ds/readonly.txt（DeepSeek 不得修改）"],
+  accept=["故意让 feature:learn 依赖 feature:exam 时 ./ci.sh rules 失败"])
+t(id="F-03", ms="M0", owner="Claude", title="ci.sh 与门禁脚本", module=":", pre=["F-02"], goal="一条命令完成依赖检查、编译、单测、风格检查、截图、包体统计、改动范围检查。",
+  reqs=["子命令：rules / build / test [模块] / lint / shot [模块] / size / scope <任务ID>", "scope：读取 docs/tasks/<ID>.md 的「允许修改的路径」，对比 git diff，越界即失败", "lint：ktlint + detekt 基础规则；禁止在 feature/interactions 中出现硬编码颜色和中文/印尼文字符串"],
+  accept=["每个子命令失败时退出码非 0"])
+t(id="F-04", ms="M0", owner="Claude", title="截图测试与原型截图导出", module=":", pre=["F-03"], goal="Compose 截图测试可用，并能导出原型同一页面截图用于并排对比。",
+  reqs=["Roborazzi（JVM 截图，不需要设备）", "tools/proto-shot.sh <页面id>：用无头 Chrome 导出 design/eChinese原型.html 的指定页面", "./ci.sh shot 输出 build/shots/<模块>/*.png 和对比图"],
+  accept=["样板组件生成截图并与原型并排输出"])
+t(id="F-05", ms="M0", owner="Claude", title="AGENTS.md 编码规范", module=":", pre=["F-02"], goal="写清 DeepSeek 每次都要遵守的规范，作为每张任务卡的固定前言。",
+  reqs=["目录与包名：<层>/<模块>/src/commonMain/kotlin/com/echinese/<层>/<模块>/…；feature:class 的包名用 classroom", "状态写法（不可变 UiState + 单向数据流）、组件写法、颜色与文案只从 LocalTokens / LocalStrings 取", "测试写法、命名、禁止事项（改接口、加依赖、改构建脚本、跨模块改动、提交 git）"],
+  accept=["规范里每条禁止事项都有对应的门禁检查"])
+t(id="C-01", ms="M0", owner="Claude", title="协议模型与示例 JSON", module=":core:model", pre=["F-02"], goal="定义全部协议模型，未知类型解析为 Unknown，不崩溃。",
+  reqs=["Course / Node / Lesson / Step / StemBlock / Paper / Section / Group / Item / Entitlement / LearningEvent / AppConfig / Route", "LocalizedText（id/en/zh）、版本字段", "core/model/src/commonTest/resources/ 下每种步骤、节点、试卷各一份示例 JSON（任务卡的输入数据都来自这里）"],
+  accept=["所有示例 JSON 解析 → 序列化往返一致", "未知 type 解析为 Unknown"])
+t(id="C-02", ms="M0", owner="Claude", title="步骤插件接口", module=":engine:step", pre=["C-01"], goal="StepPlugin / StepHost / StepUiState / StepMode / StemRenderer / 注册表 / 降级插件。",
+  accept=["可编译；接口带 KDoc；目录登记为只读"])
+t(id="C-03", ms="M0", owner="Claude", title="判分接口", module=":engine:scoring", pre=["C-01"], goal="ScoringRule / ScoreResult（Graded、Pending、Ungraded）/ 规则注册表，内置 exact。",
+  accept=["exact 规则单测通过；scoring 模块不依赖 Compose"])
+t(id="C-04", ms="M0", owner="Claude", title="其他扩展点接口", module=":core:model", pre=["C-01"], goal="NodePlugin、CourseLayout、TimingPolicy、NavigationPolicy、TabEntry、HomeModule、AuthProvider、PaymentProvider、EntitlementChecker、RouteHandler、Navigator。",
+  accept=["可编译；接口所在文件登记为只读"])
+t(id="C-05", ms="M0", owner="Claude", title="仓库接口与 Mock 数据", module=":core:data", pre=["C-01"], goal="全部仓库接口 + Mock 实现 + Mock 开关；Mock 课程 1 门（2 单元 10 课，覆盖 12 类题型）、示例模考 1 套、班级 1 个。",
+  accept=["Mock 仓库单测能取到课程树、课时、试卷"])
+t(id="C-06", ms="M0", owner="Claude", title="平台服务接口", module=":core:platform", pre=["C-01"], goal="AudioPlayer、Recorder、CrashReporter、Analytics、PushService、Scanner、DeviceTier 接口 + Android 空实现。",
+  accept=["可编译"])
+t(id="S-01", ms="M0", owner="Claude", title="样板：token、文案、按钮、卡片", module=":core:designsystem", pre=["C-01", "F-04"], goal="设计系统最小版，作为 DeepSeek 写组件时的样板。",
+  accept=["按钮、卡片截图与原型一致"], ui=True)
+t(id="S-02", ms="M0", owner="Claude", title="样板：课时播放器最小版", module=":engine:lesson", pre=["C-02", "C-03", "S-01"], goal="步骤序列、检查/继续、反馈浮层、判分调度。",
+  accept=["用假插件跑完 3 步的单测通过"])
+t(id="S-03", ms="M0", owner="Claude", title="样板：single_choice 端到端", module=":interactions:objective", pkg="choice", pre=["S-02"], proto=["s-l-choice"], goal="single_choice 插件 + 文本/音频题干 + exact 规则，在真机上从 Mock 课程做完一道题。",
+  accept=["真机演示；作为后续插件任务的样板"], ui=True)
+
+# ---------------- M1 设计系统与题干 ----------------
+DS = ":core:designsystem"
+t(id="D-01", ms="M1", title="全量设计 token 与 3 套皮肤", module=DS, pkg="tokens", pre=["S-01"], proto=["s-welcome", "s-exam"],
+  goal="把原型 :root 里的全部 CSS 变量变成 Tokens，并提供翡翠绿、天空蓝、蜡染红三套皮肤。",
+  ctx=["来源：design/eChinese原型.html 顶部 <style> 的 --brand … --lock-ink 变量，以及 html[data-skin=…] 覆盖", "考试相关颜色（--exam、--exam2、--exam-soft）不随皮肤变化"],
+  reqs=["Tokens 数据类：颜色、圆角（6/10/14/16/18/22/26）、字号阶梯、间距（4 的倍数）", "Skin 注册表：key → Tokens；默认 jade", "LocalTokens 由 S-01 提供，只扩充字段，不改变已有字段名"],
+  accept=["单测：3 套皮肤的品牌色与原型一致；非品牌色三套相同", "截图：色板页 tokens_jade / tokens_sky / tokens_batik"], ui=True)
+t(id="D-02", ms="M1", title="三语文案包与运行时切换", module=DS, pkg="i18n", pre=["S-01"], proto=["s-welcome", "s-me"],
+  goal="把原型里的界面文案整理成 id/en/zh 三语文案包，内置加载，运行时切换不重启。",
+  ctx=["来源：原型 <script> 里的 D 对象（en、zh）与 HTML 中 data-t 的印尼语默认文本", "只收界面文案；释义、例句、课程标题属于内容，跟随讲解语言，不进文案包"],
+  reqs=["resources/strings/{id,en,zh}.json；键名沿用原型的 data-t 键", "Strings 访问方式和 S-01 样板一致；缺失键回退到印尼语并记录日志", "切换语言后所有使用 LocalStrings 的界面即时刷新"],
+  accept=["单测：三份文案键集合完全一致", "单测：缺失键回退印尼语"])
+t(id="D-03", ms="M1", title="图标集", module=DS, pkg="icons", pre=["S-01"], proto=["s-learn", "s-me"],
+  goal="把原型 <svg> 里的约 45 个 symbol（i-* 与 p-*）转成 ImageVector。",
+  reqs=["线性图标统一 24×24、描边 2；实心图标（星、火、闪电、声音）保留填充", "EIcons.Check、EIcons.Lock … 命名与原型 id 对应（i-check → Check）", "插画类（p-rice、p-noodle、p-tea、p-coffee）单独放 Illustrations"],
+  accept=["截图：全部图标网格 icons_all", "原型中每个 symbol 都有对应的 ImageVector"], ui=True)
+t(id="D-04", ms="M1", title="按钮全套", module=DS, pkg="components/button", pre=["D-01"], proto=["s-l-choice", "s-login", "s-exam-run"],
+  goal="实现原型中所有按钮样式。",
+  reqs=["PrimaryButton：3D 底边（.btn），状态 normal / pressed（下沉 3dp）/ disabled / ok / bad", "GhostButton（.btn-ghost）、LineButton（.btn-line）、IconButton（.iconbtn）、ExamButton（.xbtn / .xbtn.pri，考试专用扁平样式）", "按压动画走 D-07 的动效分级（若 D-07 未完成，先用常量，留 TODO 注释）"],
+  accept=["截图：buttons_all（每种状态一张）与原型对应按钮对比"], ui=True)
+t(id="D-05", ms="M1", title="卡片、胶囊标签、进度条、进度环", module=DS, pkg="components/basic", pre=["D-01"], proto=["s-learn", "s-practice", "s-exam"],
+  goal="实现通用展示组件。",
+  reqs=["ECard（.card 描边卡）", "Chip：free / prem / pend / brand / grey 五种（.chip.*）", "LinearBar（.lbar，带高光条）、MiniBar（.minibar / .mbar）、RingProgress（.ring-mini）", "SectionTitle（.sec-t）、KindBadge（.kind 题型徽标）"],
+  accept=["截图：basic_components"], ui=True)
+t(id="D-06", ms="M1", title="底部面板、确认框、Toast", module=DS, pkg="components/overlay", pre=["D-01"], proto=["s-course", "s-unlock", "s-exam-card"],
+  goal="实现覆盖层组件。",
+  reqs=["BottomSheet：遮罩 + 圆角 26dp + 拖动把手；点遮罩关闭", "ConfirmSheet：标题、说明、主按钮、危险操作按钮（用于课内退出、交卷确认）", "Toast：底部浮出 1.8 秒"],
+  accept=["截图：sheet_open、confirm_sheet、toast"], ui=True)
+t(id="D-07", ms="M1", title="动效分级", module=DS, pkg="motion", pre=["D-01", "C-06"],
+  goal="按设备档位统一控制动效，低端机关闭非必要动画。",
+  reqs=["MotionLevel：Full / Reduced / Off，由 DeviceTier 和省流量设置决定", "统一动画：press（按压下沉）、pop（星星弹出）、shake（答错抖动）、pulse（当前节点呼吸）、slideUp（反馈浮层）", "Off 时 shake / pulse 不播放，pop 直接显示终态"],
+  accept=["单测：三个档位下动画规格正确"])
+t(id="T-01", ms="M1", title="文本题干块（汉字 + 拼音）", module=":engine:step", pkg="stem/text", pre=["S-03", "D-01"], proto=["s-l-fill", "s-l-speak"],
+  goal="实现 hanzi_text 题干块：每个字上方可显示拼音，支持拼音显示三档设置。",
+  ctx=["拼音显示设置：all / new_words / off（我的 → 设置），题干内可以临时切换"],
+  reqs=["输入：字符序列 + 每字拼音 + 生字标记（示例 core/model/src/commonTest/resources/stems/hanzi_text.json）", "排版对齐原型 .rc / .tc：拼音 12sp 在上、汉字在下；标点不占拼音行", "预留点击回调 onCharTap（T-02 使用），本任务不实现查词"],
+  accept=["截图：stem_text_all / stem_text_new / stem_text_off"], ui=True)
+t(id="T-02", ms="M1", title="点字查词", module=":engine:step", pkg="stem/lookup", pre=["T-01", "D-06"], proto=["s-l-sentence"],
+  goal="点题干里的任意汉字，弹出查词面板：拼音、发音、释义（讲解语言）、组词、加入生词本。",
+  ctx=["查词是文本题干块的通用能力，不是单独插件", "数据来自 DictionaryRepository（Mock 实现在 core:data，已由 C-05 提供接口）"],
+  reqs=["被点的字高亮（.tc.on），面板打开时自动滚动让该字露在面板上方", "点空白处关闭面板", "每次查词通过 StepHost 记录一条 lookup 事件"],
+  accept=["截图：lookup_open（点「茶」）", "单测：面板数据映射"], ui=True)
+t(id="T-03", ms="M1", title="图片题干块与图片选项", module=":engine:step", pkg="stem/image", pre=["S-03"], proto=["s-l-image"],
+  goal="图片题干块，以及供 single_choice 使用的图片选项渲染。",
+  reqs=["Coil3 加载，按显示尺寸解码；失败显示占位插画", "选项渲染器 option_image 注册到选项渲染注册表（S-03 样板中有 option_text 示例）"],
+  accept=["截图：option_image_grid"], ui=True)
+t(id="T-04", ms="M1", title="声调曲线选项", module=":engine:step", pkg="stem/tone", pre=["S-03"], proto=["s-l-tone"],
+  goal="选项渲染器 option_tone_contour：五度标记法画出 1–4 声和轻声的调型。",
+  reqs=["Canvas 绘制：5 条参考线 + 调型曲线；颜色取品牌色", "数据只给声调编号，曲线由组件生成（原型 path：一声平、二声升、三声降升、四声降）"],
+  accept=["截图：tone_contours（1–4 声 + 轻声）"], ui=True)
+t(id="T-05", ms="M1", title="部件题干块", module=":engine:step", pkg="stem/component", pre=["T-01"], proto=["s-l-parts"],
+  goal="component 题干块：部件大字 + 名称拼音 + 释义（原型 .part-stem）。",
+  accept=["截图：stem_component"], ui=True)
+t(id="T-06", ms="M1", title="短文题干块", module=":engine:step", pkg="stem/passage", pre=["T-01"], proto=["s-l-passage"],
+  goal="passage 题干块：多句短文，拼音开关，点句子朗读，汉字可点查词。",
+  reqs=["复用 T-01 的逐字排版", "拼音开关是题干块自己的状态（原型 .pytoggle）", "句子朗读通过 StepHost.audio()"],
+  accept=["截图：passage_py_off / passage_py_on"], ui=True)
+
+# ---------------- M2 判分与交互插件 ----------------
+SC = ":engine:scoring"
+t(id="E-01", ms="M2", title="判分规则 set / per_blank / numeric", module=SC, pkg="rules", pre=["C-03"],
+  goal="实现三条声明式判分规则。",
+  reqs=["set：集合相等（多选、配对），可配置 all_or_nothing 或按比例", "per_blank：每个空分别判分，支持一个空多个正确答案", "numeric：数值误差（CSCA 数学预留）", "规则参数结构见 core/model 示例 scoring/*.json"],
+  accept=["每条规则 ≥ 6 个单测（全对、全错、部分对、空作答、参数缺失、额外字段）"])
+t(id="E-02", ms="M2", title="判分规则 order", module=SC, pkg="rules", pre=["C-03"],
+  goal="顺序判分：组句、部首组字使用。",
+  reqs=["支持多个可接受顺序", "可忽略标点与空格（参数控制）"],
+  accept=["≥ 6 个单测"])
+t(id="E-03", ms="M2", title="判分规则 stroke（描红）", module=SC, pkg="rules/stroke", pre=["C-03"],
+  goal="纯函数判定一笔描写是否合格：起点距离、终点距离、平均偏离距离。",
+  ctx=["算法参考原型 traceCheck：起点 ≤16、终点 ≤18、平均偏离 <9（坐标系 0–100）；阈值做成参数"],
+  reqs=["输入：用户轨迹点列、标准笔画中线点列", "输出：通过 / 失败原因（起点错、方向反、偏离过大）"],
+  accept=["单测：正确描写、方向相反、起点偏、整体偏移、点数过少"])
+t(id="E-04", ms="M2", title="remote / teacher 规则与待出分", module=SC, pkg="rules/pending", pre=["C-03"], proto=["s-l-speak", "s-exam-result"],
+  goal="服务端判分和老师批改都返回 Pending；Mock 服务 2 秒后回填分数。",
+  reqs=["Pending 带 ticket；ScoreUpdates 流在分数回填时发出", "Mock：remote 返回 70–95 随机分 + 逐字问题标注；teacher 永远不回填（用于演示待老师评分）"],
+  accept=["单测：Pending → Graded 的状态流"])
+OBJ = ":interactions:objective"
+t(id="I-01", ms="M2", title="判断题 true_false", module=OBJ, pkg="truefalse", pre=["S-03"],
+  goal="对 / 错两个大按钮的判断题（HSK 听力第二部分会用到）。", reqs=["复用 single_choice 的选中样式；作答结果 {value:true|false}"],
+  accept=["单测：编码解码往返", "截图：true_false_idle / selected"], ui=True, register=True)
+t(id="I-02", ms="M2", title="多选 multi_choice", module=OBJ, pkg="multichoice", pre=["S-03", "T-05"], proto=["s-l-parts"],
+  goal="多选题：选项右上角勾选角标，至少选一个才能检查。",
+  reqs=["支持 2 列和 3 列布局（payload.columns）", "检查后：应选的标绿，误选的标红"],
+  accept=["截图：multi_idle / multi_selected / multi_checked", "单测：作答结果 {selected:[…]}"], ui=True, register=True)
+t(id="I-03", ms="M2", title="选词填空 fill_blank", module=OBJ, pkg="fillblank", pre=["E-01", "T-01"], proto=["s-l-fill"],
+  goal="句子里有一个或多个空格，点候选词填入，点已填的词取回。",
+  reqs=["多个空时，填入当前选中的空；填完自动跳到下一个空", "作答结果 {blanks:[…]}；判分交给 per_blank"],
+  accept=["截图：fill_empty / fill_filled", "单测：多空填入、替换、取回"], ui=True, register=True)
+t(id="I-04", ms="M2", title="配对 match", module=OBJ, pkg="match", pre=["E-01", "S-03"], proto=["s-l-match"],
+  goal="两列配对：先点一边再点另一边，配对成功变淡，配错抖动。",
+  reqs=["左右两列的单元可以是文字、拼音+汉字、图片、音频（复用选项渲染器）", "全部配对完成后自动提交", "作答结果 {pairs:[[l,r],…]}"],
+  accept=["截图：match_idle / match_partial", "单测：配对、错配、重复点击"], ui=True, register=True)
+t(id="I-05", ms="M2", title="组句 reorder", module=OBJ, pkg="reorder", pre=["E-02", "S-03"], proto=["s-l-order"],
+  goal="候选词点一下进入答案线，再点一下放回；支持干扰词。",
+  reqs=["答案线为空时 host.onResponseChanged(null)，引擎禁用「检查」", "作答结果 {order:[…]}；不写判分逻辑"],
+  accept=["截图：reorder_initial / reorder_filled", "单测：进出、干扰词不影响结果、编码往返"], ui=True, register=True)
+t(id="I-06", ms="M2", title="句库匹配（match 共用选项模式）", module=OBJ, pkg="match", pre=["I-04"], proto=["s-l-pool"],
+  goal="多道问句共用一组回答（A–E），每个回答只能用一次。",
+  ctx=["不是新插件：在 match 插件里增加 layout = pool 模式"],
+  reqs=["先点问句再点回答；已用的回答变淡；点问句里的字母清空", "填完一道自动跳到下一道空问句", "判分 per_blank"],
+  accept=["截图：pool_partial / pool_checked", "单测：重复使用回答时自动从原问句移走"], ui=True)
+t(id="I-07", ms="M2", title="部首组字 char_compose", module=OBJ, pkg="charcompose", pre=["E-02", "S-03"], proto=["s-l-radical"],
+  goal="把部件点进按结构划分的字框槽位，拼对后显示完整汉字。",
+  ctx=["**插件化验收任务**：合并时 git diff 只允许新增本包文件 + shell 注册一行"],
+  reqs=["结构枚举 LeftRight / TopBottom / Enclose（本任务实现 LeftRight、TopBottom）", "点部件填入第一个空槽，点槽位取回", "检查通过后字框显示合成字（payload.result）"],
+  accept=["截图：compose_empty / compose_filled / compose_done", "./ci.sh scope I-07 通过（无引擎/页面改动）"], ui=True, register=True)
+t(id="I-08", ms="M2", title="描红 stroke_trace", module=OBJ, pkg="stroketrace", pre=["E-03", "D-07"], proto=["s-l-trace"],
+  goal="田字格里按笔顺描写，描对一笔变墨色，描错闪红并提示起笔点。",
+  reqs=["指针事件采样轨迹；每笔抬笔时调用 E-03 的 stroke 判定", "工具按钮：笔顺动画、提示、显示/隐藏模板（隐藏即默写）", "全部笔画完成后提交 {strokes:[…]}"],
+  accept=["截图：trace_empty / trace_one_stroke / trace_done", "单测：按顺序描写、乱序描写被拒"], ui=True, register=True)
+SPK = ":interactions:speaking"
+t(id="I-09", ms="M2", title="跟读 record", module=SPK, pkg="record", pre=["E-04", "C-06"], proto=["s-l-speak"],
+  goal="跟读：听示范 → 录音 → 上传 → 待出分 → 显示分数和逐字标注。",
+  reqs=["录音通过 StepHost.recorder()；没有麦克风权限时显示「现在不方便说」跳过入口", "评分期间显示「AI 正在评分」，结果回来后在原句上标出有问题的字", "作答结果 {audioRef, durationMs}"],
+  accept=["截图：record_idle / record_recording / record_scored"], ui=True, register=True)
+CARDS = ":interactions:cards"
+t(id="I-10", ms="M2", title="词卡 word_card", module=CARDS, pkg="wordcard", pre=["T-01"], proto=["s-l-card"],
+  goal="展示类插件：汉字、拼音、发音、释义（讲解语言）、词性、HSK 等级、例句。",
+  reqs=["answerable = false，引擎直接显示「继续」", "例句使用 T-01 文本题干块（可点字查词）"],
+  accept=["截图：word_card"], ui=True, register=True)
+t(id="I-11", ms="M2", title="讲解卡 explain_card", module=CARDS, pkg="explaincard", pre=["T-01"],
+  goal="展示类插件：语法讲解等富文本（标题、段落、例句块、强调）。",
+  reqs=["富文本格式见 core/model 示例 steps/explain_card.json；不支持 HTML"],
+  accept=["截图：explain_card"], ui=True, register=True)
+t(id="I-12", ms="M2", title="句子步骤 sentence", module=CARDS, pkg="sentence", pre=["T-02"], proto=["s-l-sentence"],
+  goal="展示类插件：一句课文 + 译文 + 发音，整句可点字查词。",
+  accept=["截图：sentence_idle / sentence_lookup"], ui=True, register=True)
+
+# ---------------- M3 课时引擎与数据层 ----------------
+LES = ":engine:lesson"
+t(id="E-05", ms="M3", title="课时播放器完整版", module=LES, pre=["S-02", "D-04", "D-05", "D-07"], proto=["s-l-choice", "s-l-speak"],
+  goal="在样板基础上补齐：进度条、连对 KOMBO、XP、反馈浮层（含问 AI 入口）、「现在不方便听/说」跳过。",
+  reqs=["跳过：本课剩余同类题不再出现，不计分不算错，记一条 skip 事件", "反馈浮层固定在底部，不改变页面高度（原型 .fb）", "连对 ≥3 时在进度条旁显示 KOMBO ×N"],
+  accept=["单测：用假插件验证跳过、连对计数、XP 累计", "截图：lesson_feedback_ok / lesson_feedback_bad / lesson_combo"], ui=True)
+t(id="E-06", ms="M3", title="课内退出确认与进度恢复", module=LES, pre=["E-05", "R-03", "D-06"],
+  goal="点关闭弹出「保存并退出」确认；进度按步骤保存，下次从退出的那一步继续。",
+  accept=["单测：退出后恢复到同一步", "截图：lesson_exit_sheet"], ui=True)
+t(id="E-07", ms="M3", title="课时完成页与错题再练", module=LES, pre=["E-05"], proto=["s-l-done"],
+  goal="完成页：奖杯、星级、XP / 正确率 / 用时、连续天数、错题再练入口；游客显示注册引导。",
+  reqs=["错题再练：用本课错题重新启动播放器，再错进入复习（记 retry_failed 事件）", "动效分级：Off 时星星直接显示"],
+  accept=["截图：lesson_done / lesson_done_guest", "单测：错题再练的题目列表"], ui=True)
+t(id="E-08", ms="M3", title="未知步骤降级", module=":engine:step", pkg="fallback", pre=["C-02"],
+  goal="遇到未注册的步骤类型：学习模式显示「需要更新 App」并允许跳过，考试模式拒绝开考。",
+  accept=["单测：Learn / Exam 两种模式的行为", "截图：fallback_step"], ui=True)
+DATA = ":core:data"
+t(id="R-01", ms="M3", title="本地数据库表结构", module=DATA, pkg="db", pre=["C-05"],
+  goal="SQLDelight 表：content_cache、learning_event、sync_queue、progress、download、settings。",
+  ctx=["表结构见模块设计第 6 章；内容以 JSON 列存储，新增题型不需要迁移"],
+  accept=["单测：每张表增删改查（JVM 驱动）"])
+t(id="R-02", ms="M3", title="内容仓库：缓存优先", module=DATA, pkg="content", pre=["R-01"],
+  goal="CourseRepository / PaperRepository 的本地缓存实现：先读缓存，再请求（Mock）网络，按版本号更新。",
+  reqs=["正在学的课时不被新版本打断（学完这节再切换）"],
+  accept=["单测：缓存命中、版本更新、学习中不切换"])
+t(id="R-03", ms="M3", title="学习事件与同步队列", module=DATA, pkg="learning", pre=["R-01"],
+  goal="LearningRepository.record 写入事件表并进入同步队列；联网后批量上报（Mock），按事件 id 去重。",
+  accept=["单测：离线写入、联网上报、重复上报去重"])
+t(id="R-04", ms="M3", title="乐观进度", module=DATA, pkg="progress", pre=["R-03"],
+  goal="离线完成课时后，按节点的 unlockHints 先解锁下一节；同步后以服务端返回的状态覆盖。",
+  accept=["单测：离线解锁、服务端纠正"])
+t(id="R-05", ms="M3", title="下载管理器", module=DATA, pkg="download", pre=["R-01", "C-06"], proto=["s-downloads"],
+  goal="DownloadRepository：断点续传、优先级（当前课 > 下一课 > 整门课）、仅 Wi-Fi、存储上限、固定保留。",
+  accept=["单测：优先级排序、暂停续传、超出上限淘汰未固定内容"])
+t(id="R-06", ms="M3", title="设置存储", module=DATA, pkg="settings", pre=["R-01"], proto=["s-me"],
+  goal="界面语言、讲解语言、皮肤、拼音显示、省流量、提醒时间的持久化与 StateFlow。",
+  accept=["单测：读写与默认值（界面和讲解语言默认印尼语）"])
+
+# ---------------- M4 学习与练习 ----------------
+LRN = ":feature:learn"
+t(id="L-01", ms="M4", title="学习 Tab 顶部 HUD", module=LRN, pkg="hud", pre=["D-05"], proto=["s-learn"],
+  goal="课程胶囊（点开课程切换）、连续天数、XP、今日目标环。", accept=["截图：learn_hud"], ui=True)
+t(id="L-02", ms="M4", title="路径布局 CourseLayout(path)", module=LRN, pkg="layout/path", pre=["C-04", "D-05"], proto=["s-learn"],
+  goal="节点左右交错的竖向路径，单元横幅吸顶，单元分隔线。",
+  reqs=["节点由 NodePlugin 渲染，本任务只负责位置与滚动", "初次进入滚动到当前节点"],
+  accept=["截图：path_unit3", "单测：交错偏移计算"], ui=True, register=True)
+t(id="L-03", ms="M4", title="节点插件 ×5", module=LRN, pkg="nodes", pre=["L-02"], proto=["s-learn"],
+  goal="lesson、checkpoint、review、paper、group 五种节点：完成（勾 + 星级）/ 当前（呼吸 + 开始气泡）/ 锁定。",
+  reqs=["点锁定节点用 Toast 显示锁定原因（前置未完成 / 没有权益 / 还没到日期）", "milestone（宝箱）节点一并实现"],
+  accept=["截图：nodes_all_states"], ui=True, register=True)
+t(id="L-04", ms="M4", title="学习页底部双卡", module=LRN, pkg="home", pre=["L-01"], proto=["s-learn"],
+  goal="今日任务（进度条）+ 复习（到期数），作为 HomeModule 注册。", accept=["截图：learn_cards"], ui=True, register=True)
+t(id="L-05", ms="M4", title="课程切换面板", module=LRN, pkg="courses", pre=["D-06"], proto=["s-course"],
+  goal="主线课（HSK 1 … 7–9）、专项课；当前课高亮；无权益显示 Premium 并打开解锁面板（通过路由）。",
+  accept=["截图：course_sheet"], ui=True)
+t(id="L-06", ms="M4", title="课时页宿主与刷新", module=LRN, pkg="lesson", pre=["E-05", "L-03"],
+  goal="从节点进入课时，完成后回到路径，刷新节点状态（先乐观，后以服务端为准）。",
+  accept=["单测：完成后当前节点前移"])
+PRA = ":feature:practice"
+t(id="X-01", ms="M4", title="练习 Tab", module=PRA, pre=["D-05"], proto=["s-practice"],
+  goal="今日复习卡、错题本、生词本、专项练习入口。", accept=["截图：practice_tab"], ui=True)
+t(id="X-02", ms="M4", title="工具区：拼音表与定级入口", module=PRA, pkg="tools", pre=["X-01"], proto=["s-practice"],
+  goal="拼音表页面（声调、声母、韵母，点读）和定级测试入口。", accept=["截图：pinyin_chart"], ui=True)
+t(id="X-03", ms="M4", title="掌握度", module=PRA, pkg="mastery", pre=["R-03"], proto=["s-practice"],
+  goal="按知识点类别（词汇、语法、听力、阅读）显示掌握度条。", accept=["截图：mastery_card"], ui=True)
+t(id="X-04", ms="M4", title="复习 / 错题 / 生词模式", module=PRA, pkg="session", pre=["E-05"],
+  goal="用课时播放器的 Review 模式播放复习队列、错题本、生词本。", accept=["单测：三种来源生成的步骤列表"])
+
+# ---------------- M5 考试 ----------------
+EXE = ":engine:exam"
+t(id="K-01", ms="M5", title="考试引擎：分部、题组、计时策略", module=EXE, pre=["C-04", "S-02"],
+  goal="按试卷配置播放分部和题组；TimingPolicy：paper_total / per_section / untimed。",
+  accept=["单测：两种计时策略的剩余时间与超时自动交卷"])
+t(id="K-02", ms="M5", title="翻页策略与分部交卷", module=EXE, pkg="navigation", pre=["K-01"],
+  goal="NavigationPolicy：free / forward_only / section_locked；分部交卷后锁定；听力音频只播一次。",
+  accept=["单测：交卷后不能再改本分部；未交分部不能进入"])
+EXF = ":feature:exam"
+t(id="K-03", ms="M5", title="考试 Tab", module=EXF, pre=["D-05"], proto=["s-exam"],
+  goal="目标与预估分、试卷列表（免费 / 付费锁 / 已完成成绩）、分部练、定级入口、最近成绩。",
+  ctx=["考试板块使用严肃视觉：深蓝头部、细边框，不用 3D 按钮和 XP"],
+  accept=["截图：exam_tab"], ui=True)
+t(id="K-04", ms="M5", title="考试作答页", module=EXF, pkg="run", pre=["K-01", "D-04"], proto=["s-exam-run"],
+  goal="深色头部、计时胶囊（最后 1 分钟变红）、分部标签、题号、考试模式下的作答（复用插件，mode = Exam）。",
+  accept=["截图：exam_run / exam_run_last_minute"], ui=True)
+t(id="K-05", ms="M5", title="答题卡面板", module=EXF, pkg="sheet", pre=["K-02", "D-06"], proto=["s-exam-card"],
+  goal="按分部分组的题号网格、图例、跳题、交本部分、未答数量。", accept=["截图：answer_sheet"], ui=True)
+t(id="K-06", ms="M5", title="返回拦截与交卷确认", module=EXF, pkg="run", pre=["K-04"],
+  goal="考试中按返回弹出确认；交卷前提示未答题数。", accept=["单测：返回事件被拦截"])
+t(id="K-07", ms="M5", title="成绩报告", module=EXF, pkg="result", pre=["K-05", "E-04"], proto=["s-exam-result"],
+  goal="总分与及格、分部得分（含待老师评分）、作答详情网格、薄弱点直达课时、AI 复盘、查看解析。",
+  accept=["截图：exam_result"], ui=True)
+t(id="K-08", ms="M5", title="成绩回写与预估分", module=EXF, pkg="result", pre=["K-07"], proto=["s-exam"],
+  goal="交卷后试卷列表显示「已完成 · 分数」，预估分更新。", accept=["单测：交卷后列表状态"])
+t(id="K-09", ms="M5", title="定级测试结果页", module=EXF, pkg="placement", pre=["K-01"], proto=["s-place"],
+  goal="建议等级徽章、能力条、推荐起始单元；可以自己选课。", accept=["截图：placement_result"], ui=True)
+
+# ---------------- M6 账号、班级、我的、付费、组装 ----------------
+ACC = ":feature:account"
+t(id="A-01", ms="M6", title="欢迎 / 选语言", module=ACC, pkg="welcome", pre=["D-02", "D-04"], proto=["s-welcome"],
+  goal="欢迎页与界面语言三选一，切换立即生效。", accept=["截图：welcome_id / welcome_en / welcome_zh"], ui=True)
+t(id="A-02", ms="M6", title="目标设置", module=ACC, pkg="goal", pre=["D-05"], proto=["s-goal"],
+  goal="学习目的、HSK 目标等级（1–6、7–9）、考试日期、每日目标；定级入口。", accept=["截图：goal"], ui=True)
+t(id="A-03", ms="M6", title="登录页与 AuthProvider（Mock）", module=ACC, pkg="login", pre=["C-04", "D-04"], proto=["s-login"],
+  goal="手机号（WhatsApp / 短信验证码）、邮箱、机构账号三种 AuthProvider 的 Mock 实现与登录页。",
+  accept=["截图：login", "单测：三种 Provider 的成功与失败"], ui=True, register=True)
+t(id="A-04", ms="M6", title="Google 登录", module=":androidApp", pre=["A-03"],
+  goal="Credential Manager 实现 google AuthProvider（只在 androidApp）。", accept=["真机登录成功"], register=True)
+t(id="A-05", ms="M6", title="游客模式与数据合并", module=ACC, pkg="guest", pre=["A-03", "R-03"],
+  goal="不登录也能学第一课；登录后把本地学习事件合并到账号。", accept=["单测：合并后事件不重复"])
+CLS = ":feature:class"
+t(id="B-01", ms="M6", title="班级 Tab", module=CLS, pkg="", pre=["D-05"], proto=["s-class"],
+  goal="机构信息、统一考试卡（倒计时、未开始）、作业列表、老师评分和评语、通知。", accept=["截图：class_tab"], ui=True)
+t(id="B-02", ms="M6", title="Tab 由配置决定", module=":shell", pkg="tabs", pre=["H-01"],
+  goal="ConfigRepository 的 tabs 决定底部 Tab；机构学员才显示班级。", accept=["单测：两种配置下的 Tab 列表"])
+PRF = ":feature:profile"
+t(id="M-01", ms="M6", title="我的 Tab", module=PRF, pre=["R-06", "D-05"], proto=["s-me"],
+  goal="资料、学习数据四宫格、课程与权益、下载、班级、扫码、界面语言、讲解语言、主题、提醒、拼音显示、省流量、退出。",
+  accept=["截图：me_tab"], ui=True)
+t(id="M-02", ms="M6", title="下载管理页", module=PRF, pkg="downloads", pre=["R-05"], proto=["s-downloads"],
+  goal="存储用量、仅 Wi-Fi、课程下载列表（完成 / 下载中 / 未下载）、同步状态。", accept=["截图：downloads"], ui=True)
+COM = ":feature:commerce"
+t(id="M-03", ms="M6", title="解锁面板与兑换码", module=COM, pre=["C-04", "D-06"], proto=["s-unlock"],
+  goal="解锁面板、兑换码输入、PaymentProvider(redeem_code) Mock、EntitlementChecker 接入。",
+  accept=["截图：unlock_sheet", "单测：兑换成功后权益生效"], ui=True, register=True)
+SH = ":shell"
+t(id="H-01", ms="M6", title="导航宿主", module=SH, pkg="nav", pre=["C-01"],
+  goal="类型安全路由、每个 Tab 独立返回栈、返回规则（二级页回上一级、非学习 Tab 回学习、根页退出）。", accept=["单测：返回规则"])
+t(id="H-02", ms="M6", title="深度链接与扫码路由", module=SH, pkg="links", pre=["H-01"],
+  goal="RouteHandler：join / redeem / course / lesson / paper / assignment 链接解析到 Route。", accept=["单测：每种链接的解析与非法链接"])
+t(id="H-03", ms="M6", title="扫码页", module=SH, pkg="scan", pre=["H-02", "C-06"], proto=["s-scan"],
+  goal="调用系统扫码（Android：Google 码扫描）；手动输入码；结果交给 RouteHandler。", accept=["截图：scan"], ui=True)
+t(id="P-01", ms="M6", title="崩溃上报与埋点接入", module=":androidApp", pre=["C-06"],
+  goal="CrashReporter、Analytics 的 Android 实现（供应商由用户确认后再接，先接本地日志实现）。", accept=["编译通过；事件写入日志"])
+t(id="P-02", ms="M6", title="最低版本强制升级", module=SH, pkg="update", pre=["H-01"],
+  goal="AppConfig.minVersion 高于当前版本时显示升级页。", accept=["单测"])
+t(id="P-03", ms="M6", title="性能与包体", module=":", owner="Claude", pre=["L-06", "K-08", "M-01", "B-01"],
+  goal="Baseline Profile、启动耗时测量、包体预算（≤10MB）检查加入 ci.sh。", accept=["预算超标时 ./ci.sh size 失败"])
