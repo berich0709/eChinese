@@ -13,6 +13,8 @@ import com.echinese.engine.scoring.rules.builtInRules
 import com.echinese.engine.step.api.StepCatalog
 import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.exam.runtime.ExamRuntime
+import com.echinese.shell.links.LinkRouter
+import com.echinese.shell.links.builtInLinkHandlers
 import com.echinese.shell.nav.NavState
 
 /** 数据来源：真实后端或 Mock（后端接口就绪前用 Mock）。 */
@@ -41,4 +43,5 @@ class AppGraph(
     val exams = ExamRuntime(catalog, scoring, repos, platform)
     /** 导航状态：App 渲染它，平台壳的系统返回键调 [NavState.backOrExit]。 */
     val nav = NavState()
+    val links = LinkRouter(builtInLinkHandlers())
 }
