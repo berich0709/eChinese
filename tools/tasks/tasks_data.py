@@ -67,19 +67,19 @@ t(id="D-03", ms="M1", title="图标集", module=DS, pkg="icons", pre=["S-01"], p
   goal="把原型 <svg> 里的约 45 个 symbol（i-* 与 p-*）转成 ImageVector。",
   reqs=["线性图标统一 24×24、描边 2；实心图标（星、火、闪电、声音）保留填充", "EIcons.Check、EIcons.Lock … 命名与原型 id 对应（i-check → Check）", "插画类（p-rice、p-noodle、p-tea、p-coffee）单独放 Illustrations"],
   accept=["截图：全部图标网格 icons_all", "原型中每个 symbol 都有对应的 ImageVector"], ui=True)
-t(id="D-04", ms="M1", title="按钮全套", module=DS, pkg="components/button", pre=["D-01"], proto=["s-l-choice", "s-login", "s-exam-run"],
+t(id="D-04", ms="M1", title="按钮全套", module=DS, pkg="components/button", pre=["S-01"], proto=["s-l-choice", "s-login", "s-exam-run"],
   goal="实现原型中所有按钮样式。",
   reqs=["PrimaryButton：3D 底边（.btn），状态 normal / pressed（下沉 3dp）/ disabled / ok / bad", "GhostButton（.btn-ghost）、LineButton（.btn-line）、IconButton（.iconbtn）、ExamButton（.xbtn / .xbtn.pri，考试专用扁平样式）", "按压动画走 D-07 的动效分级（若 D-07 未完成，先用常量，留 TODO 注释）"],
   accept=["截图：buttons_all（每种状态一张）与原型对应按钮对比"], ui=True)
-t(id="D-05", ms="M1", title="卡片、胶囊标签、进度条、进度环", module=DS, pkg="components/basic", pre=["D-01"], proto=["s-learn", "s-practice", "s-exam"],
+t(id="D-05", ms="M1", title="卡片、胶囊标签、进度条、进度环", module=DS, pkg="components/basic", pre=["S-01"], proto=["s-learn", "s-practice", "s-exam"],
   goal="实现通用展示组件。",
   reqs=["ECard（.card 描边卡）", "Chip：free / prem / pend / brand / grey 五种（.chip.*）", "LinearBar（.lbar，带高光条）、MiniBar（.minibar / .mbar）、RingProgress（.ring-mini）", "SectionTitle（.sec-t）、KindBadge（.kind 题型徽标）"],
   accept=["截图：basic_components"], ui=True)
-t(id="D-06", ms="M1", title="底部面板、确认框、Toast", module=DS, pkg="components/overlay", pre=["D-01"], proto=["s-course", "s-unlock", "s-exam-card"],
+t(id="D-06", ms="M1", title="底部面板、确认框、Toast", module=DS, pkg="components/overlay", pre=["S-01"], proto=["s-course", "s-unlock", "s-exam-card"],
   goal="实现覆盖层组件。",
   reqs=["BottomSheet：遮罩 + 圆角 26dp + 拖动把手；点遮罩关闭", "ConfirmSheet：标题、说明、主按钮、危险操作按钮（用于课内退出、交卷确认）", "Toast：底部浮出 1.8 秒"],
   accept=["截图：sheet_open、confirm_sheet、toast"], ui=True)
-t(id="D-07", ms="M1", title="动效分级", module=DS, pkg="motion", pre=["D-01", "C-06"],
+t(id="D-07", ms="M1", title="动效分级", module=DS, pkg="motion", pre=["S-01", "C-06"],
   goal="按设备档位统一控制动效，低端机关闭非必要动画。",
   reqs=["MotionLevel：Full / Reduced / Off，由 DeviceTier 和省流量设置决定", "统一动画：press（按压下沉）、pop（星星弹出）、shake（答错抖动）、pulse（当前节点呼吸）、slideUp（反馈浮层）", "Off 时 shake / pulse 不播放，pop 直接显示终态"],
   accept=["单测：三个档位下动画规格正确"])
