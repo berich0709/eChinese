@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **59** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **60** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -51,7 +51,7 @@
 | [E-02](E-02.md) | 判分规则 order | DeepSeek | `:engine:scoring` | C-03 | — | 4 | ✅ |
 | [E-03](E-03.md) | 判分规则 stroke（描红） | DeepSeek | `:engine:scoring` | C-03 | — | 4 | ✅ |
 | [E-04](E-04.md) | remote / teacher 规则与待出分 | DeepSeek | `:engine:scoring` | C-03 | s-l-speak、s-exam-result | 4 | ✅ |
-| [I-01](I-01.md) | 判断题 true_false | DeepSeek | `:interactions:objective` | S-03 | — | 7 | ⬜ |
+| [I-01](I-01.md) | 判断题 true_false | DeepSeek | `:interactions:objective` | S-03 | — | 7 | ✅ |
 | [I-02](I-02.md) | 多选 multi_choice | DeepSeek | `:interactions:objective` | S-03、T-05 | s-l-parts | 9 | ✅ |
 | [I-03](I-03.md) | 选词填空 fill_blank | DeepSeek | `:interactions:objective` | E-01、T-01 | s-l-fill | 8 | ✅ |
 | [I-04](I-04.md) | 配对 match | DeepSeek | `:interactions:objective` | E-01、S-03 | s-l-match | 7 | ✅ |
