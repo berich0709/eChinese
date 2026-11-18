@@ -1,0 +1,108 @@
+package com.echinese.shell.nav
+
+import com.echinese.core.model.ext.Navigator
+import com.echinese.core.model.route.Route
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * 导航状态的一份不可变快照。
+ *
+ * [stacks] 里每个 Tab 各自有一条返回栈；当前 Tab 的栈顶就是正在显示的二级页，
+ * 栈为空表示显示该 Tab 的根页。没有走过的 Tab 不产生空条目，[stack] 查询时按空列表处理。
+ */
+data class NavSnapshot(
+    val currentTab: String,
+    val stacks: Map<String, List<Route>> = emptyMap(),
+) {
+    fun stack(tab: String): List<Route> = stacks[tab].orEmpty()
+
+    /** 当前 Tab 的返回栈（根页时为空）。 */
+    val stack: List<Route> get() = stack(currentTab)
+
+    /** 当前 Tab 的栈顶；为空表示正在显示根页。 */
+    val top: Route? get() = stack.lastOrNull()
+}
+
+/**
+ * 单个 Activity 内的导航状态机（纯 Kotlin，可在 commonTest 里直接测）。
+ *
+ * 规则：
+ * - [go] 普通 Route 压入当前 Tab 的返回栈；[Route.TabRoute] 等同 [switchTab]。
+ * - [backOrExit] 先弹当前 Tab 的二级页；当前 Tab 已在根页且不是首个 Tab 时回到首个 Tab；
+ *   首个 Tab 已在根页时返回 false，由平台壳决定是否退出 App。
+ *
+ * 注意：只读契约 `Navigator.back()` 的返回类型是 Unit，与任务卡要求的 `back(): Boolean`
+ * 无法同时存在于一个类上（Kotlin 不允许只改返回类型的覆写）。这里保留 `Navigator` 实现，
+ * 布尔结果放在 [backOrExit]；平台返回键应调用它，`Navigator.back()` 只做导航转发。
+ * - [switchTab] 保留各 Tab 自己的返回栈；再次点当前 Tab 时清空到根页。
+ *
+ * 首个 Tab 固定为 [initialTab]（学习），这是 H-01 返回规则的基准；
+ * Tab 是否出现、顺序如何由上层根据 AppConfig 决定（B-02）。
+ */
+class NavState(
+    val initialTab: String = LEARN_TAB,
+) : Navigator {
+    private val _state = MutableStateFlow(NavSnapshot(initialTab))
+    val state: StateFlow<NavSnapshot> = _state.asStateFlow()
+
+    /** 当前不可变快照。 */
+    val snapshot: NavSnapshot get() = _state.value
+    val currentTab: String get() = snapshot.currentTab
+    val stacks: Map<String, List<Route>> get() = snapshot.stacks
+
+    /** 当前 Tab 的返回栈。 */
+    val stack: List<Route> get() = snapshot.stack
+    val top: Route? get() = snapshot.top
+
+    fun stack(tab: String): List<Route> = snapshot.stack(tab)
+
+    override fun go(route: Route) {
+        if (route is Route.TabRoute) {
+            switchTab(route.tab)
+            return
+        }
+        update { current ->
+            current.copy(stacks = current.stacks + (current.currentTab to (current.stack + route)))
+        }
+    }
+
+    /** [com.echinese.core.model.ext.Navigator] 的返回：忽略是否已到根页，交给调用方决定。 */
+    override fun back() {
+        backOrExit()
+    }
+
+    /**
+     * 返回上一级。返回 true 表示已经处理（出栈、或从非学习 Tab 回到学习 Tab）；
+     * false 表示学习 Tab 已在根页，平台壳可以退出 App。
+     */
+    fun backOrExit(): Boolean {
+        val current = _state.value
+        if (current.stack.isNotEmpty()) {
+            update { it.copy(stacks = it.stacks + (it.currentTab to it.stack.dropLast(1))) }
+            return true
+        }
+        if (current.currentTab != initialTab) {
+            switchTab(initialTab)
+            return true
+        }
+        return false
+    }
+
+    override fun switchTab(tab: String) {
+        update { current ->
+            val targetStack = if (tab == current.currentTab) emptyList() else current.stack(tab)
+            current.copy(currentTab = tab, stacks = current.stacks + (tab to targetStack))
+        }
+    }
+
+    private inline fun update(block: (NavSnapshot) -> NavSnapshot) {
+        _state.value = block(_state.value)
+    }
+
+    companion object {
+        /** 学习 Tab 的 type（各板块注册 TabEntry 时也使用这个值）。 */
+        const val LEARN_TAB: String = "learn"
+    }
+}
