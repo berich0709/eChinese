@@ -11,6 +11,9 @@ import com.echinese.engine.lesson.LessonStrings
 import com.echinese.feature.learn.LearnStrings
 import com.echinese.feature.learn.LearnTab
 import com.echinese.feature.learn.hud.HudStrings
+import com.echinese.feature.learn.home.DailyQuestModule
+import com.echinese.feature.learn.home.HomeStrings
+import com.echinese.feature.learn.home.ReviewDueModule
 import com.echinese.feature.learn.layout.path.PathLayout
 import com.echinese.feature.learn.layout.path.PathStrings
 import com.echinese.feature.learn.lesson.LessonEntry
@@ -99,6 +102,8 @@ object Plugins {
 
     /** 学习页底部模块（daily_quest / review_due …），需要数据的从 graph 取。 */
     fun homeModules(g: AppGraph): List<HomeModule> = listOf(
+        DailyQuestModule(g.repos),
+        ReviewDueModule(g.repos),
     )
 
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
@@ -129,6 +134,7 @@ object Plugins {
         NavStrings,
         LearnStrings,
         HudStrings,
+        HomeStrings,
         PathStrings,
         NodeStrings,
     )
