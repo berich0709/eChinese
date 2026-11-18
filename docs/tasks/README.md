@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **67** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **68** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -59,7 +59,7 @@
 | [I-06](I-06.md) | 句库匹配（match 共用选项模式） | DeepSeek | `:interactions:objective` | I-04 | s-l-pool | 8 | ✅ |
 | [I-07](I-07.md) | 部首组字 char_compose | DeepSeek | `:interactions:objective` | E-02、S-03 | s-l-radical | 7 | ✅ |
 | [I-08](I-08.md) | 描红 stroke_trace | DeepSeek | `:interactions:objective` | E-03、D-07 | s-l-trace | 6 | ✅ |
-| [I-09](I-09.md) | 跟读 record | DeepSeek | `:interactions:speaking` | E-04、C-06 | s-l-speak | 5 | ⬜ |
+| [I-09](I-09.md) | 跟读 record | DeepSeek | `:interactions:speaking` | E-04、C-06 | s-l-speak | 5 | ✅ |
 | [I-10](I-10.md) | 词卡 word_card | DeepSeek | `:interactions:cards` | T-01 | s-l-card | 8 | ✅ |
 | [I-11](I-11.md) | 讲解卡 explain_card | DeepSeek | `:interactions:cards` | T-01 | — | 8 | ✅ |
 | [I-12](I-12.md) | 句子步骤 sentence | DeepSeek | `:interactions:cards` | T-02 | s-l-sentence | 9 | ✅ |
