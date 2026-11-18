@@ -29,7 +29,7 @@
 
 ## 3. 设计约束（违反就是验收失败）
 
-1. **跨平台**：正式代码只写在 `commonMain`。不要在 `commonMain` 里用 `java.*`、`android.*`、`System.currentTimeMillis()`；时间用 `kotlinx-datetime` 或注入的时钟。
+1. **跨平台**：正式代码只写在 `commonMain`。不要在 `commonMain` 里用 `java.*`、`android.*`、`System.currentTimeMillis()`；当前时间用注入的 `Clock`；日期显示和「还有 N 天」一律用 `core:designsystem` 的 `i18n/Dates.kt`（按设备时区算日历日），不要自己写日期换算。
 2. **低端机流畅**：
    - 一屏只渲染需要的东西；列表用 `LazyColumn` / `LazyRow`；
    - 不做持续动画、大面积模糊、阴影叠加；动效一律走 `core:designsystem` 的动效分级（MotionLevel），不要自己写 `infiniteTransition`；
@@ -42,7 +42,7 @@
 
 ## 4. 写界面
 
-- 组件优先用 `core:designsystem` 里已有的（按钮、卡片、标签、进度、面板、Toast）。没有合适的，在报告里说明，不要在业务模块里自造一套。
+- 组件优先用 `core:designsystem` 里已有的（按钮、卡片、标签、进度、面板、Toast、输入框 `ETextField`、单色图标 `EIcon`）。没有合适的，在报告里说明，不要在业务模块里自造一套。
 - 视觉对齐原型：任务卡给了原型页面 id 和参考图 `docs/tasks/assets/<页面id>.png`；原型源文件是 `design/eChinese原型.html`，CSS 类名在任务卡里会提到（例如 `.wchip`、`.fb`），可以直接读源文件里的样式数值。
 - 尺寸单位用 dp / sp；原型里的 px 等于 dp。
 - 文本组件用 designsystem 提供的文本组件，不直接用 `BasicText` 写死样式。
