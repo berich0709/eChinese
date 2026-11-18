@@ -1,0 +1,22 @@
+-- 离线许可（模块设计 6.1）：按 scope 存一份服务端签发的内容与签名。
+-- expiresAt 是 epoch 毫秒。
+CREATE TABLE license (
+    scope TEXT NOT NULL PRIMARY KEY,
+    payload TEXT NOT NULL,
+    signature TEXT NOT NULL,
+    expiresAt INTEGER NOT NULL
+);
+
+get:
+SELECT * FROM license WHERE scope = ?;
+
+put:
+INSERT OR REPLACE INTO license(scope, payload, signature, expiresAt)
+VALUES (?, ?, ?, ?);
+
+remove:
+DELETE FROM license WHERE scope = ?;
+
+-- 全部离线许可，按到期时间从早到晚，便于先检查即将过期的。
+all:
+SELECT * FROM license ORDER BY expiresAt ASC;

@@ -1,0 +1,33 @@
+-- 其他待上传请求：录音提交、作业提交、兑换等（模块设计 6.1）。
+-- attempts 是已尝试次数；nextAt 是下次可尝试时间（epoch 毫秒），到期的任务才会被取走。
+CREATE TABLE outbox (
+    id TEXT NOT NULL PRIMARY KEY,
+    kind TEXT NOT NULL,
+    payloadJson TEXT NOT NULL,
+    fileRef TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    nextAt INTEGER NOT NULL
+);
+
+CREATE INDEX outbox_next_at ON outbox(nextAt);
+
+get:
+SELECT * FROM outbox WHERE id = ?;
+
+put:
+INSERT OR REPLACE INTO outbox(id, kind, payloadJson, fileRef, attempts, nextAt)
+VALUES (?, ?, ?, ?, ?, ?);
+
+remove:
+DELETE FROM outbox WHERE id = ?;
+
+-- 到期任务：nextAt <= now，按到期时间从早到晚，限条数。
+due:
+SELECT * FROM outbox WHERE nextAt <= ? ORDER BY nextAt ASC LIMIT ?;
+
+bumpAttempts:
+UPDATE outbox SET attempts = attempts + 1 WHERE id = ?;
+
+-- 失败退避：更新下次可尝试时间。
+reschedule:
+UPDATE outbox SET nextAt = ? WHERE id = ?;

@@ -1,0 +1,41 @@
+-- 内容缓存（模块设计 6.1）：课程树、课时、试卷、配置等原始 JSON。
+-- 同一 id 可以保留多个版本，按 (id, version) 唯一；新增题型/节点类型只改 json，不需要迁移。
+-- pinned = 1 表示用户固定保留（不参与淘汰）；lastAccess 是 epoch 毫秒。
+CREATE TABLE content_blob (
+    id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    json TEXT NOT NULL,
+    hash TEXT NOT NULL,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    lastAccess INTEGER NOT NULL,
+    PRIMARY KEY (id, version)
+);
+
+CREATE INDEX content_blob_kind ON content_blob(kind);
+CREATE INDEX content_blob_last_access ON content_blob(pinned, lastAccess);
+
+get:
+SELECT * FROM content_blob WHERE id = ? AND version = ?;
+
+put:
+INSERT OR REPLACE INTO content_blob(id, kind, version, json, hash, pinned, lastAccess)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+remove:
+DELETE FROM content_blob WHERE id = ? AND version = ?;
+
+-- 缓存命中时更新最近访问时间，供淘汰使用。
+touch:
+UPDATE content_blob SET lastAccess = ? WHERE id = ? AND version = ?;
+
+byKind:
+SELECT * FROM content_blob WHERE kind = ? ORDER BY lastAccess DESC;
+
+-- 按 lastAccess 从旧到新列出未固定内容，调用方按存储上限决定淘汰多少条。
+oldestUnpinned:
+SELECT * FROM content_blob WHERE pinned = 0 ORDER BY lastAccess ASC LIMIT ?;
+
+-- 删除 lastAccess 早于给定时间的未固定内容；固定保留的内容不受影响。
+evictUnpinnedOlderThan:
+DELETE FROM content_blob WHERE pinned = 0 AND lastAccess < ?;
