@@ -318,6 +318,7 @@ t(id="K-07", ms="M5", title="成绩报告", module=EXF, pkg="result", pre=["K-05
   goal="总分与及格、分部得分（含待老师评分）、作答详情网格、薄弱点直达课时、AI 复盘、查看解析。",
   accept=["截图：exam_result"], ui=True)
 t(id="K-08", ms="M5", title="成绩回写与预估分", module=EXF, pkg="result", pre=["K-07"], proto=["s-exam"],
+  ctx=["K-01 遗留：DefaultExamSession 对未作答题按 Graded(0, max = 1) 计入分母，满分不是 1 的题（多空填空等）会被低估；回写成绩时按 ScoringSpec 的满分修正（需要时在 engine:exam 的 session 里改，并补单测）"],
   goal="交卷后试卷列表显示「已完成 · 分数」，预估分更新。", accept=["单测：交卷后列表状态"])
 t(id="K-09", ms="M5", title="定级测试结果页", module=EXF, pkg="placement", pre=["K-01"], proto=["s-place"],
   goal="建议等级徽章、能力条、推荐起始单元；可以自己选课。", accept=["截图：placement_result"], ui=True)
