@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **30** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **31** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -38,7 +38,7 @@
 | [D-07](D-07.md) | 动效分级 | DeepSeek | `:core:designsystem` | S-01、C-06 | — | 5 | ✅ |
 | [T-01](T-01.md) | 文本题干块（汉字 + 拼音） | DeepSeek | `:engine:step` | S-03、S-01 | s-l-fill、s-l-speak | 7 | ✅ |
 | [T-02](T-02.md) | 点字查词 | DeepSeek | `:engine:step` | T-01、D-06 | s-l-sentence | 8 | ⬜ |
-| [T-03](T-03.md) | 图片题干块与图片选项 | DeepSeek | `:engine:step` | S-03 | s-l-image | 7 | 🟦 |
+| [T-03](T-03.md) | 图片题干块与图片选项 | DeepSeek | `:engine:step` | S-03 | s-l-image | 7 | ✅ |
 | [T-04](T-04.md) | 声调曲线选项 | DeepSeek | `:engine:step` | S-03 | s-l-tone | 7 | 🟦 |
 | [T-05](T-05.md) | 部件题干块 | DeepSeek | `:engine:step` | T-01 | s-l-parts | 8 | ⬜ |
 | [T-06](T-06.md) | 短文题干块 | DeepSeek | `:engine:step` | T-01 | s-l-passage | 8 | ⬜ |

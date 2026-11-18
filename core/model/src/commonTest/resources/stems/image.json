@@ -1,0 +1,14 @@
+{
+  "type": "image",
+  "data": {
+    "image": {
+      "url": "media/img/market.webp"
+    },
+    "alt": {
+      "id": "Pasar",
+      "en": "Market",
+      "zh": "市场"
+    },
+    "aspect": 1.6
+  }
+}
