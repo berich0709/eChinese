@@ -36,4 +36,6 @@ data class UserSettings(
     val dataSaver: Boolean = false,
     val wifiOnlyDownload: Boolean = true,
     val reminderMinuteOfDay: Int? = 20 * 60,
+    /** 学习 Tab 当前课程；null 时取当前学科的第一门主线课。 */
+    val currentCourseId: String? = null,
 )

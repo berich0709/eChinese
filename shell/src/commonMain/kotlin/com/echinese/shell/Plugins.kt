@@ -2,9 +2,15 @@ package com.echinese.shell
 
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.StringTable
+import com.echinese.core.designsystem.slot.CourseLayout
+import com.echinese.core.designsystem.slot.HomeModule
+import com.echinese.core.designsystem.slot.NodePlugin
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
+import com.echinese.feature.learn.LearnStrings
+import com.echinese.feature.learn.LearnTab
+import com.echinese.feature.learn.lesson.LessonEntry
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepPlugin
@@ -65,12 +71,26 @@ object Plugins {
         ToneContourOption,
     )
 
+    /** 课程布局（path / list …）。 */
+    val layouts: List<CourseLayout> = listOf(
+    )
+
+    /** 课程节点（lesson / checkpoint / review / paper / milestone …）。 */
+    val nodes: List<NodePlugin> = listOf(
+    )
+
+    /** 学习页底部模块（daily_quest / review_due …），需要数据的从 graph 取。 */
+    fun homeModules(g: AppGraph): List<HomeModule> = listOf(
+    )
+
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
-    val tabs: List<TabEntry> = listOf(
+    fun tabs(g: AppGraph): List<TabEntry> = listOf(
+        LearnTab(g.repos, layouts, nodes, homeModules(g)),
     )
 
     /** 二级页：一种 Route 一个页面。 */
-    val screens: List<ScreenEntry> = listOf(
+    fun screens(g: AppGraph): List<ScreenEntry> = listOf(
+        LessonEntry(g.repos, g.lessons),
     )
 
     val strings: List<StringTable> = listOf(
@@ -88,5 +108,6 @@ object Plugins {
         LookupStrings,
         PassageStrings,
         NavStrings,
+        LearnStrings,
     )
 }
