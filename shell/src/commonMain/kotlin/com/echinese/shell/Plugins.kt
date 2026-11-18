@@ -13,6 +13,7 @@ import com.echinese.engine.step.stem.component.ComponentStem
 import com.echinese.engine.step.stem.image.ImageOption
 import com.echinese.engine.step.stem.image.ImageStem
 import com.echinese.engine.step.stem.image.ImageStrings
+import com.echinese.engine.step.stem.lookup.LookupStrings
 import com.echinese.engine.step.stem.text.HanziTextStem
 import com.echinese.engine.step.stem.tone.ToneContourOption
 import com.echinese.interactions.cards.wordcard.WordCardPlugin
@@ -70,5 +71,6 @@ object Plugins {
         StrokeTraceStrings,
         WordCardStrings,
         ImageStrings,
+        LookupStrings,
     )
 }
