@@ -31,7 +31,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -144,7 +143,7 @@ private fun PoolQuestion(
         modifier = Modifier.fillMaxWidth(),
         onClick = if (enabled) onSelect else null,
         borderColor = if (selected) c.blue else c.line,
-        background = if (selected) lerp(c.card, c.blue, 0.06f) else c.card,
+        background = if (selected) c.blueSoft else c.card,
         radius = t.radii.lg,
         padding = PaddingValues(horizontal = t.spacing.md, vertical = t.spacing.md),
     ) {

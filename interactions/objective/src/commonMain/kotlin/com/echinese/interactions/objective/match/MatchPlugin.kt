@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.text.EText
@@ -277,7 +276,7 @@ object MatchPlugin : StepPlugin<MatchPayload, MatchResponse> {
         }
         val background = when (visual) {
             MatchVisual.Normal, MatchVisual.Done -> c.card
-            MatchVisual.Selected -> lerp(c.card, c.blue, 0.12f)
+            MatchVisual.Selected -> c.blueSoft
             MatchVisual.Wrong -> c.badBg
         }
         Box(

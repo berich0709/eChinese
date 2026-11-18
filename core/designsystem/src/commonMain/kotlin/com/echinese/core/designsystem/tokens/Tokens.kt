@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 @Immutable
 data class Palette(
     val brand: Color, val brandDark: Color, val brandSoft: Color, val brandInk: Color,
-    val gold: Color, val goldDark: Color, val goldSoft: Color, val flame: Color, val blue: Color, val blueDark: Color,
+    val gold: Color, val goldDark: Color, val goldSoft: Color, val flame: Color, val blue: Color, val blueDark: Color, val blueSoft: Color,
     val bg: Color, val card: Color, val ink: Color, val ink2: Color, val muted: Color, val line: Color,
     val ok: Color, val okDark: Color, val okBg: Color, val bad: Color, val badDark: Color, val badBg: Color,
     /** 考试板块的严肃配色，不随皮肤变化。 */
