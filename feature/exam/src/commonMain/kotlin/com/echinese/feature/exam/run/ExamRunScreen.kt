@@ -1,6 +1,7 @@
 package com.echinese.feature.exam.run
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,6 +118,8 @@ internal fun ExamRunScreen(
                         host = host,
                         catalog = catalog,
                         session = session,
+                        flagged = item.id in state.flagged,
+                        onToggleFlag = { session.toggleFlag(item.id) },
                     )
                 }
             }
@@ -242,6 +245,8 @@ private fun ExamRunBody(
     host: ExamHost,
     catalog: StepCatalog,
     session: ExamSession,
+    flagged: Boolean,
+    onToggleFlag: () -> Unit,
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
@@ -254,11 +259,12 @@ private fun ExamRunBody(
     ) {
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             EText(
                 text = s.format("exam.run.part", position.group + 1),
+                modifier = Modifier.weight(1f),
                 style = TextStyles.Small,
                 color = t.colors.muted,
                 maxLines = 1,
@@ -273,6 +279,28 @@ private fun ExamRunBody(
                 color = t.colors.muted,
                 maxLines = 1,
             )
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(t.radii.sm))
+                    .background(if (flagged) t.colors.goldSoft else t.colors.card)
+                    .border(1.dp, if (flagged) t.colors.gold else t.colors.line, RoundedCornerShape(t.radii.sm))
+                    .clickable(onClick = onToggleFlag)
+                    .padding(horizontal = t.spacing.sm, vertical = t.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
+            ) {
+                EIcon(
+                    icon = EIcons.Flag,
+                    tint = if (flagged) t.colors.goldDark else t.colors.muted,
+                    size = 14.dp,
+                )
+                EText(
+                    text = s["exam.sheet.flag"],
+                    style = TextStyles.Micro,
+                    color = if (flagged) t.colors.goldDark else t.colors.muted,
+                    maxLines = 1,
+                )
+            }
         }
         ExamMaterial(group, catalog, host, session)
         EText(

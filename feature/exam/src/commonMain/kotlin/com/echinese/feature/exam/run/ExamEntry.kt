@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.slot.ScreenEntry
@@ -18,6 +20,7 @@ import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.engine.exam.runtime.ExamRuntime
 import com.echinese.feature.exam.PAPER_MODE_PRACTICE
+import com.echinese.feature.exam.sheet.AnswerSheet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlin.reflect.KClass
@@ -54,15 +57,21 @@ class ExamEntry(
                 session.tick()
             }
         }
-        ExamRunScreen(
-            session = session,
-            catalog = exams.catalog,
-            audio = exams.platform.audio,
-            recorder = exams.platform.recorder,
-            onClose = { nav.back() },
-            onOpenSheet = {},
-            onFinished = { nav.back() },
-        )
+        var sheetOpen by remember(session) { mutableStateOf(false) }
+        Box(Modifier.fillMaxSize()) {
+            ExamRunScreen(
+                session = session,
+                catalog = exams.catalog,
+                audio = exams.platform.audio,
+                recorder = exams.platform.recorder,
+                onClose = { nav.back() },
+                onOpenSheet = { sheetOpen = true },
+                onFinished = { nav.back() },
+            )
+            if (sheetOpen) {
+                AnswerSheet(session = session, onDismiss = { sheetOpen = false })
+            }
+        }
     }
 }
 
