@@ -3,12 +3,15 @@
 读取 docs/tasks/<ID>.md 的「允许修改的路径」，检查当前工作区相对 HEAD 的全部改动（含未跟踪文件）：
   S1 每个改动文件都必须匹配某一条「允许」路径
   S2 不能改 .ds/readonly.txt 登记的只读路径（任务卡明确允许的文件除外）
-  S3 shell/.../Plugins.kt 只允许新增行，不允许删除或修改已有行
+  S3 注册表文件（Plugins.kt、BuiltInRules.kt）只允许新增行，不允许删除或修改已有行
 """
 import fnmatch, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PLUGINS = "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt"
+APPEND_ONLY = [
+    "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt",
+    "engine/scoring/src/commonMain/kotlin/com/echinese/engine/scoring/rules/BuiltInRules.kt",
+]
 
 def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
@@ -48,11 +51,12 @@ def main():
             problems.append(f"S1 {f}：不在允许修改的路径内")
         elif any(glob_match(f, r) for r in readonly) and not any(p == f for p in allow):
             problems.append(f"S2 {f}：只读路径（接口 / 构建 / 文档）")
-    if PLUGINS in files:
-        diff = git("diff", "--unified=0", "HEAD", "--", PLUGINS)
-        removed = [l for l in diff.splitlines() if l.startswith("-") and not l.startswith("---")]
-        if removed:
-            problems.append(f"S3 {PLUGINS}：只允许新增注册行，发现删除或修改：{removed[:3]}")
+    for reg in APPEND_ONLY:
+        if reg in files:
+            diff = git("diff", "--unified=0", "HEAD", "--", reg)
+            removed = [l for l in diff.splitlines() if l.startswith("-") and not l.startswith("---")]
+            if removed:
+                problems.append(f"S3 {reg}：只允许新增注册行，发现删除或修改：{removed[:3]}")
     print(f"scope {task_id}：{len(files)} 个改动文件，允许路径 {len(allow)} 条")
     for p in problems:
         print("  - " + p)
