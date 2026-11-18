@@ -141,7 +141,8 @@ class DefaultExamSession(
         val s = _state.value
         indexOfPosition[to] ?: return false
         if (to == s.position) return true
-        if (!navigationPolicy.canGo(s.position, to, s.submittedSections)) return false
+        // 交卷后是回看（成绩报告解析），不受翻页策略限制
+        if (!s.finished && !navigationPolicy.canGo(s.position, to, s.submittedSections)) return false
         val timer = if (s.finished || to.section == s.position.section) {
             s.timer
         } else {

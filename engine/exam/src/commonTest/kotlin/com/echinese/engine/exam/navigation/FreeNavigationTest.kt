@@ -1,8 +1,10 @@
 package com.echinese.engine.exam.navigation
 
+import com.echinese.core.model.exam.Group
 import com.echinese.core.model.ext.Position
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FreeNavigationTest {
@@ -19,7 +21,12 @@ class FreeNavigationTest {
         assertEquals(false, FreeNavigation.sectionSubmit)
     }
 
-    @Test fun 内置翻页策略只有free() {
-        assertEquals(listOf("free"), builtInNavigation().map { it.type })
+    @Test fun 自由翻页保持题组配置的音频次数() {
+        assertNull(FreeNavigation.audioPlays(Group(id = "unlimited")))
+        assertEquals(2, FreeNavigation.audioPlays(Group(id = "limited", audioPlays = 2)))
+    }
+
+    @Test fun 内置翻页策略包含三种() {
+        assertEquals(listOf("free", "forward_only", "section_locked"), builtInNavigation().map { it.type })
     }
 }

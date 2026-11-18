@@ -42,7 +42,7 @@ class DefaultExamSessionTest {
     }
 
     @Test fun 下一题上一题跨题组跨分部() = runTest {
-        val session = harness(examplePaper()).session
+        val session = harness(examplePaper().copy(navigation = "free")).session
         assertEquals(Position(0, 0, 0), session.state.value.position)
 
         assertTrue(session.next())
@@ -69,7 +69,7 @@ class DefaultExamSessionTest {
     }
 
     @Test fun 分部计时的剩余时间与到时自动进入下一分部() = runTest {
-        val harness = harness(examplePaper())
+        val harness = harness(examplePaper().copy(navigation = "free"))
         val session = harness.session
         assertEquals("listening", session.state.value.timer.activeKey)
         assertEquals(1800, session.state.value.timer.remaining)
@@ -266,7 +266,7 @@ class DefaultExamSessionTest {
     }
 
     @Test fun 交卷后可以回看题目但不能再改答案() = runTest {
-        val harness = harness(examplePaper())
+        val harness = harness(examplePaper().copy(navigation = "free"))
         harness.session.submit()
         assertTrue(harness.session.go(Position(2, 0, 1)))
         harness.session.onResponse("pq1", answer("B"))
@@ -287,7 +287,7 @@ class DefaultExamSessionTest {
     }
 
     @Test fun 题组音频按配置限制播放次数() = runTest {
-        val session = harness(examplePaper()).session
+        val session = harness(examplePaper().copy(navigation = "free")).session
         assertTrue(session.canPlayAudio("g1"))
         session.onAudioPlayed("g1")
         assertFalse(session.canPlayAudio("g1"))
@@ -296,5 +296,13 @@ class DefaultExamSessionTest {
         session.onAudioPlayed("g2")
         assertTrue(session.canPlayAudio("g2"), "未配置限制的题组可以重复播放")
         assertFalse(session.canPlayAudio("missing"))
+    }
+
+    @Test fun 分部锁定交卷后可以回看所有分部() = runTest {
+        val session = harness(examplePaper()).session
+        assertFalse(session.go(Position(1, 0, 0)))
+        session.submit()
+        assertTrue(session.go(Position(0, 0, 0)))
+        assertTrue(session.go(Position(2, 0, 1)))
     }
 }

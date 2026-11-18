@@ -79,7 +79,7 @@ class TimingPolicyTest {
 
     @Test fun 内置计时与翻页策略清单() {
         assertEquals(setOf("paper_total", "per_section", "untimed"), builtInTiming().map { it.type }.toSet())
-        assertEquals(listOf("free"), builtInNavigation().map { it.type })
+        assertEquals(listOf("free", "forward_only", "section_locked"), builtInNavigation().map { it.type })
     }
 
     @Test fun 空剩余时间的分部计时也返回超时而不是崩溃() {
