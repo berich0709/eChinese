@@ -1,6 +1,9 @@
 package com.echinese.shell
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.settings.DbResumeStore
+import com.echinese.core.data.mock.MockResumeStore
+import com.echinese.core.data.api.LessonResumeStore
 import com.echinese.core.data.settings.DbSettingsRepository
 import com.echinese.core.data.mock.MockSyncApi
 import com.echinese.core.data.learning.DbLearningRepository
@@ -52,6 +55,8 @@ class AppGraph(
             learning = DbLearningRepository(local, MockSyncApi(), platform.device.online, appScope, base.learning),
         )
     }
+    /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
+    val resume: LessonResumeStore = db?.let(::DbResumeStore) ?: MockResumeStore()
     val catalog = StepCatalog(Plugins.steps, Plugins.stems, Plugins.options)
     val scoring = ScoringEngine(builtInRules())
     /** 待出分服务：后端就绪前用 Mock（2 秒后给出 70–95 分与逐字标注；老师批改不回填）。 */

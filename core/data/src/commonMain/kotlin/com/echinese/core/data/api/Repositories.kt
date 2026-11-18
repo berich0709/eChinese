@@ -154,3 +154,15 @@ data class Repositories(
     val config: ConfigRepository,
     val downloads: DownloadRepository,
 )
+
+/**
+ * 课时断点：退出时保存做到第几步，下次进入从那一步继续（E-06）。
+ * 只存步骤下标和已完成的统计（JSON），不存插件的临时作答。
+ */
+interface LessonResumeStore {
+    suspend fun save(lessonId: String, stepIndex: Int, statsJson: String)
+    suspend fun load(lessonId: String): LessonResume?
+    suspend fun clear(lessonId: String)
+}
+
+data class LessonResume(val lessonId: String, val stepIndex: Int, val statsJson: String)
