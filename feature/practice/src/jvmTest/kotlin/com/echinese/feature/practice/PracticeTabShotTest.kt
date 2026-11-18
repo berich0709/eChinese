@@ -11,6 +11,7 @@ import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.Langs
 import com.echinese.core.model.ext.Navigator
+import com.echinese.feature.practice.tools.ToolsStrings
 import com.echinese.core.model.route.Route
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
@@ -32,7 +33,7 @@ class PracticeTabShotTest {
             PhoneFrame {
                 ETheme(
                     tokens = Skins.byId("jade"),
-                    strings = Strings(Langs.ID, listOf(PracticeStrings)),
+                    strings = Strings(Langs.ID, listOf(PracticeStrings, ToolsStrings)),
                 ) {
                     PracticeScreen(state, nav)
                 }

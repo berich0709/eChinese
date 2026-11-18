@@ -40,6 +40,8 @@ import com.echinese.feature.learn.nodes.PaperNode
 import com.echinese.feature.learn.nodes.ReviewNode
 import com.echinese.feature.practice.PracticeStrings
 import com.echinese.feature.practice.session.ReviewEntry
+import com.echinese.feature.practice.tools.PinyinChartEntry
+import com.echinese.feature.practice.tools.ToolsStrings
 import com.echinese.feature.practice.session.ReviewStrings
 import com.echinese.feature.profile.ProfileStrings
 import com.echinese.feature.profile.ProfileTab
@@ -157,6 +159,7 @@ object Plugins {
         ExamEntry(g.repos, g.exams),
         ReviewEntry(g.repos, g.lessons),
         LoginEntry(g.repos, authProviders(g)),
+        PinyinChartEntry(g.platform.audio),
     )
 
     val strings: List<StringTable> = listOf(
@@ -178,6 +181,7 @@ object Plugins {
         NavStrings,
         LearnStrings,
         PracticeStrings,
+        ToolsStrings,
         ReviewStrings,
         ExamStrings,
         CourseStrings,

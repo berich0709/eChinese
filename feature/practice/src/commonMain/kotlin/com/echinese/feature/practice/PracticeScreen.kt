@@ -140,7 +140,7 @@ internal fun PracticeScreen(state: PracticeUiState, nav: Navigator) {
         }
 
         item(key = "tools") {
-            PracticeToolsSlot()
+            PracticeToolsSlot(nav)
         }
     }
 }
