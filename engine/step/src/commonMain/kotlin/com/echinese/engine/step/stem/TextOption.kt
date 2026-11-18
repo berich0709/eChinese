@@ -1,5 +1,9 @@
 package com.echinese.engine.step.stem
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import com.echinese.engine.step.kit.OptionStyle
+import com.echinese.engine.step.kit.LocalOptionStyle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -12,6 +16,8 @@ import com.echinese.engine.step.api.StepHost
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+private val ExamOptionStyle = TextStyles.HanziS.copy(fontSize = 20.sp, fontWeight = FontWeight.Normal)
+
 /** 文字选项：汉字 + 可选拼音（原型 .opt .hz / .py）。option：{"text": "菜单", "pinyin": "càidān"} */
 object TextOption : OptionRenderer {
     override val type = "text"
@@ -21,10 +27,16 @@ object TextOption : OptionRenderer {
         val c = LocalTokens.current.colors
         val text = option["text"]?.jsonPrimitive?.content.orEmpty()
         val pinyin = option["pinyin"]?.jsonPrimitive?.content
-        // 短的（词）用大字号居中；长的（句子）用正文字号
-        val long = text.length > 6
+        // 短的（词）用大字号居中；长的（句子）用正文字号；考试风格（原型 .exam .opt）一律 20sp 常规字重、左对齐
+        val exam = LocalOptionStyle.current == OptionStyle.Exam
+        val long = exam || text.length > 6
+        val style = when {
+            exam -> ExamOptionStyle
+            long -> TextStyles.Body.copy(fontSize = TextStyles.HanziS.fontSize * 0.8f)
+            else -> TextStyles.HanziM
+        }
         Column(horizontalAlignment = if (long) Alignment.Start else Alignment.CenterHorizontally) {
-            EText(text, style = if (long) TextStyles.Body.copy(fontSize = TextStyles.HanziS.fontSize * 0.8f) else TextStyles.HanziM, color = c.ink)
+            EText(text, style = style, color = c.ink)
             if (pinyin != null && host.pinyinDisplay != "off") EText(pinyin, style = TextStyles.Pinyin, color = c.muted)
         }
     }
