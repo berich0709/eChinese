@@ -13,40 +13,48 @@
       {
         "id": "l1",
         "text": "茶",
-        "pinyin": "chá"
+        "pinyin": "chá",
+        "key": "l1"
       },
       {
         "id": "l2",
         "text": "米饭",
-        "pinyin": "mǐfàn"
+        "pinyin": "mǐfàn",
+        "key": "l2"
       },
       {
         "id": "l3",
         "text": "菜单",
-        "pinyin": "càidān"
+        "pinyin": "càidān",
+        "key": "l3"
       },
       {
         "id": "l4",
         "text": "服务员",
-        "pinyin": "fúwùyuán"
+        "pinyin": "fúwùyuán",
+        "key": "l4"
       }
     ],
     "right": [
       {
         "id": "r1",
-        "text": "nasi"
+        "text": "nasi",
+        "key": "l2"
       },
       {
         "id": "r2",
-        "text": "pelayan"
+        "text": "pelayan",
+        "key": "l4"
       },
       {
         "id": "r3",
-        "text": "teh"
+        "text": "teh",
+        "key": "l1"
       },
       {
         "id": "r4",
-        "text": "menu"
+        "text": "menu",
+        "key": "l3"
       }
     ]
   },

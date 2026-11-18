@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonObject
  *
  * 作答结果的约定（由各插件的 encodeResponse 产出）：
  * - 单答案（单选、判断）：{"answer": <值>}
- * - 多选、配对：{"answer": [...]}
+ * - 多选：{"answer": ["a","c"]}；配对：{"answer": [["l1","r3"], ...]}（不用 pairs 等别名）
  * - 填空、句库匹配：{"blanks": [...]}
  * - 组句、部首组字：{"order": [...]}
  * - 描红：{"strokes": [{"points": [[x,y], ...]}, ...]}
