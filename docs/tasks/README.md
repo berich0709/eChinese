@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **53** 张。
+共 **88** 张卡：Claude 15 张，DeepSeek 73 张。已完成 **55** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -101,7 +101,7 @@
 | [K-01](K-01.md) | 考试引擎：分部、题组、计时策略 | DeepSeek | `:engine:exam` | C-04、S-02 | — | 6 | ✅ |
 | [K-02](K-02.md) | 翻页策略与分部交卷 | DeepSeek | `:engine:exam` | K-01 | — | 7 | ✅ |
 | [K-03](K-03.md) | 考试 Tab | DeepSeek | `:feature:exam` | D-05 | s-exam | 6 | ✅ |
-| [K-04](K-04.md) | 考试作答页 | DeepSeek | `:feature:exam` | K-01、D-04 | s-exam-run | 7 | ⬜ |
+| [K-04](K-04.md) | 考试作答页 | DeepSeek | `:feature:exam` | K-01、D-04 | s-exam-run | 7 | ✅ |
 | [K-05](K-05.md) | 答题卡面板 | DeepSeek | `:feature:exam` | K-02、D-06 | s-exam-card | 8 | ⬜ |
 | [K-06](K-06.md) | 返回拦截与交卷确认 | DeepSeek | `:feature:exam` | K-04 | — | 8 | ⬜ |
 | [K-07](K-07.md) | 成绩报告 | DeepSeek | `:feature:exam` | K-05、E-04 | s-exam-result | 9 | ⬜ |
@@ -117,7 +117,7 @@
 | [A-03](A-03.md) | 登录页与 AuthProvider（Mock） | DeepSeek | `:feature:account` | C-04、D-04 | s-login | 6 | ⬜ |
 | [A-04](A-04.md) | Google 登录 | DeepSeek | `:androidApp` | A-03 | — | 7 | ⬜ |
 | [A-05](A-05.md) | 游客模式与数据合并 | DeepSeek | `:feature:account` | A-03、R-03 | — | 7 | ⬜ |
-| [B-01](B-01.md) | 班级 Tab | DeepSeek | `:feature:class` | D-05 | s-class | 6 | ⬜ |
+| [B-01](B-01.md) | 班级 Tab | DeepSeek | `:feature:class` | D-05 | s-class | 6 | ✅ |
 | [B-02](B-02.md) | Tab 由配置决定 | DeepSeek | `:shell` | H-01 | — | 4 | ⬜ |
 | [M-01](M-01.md) | 我的 Tab | DeepSeek | `:feature:profile` | R-06、D-05 | s-me | 6 | ⬜ |
 | [M-02](M-02.md) | 下载管理页 | DeepSeek | `:feature:profile` | R-05 | s-downloads | 6 | ⬜ |
