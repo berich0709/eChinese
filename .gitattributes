@@ -1,0 +1,3 @@
+# 只增不删的注册表：合并时自动保留两边新增的行
+shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt merge=union
+engine/scoring/src/commonMain/kotlin/com/echinese/engine/scoring/rules/BuiltInRules.kt merge=union
