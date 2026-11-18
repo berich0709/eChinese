@@ -29,6 +29,9 @@ sealed interface Route {
     // 我的
     @Serializable @SerialName("downloads") data object DownloadsRoute : Route
     @Serializable @SerialName("scan") data object ScanRoute : Route
+    // 账号
+    /** 登录页。[reason]：save_progress（游客完成课时后）/ class（加入班级前）/ purchase …，决定标题文案。 */
+    @Serializable @SerialName("login") data class LoginRoute(val reason: String = "save_progress") : Route
     // Tab
     @Serializable @SerialName("tab") data class TabRoute(val tab: String) : Route
 }

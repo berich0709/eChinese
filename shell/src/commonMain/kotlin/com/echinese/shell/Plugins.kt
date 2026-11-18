@@ -3,6 +3,7 @@ package com.echinese.shell
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.StringTable
 import com.echinese.core.designsystem.slot.CourseLayout
+import com.echinese.core.model.ext.AuthProvider
 import com.echinese.core.designsystem.slot.HomeModule
 import com.echinese.core.designsystem.slot.NodePlugin
 import com.echinese.core.designsystem.slot.ScreenEntry
@@ -122,6 +123,10 @@ object Plugins {
     fun homeModules(g: AppGraph): List<HomeModule> = listOf(
         DailyQuestModule(g.repos),
         ReviewDueModule(g.repos),
+    )
+
+    /** 登录方式（手机验证码、邮箱、机构账号、Google …）；登录页按注册顺序显示，新增方式只加一行。 */
+    fun authProviders(g: AppGraph): List<AuthProvider> = listOf(
     )
 
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
