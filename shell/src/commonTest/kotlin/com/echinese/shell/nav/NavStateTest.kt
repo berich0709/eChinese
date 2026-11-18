@@ -133,4 +133,29 @@ class NavStateTest {
         assertTrue(state.backOrExit())
         assertNull(state.top)
     }
+
+    @Test fun 返回拦截优先于出栈且页面主动返回不受拦截() {
+        val nav = NavState()
+        nav.go(Route.PaperRoute("p1"))
+        var asked = 0
+        val unregister = nav.register { asked++ }
+        assertTrue(nav.backOrExit())
+        assertEquals(1, asked)
+        assertEquals(Route.PaperRoute("p1"), nav.top, "系统返回被拦截，页面还在")
+        nav.back()
+        assertEquals(null, nav.top, "页面主动返回直接出栈")
+        unregister()
+        assertFalse(nav.backOrExit(), "拦截注销后学习 Tab 根页返回即退出")
+    }
+
+    @Test fun 后登记的拦截器优先() {
+        val nav = NavState()
+        val calls = mutableListOf<String>()
+        nav.register { calls += "a" }
+        val second = nav.register { calls += "b" }
+        nav.backOrExit()
+        second()
+        nav.backOrExit()
+        assertEquals(listOf("b", "a"), calls)
+    }
 }

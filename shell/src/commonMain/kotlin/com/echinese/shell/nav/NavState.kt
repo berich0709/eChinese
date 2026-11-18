@@ -1,5 +1,6 @@
 package com.echinese.shell.nav
 
+import com.echinese.core.designsystem.slot.BackInterceptors
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +44,14 @@ data class NavSnapshot(
  */
 class NavState(
     val initialTab: String = LEARN_TAB,
-) : Navigator {
+) : Navigator, BackInterceptors {
+    private val interceptors = mutableListOf<() -> Unit>()
+
+    override fun register(onBack: () -> Unit): () -> Unit {
+        interceptors += onBack
+        return { interceptors.remove(onBack) }
+    }
+
     private val _state = MutableStateFlow(NavSnapshot(initialTab))
     val state: StateFlow<NavSnapshot> = _state.asStateFlow()
 
@@ -69,8 +77,9 @@ class NavState(
     }
 
     /** [com.echinese.core.model.ext.Navigator] 的返回：忽略是否已到根页，交给调用方决定。 */
+    /** 页面主动返回（关闭按钮、确认退出后）：直接出栈，不经过返回拦截。 */
     override fun back() {
-        backOrExit()
+        pop()
     }
 
     /**
@@ -78,6 +87,13 @@ class NavState(
      * false 表示学习 Tab 已在根页，平台壳可以退出 App。
      */
     fun backOrExit(): Boolean {
+        // 页面登记了返回拦截（考试中、课时中）：交给最后登记的那个处理，例如弹确认
+        interceptors.lastOrNull()?.let { it(); return true }
+        return pop()
+    }
+
+    /** 出栈规则：二级页回上一级；非首个 Tab 的根页回首个 Tab；首个 Tab 根页返回 false。 */
+    private fun pop(): Boolean {
         val current = _state.value
         if (current.stack.isNotEmpty()) {
             update { it.copy(stacks = it.stacks + (it.currentTab to it.stack.dropLast(1))) }

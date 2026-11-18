@@ -1,6 +1,10 @@
 package com.echinese.core.designsystem.slot
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import com.echinese.core.model.Keyed
 import com.echinese.core.model.Registry
 import com.echinese.core.model.account.Session
@@ -58,4 +62,26 @@ interface NodePlugin : Keyed {
 /** 课程展示方式。[type]：path / list / grid / schedule …… */
 interface CourseLayout : Keyed {
     @Composable fun Layout(course: Course, tree: NodeTree, nodes: Registry<NodePlugin>, onNode: (Node) -> Unit)
+}
+
+/**
+ * 返回拦截：考试中、课时中按返回键要先弹确认。导航宿主（shell）实现并通过 [LocalBackInterceptors] 提供；
+ * 页面用 [InterceptBack] 声明「我在屏幕上时拦截返回」，不依赖平台的 BackHandler（iOS 也能用同一套）。
+ */
+interface BackInterceptors {
+    /** 登记一个拦截器，返回注销函数。后登记的优先。 */
+    fun register(onBack: () -> Unit): () -> Unit
+}
+
+val LocalBackInterceptors = staticCompositionLocalOf<BackInterceptors?> { null }
+
+/** 本页在组合中且 [enabled] 时，系统返回键交给 [onBack]（例如弹出退出确认），不再直接出栈。 */
+@Composable
+fun InterceptBack(enabled: Boolean = true, onBack: () -> Unit) {
+    val interceptors = LocalBackInterceptors.current ?: return
+    val current by rememberUpdatedState(onBack)
+    DisposableEffect(interceptors, enabled) {
+        val unregister = if (enabled) interceptors.register { current() } else null
+        onDispose { unregister?.invoke() }
+    }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -19,6 +20,7 @@ import com.echinese.core.designsystem.components.button.GhostButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.str
+import com.echinese.core.designsystem.slot.LocalBackInterceptors
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -54,6 +56,7 @@ fun NavHost(
     val pageEntry = page?.let(::entryOf)
     val t = LocalTokens.current
 
+    CompositionLocalProvider(LocalBackInterceptors provides state) {
     Box(Modifier.fillMaxSize().background(t.colors.bg)) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -74,6 +77,7 @@ fun NavHost(
             }
         }
         sheet?.let { (route, entry) -> entry.Content(route, state) }
+    }
     }
 }
 
