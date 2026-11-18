@@ -28,5 +28,7 @@
  "S-01": "done",
  "S-02": "done",
  "S-03": "done",
- "T-01": "done"
+ "T-01": "done",
+ "T-03": "running",
+ "T-04": "running"
 }
