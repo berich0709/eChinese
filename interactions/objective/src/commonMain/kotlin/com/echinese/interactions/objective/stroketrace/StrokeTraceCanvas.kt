@@ -75,8 +75,8 @@ internal fun TraceCanvas(
         Modifier
             .size(260.dp)
             .clip(shape)
-            .background(t.colors.card, shape)
-            .border(3.dp, t.colors.line, shape)
+            .background(t.colors.gridPaper, shape)
+            .border(3.dp, t.colors.gridBorder, shape)
             .testTag(TraceCanvasTag)
             .semantics { contentDescription = description }
             .pointerInput(enabled) {
@@ -102,7 +102,7 @@ internal fun TraceCanvas(
     ) {
         Canvas(Modifier.fillMaxSize()) {
             withTransform({ scale(size.width / 100f, size.height / 100f, pivot = Offset.Zero) }) {
-                drawGrid(t.colors.line)
+                drawGrid(t.colors.gridLine)
                 if (showTemplate) {
                     paths.forEach { path -> drawPath(path, t.colors.line, style = strokeStyle()) }
                 }

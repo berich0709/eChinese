@@ -19,6 +19,8 @@ data class Palette(
     /** 考试板块的严肃配色，不随皮肤变化。 */
     val exam: Color, val exam2: Color, val examSoft: Color,
     val lock: Color, val lockDark: Color, val lockInk: Color,
+    /** 田字格（描红、书写）：边框、参考线、纸面。 */
+    val gridBorder: Color, val gridLine: Color, val gridPaper: Color,
     val onBrand: Color, val scrim: Color,
 )
 

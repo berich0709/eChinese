@@ -14,6 +14,7 @@ object Skins {
         bad = Color(0xFFE5484D), badDark = Color(0xFFB8333A), badBg = Color(0xFFFDECEC),
         exam = Color(0xFF13233D), exam2 = Color(0xFF1D3557), examSoft = Color(0xFFEEF2F8),
         lock = Color(0xFFE3E8E5), lockDark = Color(0xFFCDD5D1), lockInk = Color(0xFFA3B0AA),
+        gridBorder = Color(0xFFE9B9B4), gridLine = Color(0xFFF0CFCB), gridPaper = Color(0xFFFFFDF9),
         onBrand = Color(0xFFFFFFFF), scrim = Color(0x800C1612),
     )
 
