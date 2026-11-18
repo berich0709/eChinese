@@ -53,7 +53,7 @@ class StepResolverTest {
 
     @Test fun 版本过高视为不支持() {
         val r = assertIs<Resolution.Unsupported>(StepResolver.resolve(step("single_choice", version = 2), catalog, StepMode.Learn))
-        assertTrue("版本" in r.reason)
+        assertTrue("version" in r.reason)
     }
 
     @Test fun 不支持当前模式() = assertIs<Resolution.Unsupported>(StepResolver.resolve(step("learn_only"), catalog, StepMode.Exam)).let { }

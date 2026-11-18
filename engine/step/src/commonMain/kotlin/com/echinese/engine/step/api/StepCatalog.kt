@@ -38,18 +38,18 @@ object StepResolver {
         for (candidate in listOf(step) + step.fallback) {
             val plugin = catalog.steps[candidate.type]
             when {
-                plugin == null -> reasons += "${candidate.type}：未注册"
-                candidate.version > plugin.version -> reasons += "${candidate.type}：版本 ${candidate.version} 高于 ${plugin.version}"
-                mode !in plugin.supportedModes -> reasons += "${candidate.type}：不支持 $mode 模式"
-                !catalog.hostCapabilities.containsAll(plugin.capabilities) -> reasons += "${candidate.type}：缺少能力 ${plugin.capabilities - catalog.hostCapabilities}"
+                plugin == null -> reasons += "${candidate.type}: not registered"
+                candidate.version > plugin.version -> reasons += "${candidate.type}: version ${candidate.version} > supported ${plugin.version}"
+                mode !in plugin.supportedModes -> reasons += "${candidate.type}: mode $mode not supported"
+                !catalog.hostCapabilities.containsAll(plugin.capabilities) -> reasons += "${candidate.type}: missing capabilities ${plugin.capabilities - catalog.hostCapabilities}"
                 else -> {
                     val payload = runCatching { plugin.decode(candidate.payload) }
-                        .getOrElse { reasons += "${candidate.type}：payload 不合法（${it.message}）"; null }
+                        .getOrElse { reasons += "${candidate.type}: invalid payload (${it.message})"; null }
                     if (payload != null) return Resolution.Playable(candidate, plugin, payload, degraded = candidate !== step)
                 }
             }
         }
-        return Resolution.Unsupported(step, reasons.joinToString("；"))
+        return Resolution.Unsupported(step, reasons.joinToString("; "))
     }
 
     /** 考试开考前预检：返回不能播放的题目，非空就不允许开考。 */

@@ -35,6 +35,8 @@ def allow(x):
     sub = ("/" + x["pkg"]) if x["pkg"] else ""
     test = src.replace("/src/commonMain/", "/src/commonTest/").replace("/src/main/", "/src/test/")
     out = [f"`{src}{sub}/**`", f"`{test}{sub}/**`"]
+    if x["ui"]:
+        out.append(f"`{test.replace('/commonTest/', '/jvmTest/')}{sub}/**`（截图测试，只能放 jvmTest）")
     if x["ui"]: out.append(f"`{d}/screenshots/{x['id']}/**`（截图测试基准图）")
     if x["id"] == "D-02": out.append(f"`{d}/src/commonMain/composeResources/files/strings/**`")
     if x["register"] and m != ":shell":

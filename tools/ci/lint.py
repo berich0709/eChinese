@@ -1,6 +1,8 @@
 """代码规范检查（门禁）。用法：python3 tools/ci/lint.py [:模块路径]
 
-规则（只检查 engine / interactions / feature / shell 的正式代码，不检查测试和 core:designsystem）：
+规则（只检查正式代码，不检查测试）：
+  L1、L2 只用于 engine / interactions / feature / shell —— core:designsystem 正是定义颜色和文案的地方，
+  core:model / core:data 里的示例与 Mock 数据也允许出现汉字。其余规则所有模块都检查。
   L1 不能硬编码颜色：Color(0x…)、Color.Red 之类、"#RRGGBB"
   L2 不能硬编码界面文案：字符串字面量里出现汉字；Text("字母…") 直接写死英文/印尼文
   L3 单个 Kotlin 文件不超过 400 行（拆小，避免旧版 561 行的大文件）
@@ -37,15 +39,19 @@ MATERIAL = re.compile(r'^import\s+androidx\.compose\.material3?\.')
 
 def check_file(path, problems):
     rel = os.path.relpath(path, ROOT)
+    business = rel.split("/")[0] in LAYERS
     src = open(path, encoding="utf-8").read()
     lines = src.splitlines()
     if len(lines) > MAX_LINES:
         problems.append(f"{rel}: L3 文件 {len(lines)} 行，超过 {MAX_LINES} 行，请拆分")
     for i, line in enumerate(lines, 1):
+        stripped = line.lstrip()
+        if stripped.startswith(("*", "/*", "//")):
+            continue  # 注释与 KDoc 不检查
         code = line.split("//")[0]
-        if COLOR.search(code):
+        if business and COLOR.search(code):
             problems.append(f"{rel}:{i}: L1 硬编码颜色，请用 LocalTokens")
-        if CJK_LITERAL.search(code) or TEXT_LITERAL.search(code):
+        if business and (CJK_LITERAL.search(code) or TEXT_LITERAL.search(code)):
             problems.append(f"{rel}:{i}: L2 硬编码文案，请用 LocalStrings（内容数据请放在 Mock 或示例 JSON 里）")
         if DEBUG.search(code):
             problems.append(f"{rel}:{i}: L4 不要留 println / TODO() 占位")
