@@ -45,10 +45,16 @@ private const val LOCKED_ALPHA = 0.35f
 
 /**
  * 答题卡面板（原型 #s-exam-card）：按分部分组的 9 列题号网格、图例、跳题和底部交卷。
- * 只读 [ExamSession] 的 state / sheet()，跳题和交卷都调用引擎；面板显示由页面内的状态控制。
+ * 只读 [ExamSession] 的 state / sheet()，跳题直接调用引擎；交本部分 / 交卷只向宿主发请求（由宿主弹确认），
+ * 面板显示由页面内的状态控制。
  */
 @Composable
-fun AnswerSheet(session: ExamSession, onDismiss: () -> Unit) {
+fun AnswerSheet(
+    session: ExamSession,
+    onDismiss: () -> Unit,
+    onSubmitSection: () -> Unit = {},
+    onSubmit: () -> Unit = {},
+) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val state by session.state.collectAsState()
@@ -121,8 +127,7 @@ fun AnswerSheet(session: ExamSession, onDismiss: () -> Unit) {
             ExamButton(
                 text = s[sheetSubmitLabelKey(sectionSubmit)],
                 onClick = {
-                    if (sectionSubmit) session.submitSection() else session.submit()
-                    onDismiss()
+                    if (sectionSubmit) onSubmitSection() else onSubmit()
                 },
                 modifier = Modifier.weight(1f),
                 primary = true,

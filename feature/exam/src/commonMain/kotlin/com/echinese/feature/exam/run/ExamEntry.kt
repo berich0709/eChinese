@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -13,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.exam.Paper
@@ -27,8 +29,9 @@ import kotlin.reflect.KClass
 
 /**
  * 考试作答页宿主（[Route.PaperRoute]）：按 paperId 取试卷、按 mode 决定练习 / 考试模式，
- * 打开 [ExamRuntime] 的会话并驱动每秒 `tick`。关闭、交卷都先直接回上一页（返回拦截与交卷确认是 K-06，
- * 成绩报告是 K-07），答题卡面板是 K-05，本卡底部中间的「已答 / 总数」只预留回调。
+ * 打开 [ExamRuntime] 的会话并驱动每秒 `tick`。系统返回键由 [InterceptBack] 交给本页，
+ * 与左上角关闭、底部 / 答题卡的交卷一起弹确认（逻辑在 [ConfirmLogic.kt]）；确认后退出直接 nav.back()。
+ * 计时到点由引擎自动交卷，不经过这里的确认。成绩报告是 K-07，交卷完成后先回上一页。
  */
 class ExamEntry(
     private val repos: Repositories,
@@ -58,18 +61,51 @@ class ExamEntry(
             }
         }
         var sheetOpen by remember(session) { mutableStateOf(false) }
+        var confirm by remember(session) { mutableStateOf<ConfirmSpec?>(null) }
+        val state by session.state.collectAsState()
+        val answered = state.responses.keys
+        InterceptBack(enabled = interceptBack(state.finished)) {
+            // 确认面板已经打开时，返回键先关面板；否则弹退出确认。
+            confirm = if (confirm != null) null else backConfirmation(state.finished, practice)
+        }
         Box(Modifier.fillMaxSize()) {
             ExamRunScreen(
                 session = session,
                 catalog = exams.catalog,
                 audio = exams.platform.audio,
                 recorder = exams.platform.recorder,
-                onClose = { nav.back() },
+                onClose = { confirm = backConfirmation(state.finished, practice) },
                 onOpenSheet = { sheetOpen = true },
                 onFinished = { nav.back() },
+                onSubmitSection = {
+                    confirm = sectionConfirmation(loaded, answered, state.position.section)
+                },
+                onSubmit = { confirm = submitConfirmation(loaded, answered) },
             )
             if (sheetOpen) {
-                AnswerSheet(session = session, onDismiss = { sheetOpen = false })
+                AnswerSheet(
+                    session = session,
+                    onDismiss = { sheetOpen = false },
+                    onSubmitSection = {
+                        confirm = sectionConfirmation(loaded, answered, state.position.section)
+                    },
+                    onSubmit = { confirm = submitConfirmation(loaded, answered) },
+                )
+            }
+            confirm?.let { spec ->
+                ExamConfirmSheet(
+                    spec = spec,
+                    onDismiss = { confirm = null },
+                    onConfirm = {
+                        confirm = null
+                        sheetOpen = false
+                        when (spec.kind) {
+                            ConfirmKind.Exit -> nav.back()
+                            ConfirmKind.SubmitSection -> session.submitSection()
+                            ConfirmKind.Submit -> session.submit()
+                        }
+                    },
+                )
             }
         }
     }

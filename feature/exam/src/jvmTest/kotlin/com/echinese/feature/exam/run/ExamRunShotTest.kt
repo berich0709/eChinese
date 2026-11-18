@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -217,6 +218,36 @@ class ExamRunShotTest {
         }
     }
 
+    /** 考试页上盖一层确认面板，和宿主的真实叠放方式一致。 */
+    private fun shotWithConfirm(name: String, harness: ShotSession, spec: ConfirmSpec) {
+        runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
+            setContent {
+                PhoneFrame {
+                    ETheme(
+                        tokens = Skins.byId("jade"),
+                        strings = Strings(Langs.ID, listOf(ExamStrings, DesignStrings)),
+                        motion = MotionLevel.Off,
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
+                            ExamRunScreen(
+                                session = harness.session,
+                                catalog = harness.catalog,
+                                audio = harness.audio,
+                                recorder = harness.recorder,
+                                onClose = {},
+                                onOpenSheet = {},
+                                onFinished = {},
+                            )
+                            ExamConfirmSheet(spec = spec, onDismiss = {}, onConfirm = {})
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+        }
+    }
+
     @Test
     fun examRun() = shot("exam_run", newSession())
 
@@ -225,5 +256,20 @@ class ExamRunShotTest {
         val harness = newSession()
         harness.session.tick(1755)
         shot("exam_run_last_minute", harness)
+    }
+
+    @Test
+    fun examExitConfirm() {
+        shotWithConfirm("exam_exit_confirm", newSession(), exitConfirmation(practice = false))
+    }
+
+    @Test
+    fun examSubmitConfirm() {
+        val harness = newSession()
+        val spec = submitConfirmation(
+            paper = harness.session.paper,
+            answered = harness.session.state.value.responses.keys,
+        )
+        shotWithConfirm("exam_submit_confirm", harness, spec)
     }
 }
