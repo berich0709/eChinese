@@ -277,7 +277,15 @@ t(id="L-04", ms="M4", title="学习页底部双卡", module=LRN, pkg="home", pre
   accept=["截图：learn_cards（两张卡并排）", "单测：进度比例计算（目标为 0、超过目标）"], ui=True, register=True)
 t(id="L-05", ms="M4", title="课程切换面板", module=LRN, pkg="courses", pre=["D-06"], proto=["s-course"],
   goal="主线课（HSK 1 … 7–9）、专项课；当前课高亮；无权益显示 Premium 并打开解锁面板（通过路由）。",
-  accept=["截图：course_sheet"], ui=True)
+  ctx=["面板式二级页（契约只读）：ScreenEntry.sheet = true 时导航宿主先渲染学习 Tab，再把本页画在上面；本页用 designsystem 的 BottomSheet 画面板，onDismiss 调 nav.back()",
+       "HUD 的课程胶囊已调用 nav.go(Route.CoursePickerRoute)；切换课程用 LearnModel(repos).selectCourse(id)（写设置，学习 Tab 自动刷新）",
+       "数据：repos.courses.courses(\"hsk\")（Course.kind main / special、level、unitCount、lessonCount、offerIds）；完成度 repos.learning.progress(courseId).completion；当前课 = LearnModel.pickCourse(courses, settings.currentCourseId)；是否拥有：repos.entitlements.entitlements 的 covers(ContentRef(\"course\", id), clock.nowMs())（core:model commerce），offerIds 为空即免费",
+       "Mock：hsk1 完成度 1.0、hsk2 当前在学 0.45、hsk5 / hsk6 / hsk79 需要 of-hsk-adv（兑换码 HSK-ADV-2026 可解锁）"],
+  reqs=["courses/CoursePickerEntry.kt：class CoursePickerEntry(repos: Repositories, clock: Clock) : ScreenEntry，route = Route.CoursePickerRoute::class，sheet = true；在 Plugins.kt 的 screens(g) 注册 CoursePickerEntry(g.repos, g.platform.clock)",
+        "原型 s-course：标题、「主线课程」「专项课程」分组标题；每行左侧方块（等级数字，7–9 等用 level 去掉 HSK 前缀），右侧按状态：完成（完成度 = 1）绿勾、当前（高亮底 + 描边 + 进度条 + 「正在学习 · 45%」）、可学（箭头 + 「12 单元 · 60 课」）、锁定（灰方块 + Premium 胶囊）",
+        "点可学 / 完成的课：selectCourse 后 nav.back()；点当前课：nav.back()；点锁定的课：nav.back() 后 nav.go(Route.UnlockRoute(course.offerIds))",
+        "列表可滚动（LazyColumn），面板最高到屏幕 85%；文案写在 courses/CourseStrings.kt（prefix learn.course.），在 Plugins.kt strings 注册"],
+  accept=["截图：course_sheet（盖在学习 Tab 上）", "单测：行状态判断（完成 / 当前 / 可学 / 锁定，含拥有权益后不再锁定）"], ui=True, register=True)
 t(id="L-06", ms="M4", title="课时页宿主与刷新", module=LRN, pkg="lesson", pre=["E-05", "L-03"],
   goal="从节点进入课时，完成后显示完成页，回到路径时节点状态已刷新（先乐观，后以服务端为准）。",
   ctx=["已有（Claude 写的骨架，本卡在它上面改）：feature/learn/.../lesson/LessonEntry.kt（ScreenEntry，LessonRoute → 取课时 → LessonRuntime.Player）；当前关闭和完成都直接 nav.back()",
@@ -368,8 +376,18 @@ t(id="M-02", ms="M6", title="下载管理页", module=PRF, pkg="downloads", pre=
   goal="存储用量、仅 Wi-Fi、课程下载列表（完成 / 下载中 / 未下载）、同步状态。", accept=["截图：downloads"], ui=True)
 COM = ":feature:commerce"
 t(id="M-03", ms="M6", title="解锁面板与兑换码", module=COM, pre=["C-04", "D-06"], proto=["s-unlock"],
-  goal="解锁面板、兑换码输入、PaymentProvider(redeem_code) Mock、EntitlementChecker 接入。",
-  accept=["截图：unlock_sheet", "单测：兑换成功后权益生效"], ui=True, register=True)
+  goal="解锁面板、兑换码输入、EntitlementChecker 接入。",
+  ctx=["面板式二级页（契约只读）：ScreenEntry.sheet = true，导航宿主先渲染下层页再画本页；用 designsystem 的 BottomSheet，onDismiss 调 nav.back()",
+       "入口：Route.UnlockRoute(offerIds)（路径锁定节点、课程切换面板、考试 Tab 都会跳过来）",
+       "数据：repos.entitlements.offers(ids)（Offer.title / benefits / providers / priceText）、redeem(code)（RedeemResult.Success / Failed(messageKey)）、entitlements；判断拥有用 core:model commerce 的 covers()",
+       "输入框用 designsystem 的 ETextField（components/input），不要自己写 BasicTextField",
+       "Mock 兑换码：HSK4-MOCK-2026（模考包）、HSK-ADV-2026（HSK 5–9 课程）"],
+  reqs=["unlock/UnlockEntry.kt：class UnlockEntry(repos: Repositories) : ScreenEntry，route = Route.UnlockRoute::class，sheet = true；在 Plugins.kt 的 screens(g) 注册",
+        "原型 s-unlock：钥匙图标块、offer 标题（多个 offer 时取第一个，其余以后再做）、权益清单（绿勾）、兑换码输入框（钥匙图标）+「激活」主按钮（输入为空时禁用）、「或」分隔线、「扫描机构二维码」行（nav.go(Route.ScanRoute)）、「联系合作机构」行（暂时只记一个 host 无关的空操作，留 TODO 说明，不要用 TODO()）、底部小字「应用内购买即将开放」",
+        "兑换：成功 → 面板内显示成功提示后 nav.back()（权益已写入仓库，下层页面会随 entitlements 刷新）；失败 → 输入框红框 + 文案（messageKey 如 commerce.redeem_invalid 要在文案表里有三语）",
+        "entitlement/RepoEntitlementChecker.kt：class RepoEntitlementChecker(entitlements: EntitlementRepository, clock: Clock) : EntitlementChecker（core:model ext 契约），用 covers() 判断，未拥有返回 Access.Locked(offers)；先不处理离线宽限期",
+        "文案写在 CommerceStrings（prefix commerce.），在 Plugins.kt strings 注册"],
+  accept=["截图：unlock_sheet（空输入）、unlock_error（兑换失败红框）", "单测：兑换成功后权益生效（covers 为 true）；兑换码错误返回 Failed；RepoEntitlementChecker 的 Granted / Locked"], ui=True, register=True)
 SH = ":shell"
 t(id="H-01", ms="M6", title="导航宿主", module=SH, pkg="nav", pre=["C-01"],
   proto=["s-learn"], ui=True,
