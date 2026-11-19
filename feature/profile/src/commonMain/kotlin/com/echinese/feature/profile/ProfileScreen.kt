@@ -56,8 +56,11 @@ internal fun ProfileScreen(
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
+    val debugInfo = LocalProfileDebugInfo.current
     var sheet by remember { mutableStateOf<ProfileSheet?>(null) }
     var demoLogout by remember { mutableStateOf(false) }
+    var debugSheet by remember { mutableStateOf(false) }
+    var versionLongPresses by remember { mutableStateOf(0) }
 
     Box(Modifier.fillMaxSize().background(t.colors.bg)) {
         LazyColumn(
@@ -138,6 +141,20 @@ internal fun ProfileScreen(
                     )
                 }
             }
+            if (debugInfo != null) {
+                item(key = "profile-version") {
+                    ProfileVersionFooter(
+                        versionCode = debugInfo.appVersionCode,
+                        onLongPress = {
+                            versionLongPresses += 1
+                            if (versionLongPresses >= DEBUG_LONG_PRESS_COUNT) {
+                                versionLongPresses = 0
+                                debugSheet = true
+                            }
+                        },
+                    )
+                }
+            }
         }
 
         sheet?.let { kind ->
@@ -175,6 +192,10 @@ internal fun ProfileScreen(
                     onDiscardSignOut()
                 },
             )
+        }
+
+        if (debugSheet && debugInfo != null) {
+            ProfileDebugSheet(info = debugInfo, onDismiss = { debugSheet = false })
         }
     }
 }
