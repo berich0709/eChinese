@@ -21,9 +21,14 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.exam.Group
+import com.echinese.core.model.content.Step
 import com.echinese.core.model.content.StemBlock
 import com.echinese.engine.exam.api.ExamSession
+import com.echinese.engine.step.api.StemColumn
+import com.echinese.engine.step.api.StepCatalog
 import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.exam.runtime.ExamHost
 
 private const val DISABLED_ALPHA = 0.6f
 
@@ -72,4 +77,20 @@ internal fun ExamAudioBar(
             )
         }
     }
+}
+
+/** 单题自己的题干（定级卷、练习卷常把音频和句子挂在题上而不是题组上）；音频沿用题组的播放次数限制。 */
+@Composable
+internal fun ItemStem(
+    item: Step,
+    group: Group,
+    catalog: StepCatalog,
+    host: ExamHost,
+    session: ExamSession,
+) {
+    val blocks = remember(item) { item.stem.filterNot { it.type == AUDIO_STEM_TYPE } }
+    item.stem.filter { it.type == AUDIO_STEM_TYPE }.forEach { block ->
+        ExamAudioBar(block = block, groupId = group.id, session = session, host = host)
+    }
+    if (blocks.isNotEmpty()) StemColumn(blocks, catalog, host)
 }

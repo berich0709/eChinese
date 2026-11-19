@@ -128,10 +128,11 @@ internal fun ExamRunScreen(
             ExamRunFooter(
                 paper = paper,
                 state = state,
+                sectionSubmit = session.sectionSubmit,
                 onPrev = { session.prev() },
                 onOpenSheet = onOpenSheet,
                 onAction = {
-                    when (footerAction(paper, state.position)) {
+                    when (footerAction(paper, state.position, session.sectionSubmit)) {
                         ExamFooterAction.Next -> session.next()
                         ExamFooterAction.SubmitSection -> onSubmitSection()
                         ExamFooterAction.Submit -> onSubmit()
@@ -313,6 +314,7 @@ private fun ExamRunBody(
             style = TextStyles.H2,
             color = t.colors.ink,
         )
+        ItemStem(item, group, catalog, host, session)
         when (resolution) {
             is Resolution.Playable -> RenderStep(
                 playable = resolution,
@@ -348,6 +350,7 @@ private fun ExamMaterial(
 private fun ExamRunFooter(
     paper: Paper,
     state: ExamState,
+    sectionSubmit: Boolean,
     onPrev: () -> Unit,
     onOpenSheet: () -> Unit,
     onAction: () -> Unit,
@@ -355,7 +358,7 @@ private fun ExamRunFooter(
     val t = LocalTokens.current
     val s = LocalStrings.current
     val position = state.position
-    val action = remember(paper, position) { footerAction(paper, position) }
+    val action = remember(paper, position, sectionSubmit) { footerAction(paper, position, sectionSubmit) }
     val prevEnabled = remember(paper, position) { previousEnabled(paper, position) }
     Column(Modifier.fillMaxWidth().background(t.colors.card)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.colors.line))

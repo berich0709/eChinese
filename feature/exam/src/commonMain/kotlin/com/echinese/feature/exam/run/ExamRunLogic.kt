@@ -34,12 +34,13 @@ internal fun positionsOf(paper: Paper): List<Position> = buildList {
 }
 
 /** 当前题的下一个动作；最后一题交卷，分部最后一题交本部分，其余下一题。 */
-internal fun footerAction(paper: Paper, position: Position): ExamFooterAction {
+internal fun footerAction(paper: Paper, position: Position, sectionSubmit: Boolean = true): ExamFooterAction {
     val positions = positionsOf(paper)
     val index = positions.indexOf(position)
     if (index < 0) return ExamFooterAction.Next
     if (index == positions.lastIndex) return ExamFooterAction.Submit
-    return if (positions[index + 1].section == position.section) {
+    // 不按分部交卷的策略（自由翻页）跨分部直接下一题
+    return if (!sectionSubmit || positions[index + 1].section == position.section) {
         ExamFooterAction.Next
     } else {
         ExamFooterAction.SubmitSection

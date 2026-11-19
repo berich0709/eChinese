@@ -68,6 +68,8 @@ class ExamRunLogicTest {
     @Test
     fun 整卷末题变为交卷() {
         assertEquals(ExamFooterAction.Submit, footerAction(twoSections, Position(1, 0, 0)))
+        // 自由翻页（不按分部交卷）：跨分部直接下一题，只有最后一题交卷
+        assertEquals(ExamFooterAction.Next, footerAction(twoSections, Position(0, 0, 1), sectionSubmit = false))
         assertEquals(ExamFooterAction.Submit, footerAction(paper(section("only", group("g", "a"))), Position(0, 0, 0)))
     }
 
