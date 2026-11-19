@@ -2,6 +2,8 @@ package com.echinese.shell
 
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.mock.MockLocalProgress
+import com.echinese.core.data.progress.DbLocalProgress
+import com.echinese.core.data.progress.OverlayCourseRepository
 import com.echinese.core.data.api.LocalProgress
 import com.echinese.core.data.account.PersistentAccountRepository
 import com.echinese.core.data.mock.MockPaperRepository
@@ -35,7 +37,6 @@ import com.echinese.shell.links.LinkRouter
 import com.echinese.shell.links.builtInLinkHandlers
 import com.echinese.shell.nav.NavState
 
-/** 数据来源：真实后端或 Mock（后端接口就绪前用 Mock）。 */
 /** 数据来源：真实后端、单测用 Mock（协议示例）、真机演示（演示内容 + 启动先登录）。 */
 enum class DataSourceMode { Real, Mock, Demo }
 
@@ -66,15 +67,21 @@ class AppGraph(
         // 内容接口暂用 Mock（与 Mock 仓库共用同一份数据，乐观进度与成绩回写保持一致）
         val contentApi = MockContentApi(base.courses as MockCourseRepository, base.papers as MockPaperRepository)
         base.copy(
-            courses = CachedCourseRepository(local, contentApi, appScope, base.courses, platform.clock),
+            // 课程树 = 缓存的内容 + 本机进度叠加（完成节点、解锁、设定起点都落库，重启不丢）
+            courses = OverlayCourseRepository(
+                local,
+                CachedCourseRepository(local, contentApi, appScope, base.courses, platform.clock),
+                platform.clock,
+            ),
             papers = CachedPaperRepository(local, contentApi, appScope, base.papers, platform.clock),
             settings = DbSettingsRepository(local, base.settings.settings.value),
             account = PersistentAccountRepository(local, base.account, appScope),
             learning = DbLearningRepository(local, MockSyncApi(), platform.device.online, appScope, base.learning),
         )
     }
-    /** 本机学习进度（演示账号退出时保存 / 不保存、没有进度时先做快速测试）。数据库版由 R-04 接入。 */
-    val localProgress: LocalProgress = MockLocalProgress((repos.courses as? MockCourseRepository) ?: MockCourseRepository())
+    /** 本机学习进度（演示账号退出时保存 / 不保存、没有进度时先做快速测试）：有数据库时持久化，否则内存。 */
+    val localProgress: LocalProgress = db?.let { DbLocalProgress(it, repos.courses, platform.clock) }
+        ?: MockLocalProgress((repos.courses as? MockCourseRepository) ?: MockCourseRepository())
     /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
     val resume: LessonResumeStore = db?.let(::DbResumeStore) ?: MockResumeStore()
     val catalog = StepCatalog(Plugins.steps, Plugins.stems, Plugins.options)
