@@ -166,3 +166,17 @@ interface LessonResumeStore {
 }
 
 data class LessonResume(val lessonId: String, val stepIndex: Int, val statsJson: String)
+
+/**
+ * 本机学习进度（演示账号 / 游客用；正式账号的进度以服务端为准）。
+ * - 退出演示账号时可选「保存进度」或「不保存」；不保存 = [clear]，下次登录从头开始；
+ * - 没有保存的进度时，登录后先做 5 道快速测试，按结果 [startFrom] 设定起点（之前的节点标为完成）。
+ */
+interface LocalProgress {
+    /** 本机是否有保存的学习进度（有完成过的节点或学习记录）。 */
+    val hasProgress: StateFlow<Boolean>
+    /** 清空本机学习数据：节点进度、学习记录、课时断点、生词与错题；界面语言等设置保留。 */
+    suspend fun clear()
+    /** 从 [nodeId] 开始学：同一课程里排在它之前的节点标为完成，它本身可学，之后的锁定。 */
+    suspend fun startFrom(courseId: String, nodeId: String)
+}
