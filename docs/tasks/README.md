@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **89** 张卡：Claude 15 张，DeepSeek 74 张。已完成 **76** 张。
+共 **89** 张卡：Claude 15 张，DeepSeek 74 张。已完成 **77** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -126,7 +126,7 @@
 | [H-02](H-02.md) | 深度链接与扫码路由 | DeepSeek | `:shell` | H-01 | — | 4 | ✅ |
 | [H-03](H-03.md) | 扫码页 | DeepSeek | `:shell` | H-02、C-06 | s-scan | 5 | ✅ |
 | [P-01](P-01.md) | 崩溃上报与埋点接入 | DeepSeek | `:androidApp` | C-06 | — | 4 | ⬜ |
-| [P-04](P-04.md) | Android 音频播放与录音 | DeepSeek | `:androidApp` | C-06 | — | 4 | ⬜ |
+| [P-04](P-04.md) | Android 音频播放与录音 | DeepSeek | `:androidApp` | C-06 | — | 4 | ✅ |
 | [P-02](P-02.md) | 最低版本强制升级 | DeepSeek | `:shell` | H-01 | — | 4 | ⬜ |
 | [P-03](P-03.md) | 性能与包体 | Claude | `:` | L-06、K-08、M-01、B-01 | — | 11 | ⬜ |
 
