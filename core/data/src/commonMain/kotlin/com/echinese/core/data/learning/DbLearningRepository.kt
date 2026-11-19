@@ -1,5 +1,6 @@
 package com.echinese.core.data.learning
 
+import app.cash.sqldelight.Query
 import com.echinese.core.data.api.LearningRepository
 import com.echinese.core.data.api.SyncApi
 import com.echinese.core.data.db.EchineseDb
@@ -9,22 +10,47 @@ import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.learning.ProgressSnapshot
 import com.echinese.core.model.learning.ReviewQueue
 import com.echinese.core.model.score.ScoreUpdate
+import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.datetime.TimeZone
 
 /**
  * 学习仓库的本地实现：record 先落 learning_event（synced = 0）再交给 [SyncWorker] 调度上传。
- * 进度、复习队列、错题本等仍由 [delegate] 提供，后续卡片替换为服务端/本地实现。
+ * 学习统计（XP、今日分钟、连续天数、已学词数、累计时长）从本机事件现算，
+ * 其余（复习队列、错题本等）仍由 [delegate] 提供。
  */
 class DbLearningRepository(
     db: EchineseDb,
     api: SyncApi,
     online: StateFlow<Boolean>,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val delegate: LearningRepository,
+    private val clock: Clock = defaultStatsClock(),
+    private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : LearningRepository {
     private val sync = SyncWorker(db, api, online, scope)
+
+    private val eventQuery = db.learningEventQueries.all()
+
+    /** learning_event 每变化一次 +1：SQLDelight 的查询通知是「本机事件变化」的唯一来源。 */
+    private val revision = MutableStateFlow(0L)
+
+    /** 每个 courseId 复用一条进度流（HUD、课程面板、完成页会反复订阅同一个课程）。 */
+    private val statsFlows = MutableStateFlow<Map<String, StateFlow<ProgressSnapshot>>>(emptyMap())
+
+    init {
+        eventQuery.addListener(object : Query.Listener {
+            override fun queryResultsChanged() {
+                revision.value += 1L
+            }
+        })
+    }
 
     /** 待同步事件数（「我的」页以后显示「N 条待同步」）。 */
     val pendingCount: StateFlow<Int> = sync.pendingCount
@@ -33,7 +59,26 @@ class DbLearningRepository(
         sync.enqueue(event)
     }
 
-    override fun progress(courseId: String): StateFlow<ProgressSnapshot> = delegate.progress(courseId)
+    override fun progress(courseId: String): StateFlow<ProgressSnapshot> {
+        statsFlows.value[courseId]?.let { return it }
+        val created = createStatsFlow(courseId)
+        // 并发首次订阅同一个 courseId 时只保留先写入的那条；后创建的那条不会被引用。
+        while (true) {
+            val current = statsFlows.value
+            current[courseId]?.let { return it }
+            if (statsFlows.compareAndSet(current, current + (courseId to created))) return created
+        }
+    }
+
+    private fun createStatsFlow(courseId: String): StateFlow<ProgressSnapshot> {
+        val base = delegate.progress(courseId)
+
+        fun stats(snapshot: ProgressSnapshot): ProgressSnapshot =
+            computeStats(eventQuery.executeAsList().map(LearningEventCodec::toEvent), clock.nowMs(), zone, snapshot)
+
+        return combine(base, revision) { snapshot, _ -> stats(snapshot) }
+            .stateIn(scope, SharingStarted.Eagerly, stats(base.value))
+    }
 
     override fun reviewQueue(): Flow<ReviewQueue> = delegate.reviewQueue()
 

@@ -76,7 +76,7 @@ class AppGraph(
             papers = CachedPaperRepository(local, contentApi, appScope, base.papers, platform.clock),
             settings = DbSettingsRepository(local, base.settings.settings.value),
             account = PersistentAccountRepository(local, base.account, appScope),
-            learning = DbLearningRepository(local, MockSyncApi(), platform.device.online, appScope, base.learning),
+            learning = DbLearningRepository(local, MockSyncApi(), platform.device.online, appScope, base.learning, platform.clock),
         )
     }
     /** 本机学习进度（演示账号退出时保存 / 不保存、没有进度时先做快速测试）：有数据库时持久化，否则内存。 */

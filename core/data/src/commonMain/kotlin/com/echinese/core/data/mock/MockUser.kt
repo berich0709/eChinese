@@ -38,15 +38,38 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 
+/** 原型快照：普通 Mock（单测 / 截图）直接用；演示账号只保留每日目标、待复习与完成度。 */
+private val mockLearningSnapshot = ProgressSnapshot(
+    courseId = "hsk2",
+    xpTotal = 2340,
+    xpToday = 30,
+    streakDays = 12,
+    dailyGoalMinutes = 10,
+    minutesToday = 6,
+    reviewDue = 14,
+    completion = 0.45f,
+    wordsMastered = 412,
+    studyMinutesTotal = 18 * 60,
+    mastery = mapOf("vocab" to 0.68f, "grammar" to 0.54f, "listening" to 0.72f, "reading" to 0.61f),
+)
+
 class MockLearningRepository(
     private val courses: CourseRepository? = null,
     /** 练习课时从哪节课里挑题（演示内容用 ls-u1l5）。 */
     private val practiceSource: String = "ls-u3l3",
+    /** 演示账号从零开始：学习统计全部清零。 */
+    freshStats: Boolean = false,
 ) : LearningRepository {
     val events = mutableListOf<LearningEvent>()
     private val snapshot = MutableStateFlow(
-        ProgressSnapshot("hsk2", xpTotal = 2340, xpToday = 30, streakDays = 12, dailyGoalMinutes = 10, minutesToday = 6, reviewDue = 14, completion = 0.45f, wordsMastered = 412, studyMinutesTotal = 18 * 60,
-            mastery = mapOf("vocab" to 0.68f, "grammar" to 0.54f, "listening" to 0.72f, "reading" to 0.61f)),
+        if (!freshStats) mockLearningSnapshot else mockLearningSnapshot.copy(
+            xpTotal = 0,
+            xpToday = 0,
+            streakDays = 0,
+            minutesToday = 0,
+            wordsMastered = 0,
+            studyMinutesTotal = 0,
+        ),
     )
     private val wrong = MutableStateFlow(List(9) { ItemRef("it-w$it") })
     private val words = MutableStateFlow(List(126) { ItemRef("w-$it") })
@@ -184,7 +207,7 @@ fun demoRepositories(clock: Clock): Repositories {
     }
     return mockRepositoriesWith(clock, true, courses, account).copy(
         papers = MockPaperRepository(demo = true),
-        learning = MockLearningRepository(courses, practiceSource = "ls-u1l5"),
+        learning = MockLearningRepository(courses, practiceSource = "ls-u1l5", freshStats = true),
         settings = MockSettingsRepository(UserSettings(currentCourseId = "hsk1")),
     )
 }
