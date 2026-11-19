@@ -26,4 +26,16 @@ class PersistenceTest {
         assertEquals("sky", second.repos.settings.settings.value.skinId)
         assertTrue(second.db!!.learningEventQueries.get("ev-1").executeAsOneOrNull() != null, "学习事件已落库")
     }
+
+    /** 内容缓存：第一次打开课时后写入缓存，「重启」后仍能读到。 */
+    @Test
+    fun lessonCachedAfterFirstOpen() = runBlocking {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        EchineseDb.Schema.create(driver)
+        val first = AppGraph(fakePlatform(), driver = driver)
+        val lesson = first.repos.courses.lesson("ls-u3l3")
+        val second = AppGraph(fakePlatform(), driver = driver)
+        assertTrue(second.db!!.contentBlobQueries.byKind("lesson").executeAsList().isNotEmpty(), "课时已写入缓存")
+        assertEquals(lesson.steps.size, second.repos.courses.lesson("ls-u3l3").steps.size)
+    }
 }

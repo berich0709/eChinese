@@ -1,6 +1,11 @@
 package com.echinese.shell
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.mock.MockPaperRepository
+import com.echinese.core.data.mock.MockCourseRepository
+import com.echinese.core.data.mock.MockContentApi
+import com.echinese.core.data.content.CachedPaperRepository
+import com.echinese.core.data.content.CachedCourseRepository
 import com.echinese.core.data.settings.DbResumeStore
 import com.echinese.core.data.mock.MockResumeStore
 import com.echinese.core.data.api.LessonResumeStore
@@ -50,7 +55,11 @@ class AppGraph(
         }
         val local = db ?: return@run base
         // 已经有本地实现的仓库换成数据库版本：设置持久化、学习事件先落库再同步（上报暂用 Mock 接口）
+        // 内容接口暂用 Mock（与 Mock 仓库共用同一份数据，乐观进度与成绩回写保持一致）
+        val contentApi = MockContentApi(base.courses as MockCourseRepository, base.papers as MockPaperRepository)
         base.copy(
+            courses = CachedCourseRepository(local, contentApi, appScope, base.courses, platform.clock),
+            papers = CachedPaperRepository(local, contentApi, appScope, base.papers, platform.clock),
             settings = DbSettingsRepository(local),
             learning = DbLearningRepository(local, MockSyncApi(), platform.device.online, appScope, base.learning),
         )
