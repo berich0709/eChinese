@@ -12,6 +12,7 @@ import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -277,6 +278,56 @@ class FillBlankPluginTest {
         assertEquals(FillMark.None, FillBlankLogic.mark(null, accepted[0]))
         assertEquals(FillMark.None, FillBlankLogic.mark("bei", emptySet()))
         assertTrue(FillBlankLogic.acceptedAnswers(null).isEmpty())
+    }
+
+    @Test
+    fun 填空题不点选即交() {
+        assertFalse(FillBlankPlugin.submitOnSelect)
+    }
+
+    @Test
+    fun 标准答案按顺序填回句子() {
+        val expected = buildJsonArray {
+            add(buildJsonArray { add(JsonPrimitive("bei")) })
+        }
+        assertEquals("我想喝一杯茶。", FillBlankPlugin.answerText(sample, expected))
+
+        val multiExpected = buildJsonArray {
+            add(buildJsonArray { add(JsonPrimitive("bei")) })
+            add(buildJsonArray { add(JsonPrimitive("wan")); add(JsonPrimitive("ge")) })
+        }
+        assertEquals("我喝一杯茶，他喝一碗水。", FillBlankPlugin.answerText(multi, multiExpected))
+    }
+
+    @Test
+    fun 多个可接受答案取第一个填回句子() {
+        val expected = buildJsonArray {
+            add(buildJsonArray { add(JsonPrimitive("wan")); add(JsonPrimitive("bei")) })
+        }
+        assertEquals("我想喝一碗茶。", FillBlankPlugin.answerText(sample, expected))
+    }
+
+    @Test
+    fun 拼不出句子时退回各空答案顿号连接() {
+        val noBlank = FillBlankPayload(
+            sentence = listOf(FillSentenceChar("我"), FillSentenceChar("。")),
+            candidates = sample.candidates,
+            blankCount = 1,
+        )
+        val expected = buildJsonArray {
+            add(buildJsonArray { add(JsonPrimitive("bei")) })
+        }
+        assertEquals("杯", FillBlankPlugin.answerText(noBlank, expected))
+    }
+
+    @Test
+    fun 填空坏数据返回null不崩溃() {
+        assertNull(FillBlankPlugin.answerText(sample, JsonPrimitive("bei")))
+        assertNull(FillBlankPlugin.answerText(sample, JsonObject(emptyMap())))
+        assertNull(FillBlankPlugin.answerText(sample, buildJsonArray {}))
+        assertNull(FillBlankPlugin.answerText(sample, buildJsonArray { add(buildJsonArray {}) }))
+        assertNull(FillBlankPlugin.answerText(sample, buildJsonArray { add(buildJsonArray { add(JsonPrimitive("unknown")) }) }))
+        assertNull(FillBlankPlugin.answerText(sample, buildJsonArray { add(buildJsonArray { add(JsonPrimitive(7)) }) }))
     }
 
     @Test

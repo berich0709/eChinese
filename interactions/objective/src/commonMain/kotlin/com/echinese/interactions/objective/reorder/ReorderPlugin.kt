@@ -33,8 +33,10 @@ import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** 组句的一个候选词。id 是判分用的 token id，text/pinyin 来自题目数据。 */
 data class ReorderToken(val id: String, val text: String, val pinyin: String? = null)
@@ -73,6 +75,19 @@ object ReorderPlugin : StepPlugin<ReorderPayload, ReorderResponse> {
 
     override fun decodeResponse(json: JsonObject): ReorderResponse =
         ReorderResponse((json["order"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content })
+
+    /** 标准答案（token id 顺序）转成整句：词块文字直接相连；任一 id 找不到对应词块时返回 null。 */
+    override fun answerText(payload: ReorderPayload, expected: JsonElement): String? {
+        val order = expected as? JsonArray ?: return null
+        if (order.isEmpty()) return null
+        val byId = payload.tokens.associateBy { it.id }
+        return buildString {
+            order.forEach { element ->
+                val id = element.primitiveText() ?: return null
+                append(byId[id]?.text ?: return null)
+            }
+        }.takeIf { it.isNotEmpty() }
+    }
 
     private fun JsonObject.string(key: String): String? =
         (this[key] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
@@ -216,3 +231,6 @@ internal object ReorderLogic {
         return payload.tokens.filterNot { it.id in picked }
     }
 }
+
+private fun JsonElement?.primitiveText(): String? =
+    (this as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }

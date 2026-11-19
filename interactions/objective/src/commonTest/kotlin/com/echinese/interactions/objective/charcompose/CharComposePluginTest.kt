@@ -6,6 +6,7 @@ import com.echinese.engine.step.api.PayloadException
 import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -188,6 +189,26 @@ class CharComposePluginTest {
         assertTrue(CharComposeLogic.showsComposed(StepPhase.Locked, correctResult, StepMode.Review))
         assertFalse(CharComposeLogic.showsComposed(StepPhase.Checked, wrongResult, StepMode.Learn))
         assertFalse(CharComposeLogic.showsComposed(StepPhase.Checked, correctResult, StepMode.Exam))
+    }
+
+    @Test
+    fun 组字题不点选即交() {
+        assertFalse(CharComposePlugin.submitOnSelect)
+    }
+
+    @Test
+    fun 标准答案返回目标汉字() {
+        val expected = buildJsonArray {
+            add(JsonPrimitive("p3"))
+            add(JsonPrimitive("p2"))
+        }
+        assertEquals("喝", CharComposePlugin.answerText(sample, expected))
+    }
+
+    @Test
+    fun 取不到目标汉字时返回null() {
+        assertNull(CharComposePlugin.answerText(sample.copy(result = ""), JsonObject(emptyMap())))
+        assertNull(CharComposePlugin.answerText(sample.copy(result = " "), JsonNull))
     }
 
     @Test

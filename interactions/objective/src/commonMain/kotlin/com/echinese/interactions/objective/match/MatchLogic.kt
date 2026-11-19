@@ -145,6 +145,59 @@ internal object MatchLogic {
     /** 检查后：不在标准答案里的对就是错配。没有标准答案（未判分）时不标红。 */
     fun isWrong(pair: MatchPair, expected: Set<MatchPair>): Boolean =
         expected.isNotEmpty() && pair !in expected
+
+    /**
+     * 标准答案转文字：pairs 布局每对一行「左 — 右」；
+     * pool 布局按问句顺序每行「问句 — 回答」。数据不完整时返回 null。
+     */
+    fun answerText(payload: MatchPayload, expected: JsonElement): String? =
+        if (payload.isPool) poolAnswerText(payload, expected) else pairsAnswerText(payload, expected)
+
+    private fun pairsAnswerText(payload: MatchPayload, expected: JsonElement): String? {
+        val raw = expected as? JsonArray ?: return null
+        if (raw.isEmpty()) return null
+        val left = payload.left.associateBy { it.id }
+        val right = payload.right.associateBy { it.id }
+        val lines = raw.map { element ->
+            val pair = element.toMatchPair() ?: return null
+            val leftText = left[pair.left]?.answerLabel() ?: return null
+            val rightText = right[pair.right]?.answerLabel() ?: return null
+            "$leftText — $rightText"
+        }
+        return lines.joinToString("\n").takeIf { it.isNotEmpty() }
+    }
+
+    private fun poolAnswerText(payload: MatchPayload, expected: JsonElement): String? {
+        val raw = expected as? JsonArray ?: return null
+        if (raw.isEmpty() || raw.size != payload.left.size) return null
+        val options = payload.right.associateBy { it.id }
+        val lines = payload.left.mapIndexed { index, question ->
+            val answerId = raw[index].firstAcceptedText() ?: return null
+            val questionText = question.answerLabel() ?: return null
+            val answerText = options[answerId]?.answerLabel() ?: return null
+            "$questionText — $answerText"
+        }
+        return lines.joinToString("\n").takeIf { it.isNotEmpty() }
+    }
+
+    /** text 是首选；图片等没有 text 的单元退回 label / alt。 */
+    private fun MatchItem.answerLabel(): String? =
+        text ?: raw.string("label") ?: altText(raw["alt"])
+
+    /** alt 可以是纯文本，也可以是 {id, en, zh}；answerText 拿不到讲解语言，取第一个非空值。 */
+    private fun altText(element: JsonElement?): String? = when (element) {
+        is JsonObject -> element.entries.firstNotNullOfOrNull { (_, value) -> altText(value) }
+        is JsonPrimitive -> element.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+        else -> null
+    }
+
+    /** per_blank 的每个空可以是字符串，也可以是可接受答案数组；标准答案取第一个。 */
+    private fun JsonElement.firstAcceptedText(): String? = when (this) {
+        is JsonArray -> firstOrNull()?.let { element ->
+            (element as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+        }
+        else -> (this as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+    }
 }
 
 /** {"answer":[["l1","r3"]]} 里的一对；结构不对时返回 null，绝不崩溃。 */

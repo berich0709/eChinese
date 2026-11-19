@@ -195,6 +195,51 @@ class MultiChoicePluginTest {
     }
 
     @Test
+    fun 多选题不点选即交() {
+        assertFalse(MultiChoicePlugin.submitOnSelect)
+    }
+
+    @Test
+    fun 标准答案多个选项文字用顿号连接() {
+        val expected = buildJsonArray {
+            add(JsonPrimitive("he2"))
+            add(JsonPrimitive("hai"))
+            add(JsonPrimitive("tang"))
+            add(JsonPrimitive("jiu"))
+        }
+        assertEquals("河、海、汤、酒", MultiChoicePlugin.answerText(sample, expected))
+        // 顺序跟随预期答案，不按选项原始顺序重排
+        assertEquals(
+            "海、河",
+            MultiChoicePlugin.answerText(
+                sample,
+                buildJsonArray {
+                    add(JsonPrimitive("hai"))
+                    add(JsonPrimitive("he2"))
+                },
+            ),
+        )
+    }
+
+    @Test
+    fun 多选坏数据返回null不崩溃() {
+        assertNull(MultiChoicePlugin.answerText(sample, JsonPrimitive("he2")))
+        assertNull(MultiChoicePlugin.answerText(sample, JsonObject(emptyMap())))
+        assertNull(MultiChoicePlugin.answerText(sample, buildJsonArray {}))
+        assertNull(MultiChoicePlugin.answerText(sample, buildJsonArray { add(JsonPrimitive("unknown")) }))
+        assertNull(MultiChoicePlugin.answerText(sample, buildJsonArray { add(JsonPrimitive(7)) }))
+        assertNull(
+            MultiChoicePlugin.answerText(
+                sample,
+                buildJsonArray {
+                    add(JsonPrimitive("he2"))
+                    add(buildJsonObject { put("bad", "data") })
+                },
+            ),
+        )
+    }
+
+    @Test
     fun 文案表三种语言键完整() {
         assertTrue(MultiChoiceStrings.problems().isEmpty(), MultiChoiceStrings.problems().joinToString())
     }

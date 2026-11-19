@@ -11,6 +11,7 @@ import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -105,6 +106,43 @@ class ReorderPluginTest {
         assertEquals(once, ReorderLogic.place(once, sample, "t2"))
         assertNull(ReorderLogic.place(null, sample, "unknown"))
         assertEquals(once, ReorderLogic.remove(once, "t4"))
+    }
+
+    @Test
+    fun 组句题不点选即交() {
+        assertFalse(ReorderPlugin.submitOnSelect)
+    }
+
+    @Test
+    fun 标准答案按顺序拼出整句() {
+        val expected = buildJsonArray { correctOrder.forEach { add(JsonPrimitive(it)) } }
+        assertEquals("我要一碗面条", ReorderPlugin.answerText(sample, expected))
+    }
+
+    @Test
+    fun 组句坏数据返回null不崩溃() {
+        assertNull(ReorderPlugin.answerText(sample, JsonPrimitive("t2")))
+        assertNull(ReorderPlugin.answerText(sample, JsonObject(emptyMap())))
+        assertNull(ReorderPlugin.answerText(sample, buildJsonArray {}))
+        assertNull(ReorderPlugin.answerText(sample, buildJsonArray { add(JsonPrimitive("unknown")) }))
+        assertNull(
+            ReorderPlugin.answerText(
+                sample,
+                buildJsonArray {
+                    add(JsonPrimitive("t2"))
+                    add(JsonPrimitive(7))
+                },
+            ),
+        )
+        assertNull(
+            ReorderPlugin.answerText(
+                sample,
+                buildJsonArray {
+                    add(JsonPrimitive("t2"))
+                    add(JsonPrimitive("unknown"))
+                },
+            ),
+        )
     }
 
     @Test

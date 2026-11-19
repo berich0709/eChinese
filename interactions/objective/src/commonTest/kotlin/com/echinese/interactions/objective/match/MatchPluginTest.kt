@@ -277,6 +277,58 @@ class MatchPluginTest {
     }
 
     @Test
+    fun 配对题不点选即交() {
+        assertFalse(MatchPlugin.submitOnSelect)
+    }
+
+    @Test
+    fun 标准答案每对一行左横线右() {
+        val expected = buildJsonArray {
+            add(buildJsonArray { add(JsonPrimitive("l1")); add(JsonPrimitive("r3")) })
+            add(buildJsonArray { add(JsonPrimitive("l2")); add(JsonPrimitive("r1")) })
+            add(buildJsonArray { add(JsonPrimitive("l3")); add(JsonPrimitive("r4")) })
+            add(buildJsonArray { add(JsonPrimitive("l4")); add(JsonPrimitive("r2")) })
+        }
+        assertEquals(
+            "茶 — teh\n米饭 — nasi\n菜单 — menu\n服务员 — pelayan",
+            MatchPlugin.answerText(sample, expected),
+        )
+    }
+
+    @Test
+    fun 配对坏数据返回null不崩溃() {
+        assertNull(MatchPlugin.answerText(sample, JsonPrimitive("l1")))
+        assertNull(MatchPlugin.answerText(sample, JsonObject(emptyMap())))
+        assertNull(MatchPlugin.answerText(sample, buildJsonArray {}))
+        assertNull(MatchPlugin.answerText(sample, buildJsonArray { add(JsonPrimitive("broken")) }))
+        assertNull(
+            MatchPlugin.answerText(
+                sample,
+                buildJsonArray { add(buildJsonArray { add(JsonPrimitive("l1")) }) },
+            ),
+        )
+        assertEquals(
+            "茶 — nasi",
+            MatchPlugin.answerText(
+                sample,
+                buildJsonArray { add(buildJsonArray { add(JsonPrimitive("l1")); add(JsonPrimitive("r1")) }) },
+            ),
+        )
+        assertNull(
+            MatchPlugin.answerText(
+                sample,
+                buildJsonArray { add(buildJsonArray { add(JsonPrimitive("unknown")); add(JsonPrimitive("r3")) }) },
+            ),
+        )
+        assertNull(
+            MatchPlugin.answerText(
+                sample,
+                buildJsonArray { add(buildJsonArray { add(JsonPrimitive("l1")); add(JsonPrimitive("unknown")) }) },
+            ),
+        )
+    }
+
+    @Test
     fun 文案表三种语言键完整() {
         assertTrue(MatchStrings.problems().isEmpty(), MatchStrings.problems().joinToString())
     }

@@ -30,8 +30,10 @@ import androidx.compose.foundation.border
 import com.echinese.engine.step.kit.OptionStyle
 import com.echinese.engine.step.kit.LocalOptionStyle
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -49,6 +51,9 @@ object SingleChoice : StepPlugin<ChoicePayload, String> {
     override val type = "single_choice"
     override val answerable = true
 
+    /** 选一个就是最终答案，学习 / 复习模式点选后立即判分。 */
+    override val submitOnSelect = true
+
     override fun decode(payload: JsonObject): ChoicePayload {
         val options = (payload["options"] as? JsonArray)?.map { it.jsonObject } ?: throw PayloadException("missing options")
         if (options.size < 2) throw PayloadException("need at least 2 options")
@@ -58,6 +63,16 @@ object SingleChoice : StepPlugin<ChoicePayload, String> {
 
     override fun encodeResponse(response: String) = JsonObject(mapOf("answer" to JsonPrimitive(response)))
     override fun decodeResponse(json: JsonObject): String = json["answer"]?.jsonPrimitive?.content.orEmpty()
+
+    /**
+     * 标准答案（选项 id）转成给人看的文字：文字选项「汉字 拼音」，图片 / 声调选项用 label / alt。
+     * 找不到对应选项或选项没有可显示的文字时返回 null，由引擎回退到通用显示。
+     */
+    override fun answerText(payload: ChoicePayload, expected: JsonElement): String? {
+        val id = expected.stringOrNull() ?: return null
+        val option = payload.options.firstOrNull { payload.idOf(it) == id } ?: return null
+        return optionText(option)
+    }
 
     @Composable
     override fun Content(payload: ChoicePayload, state: StepUiState<String>, host: StepHost) {
@@ -127,3 +142,24 @@ object SingleChoice : StepPlugin<ChoicePayload, String> {
         }
     }
 }
+
+/** 选项里给人看的文字：文字选项带拼音；图片 / 声调选项退回 label，再退回 alt。 */
+private fun optionText(option: JsonObject): String? {
+    val text = option.stringOrNull("text")
+    if (text != null) {
+        val pinyin = option.stringOrNull("pinyin")
+        return if (pinyin != null) "$text $pinyin" else text
+    }
+    return option.stringOrNull("label") ?: option.altText()
+}
+
+private fun JsonObject.stringOrNull(key: String): String? = this[key].stringOrNull()
+
+/** alt 可以是纯文本，也可以是 {id, en, zh}；answerText 拿不到讲解语言，取第一个非空值。 */
+private fun JsonObject.altText(): String? = when (val alt = this["alt"]) {
+    is JsonObject -> alt.entries.firstNotNullOfOrNull { (_, value) -> value.stringOrNull() }
+    else -> alt.stringOrNull()
+}
+
+private fun JsonElement?.stringOrNull(): String? =
+    (this as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }

@@ -6,6 +6,7 @@ import com.echinese.engine.step.api.OptionVisual
 import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
@@ -101,6 +102,18 @@ class TrueFalsePluginTest {
     fun 缺少标准答案时不误标对错() {
         assertEquals(OptionVisual.Selected, TrueFalseLogic.visualOf(true, true, StepPhase.Checked, StepMode.Learn, null))
         assertEquals(OptionVisual.Disabled, TrueFalseLogic.visualOf(false, true, StepPhase.Checked, StepMode.Learn, null))
+    }
+
+    @Test
+    fun 判断题点选即交() {
+        assertTrue(TrueFalsePlugin.submitOnSelect)
+    }
+
+    @Test
+    fun 标准答案文字保持默认null由引擎显示通用对错() {
+        assertNull(TrueFalsePlugin.answerText(Unit, JsonPrimitive(true)))
+        assertNull(TrueFalsePlugin.answerText(Unit, JsonPrimitive(false)))
+        assertNull(TrueFalsePlugin.answerText(Unit, JsonObject(emptyMap())))
     }
 
     @Test

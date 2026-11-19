@@ -38,6 +38,9 @@ object TrueFalsePlugin : StepPlugin<Unit, Boolean> {
     override val type = "true_false"
     override val answerable = true
 
+    /** 对 / 错只有一个选择，学习 / 复习模式点选后立即判分。 */
+    override val submitOnSelect = true
+
     override fun decode(payload: JsonObject): Unit = Unit
 
     override fun encodeResponse(response: Boolean): JsonObject =

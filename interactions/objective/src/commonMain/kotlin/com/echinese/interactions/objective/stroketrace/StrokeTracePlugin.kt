@@ -99,6 +99,10 @@ object StrokeTracePlugin : StepPlugin<StrokeTracePayload, StrokeTraceResponse> {
             },
         )
 
+    /** 标准答案文字就是 payload 里的目标汉字；expected（标准笔画）不参与显示。 */
+    override fun answerText(payload: StrokeTracePayload, expected: JsonElement): String? =
+        payload.char.takeIf { it.isNotBlank() }
+
     @Composable
     override fun Content(payload: StrokeTracePayload, state: StepUiState<StrokeTraceResponse>, host: StepHost) {
         val t = LocalTokens.current

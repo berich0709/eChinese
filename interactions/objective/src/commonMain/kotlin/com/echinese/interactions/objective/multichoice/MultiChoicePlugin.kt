@@ -33,8 +33,10 @@ import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import com.echinese.engine.step.kit.OptionCard
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
 /** 勾选角标边长（原型 .opts.multi .opt::after 18px）。 */
@@ -63,6 +65,18 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
         return MultiChoiceResponse(
             raw.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.takeIf(String::isNotBlank) }.distinct(),
         )
+    }
+
+    /** 标准答案（选项 id 集合）转成选项文字，用「、」连接；任一 id 找不到选项文字时返回 null。 */
+    override fun answerText(payload: MultiChoicePayload, expected: JsonElement): String? {
+        val ids = expected as? JsonArray ?: return null
+        if (ids.isEmpty()) return null
+        val texts = ids.map { element ->
+            val id = element.stringOrNull() ?: return null
+            val option = payload.options.firstOrNull { payload.idOf(it) == id } ?: return null
+            optionText(option) ?: return null
+        }
+        return texts.joinToString("、")
     }
 
     @Composable
@@ -157,3 +171,18 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
         }
     }
 }
+
+/** 多选标准答案只拼接选项文字（不带拼音）；图片 / 声调选项退回 label / alt。 */
+private fun optionText(option: JsonObject): String? =
+    option.stringOrNull("text") ?: option.stringOrNull("label") ?: option.altText()
+
+private fun JsonObject.stringOrNull(key: String): String? = this[key].stringOrNull()
+
+/** alt 可以是纯文本，也可以是 {id, en, zh}；answerText 拿不到讲解语言，取第一个非空值。 */
+private fun JsonObject.altText(): String? = when (val alt = this["alt"]) {
+    is JsonObject -> alt.entries.firstNotNullOfOrNull { (_, value) -> value.stringOrNull() }
+    else -> alt.stringOrNull()
+}
+
+private fun JsonElement?.stringOrNull(): String? =
+    (this as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }

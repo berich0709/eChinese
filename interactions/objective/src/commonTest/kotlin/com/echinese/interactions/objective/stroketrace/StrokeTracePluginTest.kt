@@ -13,6 +13,7 @@ import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -208,6 +209,34 @@ class StrokeTracePluginTest {
         }
         assertNull(StrokeTraceLogic.accept(tracks, sample, sample.strokes[0].median))
         assertEquals(3, tracks.size)
+    }
+
+    @Test
+    fun 描红题不点选即交() {
+        assertFalse(StrokeTracePlugin.submitOnSelect)
+    }
+
+    @Test
+    fun 标准答案返回目标汉字() {
+        val expected = buildJsonObject {
+            put(
+                "strokes",
+                buildJsonArray {
+                    add(
+                        buildJsonObject {
+                            put("points", buildJsonArray { add(point(20f, 40f)); add(point(80f, 40f)) })
+                        },
+                    )
+                },
+            )
+        }
+        assertEquals("大", StrokeTracePlugin.answerText(sample, expected))
+    }
+
+    @Test
+    fun 取不到目标汉字时返回null() {
+        assertNull(StrokeTracePlugin.answerText(sample.copy(char = ""), JsonObject(emptyMap())))
+        assertNull(StrokeTracePlugin.answerText(sample.copy(char = " "), JsonObject(emptyMap())))
     }
 
     @Test

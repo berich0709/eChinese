@@ -134,6 +134,13 @@ object MatchPlugin : StepPlugin<MatchPayload, MatchResponse> {
         return MatchResponse(raw.mapNotNull { it.toMatchPair() }.distinct())
     }
 
+    /**
+     * 标准答案转文字：pairs 布局每对一行「左 — 右」；
+     * pool 布局按问句顺序每行「问句 — 回答」。数据不完整时返回 null。
+     */
+    override fun answerText(payload: MatchPayload, expected: JsonElement): String? =
+        MatchLogic.answerText(payload, expected)
+
     @Composable
     override fun Content(payload: MatchPayload, state: StepUiState<MatchResponse>, host: StepHost) {
         if (payload.isPool) {

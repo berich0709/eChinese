@@ -157,4 +157,52 @@ class MatchPoolTest {
         assertTrue(blank.isPool)
         assertEquals("""[null]""", (MatchPlugin.encodeResponse(blank)["blanks"] as JsonArray).toString())
     }
+
+    @Test
+    fun 标准答案按问句顺序每行问句横线回答() {
+        val expected = buildJsonArray {
+            add(buildJsonArray { add(JsonPrimitive("C")) })
+            add(buildJsonArray { add(JsonPrimitive("A")) })
+            add(buildJsonArray { add(JsonPrimitive("E")) })
+        }
+        assertEquals(
+            "你想喝什么？ — 给我一杯热茶吧。\n这儿的菜怎么样？ — 很好吃，就是有点儿贵。\n一共多少钱？ — 五十八块。",
+            MatchPlugin.answerText(pool, expected),
+        )
+    }
+
+    @Test
+    fun pool坏数据返回null不崩溃() {
+        assertNull(MatchPlugin.answerText(pool, JsonPrimitive("C")))
+        assertNull(MatchPlugin.answerText(pool, JsonObject(emptyMap())))
+        assertNull(
+            MatchPlugin.answerText(
+                pool,
+                buildJsonArray {
+                    add(buildJsonArray { add(JsonPrimitive("C")) })
+                    add(buildJsonArray { add(JsonPrimitive("A")) })
+                },
+            ),
+        )
+        assertNull(
+            MatchPlugin.answerText(
+                pool,
+                buildJsonArray {
+                    add(buildJsonArray { add(JsonPrimitive("unknown")) })
+                    add(buildJsonArray { add(JsonPrimitive("A")) })
+                    add(buildJsonArray { add(JsonPrimitive("E")) })
+                },
+            ),
+        )
+        assertNull(
+            MatchPlugin.answerText(
+                pool,
+                buildJsonArray {
+                    add(buildJsonArray {})
+                    add(buildJsonArray { add(JsonPrimitive("A")) })
+                    add(buildJsonArray { add(JsonPrimitive("E")) })
+                },
+            ),
+        )
+    }
 }

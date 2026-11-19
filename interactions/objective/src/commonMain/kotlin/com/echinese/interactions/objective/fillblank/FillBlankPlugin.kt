@@ -5,6 +5,7 @@ import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -39,8 +40,44 @@ object FillBlankPlugin : StepPlugin<FillBlankPayload, FillBlankResponse> {
             },
         )
 
+    /**
+     * 标准答案（每个空的候选词 id）转文字：按空序号填回句子，返回整句；
+     * 拼不出句子时退回各空答案「、」连接。缺字段、类型不对或候选词找不到时返回 null。
+     */
+    override fun answerText(payload: FillBlankPayload, expected: JsonElement): String? {
+        val raw = expected as? JsonArray ?: return null
+        val byId = payload.candidates.associateBy { it.id }
+        val answers = List(payload.blankCount) { index ->
+            val id = raw.getOrNull(index)?.firstAcceptedText() ?: return null
+            byId[id]?.text ?: return null
+        }
+        val fallback = answers.takeIf { it.isNotEmpty() }?.joinToString("、") ?: return null
+        var filled = 0
+        val sentence = buildString {
+            payload.sentence.forEach { part ->
+                when (part) {
+                    is FillSentenceChar -> append(part.text)
+                    is FillSentenceBlank -> {
+                        append(answers.getOrNull(part.index) ?: return fallback)
+                        filled++
+                    }
+                }
+            }
+        }
+        return sentence.takeIf { it.isNotEmpty() && filled == payload.blankCount } ?: fallback
+    }
+
     @Composable
     override fun Content(payload: FillBlankPayload, state: StepUiState<FillBlankResponse>, host: StepHost) {
         FillBlankContent(payload, state, host)
     }
 }
+
+/** per_blank 的每个空可以是字符串，也可以是可接受答案数组；标准答案取第一个。 */
+private fun JsonElement.firstAcceptedText(): String? = when (this) {
+    is JsonArray -> firstOrNull()?.primitiveText()
+    else -> primitiveText()
+}
+
+private fun JsonElement?.primitiveText(): String? =
+    (this as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }

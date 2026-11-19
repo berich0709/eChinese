@@ -46,6 +46,7 @@ import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -82,6 +83,10 @@ object CharComposePlugin : StepPlugin<CharComposePayload, CharComposeResponse> {
 
     override fun decodeResponse(json: JsonObject): CharComposeResponse =
         CharComposeResponse((json["order"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content })
+
+    /** 标准答案文字就是 payload 里的目标汉字；expected（部件 id 顺序）不参与显示。 */
+    override fun answerText(payload: CharComposePayload, expected: JsonElement): String? =
+        payload.result.takeIf { it.isNotBlank() }
 
     private fun JsonObject.string(key: String): String? =
         (this[key] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
