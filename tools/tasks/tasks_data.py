@@ -779,13 +779,13 @@ t(id="AI-04", ms="M8", title="课时内 AI 讲解", module=LES, pkg="ui", pre=["
   goal="答错后点「问 AI 为什么」，底部面板流式显示林老师的讲解，可以接着追问。",
   ctx=["契约（只读）：AiService.explain(step, response, answerText, context) 与 reply（线程 explain/<stepId>）；AiContext(lang = 讲解语言)",
        "现状：engine/lesson/ui/Feedback.kt 有「问 AI 为什么」按钮（lesson.ask_ai），目前没有实际功能",
-       "LessonRuntime 增加可选构造参数 ai: AiService?（为 null 时隐藏按钮）；shell/AppGraph 传入 g.ai",
+       "接线已由 Claude 完成（LessonRuntime、LessonSession 是只读文件）：LessonRuntime 带 ai 参数，Player 通过 engine:lesson 的 LocalLessonAi（LessonAi(service, online)）下发，考试模式为 null；界面里读 LocalLessonAi.current，为 null 时隐藏按钮",
        "考试模式不显示；离线时按钮置灰并提示需要联网"],
   reqs=["点击 → BottomSheet：老师头像 + 流式讲解（Markdown 不需要，纯文本分段）+ 两个追问 chip（再举个例子 / 用更简单的话说）+ 输入框；追问走 reply",
         "面板关闭后回到反馈条，不影响「继续」",
-        "LessonRuntime 参数与 AppGraph 传参"],
-  extra_allow=["engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonRuntime.kt", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonStrings.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt"],
-  accept=["截图：lesson_ai_explain", "单测：离线时按钮禁用、ai 为 null 时不显示"], ui=True)
+        "离线（LessonAi.online 为 false）时按钮置灰并提示需要联网"],
+  extra_allow=["engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonStrings.kt"],
+  accept=["截图：lesson_ai_explain", "单测：离线时按钮禁用、LocalLessonAi 为 null 时不显示"], ui=True)
 t(id="AI-05", ms="M8", title="学习页「AI 今日建议」", module=AIF, pkg="home", pre=["AI-01"],
   goal="学习页顶部一张林老师的卡片：一句今天做什么的建议 + 1–2 个按钮。",
   ctx=["契约（只读）：AiService.advice(courseId, snapshot, context)；首页模块 HomeModule（参考 feature:learn/home/DailyQuestModule.kt），在 Plugins.homeModules(g) 注册",

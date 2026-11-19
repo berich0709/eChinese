@@ -1,5 +1,7 @@
 package com.echinese.engine.lesson
 
+import com.echinese.core.data.api.AiService
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,7 +28,11 @@ class LessonRuntime(
     private val repos: Repositories,
     private val platform: PlatformServices,
     private val pending: PendingScoreService?,
+    /** AI 老师（课时内讲解，AI-04）；为 null 时不显示「问 AI」。 */
+    private val ai: AiService? = null,
 ) {
+    private val lessonAi = ai?.let { LessonAi(it, platform.device.online) }
+
     /**
      * 播放一节课。[onClose] 是用户中途点关闭；[onFinished] 是走完最后一步。
      * [key] 变化时重新开始（例如「再来一次」）。
@@ -49,6 +55,9 @@ class LessonRuntime(
         val host = remember(session, settings.explainLang, settings.pinyinDisplay, motion) {
             LessonHost(session, catalog, repos.dictionary, settings.explainLang, motion, platform.audio, platform.recorder, settings.pinyinDisplay)
         }
-        LessonScreen(session, catalog, host, onClose = { onClose(session.state.value) }, onFinished = onFinished)
+        val lessonAi = if (mode == StepMode.Exam) null else lessonAi
+        CompositionLocalProvider(LocalLessonAi provides lessonAi) {
+            LessonScreen(session, catalog, host, onClose = { onClose(session.state.value) }, onFinished = onFinished)
+        }
     }
 }
