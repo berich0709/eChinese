@@ -31,11 +31,13 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepHost
 
 /**
  * 反馈浮层（原型 .fb）：固定在底部按钮上方，覆盖在内容上，不改变页面高度。
- * 对 / 错显示标题和标准答案；待出分用中性色，不显示对错；答对时显示 XP，右上角提供「问 AI」入口。
+ * 对 / 错显示标题（按步骤序号轮换）、标准答案和这道题的讲解；待出分用中性色，不显示对错；
+ * 答对时显示 XP，右上角保持「问 AI」入口。
  */
 @Composable
 internal fun FeedbackPanel(
@@ -48,11 +50,6 @@ internal fun FeedbackPanel(
     val t = LocalTokens.current
     val s = LocalStrings.current
     val graded = state.result as? ScoreResult.Graded
-    val titleKey = when (tone) {
-        FeedbackTone.Ok -> "lesson.ok"
-        FeedbackTone.Bad -> "lesson.bad"
-        FeedbackTone.Pending -> "lesson.pending"
-    }
     val background = when (tone) {
         FeedbackTone.Ok -> t.colors.okBg
         FeedbackTone.Bad -> t.colors.badBg
@@ -73,7 +70,7 @@ internal fun FeedbackPanel(
         FeedbackTone.Bad -> EIcons.X
         FeedbackTone.Pending -> EIcons.Clock
     }
-    val answer = expectedAnswerText(graded?.detail?.get("expected"))
+    val answer = answerTextFor(state.resolution as? Resolution.Playable, graded?.detail?.get("expected"))
     val shape = RoundedCornerShape(topStart = t.radii.sheet, topEnd = t.radii.sheet)
 
     Box(
@@ -95,7 +92,7 @@ internal fun FeedbackPanel(
                     )
                 }
                 Spacer(Modifier.width(t.spacing.sm))
-                EText(s[titleKey], style = TextStyles.H2, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
+                EText(feedbackTitle(s, tone, state.index), style = TextStyles.H2, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
                 if (tone != FeedbackTone.Pending) {
                     Spacer(Modifier.width(t.spacing.sm))
                     AskAiEntry(
@@ -105,8 +102,11 @@ internal fun FeedbackPanel(
                     )
                 }
             }
+            val explanation = state.step.explanation?.get(host.explainLang)?.takeIf { it.isNotBlank() }
+            // 答对时讲解就是这道题的整句意思，紧跟在标题下；答错时先给正确答案，讲解放在答案下方。
+            if (tone == FeedbackTone.Ok && explanation != null) ExplanationText(explanation)
             if (answer != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.Top) {
                     EText(s["lesson.answer"], style = TextStyles.Body, color = t.colors.ink2)
                     Spacer(Modifier.width(t.spacing.xs))
                     EText(answer, style = TextStyles.Title, color = t.colors.ink, modifier = Modifier.weight(1f))
@@ -118,12 +118,15 @@ internal fun FeedbackPanel(
             } else if (tone == FeedbackTone.Ok && xpGain > 0) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { XpBadge(xpGain) }
             }
-            val explanation = state.step.explanation
-            if (explanation != null && tone != FeedbackTone.Pending) {
-                EText(explanation[host.explainLang], style = TextStyles.Body, color = t.colors.ink2)
-            }
+            if (tone == FeedbackTone.Bad && explanation != null) ExplanationText(explanation)
         }
     }
+}
+
+/** 讲解 / 整句意思（原型 .fb-b）：灰字，最多 3 行，长内容省略号收尾。 */
+@Composable
+private fun ExplanationText(text: String) {
+    EText(text, style = TextStyles.Body, color = LocalTokens.current.colors.ink2, maxLines = 3)
 }
 
 /** 答对后的 +XP（原型 .fb-xp）：闪电图标 + 金色数字。 */

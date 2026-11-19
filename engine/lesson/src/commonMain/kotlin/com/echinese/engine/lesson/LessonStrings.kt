@@ -7,6 +7,8 @@ object LessonStrings : StringTable {
     override val prefix = "lesson."
     override val id = mapOf(
         "lesson.combo" to "KOMBO ×{0}",
+        "lesson.feedback.ok.1" to "Benar!", "lesson.feedback.ok.2" to "Hebat!", "lesson.feedback.ok.3" to "Bagus sekali!",
+        "lesson.feedback.bad.1" to "Belum tepat", "lesson.feedback.bad.2" to "Hampir benar",
         "lesson.ok" to "Bagus sekali!", "lesson.bad" to "Belum tepat", "lesson.pending" to "Terkirim · skor menyusul",
         "lesson.answer" to "Jawaban benar:", "lesson.xp" to "+{0}",
         "lesson.ask_ai" to "Tanya AI kenapa", "lesson.skip_listening" to "Tidak bisa mendengar sekarang",
@@ -31,6 +33,8 @@ object LessonStrings : StringTable {
     )
     override val en = mapOf(
         "lesson.combo" to "COMBO ×{0}",
+        "lesson.feedback.ok.1" to "That's right!", "lesson.feedback.ok.2" to "Great job!", "lesson.feedback.ok.3" to "Nice work!",
+        "lesson.feedback.bad.1" to "Not quite", "lesson.feedback.bad.2" to "Almost!",
         "lesson.ok" to "Excellent!", "lesson.bad" to "Not quite", "lesson.pending" to "Submitted · score coming soon",
         "lesson.answer" to "Correct answer:", "lesson.xp" to "+{0}",
         "lesson.ask_ai" to "Ask AI why", "lesson.skip_listening" to "Can't listen now",
@@ -55,6 +59,8 @@ object LessonStrings : StringTable {
     )
     override val zh = mapOf(
         "lesson.combo" to "连对 ×{0}",
+        "lesson.feedback.ok.1" to "答对了！", "lesson.feedback.ok.2" to "太棒了！", "lesson.feedback.ok.3" to "很好！",
+        "lesson.feedback.bad.1" to "还差一点", "lesson.feedback.bad.2" to "再想想",
         "lesson.ok" to "太棒了！", "lesson.bad" to "还差一点", "lesson.pending" to "已提交，稍后出分",
         "lesson.answer" to "正确答案：", "lesson.xp" to "+{0}",
         "lesson.ask_ai" to "问 AI 为什么", "lesson.skip_listening" to "现在不方便听",

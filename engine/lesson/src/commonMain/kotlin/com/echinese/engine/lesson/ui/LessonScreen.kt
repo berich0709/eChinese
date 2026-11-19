@@ -35,6 +35,7 @@ import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.slideUpIn
 import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -55,6 +56,7 @@ import com.echinese.engine.step.stem.lookup.rememberLookupController
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import com.echinese.engine.step.fallback.FallbackStepCard
+import kotlinx.coroutines.delay
 
 /**
  * 课时页（原型 #s-l-*）：顶部进度、中间题干 + 插件、底部检查/继续与反馈浮层。
@@ -78,6 +80,17 @@ fun LessonScreen(
     val tone = feedbackTone(state.result)
     val feedbackVisible = state.phase == StepPhase.Checked && state.answerable && tone != null
     val progressOffset = LocalLessonProgressOffset.current
+    // 点选即交：作答由空变成非空后自动判分，答题人不用再点「检查」。
+    // 换题、改选项都会取消上一次等待；MotionLevel.Off 时不等待，直接判分。
+    val playable = state.resolution as? Resolution.Playable
+    val response = state.response
+    val selectToSubmitMs = selectToSubmitDelayMs(playable?.plugin, session.mode, state.phase, LocalMotion.current)
+    LaunchedEffect(state.index, response, selectToSubmitMs) {
+        val waitMs = selectToSubmitMs ?: return@LaunchedEffect
+        if (response == null) return@LaunchedEffect
+        if (waitMs > 0) delay(waitMs)
+        session.check()
+    }
     // 关闭按钮和系统返回都先弹退出确认；面板打开时返回键先收起面板。
     var showExit by remember { mutableStateOf(false) }
     InterceptBack { showExit = !showExit }
@@ -179,17 +192,25 @@ private val FeedbackBottomInset = 92.dp
 @Composable
 private fun BottomBar(state: LessonState, session: LessonSession) {
     val s = LocalStrings.current
+    val t = LocalTokens.current
     val checked = state.phase == StepPhase.Checked || !state.answerable
     val tone = when ((state.result as? ScoreResult.Graded)?.correct) {
         true -> ButtonTone.Ok
         false -> ButtonTone.Bad
         null -> ButtonTone.Brand
     }
+    // 点选即交的题：选完由引擎自动判分，等待期间不显示「检查」按钮；还没有作答时保留禁用的按钮（原型同款）。
+    val autoSubmitting = state.response != null && selectToSubmitDelayMs(
+        (state.resolution as? Resolution.Playable)?.plugin,
+        session.mode,
+        state.phase,
+        LocalMotion.current,
+    ) != null
     Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp)) {
-        if (checked) {
-            PrimaryButton(s[if (tone == ButtonTone.Bad) "ds.got_it" else "ds.continue"], onClick = session::next, tone = tone)
-        } else {
-            PrimaryButton(s["ds.check"], onClick = session::check, enabled = state.canCheck)
+        when {
+            checked -> PrimaryButton(s[if (tone == ButtonTone.Bad) "ds.got_it" else "ds.continue"], onClick = session::next, tone = tone)
+            autoSubmitting -> Spacer(Modifier.height(t.buttonHeight + t.buttonDepth))
+            else -> PrimaryButton(s["ds.check"], onClick = session::check, enabled = state.canCheck)
         }
     }
 }

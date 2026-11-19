@@ -44,6 +44,7 @@ class SingleChoiceShotTest {
 
     @Test fun idle() = run("choice_idle", "st-choice-1")
     @Test fun selected() = run("choice_selected", "st-choice-1") { onNodeWithText("菜单").performClick() }
-    @Test fun wrong() = run("choice_wrong", "st-choice-1") { onNodeWithText("米饭").performClick(); onNodeWithText("PERIKSA").performClick() }
+    // 单选点选即交（U-18 / U-11）：点了选项约 250ms 后自动判分，不再点「检查」
+    @Test fun wrong() = run("choice_wrong", "st-choice-1") { onNodeWithText("米饭").performClick(); mainClock.advanceTimeBy(400); waitForIdle() }
     @Test fun passageList() = run("choice_passage", "st-passage-1")
 }

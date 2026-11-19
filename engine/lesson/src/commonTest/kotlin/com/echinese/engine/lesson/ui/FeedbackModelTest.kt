@@ -1,8 +1,17 @@
 package com.echinese.engine.lesson.ui
 
+import androidx.compose.runtime.Composable
+import com.echinese.core.designsystem.i18n.StringTable
+import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.core.model.content.Step
 import com.echinese.core.model.score.Grader
 import com.echinese.core.model.score.ScoreResult
+import com.echinese.engine.step.api.Resolution
+import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.api.StepPlugin
+import com.echinese.engine.step.api.StepUiState
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -61,4 +70,120 @@ class FeedbackModelTest {
         assertNull(expectedAnswerText(JsonObject(emptyMap())))
         assertNull(expectedAnswerText(JsonArray(emptyList())))
     }
+
+    @Test fun 答对标题按步骤序号在三条里轮换() {
+        assertEquals("lesson.feedback.ok.1", feedbackTitleKey(FeedbackTone.Ok, 0))
+        assertEquals("lesson.feedback.ok.2", feedbackTitleKey(FeedbackTone.Ok, 1))
+        assertEquals("lesson.feedback.ok.3", feedbackTitleKey(FeedbackTone.Ok, 2))
+        assertEquals("lesson.feedback.ok.1", feedbackTitleKey(FeedbackTone.Ok, 3))
+        assertEquals("lesson.feedback.ok.2", feedbackTitleKey(FeedbackTone.Ok, 4))
+    }
+
+    @Test fun 答错标题按步骤序号在两条里轮换() {
+        assertEquals("lesson.feedback.bad.1", feedbackTitleKey(FeedbackTone.Bad, 0))
+        assertEquals("lesson.feedback.bad.2", feedbackTitleKey(FeedbackTone.Bad, 1))
+        assertEquals("lesson.feedback.bad.1", feedbackTitleKey(FeedbackTone.Bad, 2))
+    }
+
+    @Test fun 待出分标题不轮换() {
+        assertEquals("lesson.pending", feedbackTitleKey(FeedbackTone.Pending, 5))
+    }
+
+    @Test fun 标题按轮换的key取对应语言的文案() {
+        val strings = Strings("id", listOf(FeedbackTitleStrings))
+        assertEquals("OK-1", feedbackTitle(strings, FeedbackTone.Ok, 0))
+        assertEquals("OK-2", feedbackTitle(strings, FeedbackTone.Ok, 1))
+        assertEquals("OK-3", feedbackTitle(strings, FeedbackTone.Ok, 2))
+        assertEquals("BAD-2", feedbackTitle(strings, FeedbackTone.Bad, 1))
+    }
+
+    @Test fun 新标题还没合入文案表时退回旧标题() {
+        val strings = Strings("id", listOf(LegacyTitleStrings))
+        assertEquals("Lama-ok", feedbackTitle(strings, FeedbackTone.Ok, 0))
+        assertEquals("Lama-bad", feedbackTitle(strings, FeedbackTone.Bad, 1))
+        assertEquals("Lama-pending", feedbackTitle(strings, FeedbackTone.Pending, 2))
+    }
+
+    @Test fun 插件不提供答案文字时用通用显示() {
+        assertEquals("菜单", answerTextFor(playable(PlainAnswer), JsonPrimitive("菜单")))
+        assertEquals("菜单", answerTextFor(null, JsonPrimitive("菜单")))
+    }
+
+    @Test fun 插件提供答案文字时优先用插件并保留多行() {
+        assertEquals("菜单 càidān\nbaris kedua", answerTextFor(playable(ChoiceAnswer), JsonPrimitive("菜单")))
+    }
+
+    @Test fun 插件转换抛异常时退回通用显示() {
+        assertEquals("菜单", answerTextFor(playable(BrokenAnswer), JsonPrimitive("菜单")))
+    }
+
+    @Test fun 插件返回空白时退回通用显示() {
+        assertEquals("菜单", answerTextFor(playable(BlankAnswer), JsonPrimitive("菜单")))
+    }
+}
+
+/** 轮换用的假文案表：key 与 LessonStrings 需要新增的三语条目一致。 */
+private object FeedbackTitleStrings : StringTable {
+    override val prefix = "lesson."
+    override val id = mapOf(
+        "lesson.ok" to "Lama-ok", "lesson.bad" to "Lama-bad", "lesson.pending" to "Lama-pending",
+        "lesson.feedback.ok.1" to "OK-1", "lesson.feedback.ok.2" to "OK-2", "lesson.feedback.ok.3" to "OK-3",
+        "lesson.feedback.bad.1" to "BAD-1", "lesson.feedback.bad.2" to "BAD-2",
+    )
+    override val en = id
+    override val zh = id
+}
+
+/** 只有旧标题的文案表：模拟新 key 还没合入。 */
+private object LegacyTitleStrings : StringTable {
+    override val prefix = "lesson."
+    override val id = mapOf("lesson.ok" to "Lama-ok", "lesson.bad" to "Lama-bad", "lesson.pending" to "Lama-pending")
+    override val en = id
+    override val zh = id
+}
+
+private fun playable(plugin: StepPlugin<*, *>) =
+    Resolution.Playable(Step(id = "s1", type = plugin.type), plugin, Unit, degraded = false)
+
+/** 保持默认 answerText：引擎必须走通用显示。 */
+private object PlainAnswer : StepPlugin<Unit, String> {
+    override val type = "plain_answer"
+    override val answerable = true
+    override fun decode(payload: JsonObject) = Unit
+    override fun encodeResponse(response: String) = JsonObject(mapOf("answer" to JsonPrimitive(response)))
+    override fun decodeResponse(json: JsonObject) = (json["answer"] as JsonPrimitive).content
+    @Composable override fun Content(payload: Unit, state: StepUiState<String>, host: StepHost) {}
+}
+
+/** 把选项 id 换成选项文字（含换行）的插件。 */
+private object ChoiceAnswer : StepPlugin<Unit, String> {
+    override val type = "choice_answer"
+    override val answerable = true
+    override fun decode(payload: JsonObject) = Unit
+    override fun encodeResponse(response: String) = JsonObject(mapOf("answer" to JsonPrimitive(response)))
+    override fun decodeResponse(json: JsonObject) = (json["answer"] as JsonPrimitive).content
+    override fun answerText(payload: Unit, expected: JsonElement) = "菜单 càidān\nbaris kedua"
+    @Composable override fun Content(payload: Unit, state: StepUiState<String>, host: StepHost) {}
+}
+
+/** 坏插件：转换答案文字时抛异常，引擎不能跟着崩。 */
+private object BrokenAnswer : StepPlugin<Unit, String> {
+    override val type = "broken_answer"
+    override val answerable = true
+    override fun decode(payload: JsonObject) = Unit
+    override fun encodeResponse(response: String) = JsonObject(mapOf("answer" to JsonPrimitive(response)))
+    override fun decodeResponse(json: JsonObject) = (json["answer"] as JsonPrimitive).content
+    override fun answerText(payload: Unit, expected: JsonElement): String? = error("bad expected")
+    @Composable override fun Content(payload: Unit, state: StepUiState<String>, host: StepHost) {}
+}
+
+/** 插件给了空白答案文字：等同于没有，退回通用显示。 */
+private object BlankAnswer : StepPlugin<Unit, String> {
+    override val type = "blank_answer"
+    override val answerable = true
+    override fun decode(payload: JsonObject) = Unit
+    override fun encodeResponse(response: String) = JsonObject(mapOf("answer" to JsonPrimitive(response)))
+    override fun decodeResponse(json: JsonObject) = (json["answer"] as JsonPrimitive).content
+    override fun answerText(payload: Unit, expected: JsonElement) = "  "
+    @Composable override fun Content(payload: Unit, state: StepUiState<String>, host: StepHost) {}
 }
