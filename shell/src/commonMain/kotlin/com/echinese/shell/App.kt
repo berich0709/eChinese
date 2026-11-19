@@ -11,6 +11,7 @@ import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.motion.motionLevelFor
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.Skins
+import com.echinese.core.model.route.Route
 import com.echinese.shell.nav.NavHost
 import com.echinese.shell.tabs.fallbackTab
 import com.echinese.shell.tabs.planTabs
@@ -20,7 +21,7 @@ import com.echinese.shell.tabs.planTabs
  * 系统返回键由平台壳调 [AppGraph.nav] 的 backOrExit()。
  */
 @Composable
-fun App(graph: AppGraph, motionOverride: MotionLevel? = null) {
+fun App(graph: AppGraph, motionOverride: MotionLevel? = null, requireLogin: Boolean = graph.requireLogin) {
     val settings by graph.repos.settings.settings.collectAsState()
     val session by graph.repos.account.session.collectAsState()
     val config by graph.repos.config.config.collectAsState()
@@ -33,7 +34,14 @@ fun App(graph: AppGraph, motionOverride: MotionLevel? = null) {
     }
     // 动效按设备档位和省流量设置分级（低端机关闭动效）；测试可以强制指定
     val motion = motionOverride ?: motionLevelFor(MotionDeviceTier.valueOf(graph.platform.device.tier.name), settings.dataSaver)
+    // 登录门：没有登录时整屏显示登录页（演示模式可用演示账号一键登录）；登录成功后回到学习 Tab
+    val loginEntry = remember(screens) { screens.firstOrNull { it.route.isInstance(Route.LoginRoute()) } }
+    val gated = requireLogin && session == null && loginEntry != null
+    LaunchedEffect(session?.userId) {
+        if (session != null) graph.nav.switchTab("learn")
+    }
     ETheme(tokens = Skins.byId(settings.skinId), strings = Strings(settings.uiLang, Plugins.strings), motion = motion) {
-        NavHost(tabs, screens, graph.nav, session)
+        if (gated) loginEntry!!.Content(Route.LoginRoute("start"), graph.nav)
+        else NavHost(tabs, screens, graph.nav, session)
     }
 }

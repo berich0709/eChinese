@@ -102,4 +102,19 @@ class AppFlowShotTest {
         assertTrue(graph.nav.snapshot.top == null, "登录成功后回到原页面")
         assertTrue(onAllNodesWithText("Kelas").fetchSemanticsNodes().isNotEmpty(), "机构学员显示班级 Tab")
     }
+
+    /** 演示模式：启动先看到登录页 → 演示账号一键登录 → HSK 1 演示课程。 */
+    @Test
+    fun demoStartsAtLoginThenDemoAccount() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo)
+        setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
+        waitForIdle()
+        onRoot().captureRoboImage("build/outputs/roborazzi/demo_login.png")
+        onAllNodesWithText("Masuk dengan akun demo")[0].performClick()
+        waitUntil(timeoutMillis = 3_000) { graph.repos.account.session.value != null }
+        waitForIdle()
+        onRoot().captureRoboImage("build/outputs/roborazzi/demo_learn.png")
+        assertTrue(onAllNodesWithText("HSK 1").fetchSemanticsNodes().isNotEmpty(), "演示课程 HSK 1")
+        assertTrue(onAllNodesWithText("Kelas").fetchSemanticsNodes().isNotEmpty(), "演示账号是机构学员")
+    }
 }

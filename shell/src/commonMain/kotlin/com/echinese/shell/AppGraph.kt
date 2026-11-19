@@ -47,6 +47,8 @@ class AppGraph(
     /** 本地数据库驱动（Android 壳传 AndroidSqliteDriver）；为 null 时全部用内存 Mock（截图测试、预览）。 */
     driver: SqlDriver? = null,
 ) {
+    /** 演示与正式模式启动时必须先登录；单测用的 Mock 模式直接进入（整机截图测试不受影响）。 */
+    val requireLogin: Boolean = mode != DataSourceMode.Mock
     /** 应用级协程作用域（后台同步、待出分回填）。 */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     /** 本地数据库（模块设计 6.1）。 */
