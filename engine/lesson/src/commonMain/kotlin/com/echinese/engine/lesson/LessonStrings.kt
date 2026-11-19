@@ -6,7 +6,7 @@ import com.echinese.core.designsystem.i18n.StringTable
 object LessonStrings : StringTable {
     override val prefix = "lesson."
     override val id = mapOf(
-        "lesson.combo" to "KOMBO ×{0}",
+        "lesson.combo" to "{0} BERUNTUN",
         "lesson.feedback.ok.1" to "Benar!", "lesson.feedback.ok.2" to "Hebat!", "lesson.feedback.ok.3" to "Bagus sekali!",
         "lesson.feedback.bad.1" to "Belum tepat", "lesson.feedback.bad.2" to "Hampir benar",
         "lesson.ok" to "Bagus sekali!", "lesson.bad" to "Belum tepat", "lesson.pending" to "Terkirim · skor menyusul",
@@ -36,7 +36,7 @@ object LessonStrings : StringTable {
         "lesson.done.play_word" to "Putar audio",
     )
     override val en = mapOf(
-        "lesson.combo" to "COMBO ×{0}",
+        "lesson.combo" to "{0} in a row",
         "lesson.feedback.ok.1" to "That's right!", "lesson.feedback.ok.2" to "Great job!", "lesson.feedback.ok.3" to "Nice work!",
         "lesson.feedback.bad.1" to "Not quite", "lesson.feedback.bad.2" to "Almost!",
         "lesson.ok" to "Excellent!", "lesson.bad" to "Not quite", "lesson.pending" to "Submitted · score coming soon",
@@ -66,7 +66,7 @@ object LessonStrings : StringTable {
         "lesson.done.play_word" to "Play audio",
     )
     override val zh = mapOf(
-        "lesson.combo" to "连对 ×{0}",
+        "lesson.combo" to "{0} 连对",
         "lesson.feedback.ok.1" to "答对了！", "lesson.feedback.ok.2" to "太棒了！", "lesson.feedback.ok.3" to "很好！",
         "lesson.feedback.bad.1" to "还差一点", "lesson.feedback.bad.2" to "再想想",
         "lesson.ok" to "太棒了！", "lesson.bad" to "还差一点", "lesson.pending" to "已提交，稍后出分",

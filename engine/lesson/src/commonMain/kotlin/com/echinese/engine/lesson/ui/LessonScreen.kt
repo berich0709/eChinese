@@ -1,5 +1,19 @@
 package com.echinese.engine.lesson.ui
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.zIndex
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,16 +31,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.KindBadge
-import com.echinese.core.designsystem.components.basic.LinearBar
 import com.echinese.core.designsystem.components.button.ButtonTone
 import com.echinese.core.designsystem.components.button.GhostButton
 import com.echinese.core.designsystem.components.button.IconButton
@@ -36,7 +49,8 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.motion.LocalMotion
-import com.echinese.core.designsystem.motion.slideUpIn
+import com.echinese.core.designsystem.motion.MotionSpec
+import com.echinese.core.designsystem.motion.StepSwapMotion
 import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.score.ScoreResult
@@ -61,6 +75,7 @@ import kotlinx.coroutines.delay
 /**
  * 课时页（原型 #s-l-*）：顶部进度、中间题干 + 插件、底部检查/继续与反馈浮层。
  * 引擎只认识「步骤」，不认识任何具体题型；题型徽标来自 Step.kind。
+ * 换题时按 [StepSwapMotion] 播放左滑 / 右滑过渡；进度条和连对标签的动效见 [LessonProgressBar] 与 [ComboLabel]。
  */
 @Composable
 fun LessonScreen(
@@ -76,15 +91,16 @@ fun LessonScreen(
         return
     }
     val t = LocalTokens.current
-    val s = LocalStrings.current
     val tone = feedbackTone(state.result)
     val feedbackVisible = state.phase == StepPhase.Checked && state.answerable && tone != null
     val progressOffset = LocalLessonProgressOffset.current
+    val level = LocalMotion.current
+    val stepSwap = remember(level) { MotionSpec.of(level).stepSwap }
     // 点选即交：作答由空变成非空后自动判分，答题人不用再点「检查」。
     // 换题、改选项都会取消上一次等待；MotionLevel.Off 时不等待，直接判分。
     val playable = state.resolution as? Resolution.Playable
     val response = state.response
-    val selectToSubmitMs = selectToSubmitDelayMs(playable?.plugin, session.mode, state.phase, LocalMotion.current)
+    val selectToSubmitMs = selectToSubmitDelayMs(playable?.plugin, session.mode, state.phase, level)
     LaunchedEffect(state.index, response, selectToSubmitMs) {
         val waitMs = selectToSubmitMs ?: return@LaunchedEffect
         if (response == null) return@LaunchedEffect
@@ -101,41 +117,26 @@ fun LessonScreen(
     Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             TopBar(state, progressOffset, onClose = { showExit = true })
-            // 每一步换一个 key：插件内部的 remember 状态不会带到下一题
-            key(state.index) {
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    StepHeader(state)
-                    when (val r = state.resolution) {
-                        is Resolution.Playable -> {
-                            StemColumn(r.step.stem, catalog, host)
-                            RenderStep(r, state.response, state.phase, state.result, host)
-                        }
-                        is Resolution.Unsupported -> FallbackStepCard(FallbackPolicy.forResolution(r, session.mode), onSkip = session::next)
-                    }
-                    val skip = state.step.skippable
-                    if (skip != null && state.phase == StepPhase.Answering) {
-                        GhostButton(s[skipLabelKey(skip)].uppercase(), onClick = { session.skipCategory(skip) },
-                            modifier = Modifier.align(Alignment.CenterHorizontally), color = t.colors.muted)
-                    }
-                    Spacer(Modifier.height(24.dp))
-                }
+            // 换题：旧题左滑淡出、新题右侧滑入。contentKey 用步骤序号：同一题的作答 / 判分 / 反馈
+            // 变化只重组当前内容，不播放换题过渡；换题时新旧两题各自保留自己的滚动位置和插件状态。
+            AnimatedContent(
+                targetState = state,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                transitionSpec = { stepSwapTransform(stepSwap) },
+                contentKey = { it.index },
+                label = "lesson.step",
+            ) { target ->
+                // 过渡期间旧题还在屏幕上：它不再是当前步骤，跳过按钮保持显示但不再响应点击。
+                StepBody(target, catalog, host, session, active = target.index == state.index)
             }
             BottomBar(state, session)
         }
-        if (feedbackVisible) {
-            FeedbackPanel(
-                state = state,
-                host = host,
-                xpGain = state.xpGain,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = FeedbackBottomInset)
-                    .slideUpIn(visible = true),
-            )
-        }
+        LessonFeedbackOverlay(
+            state = state,
+            visible = feedbackVisible,
+            host = host,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = FeedbackBottomInset),
+        )
         LookupPanelHost(lookup, host)
         if (showExit) {
             ExitSheet(
@@ -150,14 +151,64 @@ fun LessonScreen(
     }
 }
 
+/** 连对标签浮在进度条下方的位置：不占布局高度（没有连对时页面顶部不留空白）。 */
+private val ComboLabelOffset = 30.dp
+
 @Composable
 private fun TopBar(state: LessonState, progressOffset: Int, onClose: () -> Unit) {
-    val t = LocalTokens.current
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(EIcons.X, LocalStrings.current["lesson.close"], onClick = onClose)
-        LinearBar(lessonProgress(state, progressOffset), Modifier.weight(1f).padding(horizontal = 8.dp))
-        if (state.combo >= 3) EText(LocalStrings.current.format("lesson.combo", state.combo), style = TextStyles.Micro, color = t.colors.flame)
+    // zIndex：标签浮出顶栏，要画在题目区之上
+    Box(Modifier.fillMaxWidth().zIndex(1f).padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(EIcons.X, LocalStrings.current["lesson.close"], onClick = onClose)
+            LessonProgressBar(lessonProgress(state, progressOffset), Modifier.weight(1f).padding(horizontal = 8.dp))
+        }
+        ComboLabel(state.combo, Modifier.align(Alignment.Center).offset(y = ComboLabelOffset))
     }
+}
+
+/** 一道题的内容区：题型徽标、题干、作答插件、「现在不方便听/说」。换题时整块参与过渡。 */
+@Composable
+private fun StepBody(
+    state: LessonState,
+    catalog: StepCatalog,
+    host: StepHost,
+    session: LessonSession,
+    active: Boolean,
+) {
+    val s = LocalStrings.current
+    val t = LocalTokens.current
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        StepHeader(state)
+        when (val r = state.resolution) {
+            is Resolution.Playable -> {
+                StemColumn(r.step.stem, catalog, host)
+                RenderStep(r, state.response, state.phase, state.result, host)
+            }
+            is Resolution.Unsupported -> FallbackStepCard(FallbackPolicy.forResolution(r, session.mode), onSkip = session::next)
+        }
+        val skip = state.step.skippable
+        if (skip != null && state.phase == StepPhase.Answering) {
+            GhostButton(s[skipLabelKey(skip)].uppercase(), onClick = { if (active) session.skipCategory(skip) },
+                modifier = Modifier.align(Alignment.CenterHorizontally), color = t.colors.muted)
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/**
+ * 换题过渡（[StepSwapMotion]）：旧题向左滑出并淡出，新题从右侧滑入并淡入。
+ * Reduced 档位 offsetFraction 为 0，只淡入淡出；Off 档位时长 0，直接到终态。
+ */
+private fun AnimatedContentTransitionScope<LessonState>.stepSwapTransform(motion: StepSwapMotion): ContentTransform {
+    if (motion.durationMillis <= 0) return EnterTransition.None togetherWith ExitTransition.None
+    val fade = tween<Float>(motion.durationMillis, easing = LinearOutSlowInEasing)
+    if (motion.offsetFraction <= 0f) return fadeIn(fade) togetherWith fadeOut(fade)
+    val offset = tween<IntOffset>(motion.durationMillis, easing = LinearOutSlowInEasing)
+    return (slideInHorizontally(offset) { (it * motion.offsetFraction).toInt() } + fadeIn(fade)) togetherWith
+        (slideOutHorizontally(offset) { -(it * motion.offsetFraction).toInt() } + fadeOut(fade))
 }
 
 @Composable
