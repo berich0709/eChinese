@@ -27,6 +27,9 @@ internal data class ProfileUiState(
     /** all / new_words / off，见 [PinyinDisplay]。 */
     val pinyinDisplay: String = "new_words",
     val skinId: String = "jade",
+    /** 「声音与震动」：关闭后引擎不播对应音效 / 不震动。 */
+    val soundOn: Boolean = true,
+    val hapticsOn: Boolean = true,
 )
 
 /**
@@ -66,6 +69,8 @@ internal class ProfileModel(
                     explainLang = settings.explainLang,
                     pinyinDisplay = settings.pinyinDisplay,
                     skinId = settings.skinId,
+                    soundOn = settings.soundOn,
+                    hapticsOn = settings.hapticsOn,
                 )
             }
         }
@@ -84,6 +89,16 @@ internal class ProfileModel(
 
     suspend fun selectSkin(skinId: String) {
         repos.settings.update { it.copy(skinId = skinId) }
+    }
+
+    /** 「声音与震动」：界面音效开关。 */
+    suspend fun selectSoundOn(value: Boolean) {
+        repos.settings.update { it.copy(soundOn = value) }
+    }
+
+    /** 「声音与震动」：震动开关。 */
+    suspend fun selectHapticsOn(value: Boolean) {
+        repos.settings.update { it.copy(hapticsOn = value) }
     }
 
     private data class Counts(val entitlements: Int, val usedBytes: Long)

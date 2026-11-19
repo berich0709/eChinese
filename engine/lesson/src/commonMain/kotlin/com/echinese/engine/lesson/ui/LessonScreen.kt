@@ -56,6 +56,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonSession
 import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.lesson.resultCue
 import com.echinese.engine.lesson.ui.exit.ExitSheet
 import com.echinese.engine.step.api.RenderStep
 import com.echinese.engine.step.api.Resolution
@@ -64,6 +65,7 @@ import com.echinese.engine.step.api.StepCatalog
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.fallback.FallbackPolicy
+import com.echinese.engine.step.kit.LocalFeedbackCues
 import com.echinese.engine.step.stem.lookup.LocalLookupController
 import com.echinese.engine.step.stem.lookup.LookupPanelHost
 import com.echinese.engine.step.stem.lookup.rememberLookupController
@@ -89,6 +91,13 @@ fun LessonScreen(
     if (state.finished) {
         onFinished(state)
         return
+    }
+    // 判分反馈：每次进入「已检查」播放一次（答对 / 连对 / 答错，考试模式没有对错反馈）。
+    val cues = LocalFeedbackCues.current
+    LaunchedEffect(state.index, state.phase) {
+        if (state.phase != StepPhase.Checked) return@LaunchedEffect
+        val cue = resultCue(state.result, state.combo, session.mode, cues.soundOn, cues.hapticsOn)
+        cues.play(cue?.sfx, cue?.haptic)
     }
     val t = LocalTokens.current
     val tone = feedbackTone(state.result)

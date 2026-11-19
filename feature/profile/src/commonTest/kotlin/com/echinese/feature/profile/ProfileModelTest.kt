@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** 「我的」页的数字格式、设置写回和仓库到状态的拼装。 */
@@ -57,6 +58,23 @@ class ProfileModelTest {
 
         model.selectSkin("sky")
         assertEquals("sky", repos.settings.settings.value.skinId)
+    }
+
+    @Test
+    fun `声音与震动开关写回设置`() = runTest {
+        val repos = mockRepositories(clock)
+        val model = ProfileModel(repos)
+
+        model.selectSoundOn(false)
+        assertFalse(repos.settings.settings.value.soundOn)
+
+        model.selectHapticsOn(false)
+        assertFalse(repos.settings.settings.value.hapticsOn)
+
+        model.selectSoundOn(true)
+        model.selectHapticsOn(true)
+        assertTrue(repos.settings.settings.value.soundOn)
+        assertTrue(repos.settings.settings.value.hapticsOn)
     }
 
     @Test
@@ -110,6 +128,8 @@ class ProfileModelTest {
         assertEquals(Langs.ID, state.uiLang)
         assertEquals("new_words", state.pinyinDisplay)
         assertEquals("jade", state.skinId)
+        assertTrue(state.soundOn)
+        assertTrue(state.hapticsOn)
     }
 
     @Test

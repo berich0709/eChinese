@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -37,6 +38,8 @@ import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.motion.popIn
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.lesson.completionCue
+import com.echinese.engine.step.kit.LocalFeedbackCues
 
 /**
  * 课时完成页（原型 #s-l-done）：奖杯、星级、XP / 正确率 / 用时、本课学到的词、连续天数、错题再练入口。
@@ -66,6 +69,12 @@ fun LessonDoneScreen(
     val t = LocalTokens.current
     val words = learnedWords.take(MAX_LEARNED_WORDS)
     val wrongCount = state.wrongStepIds.distinct().size
+    // 课时完成反馈：进入完成页时播放一次 Complete + success（体感规范第 3 节）；开关由 App 根部提供。
+    val cues = LocalFeedbackCues.current
+    LaunchedEffect(Unit) {
+        val cue = completionCue(cues.soundOn, cues.hapticsOn)
+        cues.play(cue?.sfx, cue?.haptic)
+    }
     // 页面拿到的档位优先于外层主题：Off 时星星不播放动画，直接显示。
     CompositionLocalProvider(LocalMotion provides motion) {
         Column(

@@ -53,6 +53,8 @@ internal fun ProfileScreen(
     onSkinSelected: (String) -> Unit,
     onSignOut: () -> Unit,
     onDiscardSignOut: () -> Unit = onSignOut,
+    onSoundOnChanged: (Boolean) -> Unit = {},
+    onHapticsOnChanged: (Boolean) -> Unit = {},
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
@@ -125,6 +127,11 @@ internal fun ProfileScreen(
                         value = strings["profile.skin.${Skins.byId(state.skinId).skinId}"],
                         onClick = { sheet = ProfileSheet.Theme },
                     )
+                    MenuRow(
+                        icon = EIcons.Speaker,
+                        label = strings["profile.row.sound"],
+                        onClick = { sheet = ProfileSheet.Sound },
+                    )
                 }
             }
             item(key = "profile-logout") {
@@ -176,6 +183,14 @@ internal fun ProfileScreen(
                         sheet = null
                         onSkinSelected(id)
                     },
+                )
+
+                ProfileSheet.Sound -> SoundSheet(
+                    soundOn = state.soundOn,
+                    hapticsOn = state.hapticsOn,
+                    onDismiss = { sheet = null },
+                    onSoundOn = onSoundOnChanged,
+                    onHapticsOn = onHapticsOnChanged,
                 )
             }
         }

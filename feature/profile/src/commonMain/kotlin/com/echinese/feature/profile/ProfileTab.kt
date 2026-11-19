@@ -40,6 +40,8 @@ class ProfileTab(private val repos: Repositories) : TabEntry {
             onExplainLangSelected = { lang -> scope.launch { model.selectExplainLang(lang) } },
             onPinyinDisplaySelected = { value -> scope.launch { model.selectPinyinDisplay(value) } },
             onSkinSelected = { skinId -> scope.launch { model.selectSkin(skinId) } },
+            onSoundOnChanged = { on -> scope.launch { model.selectSoundOn(on) } },
+            onHapticsOnChanged = { on -> scope.launch { model.selectHapticsOn(on) } },
             onSignOut = { scope.launch { signOutDemo(localProgress, repos.account, saveProgress = true) } },
             onDiscardSignOut = { scope.launch { signOutDemo(localProgress, repos.account, saveProgress = false) } },
         )

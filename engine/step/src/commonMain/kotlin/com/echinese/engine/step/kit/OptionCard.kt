@@ -70,6 +70,8 @@ fun OptionCard(visual: OptionVisual, modifier: Modifier = Modifier, onClick: () 
     val shape = RoundedCornerShape(radius)
     val enabled = visual == OptionVisual.Normal || visual == OptionVisual.Selected
     val source = remember { MutableInteractionSource() }
+    // 点选反馈（体感规范第 3 节：点选项 / 点词块 → Tap + tap）；开关与平台实现由 App 根部提供。
+    val cues = LocalFeedbackCues.current
 
     // 只在「变成选中 / 对 / 错」时弹一下；首次组合（例如直接展示判分结果）不弹，截图与终端状态一致。
     val pop = remember { Animatable(1f) }
@@ -107,7 +109,10 @@ fun OptionCard(visual: OptionVisual, modifier: Modifier = Modifier, onClick: () 
             .clip(shape)
             .background(animatedBg, shape)
             .border(if (exam) 1.5.dp else 2.dp, animatedBorder, shape)
-            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick),
+            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = {
+                cues.tap()
+                onClick()
+            }),
     ) { content() }
 }
 

@@ -32,10 +32,11 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Skins
 
-/** 「我的」页里的两个面板：语言二级菜单与主题选择；只存在于页面状态，不注册路由。 */
+/** 「我的」页里的面板：语言二级菜单、主题选择、声音与震动；只存在于页面状态，不注册路由。 */
 internal enum class ProfileSheet {
     Language,
     Theme,
+    Sound,
 }
 
 /** 主题选择面板（designsystem 的 [BottomSheet]）：选项来自 [Skins.all]。 */
