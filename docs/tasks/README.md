@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **91** 张卡：Claude 15 张，DeepSeek 76 张。已完成 **78** 张。
+共 **91** 张卡：Claude 15 张，DeepSeek 76 张。已完成 **80** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -75,7 +75,7 @@
 | [R-01](R-01.md) | 本地数据库表结构 | DeepSeek | `:core:data` | C-05 | — | 4 | ✅ |
 | [R-02](R-02.md) | 内容仓库：缓存优先 | DeepSeek | `:core:data` | R-01 | — | 5 | ✅ |
 | [R-03](R-03.md) | 学习事件与同步队列 | DeepSeek | `:core:data` | R-01 | — | 5 | ✅ |
-| [R-04](R-04.md) | 乐观进度与本机进度（持久化） | DeepSeek | `:core:data` | R-03 | — | 6 | ⬜ |
+| [R-04](R-04.md) | 乐观进度与本机进度（持久化） | DeepSeek | `:core:data` | R-03 | — | 6 | ✅ |
 | [R-05](R-05.md) | 下载管理器 | DeepSeek | `:core:data` | R-01、C-06 | s-downloads | 5 | ⬜ |
 | [R-06](R-06.md) | 设置存储 | DeepSeek | `:core:data` | R-01 | s-me | 5 | ✅ |
 
@@ -116,7 +116,7 @@
 | [A-02](A-02.md) | 目标设置 | DeepSeek | `:feature:account` | D-05 | s-goal | 6 | ✅ |
 | [A-03](A-03.md) | 登录页与 AuthProvider（Mock） | DeepSeek | `:feature:account` | C-04、D-04 | s-login | 6 | ✅ |
 | [A-04](A-04.md) | Google 登录 | DeepSeek | `:androidApp` | A-03 | — | 7 | ⬜ |
-| [A-06](A-06.md) | 演示账号退出选项与快速水平测试 | DeepSeek | `:feature:account` | A-03、K-09 | — | 8 | ⬜ |
+| [A-06](A-06.md) | 演示账号退出选项与快速水平测试 | DeepSeek | `:feature:account` | A-03、K-09 | — | 8 | ✅ |
 | [A-05](A-05.md) | 游客模式与数据合并 | DeepSeek | `:feature:account` | A-03、R-03 | — | 7 | ⬜ |
 | [B-01](B-01.md) | 班级 Tab | DeepSeek | `:feature:class` | D-05 | s-class | 6 | ✅ |
 | [B-02](B-02.md) | Tab 由配置决定 | DeepSeek | `:shell` | H-01 | — | 4 | ✅ |
