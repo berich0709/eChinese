@@ -1,6 +1,8 @@
 package com.echinese.shell
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.mock.MockLocalProgress
+import com.echinese.core.data.api.LocalProgress
 import com.echinese.core.data.account.PersistentAccountRepository
 import com.echinese.core.data.mock.MockPaperRepository
 import com.echinese.core.data.mock.MockCourseRepository
@@ -71,6 +73,8 @@ class AppGraph(
             learning = DbLearningRepository(local, MockSyncApi(), platform.device.online, appScope, base.learning),
         )
     }
+    /** 本机学习进度（演示账号退出时保存 / 不保存、没有进度时先做快速测试）。数据库版由 R-04 接入。 */
+    val localProgress: LocalProgress = MockLocalProgress((repos.courses as? MockCourseRepository) ?: MockCourseRepository())
     /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
     val resume: LessonResumeStore = db?.let(::DbResumeStore) ?: MockResumeStore()
     val catalog = StepCatalog(Plugins.steps, Plugins.stems, Plugins.options)

@@ -45,6 +45,28 @@ class MockCourseRepository(private val demo: Boolean = false) : CourseRepository
         else if (lessonId == "ls-u3l3") fullLesson
         else fullLesson.copy(id = lessonId, steps = fullLesson.steps.take(4))
 
+    private val initialStates = tree.value.states
+
+    /** 清空进度：回到内容下发时的初始状态。 */
+    fun resetProgress() {
+        tree.value = tree.value.copy(states = initialStates)
+    }
+
+    /** 从 [nodeId] 开始：同一课程里排在它之前的学习节点（非单元）标为完成，它本身可学，之后的锁定。 */
+    fun startFrom(nodeId: String) {
+        val t = tree.value
+        val ordered = t.children(null).flatMap { unit -> t.children(unit.id) }
+        val at = ordered.indexOfFirst { it.id == nodeId }.takeIf { it >= 0 } ?: return
+        val states = ordered.mapIndexed { i, n ->
+            n.id to when {
+                i < at -> NodeState.Done(3)
+                i == at -> NodeState.Available
+                else -> NodeState.Locked(com.echinese.core.model.content.LockReason.Prerequisite)
+            }
+        }.toMap()
+        tree.value = t.copy(states = t.states + states)
+    }
+
     /** 乐观进度：本地先把节点标为完成并解锁提示里的下一节（Mock 里也当作服务端结果）。星级只升不降，已开放的节点不回退。 */
     override suspend fun completeNode(courseId: String, nodeId: String, stars: Int) {
         val t = tree.value

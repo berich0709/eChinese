@@ -231,8 +231,8 @@ def build():
             next(n for n in nodes if n["id"] == order[-1])["unlockHints"] = [f"{UNITS[ui + 1]['id']}l1"]
         for nid in order:
             states[nid] = {"kind": "locked", "reason": {"kind": "prerequisite"}}
-    # 演示进度：第一单元前两课已完成，第三课是当前课
-    states.update({"u1l1": {"kind": "done", "stars": 3}, "u1l2": {"kind": "done", "stars": 2}, "u1l3": {"kind": "available"}})
+    # 演示进度从零开始：只有第一课可学（没有保存进度的账号登录后先做快速测试，再按结果设定起点）
+    states.update({"u1l1": {"kind": "available"}})
     tree = {"courseId": "hsk1", "version": 1, "nodes": nodes, "states": states}
 
     papers = [

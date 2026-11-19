@@ -2,7 +2,7 @@
 
 > 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。
 
-共 **89** 张卡：Claude 15 张，DeepSeek 74 张。已完成 **77** 张。
+共 **90** 张卡：Claude 15 张，DeepSeek 75 张。已完成 **77** 张。
 
 状态：⬜ 待开始 · 🟦 执行中 · 🟨 待验收 · 🔁 返工中 · ✅ 已验收
 
@@ -75,7 +75,7 @@
 | [R-01](R-01.md) | 本地数据库表结构 | DeepSeek | `:core:data` | C-05 | — | 4 | ✅ |
 | [R-02](R-02.md) | 内容仓库：缓存优先 | DeepSeek | `:core:data` | R-01 | — | 5 | ✅ |
 | [R-03](R-03.md) | 学习事件与同步队列 | DeepSeek | `:core:data` | R-01 | — | 5 | ✅ |
-| [R-04](R-04.md) | 乐观进度 | DeepSeek | `:core:data` | R-03 | — | 6 | ⬜ |
+| [R-04](R-04.md) | 乐观进度与本机进度（持久化） | DeepSeek | `:core:data` | R-03 | — | 6 | ⬜ |
 | [R-05](R-05.md) | 下载管理器 | DeepSeek | `:core:data` | R-01、C-06 | s-downloads | 5 | ⬜ |
 | [R-06](R-06.md) | 设置存储 | DeepSeek | `:core:data` | R-01 | s-me | 5 | ✅ |
 
@@ -108,7 +108,7 @@
 | [K-08](K-08.md) | 成绩回写与预估分 | DeepSeek | `:feature:exam` | K-07 | s-exam | 10 | ✅ |
 | [K-09](K-09.md) | 定级测试结果页 | DeepSeek | `:feature:exam` | K-01 | s-place | 7 | ✅ |
 
-## M6 账号、班级、我的、付费、组装（17 张）
+## M6 账号、班级、我的、付费、组装（18 张）
 
 | ID | 任务 | 执行 | 模块 | 前置 | 原型 | 批次 | 状态 |
 |---|---|---|---|---|---|---|---|
@@ -116,6 +116,7 @@
 | [A-02](A-02.md) | 目标设置 | DeepSeek | `:feature:account` | D-05 | s-goal | 6 | ✅ |
 | [A-03](A-03.md) | 登录页与 AuthProvider（Mock） | DeepSeek | `:feature:account` | C-04、D-04 | s-login | 6 | ✅ |
 | [A-04](A-04.md) | Google 登录 | DeepSeek | `:androidApp` | A-03 | — | 7 | ⬜ |
+| [A-06](A-06.md) | 演示账号退出选项与快速水平测试 | DeepSeek | `:feature:account` | A-03、K-09 | — | 8 | ⬜ |
 | [A-05](A-05.md) | 游客模式与数据合并 | DeepSeek | `:feature:account` | A-03、R-03 | — | 7 | ⬜ |
 | [B-01](B-01.md) | 班级 Tab | DeepSeek | `:feature:class` | D-05 | s-class | 6 | ✅ |
 | [B-02](B-02.md) | Tab 由配置决定 | DeepSeek | `:shell` | H-01 | — | 4 | ✅ |
@@ -142,7 +143,7 @@
 - 批次 5：S-02、D-01、D-02、D-03、D-04、D-05、D-06、D-07、I-09、R-02、R-03、R-05、R-06、H-03
 - 批次 6：S-03、I-08、E-05、R-04、L-01、L-02、L-05、X-01、X-03、K-01、K-03、A-01、A-02、A-03、B-01、M-01、M-02、M-03
 - 批次 7：T-01、T-03、T-04、I-01、I-04、I-05、I-07、E-06、E-07、L-03、L-04、X-02、X-04、K-02、K-04、K-09、A-04、A-05
-- 批次 8：T-02、T-05、T-06、I-03、I-06、I-10、I-11、L-06、K-05、K-06
+- 批次 8：T-02、T-05、T-06、I-03、I-06、I-10、I-11、L-06、K-05、K-06、A-06
 - 批次 9：I-02、I-12、K-07
 - 批次 10：K-08
 - 批次 11：P-03

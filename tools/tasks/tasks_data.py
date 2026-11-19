@@ -267,9 +267,17 @@ t(id="R-03", ms="M3", title="学习事件与同步队列", module=DATA, pkg="lea
         "暴露 val pendingCount: StateFlow<Int>（「我的」页以后显示「N 条待同步」）"],
   extra_allow=["core/data/src/jvmTest/kotlin/com/echinese/core/data/learning/**"],
   accept=["单测（放 jvmTest，JVM 内存数据库 + MockSyncApi + 可控 online 流 + runTest 虚拟时间）：离线写入不上报、恢复联网后批量上报、上报失败后退避重试成功、重复上报同一 id 服务端只记一次、事件 JSON 往返完整"])
-t(id="R-04", ms="M3", title="乐观进度", module=DATA, pkg="progress", pre=["R-03"],
-  goal="离线完成课时后，按节点的 unlockHints 先解锁下一节；同步后以服务端返回的状态覆盖。",
-  accept=["单测：离线解锁、服务端纠正"])
+t(id="R-04", ms="M3", title="乐观进度与本机进度（持久化）", module=DATA, pkg="progress", pre=["R-03"],
+  goal="节点进度写进本地数据库（重启后还在）：完成课时先解锁下一节（乐观），服务端返回后以服务端为准；实现 LocalProgress（清空 / 按测试结果设定起点）。",
+  ctx=["现状问题：节点状态只在 Mock 仓库的内存里（MockCourseRepository 的 tree），App 重启后进度丢失；演示账号「保存进度」因此没有意义",
+       "数据库（只读）：EchineseDb 的 progressOverlayQueries（progress_overlay：nodeId 主键、state JSON、source optimistic / server、ts）；样板测试 jvmTest/…/db/",
+       "契约（只读）：core:data api 的 CourseRepository（tree: Flow<NodeTree>、completeNode）、LocalProgress（hasProgress: StateFlow<Boolean>、clear、startFrom(courseId, nodeId)）；NodeTree / NodeState / LockReason 在 core:model content",
+       "已有：MockLocalProgress + MockCourseRepository.resetProgress / startFrom（内存版，给无数据库的测试用）；R-03 的 DbLearningRepository（learning_event 表）；DbResumeStore（kv 表 resume/<lessonId>）"],
+  reqs=["progress/OverlayCourseRepository.kt：class OverlayCourseRepository(db: EchineseDb, delegate: CourseRepository) : CourseRepository——tree(courseId) = delegate.tree 叠加 progress_overlay 里的状态（overlay 优先）；completeNode：写 overlay（Done，星级只升不降）并按 Node.unlockHints 把下一节写成 Available（已是 Done 的不回退）；其余方法转给 delegate",
+        "progress/DbLocalProgress.kt：class DbLocalProgress(db: EchineseDb, courses: CourseRepository) : LocalProgress——hasProgress = overlay 里有 Done 节点或 learning_event 有记录；clear()：清空 progress_overlay、learning_event、kv 里 resume/ 开头的键（设置、会话不动）；startFrom(courseId, nodeId)：读该课程的树，按单元顺序 + 单元内 order 排列的学习节点，之前的写 Done(3)，nodeId 写 Available，之后的写 Locked(Prerequisite)",
+        "服务端以后返回新状态时调 fun applyServerStates(courseId, states)：用 source = server 覆盖同一节点的 optimistic 记录（本卡写好函数和单测，暂时没有调用方）"],
+  extra_allow=["core/data/src/jvmTest/kotlin/com/echinese/core/data/progress/**"],
+  accept=["单测（jvmTest，内存数据库）：完成课时后下一节解锁且重启（新建仓库读同一数据库）后还在；clear 后 hasProgress 为 false、树回到初始状态；startFrom 之后之前的节点为 Done；服务端状态覆盖乐观状态"])
 t(id="R-05", ms="M3", title="下载管理器", module=DATA, pkg="download", pre=["R-01", "C-06"], proto=["s-downloads"],
   goal="DownloadRepository：断点续传、优先级（当前课 > 下一课 > 整门课）、仅 Wi-Fi、存储上限、固定保留。",
   accept=["单测：优先级排序、暂停续传、超出上限淘汰未固定内容"])
@@ -514,6 +522,23 @@ t(id="A-03", ms="M6", title="登录页与 AuthProvider（Mock）", module=ACC, p
   accept=["截图：login、login_code、login_error", "单测：三种 Provider 的成功与失败；LoginFlow 状态转换；成功后 session 写入"], ui=True, register=True)
 t(id="A-04", ms="M6", title="Google 登录", module=":androidApp", pre=["A-03"],
   goal="Credential Manager 实现 google AuthProvider（只在 androidApp）。", accept=["真机登录成功"], register=True)
+t(id="A-06", ms="M6", title="演示账号退出选项与快速水平测试", module=ACC, pkg="demo", pre=["A-03", "K-09"],
+  goal="演示账号退出时让用户选「保存进度」或「不保存」；没有保存进度的账号登录后先做 5 道题的快速水平测试，按结果设定学习起点。",
+  ctx=["演示账号：feature:account 的 DemoAccountProvider（会话 userId = u-demo，机构学员）；登录门在 shell/App.kt（未登录时整屏显示登录页，登录后回到学习 Tab）",
+       "契约（只读）：core:data api 的 LocalProgress（hasProgress、clear、startFrom(courseId, nodeId)）；AppGraph.localProgress 已有（目前是内存版，R-04 会换成数据库版，接口不变）；Route.QuickCheckRoute(count = 5)；PaperRepository.placementPaper()（演示数据是 20 题定级卷）与 placementOutcome(paperId, sectionScores) → PlacementOutcome(level, courseId, unitNo, startNodeId, abilities)",
+       "作答复用考试板块的 run/ExamRunScreen 与 ExamRuntime（参考 feature:exam 的 placement/PlacementEntry.kt）：从定级卷里随机取 count 道题组成一张临时卷（保留题目所在分部，计时 untimed、翻页 free）",
+       "演示课程的节点 id：u1l1 … u1l5、u1c、u1t、u2l1 …（core/data/mock/demo/tree.json）；Mock 的 placementOutcome 演示分支要返回演示课程里存在的 startNodeId",
+       "确认面板用 designsystem 的 BottomSheet / ConfirmSheet；文案三语一致"],
+  reqs=["「我的」页退出登录（feature:profile）：当前会话是演示账号（userId = u-demo）时，点「退出登录」弹面板：标题「退出演示账号」；选项一「保存进度并退出」（只 signOut）；选项二「不保存，清空进度」（先 localProgress.clear() 再 signOut，红色文字）；「取消」；其他账号保持原来的直接退出",
+        "demo/QuickCheckEntry.kt（feature:exam 或 feature:account 里合适的位置，ScreenEntry，route = Route.QuickCheckRoute::class，fullScreen = true）：开场说明页（「先做 5 道题，了解你的水平」+ 开始按钮 + 「跳过，从第一课开始」）→ 作答（ExamRunScreen，练习模式）→ 交卷后按分部得分率调 placementOutcome → localProgress.startFrom(outcome.courseId, outcome.startNodeId ?: 第一课) 并写设置 currentCourseId → 结果页（「你的水平大约是 HSK 1 · 建议从第 N 单元开始」+「开始学习」→ nav.back() 后 switchTab(learn)）；跳过 = startFrom(课程第一课)",
+        "core:data 的 MockPaperRepository 演示分支：placementOutcome 按得分率返回演示课程节点：≥ 0.8 → u2l1（第 2 单元），否则 u1l1；courseId = hsk1",
+        "登录后自动进入：shell/App.kt 里登录成功（会话由空变为非空）且 localProgress.hasProgress 为 false 时，nav.go(Route.QuickCheckRoute())；同一次登录只触发一次",
+        "在 shell/Plugins.kt 注册 QuickCheckEntry（screens）与文案表"],
+  extra_allow=["feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/**", "feature/profile/src/commonTest/kotlin/com/echinese/feature/profile/**",
+               "feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/quick/**", "feature/exam/src/commonTest/kotlin/com/echinese/feature/exam/quick/**", "feature/exam/src/jvmTest/kotlin/com/echinese/feature/exam/quick/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/MockContent.kt",
+               "shell/src/commonMain/kotlin/com/echinese/shell/App.kt"],
+  accept=["截图：logout_demo_sheet、quick_check_intro、quick_check_result", "单测：演示账号退出两种选择（保存 / 不保存后 hasProgress）、快速测试取题数量与分部、得分率 → 起始节点、登录后只自动进入一次"], ui=True, register=True)
 t(id="A-05", ms="M6", title="游客模式与数据合并", module=ACC, pkg="guest", pre=["A-03", "R-03"],
   goal="不登录也能学第一课；登录后把本地学习事件合并到账号。", accept=["单测：合并后事件不重复"])
 CLS = ":feature:class"
