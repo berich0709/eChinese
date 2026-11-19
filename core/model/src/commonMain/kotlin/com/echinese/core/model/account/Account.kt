@@ -36,6 +36,9 @@ data class UserSettings(
     val dataSaver: Boolean = false,
     val wifiOnlyDownload: Boolean = true,
     val reminderMinuteOfDay: Int? = 20 * 60,
+    /** 界面音效（答对 / 答错 / 完成……）与震动开关。 */
+    val soundOn: Boolean = true,
+    val hapticsOn: Boolean = true,
     /** 学习 Tab 当前课程；null 时取当前学科的第一门主线课。 */
     val currentCourseId: String? = null,
 )

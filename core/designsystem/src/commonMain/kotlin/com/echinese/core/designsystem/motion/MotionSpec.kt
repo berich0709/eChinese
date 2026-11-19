@@ -57,6 +57,51 @@ data class SlideUpMotion(
 )
 
 /**
+ * 页面切换（体感规范，docs/体感规范.md）：
+ * - 推入二级页：新页从右侧 [slideFraction] 宽度处滑入并淡入，旧页向左移 [slideFraction]/3 并淡出；返回反向。
+ * - 全屏页（课时、考试）：从底部滑入 [fullScreenFraction] 高度并淡入；关闭反向。
+ * - Tab 切换：只做 [tabFadeMillis] 淡入淡出，不位移。
+ * [durationMillis] 为 0 表示直接切换。
+ */
+@Immutable
+data class PageMotion(
+    val durationMillis: Int,
+    val slideFraction: Float,
+    val fullScreenFraction: Float,
+    val tabFadeMillis: Int,
+)
+
+/** 课时内换题：旧题向左滑出 [offsetFraction] 宽度并淡出，新题从右侧滑入并淡入。 */
+@Immutable
+data class StepSwapMotion(
+    val durationMillis: Int,
+    val offsetFraction: Float,
+)
+
+/** 选中：边框 / 底色过渡 [colorMillis]；被选中的元素缩放 1 → [popScale] → 1，用时 [popMillis]。 */
+@Immutable
+data class SelectMotion(
+    val colorMillis: Int,
+    val popScale: Float,
+    val popMillis: Int,
+)
+
+/** 数字滚动与进度条增长：数字从旧值滚到新值、进度条宽度过渡，用时 [durationMillis]；进度条前进后末端高光扫过 [highlightMillis]（0 不播放）。 */
+@Immutable
+data class CountMotion(
+    val durationMillis: Int,
+    val highlightMillis: Int,
+)
+
+/** 底部面板与弹窗：遮罩淡入 [scrimMillis]，面板从底部滑入 [sheetMillis]；内容淡入（骨架 → 内容）[contentFadeMillis]。 */
+@Immutable
+data class OverlayMotion(
+    val scrimMillis: Int,
+    val sheetMillis: Int,
+    val contentFadeMillis: Int,
+)
+
+/**
  * 一套动效规格。界面只读 [LocalMotion] 选 [MotionSpec.of]，不要按动画类型各写一套时长。
  * 数值取自原型 `design/eChinese原型.html` 的 keyframes / transition。
  */
@@ -68,6 +113,13 @@ data class MotionSpec(
     val shake: ShakeMotion?,
     val pulse: PulseMotion?,
     val slideUp: SlideUpMotion,
+    val page: PageMotion,
+    val stepSwap: StepSwapMotion,
+    val select: SelectMotion,
+    val count: CountMotion,
+    val overlay: OverlayMotion,
+    /** 按压时的缩放（与下沉同时发生）；1 表示不缩放。 */
+    val pressScale: Float,
 ) {
     /** 是否包含需要一直跑的动画（呼吸）。低端机和 Reduced 都应为 false。 */
     val hasContinuousMotion: Boolean get() = pulse != null
@@ -95,6 +147,12 @@ data class MotionSpec(
                 endAlpha = 0f,
             ),
             slideUp = SlideUpMotion(durationMillis = 220, fromHeightFraction = 1.05f, animated = true),
+            page = PageMotion(durationMillis = 280, slideFraction = 0.25f, fullScreenFraction = 0.12f, tabFadeMillis = 150),
+            stepSwap = StepSwapMotion(durationMillis = 250, offsetFraction = 0.2f),
+            select = SelectMotion(colorMillis = 120, popScale = 1.03f, popMillis = 160),
+            count = CountMotion(durationMillis = 400, highlightMillis = 450),
+            overlay = OverlayMotion(scrimMillis = 200, sheetMillis = 240, contentFadeMillis = 180),
+            pressScale = 0.97f,
         )
 
         /** 缩减动效：保留短促的状态反馈，去掉循环呼吸和星星错峰。 */
@@ -113,6 +171,13 @@ data class MotionSpec(
             shake = ShakeMotion(durationMillis = 120, amplitude = 3.dp),
             pulse = null,
             slideUp = SlideUpMotion(durationMillis = 120, fromHeightFraction = 1f, animated = true),
+            // 中端机：只淡入淡出，不位移、不缩放
+            page = PageMotion(durationMillis = 160, slideFraction = 0f, fullScreenFraction = 0f, tabFadeMillis = 100),
+            stepSwap = StepSwapMotion(durationMillis = 140, offsetFraction = 0f),
+            select = SelectMotion(colorMillis = 80, popScale = 1f, popMillis = 0),
+            count = CountMotion(durationMillis = 250, highlightMillis = 0),
+            overlay = OverlayMotion(scrimMillis = 120, sheetMillis = 140, contentFadeMillis = 100),
+            pressScale = 1f,
         )
 
         /** 关闭动效：抖动和呼吸不播放，弹出直接到终态；按压和上滑只保留位姿变化。 */
@@ -131,6 +196,12 @@ data class MotionSpec(
             shake = null,
             pulse = null,
             slideUp = SlideUpMotion(durationMillis = 0, fromHeightFraction = 0f, animated = false),
+            page = PageMotion(durationMillis = 0, slideFraction = 0f, fullScreenFraction = 0f, tabFadeMillis = 0),
+            stepSwap = StepSwapMotion(durationMillis = 0, offsetFraction = 0f),
+            select = SelectMotion(colorMillis = 0, popScale = 1f, popMillis = 0),
+            count = CountMotion(durationMillis = 0, highlightMillis = 0),
+            overlay = OverlayMotion(scrimMillis = 0, sheetMillis = 0, contentFadeMillis = 0),
+            pressScale = 1f,
         )
 
         fun of(level: MotionLevel): MotionSpec = when (level) {

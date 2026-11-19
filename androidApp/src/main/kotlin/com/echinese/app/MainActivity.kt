@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.activity.enableEdgeToEdge
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.echinese.app.platform.AndroidAudioPlayer
@@ -30,6 +33,15 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    // 界面圆体（Nunito 拉丁子集，OFL，见 docs/licenses）；汉字由系统字体回退
+    private val uiFont = FontFamily(
+        Font(R.font.nunito_500, FontWeight.Medium),
+        Font(R.font.nunito_600, FontWeight.SemiBold),
+        Font(R.font.nunito_700, FontWeight.Bold),
+        Font(R.font.nunito_800, FontWeight.ExtraBold),
+        Font(R.font.nunito_800, FontWeight.Black),
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -43,7 +55,7 @@ class MainActivity : ComponentActivity() {
                 if (!graph.nav.backOrExit()) finish()
             }
         })
-        setContent { App(graph) }
+        setContent { App(graph, fontFamily = uiFont) }
     }
 
     override fun onDestroy() {

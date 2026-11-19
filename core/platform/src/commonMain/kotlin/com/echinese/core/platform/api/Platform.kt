@@ -60,6 +60,29 @@ interface Haptics {
     fun error() {}
 }
 
+/** 界面音效（体感规范 docs/体感规范.md）：五种短音效，资源打包在壳里（合计 ≤ 30KB）。 */
+enum class Sfx { Tap, Correct, Wrong, Complete, Combo }
+
+/**
+ * 音效播放：预加载、低延迟（Android 用 SoundPool），与 [AudioPlayer]（课程音频）互不打断。
+ * 是否播放由调用方按用户设置（UserSettings.soundOn）决定；实现本身不读设置。
+ */
+interface SoundEffects {
+    fun play(effect: Sfx) {}
+}
+
+object NoopSounds : SoundEffects
+
+/**
+ * 每日学习提醒（本机通知，不依赖推送服务）。[minuteOfDay] 为 null 时取消；
+ * 通知点开回到 App 学习 Tab。Android 用 AlarmManager + 通知渠道实现。
+ */
+interface ReminderScheduler {
+    fun schedule(minuteOfDay: Int?) {}
+}
+
+object NoopReminders : ReminderScheduler
+
 interface CrashReporter {
     fun record(t: Throwable, context: Map<String, String> = emptyMap())
     fun breadcrumb(message: String)
@@ -92,4 +115,6 @@ data class PlatformServices(
     val analytics: Analytics,
     val push: PushService,
     val scanner: Scanner,
+    val sounds: SoundEffects = NoopSounds,
+    val reminders: ReminderScheduler = NoopReminders,
 )

@@ -9,7 +9,7 @@ kotlin {
                 ":engine:step", ":engine:scoring", ":engine:lesson", ":engine:exam",
                 ":interactions:objective", ":interactions:cards", ":interactions:speaking",
                 ":feature:account", ":feature:learn", ":feature:practice", ":feature:exam",
-                ":feature:class", ":feature:commerce", ":feature:profile",
+                ":feature:class", ":feature:commerce", ":feature:profile", ":feature:ai",
             ).forEach { api(project(it)) }
         }
         // 整机测试用内存 SQLite 验证「重启后数据还在」

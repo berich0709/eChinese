@@ -36,6 +36,14 @@ sealed interface Route {
     @Serializable @SerialName("login") data class LoginRoute(val reason: String = "save_progress") : Route
     /** 目标设置（新用户引导、「我的」页修改目标）。[onboarding] 为 true 时「继续」进入学习 Tab，否则返回上一页。 */
     @Serializable @SerialName("goal") data class GoalRoute(val onboarding: Boolean = false) : Route
+    /** 新手引导第一页（欢迎 → 界面语言 → 学习目的 → 每日目标 → 快速测试 → 第一课）。 */
+    @Serializable @SerialName("welcome") data object WelcomeRoute : Route
+    // AI 老师
+    /**
+     * AI 老师对话页。[thread] 见 AiService 的线程约定：free / scenario/<id> / explain/<stepId>；
+     * [scenarioId] 不为空时是情景对话（页面顶部显示角色与目标清单）。
+     */
+    @Serializable @SerialName("ai_chat") data class AiChatRoute(val thread: String = "free", val scenarioId: String? = null) : Route
     // Tab
     @Serializable @SerialName("tab") data class TabRoute(val tab: String) : Route
 }

@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import com.echinese.core.designsystem.theme.LocalUiFont
 import com.echinese.core.designsystem.tokens.LocalTokens
 
 /**
@@ -46,7 +47,11 @@ fun EText(
     BasicText(
         text = text,
         modifier = modifier,
-        style = style.copy(color = color, textAlign = align ?: TextAlign.Unspecified),
+        style = style.copy(
+            color = color,
+            textAlign = align ?: TextAlign.Unspecified,
+            fontFamily = style.fontFamily ?: LocalUiFont.current,
+        ),
         maxLines = maxLines,
         overflow = if (maxLines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis,
     )

@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontFamily
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionDeviceTier
 import com.echinese.core.designsystem.motion.MotionLevel
@@ -25,7 +26,13 @@ import com.echinese.shell.tabs.planTabs
  * 系统返回键由平台壳调 [AppGraph.nav] 的 backOrExit()。
  */
 @Composable
-fun App(graph: AppGraph, motionOverride: MotionLevel? = null, requireLogin: Boolean = graph.requireLogin) {
+fun App(
+    graph: AppGraph,
+    motionOverride: MotionLevel? = null,
+    requireLogin: Boolean = graph.requireLogin,
+    /** 界面字体（Android 壳从 res/font 提供圆体）；null 用系统字体（截图测试）。 */
+    fontFamily: FontFamily? = null,
+) {
     val settings by graph.repos.settings.settings.collectAsState()
     val session by graph.repos.account.session.collectAsState()
     val config by graph.repos.config.config.collectAsState()
@@ -54,7 +61,7 @@ fun App(graph: AppGraph, motionOverride: MotionLevel? = null, requireLogin: Bool
         }
     }
     CompositionLocalProvider(LocalAppProgress provides graph.localProgress) {
-        ETheme(tokens = Skins.byId(settings.skinId), strings = Strings(settings.uiLang, Plugins.strings), motion = motion) {
+        ETheme(tokens = Skins.byId(settings.skinId), strings = Strings(settings.uiLang, Plugins.strings), motion = motion, fontFamily = fontFamily) {
             if (gated) loginEntry!!.Content(Route.LoginRoute("start"), graph.nav)
             else NavHost(tabs, screens, graph.nav, session)
         }
