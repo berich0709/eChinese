@@ -1,5 +1,7 @@
 package com.echinese.shell
 
+import com.echinese.core.data.ai.MockAiService
+import com.echinese.core.data.api.AiService
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.mock.MockLocalProgress
 import com.echinese.core.data.progress.DbLocalProgress
@@ -88,6 +90,8 @@ class AppGraph(
     val scoring = ScoringEngine(builtInRules())
     /** 待出分服务：后端就绪前用 Mock（2 秒后给出 70–95 分与逐字标注；老师批改不回填）。 */
     val pendingScores: PendingScoreService = MockPendingScoreService(appScope)
+    /** AI 老师：演示阶段用 Mock（预设回复逐字流出），接入服务端代理后只换实现。 */
+    val ai: AiService = MockAiService(platform.device.online, platform.clock)
     /** 课时播放器入口：学习、复习、班级作业共用。 */
     val lessons = LessonRuntime(catalog, scoring, repos, platform, pendingScores)
     /** 考试引擎入口：模考、分部练、定级测试、班级统一考试共用。 */
