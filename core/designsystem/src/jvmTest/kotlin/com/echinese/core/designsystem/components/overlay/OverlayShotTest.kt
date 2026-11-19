@@ -39,6 +39,7 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
 import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
 import com.echinese.core.designsystem.preview.PhoneFrame
@@ -51,6 +52,7 @@ import kotlin.test.Test
 /**
  * D-06 截图：sheet_open / confirm_sheet / toast。
  * 课程列表、课时页等只是截图用的 Mock 内容，真实页面由 feature:learn 组装。
+ * 截图统一用 MotionLevel.Off 取终态（M-23 起面板有上滑 / 遮罩淡入，截图不应停在动画中间）。
  */
 @OptIn(ExperimentalTestApi::class)
 class OverlayShotTest {
@@ -58,7 +60,7 @@ class OverlayShotTest {
         runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
             setContent {
                 PhoneFrame {
-                    ETheme(tokens = Skins.byId("jade"), strings = Strings("id", listOf(DesignStrings))) {
+                    ETheme(tokens = Skins.byId("jade"), strings = Strings("id", listOf(DesignStrings)), motion = MotionLevel.Off) {
                         content()
                     }
                 }

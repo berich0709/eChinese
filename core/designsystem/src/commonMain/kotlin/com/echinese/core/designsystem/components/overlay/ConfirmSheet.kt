@@ -30,6 +30,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
  *
  * 文案全部由调用方从 LocalStrings 取好后传入；危险按钮只在 [dangerText] 与 [onDanger] 都非空时显示，
  * 使用原型里的红色文字按钮，主按钮仍是普通品牌主按钮。
+ * 遮罩淡入与面板上滑（以及 [visible] 变 false 后的退场）与 [BottomSheet] 相同。
  */
 @Composable
 fun ConfirmSheet(
@@ -42,9 +43,10 @@ fun ConfirmSheet(
     dangerText: String? = null,
     onDanger: (() -> Unit)? = null,
     icon: ImageVector? = null,
+    visible: Boolean = true,
 ) {
     val t = LocalTokens.current
-    BottomSheet(onDismiss = onDismiss, modifier = modifier) {
+    BottomSheet(onDismiss = onDismiss, modifier = modifier, visible = visible) {
         Column(
             Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,

@@ -1,13 +1,16 @@
 package com.echinese.core.designsystem.components.basic
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,7 +21,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.pressable
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -43,6 +48,7 @@ internal fun chipStyle(tone: ChipTone, colors: Palette): ChipStyle = when (tone)
  * 单行胶囊标签（原型 .chip）：11sp 加粗、token 小圆角、上下 4dp / 左右 8dp。
  * 文案由调用方传入（已经是当前语言的界面文案），组件本身不写死任何字符串。
  * [icon] 可选前置图标（如 Premium 的锁），图标尺寸 14dp。
+ * 传了 [onClick] 时变成可点的筛选胶囊（按下有下沉 + 缩放）；不传时是纯展示标签。
  */
 @Composable
 fun Chip(
@@ -50,13 +56,16 @@ fun Chip(
     modifier: Modifier = Modifier,
     tone: ChipTone = ChipTone.Brand,
     icon: ImageVector? = null,
+    onClick: (() -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     val style = chipStyle(tone, t.colors)
     val border = style.border
     val shape = RoundedCornerShape(t.radii.sm)
+    val source = remember { MutableInteractionSource() }
     Row(
         modifier
+            .pressable(source, enabled = onClick != null)
             .clip(shape)
             .background(style.container, shape)
             .then(
@@ -71,6 +80,13 @@ fun Chip(
                             ),
                         )
                     }
+                } else {
+                    Modifier
+                },
+            )
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
                 } else {
                     Modifier
                 },

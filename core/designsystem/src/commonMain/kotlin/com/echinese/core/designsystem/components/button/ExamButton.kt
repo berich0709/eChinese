@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.pressable
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -43,7 +44,7 @@ private val ExamButtonHeight = 46.dp
 private val ExamButtonIconSize = 18.dp
 
 /**
- * 考试专用扁平按钮（原型 .xbtn）：46dp 高、1dp 描边，没有 3D 厚度。
+ * 考试专用扁平按钮（原型 .xbtn）：46dp 高、1dp 描边，没有 3D 厚度；按下有下沉 + 缩放（[pressable]）。
  * [primary] 对应 .xbtn.pri（深蓝底、白字、无描边）；[leadingIcon] / [trailingIcon] 为 18dp 图标。
  */
 @Composable
@@ -62,6 +63,7 @@ fun ExamButton(
     Row(
         modifier
             .height(ExamButtonHeight)
+            .pressable(source)
             .clip(shape)
             .background(style.container, shape)
             .then(if (style.border != null) Modifier.border(1.dp, style.border, shape) else Modifier)

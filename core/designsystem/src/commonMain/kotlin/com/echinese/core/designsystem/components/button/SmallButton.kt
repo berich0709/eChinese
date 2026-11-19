@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.pressable
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -31,7 +32,7 @@ internal fun smallButtonStyle(primary: Boolean, colors: Palette): SmallButtonSty
 
 /**
  * 小型描边按钮（原型 .smallbtn）：2dp 描边、10dp 圆角、6dp/10dp 内边距，没有 3D 厚度。
- * [primary] 对应 .smallbtn.pri（品牌色描边 + 品牌深色文字）。
+ * 按下有下沉 + 缩放（[pressable]）。[primary] 对应 .smallbtn.pri（品牌色描边 + 品牌深色文字）。
  */
 @Composable
 fun SmallButton(
@@ -46,6 +47,7 @@ fun SmallButton(
     val source = remember { MutableInteractionSource() }
     Box(
         modifier
+            .pressable(source)
             .clip(shape)
             .background(style.container, shape)
             .border(2.dp, style.border, shape)

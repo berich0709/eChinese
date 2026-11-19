@@ -17,13 +17,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.pressable
 import com.echinese.core.designsystem.tokens.LocalTokens
 
 private val IconButtonSize = 40.dp
 private val IconButtonIconSize = 24.dp
 
 /**
- * 方形图标按钮（原型 .iconbtn）：40dp 热区、圆角、无底色，图标默认用 muted 色。
+ * 方形图标按钮（原型 .iconbtn）：40dp 热区、圆角、无底色，图标默认用 muted 色；按下有下沉 + 缩放（[pressable]）。
  * 考试深色头部等场景可以传入 [tint] 覆盖（原型里写的是 color:#fff）。
  * [contentDescription] 传给无障碍服务，纯装饰图标传 null。
  */
@@ -41,6 +42,7 @@ fun IconButton(
     Box(
         modifier
             .size(IconButtonSize)
+            .pressable(source)
             .clip(shape)
             .clickable(
                 interactionSource = source,

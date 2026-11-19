@@ -1,5 +1,8 @@
 package com.echinese.feature.profile
 
+import com.echinese.core.designsystem.components.pressable
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -146,7 +149,10 @@ internal fun MenuRow(
             }
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                    val source = remember { MutableInteractionSource() }
+                    Modifier
+                        .pressable(source)
+                        .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
                 } else {
                     Modifier
                 },

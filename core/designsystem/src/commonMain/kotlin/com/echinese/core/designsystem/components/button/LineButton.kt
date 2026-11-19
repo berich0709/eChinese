@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +26,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.pressable
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -45,6 +44,7 @@ private val LeadingIconSize = 24.dp
 
 /**
  * 线框按钮（原型 .btn-line）：白底、2dp 灰色描边、3dp 同色「厚度」。
+ * 按下与其它按钮一致地下沉 + 缩放（[pressable]）。
  * [leadingIcon] 是可选前置图标，尺寸 24dp，跟随文字颜色。
  */
 @Composable
@@ -58,12 +58,11 @@ fun LineButton(
     val style = lineButtonStyle(t.colors)
     val shape = RoundedCornerShape(t.radii.lg)
     val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val sink = if (pressed) LineButtonDepth - 1.dp else 0.dp
     Box(
         modifier
             .fillMaxWidth()
             .height(t.buttonHeight + LineButtonDepth)
+            .pressable(source)
             .clip(shape)
             .clickable(
                 interactionSource = source,
@@ -85,7 +84,6 @@ fun LineButton(
             Modifier
                 .fillMaxWidth()
                 .height(t.buttonHeight)
-                .offset(y = sink)
                 .background(style.face, shape)
                 .border(2.dp, style.edge, shape)
                 .padding(horizontal = t.spacing.lg),
