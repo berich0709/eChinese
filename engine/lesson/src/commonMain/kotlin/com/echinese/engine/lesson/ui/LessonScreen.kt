@@ -18,7 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -34,10 +36,12 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.motion.slideUpIn
+import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonSession
 import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.lesson.ui.exit.ExitSheet
 import com.echinese.engine.step.api.RenderStep
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StemColumn
@@ -73,13 +77,17 @@ fun LessonScreen(
     val s = LocalStrings.current
     val tone = feedbackTone(state.result)
     val feedbackVisible = state.phase == StepPhase.Checked && state.answerable && tone != null
+    val progressOffset = LocalLessonProgressOffset.current
+    // 关闭按钮和系统返回都先弹退出确认；面板打开时返回键先收起面板。
+    var showExit by remember { mutableStateOf(false) }
+    InterceptBack { showExit = !showExit }
     // 点字查词：整页共用一个控制器，面板挂在根部（遮罩盖住整页）；换题时关闭
     val lookup = rememberLookupController()
     LaunchedEffect(state.index) { lookup.dismiss() }
     CompositionLocalProvider(LocalLookupController provides lookup) {
     Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(state, onClose)
+            TopBar(state, progressOffset, onClose = { showExit = true })
             // 每一步换一个 key：插件内部的 remember 状态不会带到下一题
             key(state.index) {
                 Column(
@@ -116,16 +124,25 @@ fun LessonScreen(
             )
         }
         LookupPanelHost(lookup, host)
+        if (showExit) {
+            ExitSheet(
+                onStay = { showExit = false },
+                onSaveAndExit = {
+                    showExit = false
+                    onClose()
+                },
+            )
+        }
     }
     }
 }
 
 @Composable
-private fun TopBar(state: LessonState, onClose: () -> Unit) {
+private fun TopBar(state: LessonState, progressOffset: Int, onClose: () -> Unit) {
     val t = LocalTokens.current
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(EIcons.X, LocalStrings.current["lesson.close"], onClick = onClose)
-        LinearBar(state.progress, Modifier.weight(1f).padding(horizontal = 8.dp))
+        LinearBar(lessonProgress(state, progressOffset), Modifier.weight(1f).padding(horizontal = 8.dp))
         if (state.combo >= 3) EText(LocalStrings.current.format("lesson.combo", state.combo), style = TextStyles.Micro, color = t.colors.flame)
     }
 }

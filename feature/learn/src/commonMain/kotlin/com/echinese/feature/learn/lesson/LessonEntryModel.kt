@@ -1,9 +1,12 @@
 package com.echinese.feature.learn.lesson
 
+import com.echinese.core.data.api.LessonResumeStore
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.model.content.Lesson
+import com.echinese.engine.lesson.LessonResumeStats
 import com.echinese.engine.lesson.LessonState
 import kotlinx.coroutines.CancellationException
+import com.echinese.engine.step.api.StepPhase
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -18,18 +21,49 @@ class LessonEntryModel(
     private val nodeId: String,
     lesson: Lesson,
     subtitle: String? = null,
+    /** 课时断点；复习 / 错题再练的宿主不传，因此不会保存断点。 */
+    private val resume: LessonResumeStore? = null,
+    /** 本次播放从原课时的第几步开始（没续播为 0）。 */
+    private val resumeFrom: Int = 0,
+    /** 断点里已经答过的统计，完成页要加回去。 */
+    private val resumeStats: LessonResumeStats = LessonResumeStats.Empty,
 ) {
+    private val lessonId = lesson.id
     private val flow = LessonFlow(lesson, subtitle)
     val state: StateFlow<LessonFlowState> = flow.state
+
+    /**
+     * 保存并退出：记下当前步骤与累计统计，下次从这一步继续。
+     * 只在正常播放（Playing）时保存；完成、复习、错题再练都不写断点。
+     */
+    suspend fun saveResume(result: LessonState) {
+        val store = resume ?: return
+        if (result.finished || flow.state.value.phase != LessonPhase.Playing) return
+        // 已经检查过的这一题已计入统计：断点记下一题，避免下次重做时重复计分
+        val done = if (result.phase == StepPhase.Checked) 1 else 0
+        val stepIndex = resumeFrom + result.index + done
+        try {
+            store.save(lessonId, stepIndex, resumeStats.plus(result).toJson())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // 断点写失败不阻塞退出；下次进入按从头开始处理
+        }
+    }
 
     /** 播放器走完最后一步。第一次完成会等 completeNode 返回后才显示完成页。 */
     suspend fun onFinished(result: LessonState) {
         val phase = flow.state.value.phase
         if (phase != LessonPhase.Playing && phase != LessonPhase.Retrying) return
-        val next = flow.onFinished(result)
+        val first = phase == LessonPhase.Playing
+        // 完成页的统计 = 断点统计 + 本次统计；错题再练是新的子课，不合并断点统计。
+        val merged = if (first) resumeStats.merge(result) else result
+        // 先同步推进状态机，再做 suspend 的清理与写进度：重复到达的完成回调会直接返回。
+        val next = flow.onFinished(merged)
+        if (first) clearResume()
         if (!next.awaitingCompletion) return
         try {
-            repos.courses.completeNode(courseId, nodeId, result.stars)
+            repos.courses.completeNode(courseId, nodeId, merged.stars)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -38,6 +72,16 @@ class LessonEntryModel(
         val streakDays = repos.learning.progress(courseId).value.streakDays
         val session = repos.account.session.value
         flow.onCompletionSaved(streakDays = streakDays, isGuest = session == null || session.guest)
+    }
+
+    private suspend fun clearResume() {
+        try {
+            resume?.clear(lessonId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // 清断点失败不影响完成页；下次 load 到无效下标时会忽略
+        }
     }
 
     /** 完成页「错题再练」：没有错题时状态机保持不动。 */

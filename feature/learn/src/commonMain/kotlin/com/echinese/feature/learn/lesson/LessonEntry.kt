@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -19,7 +20,10 @@ import com.echinese.core.model.Langs
 import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
+import com.echinese.engine.lesson.LessonResumeStats
 import com.echinese.engine.lesson.LessonRuntime
+import com.echinese.engine.lesson.resumeLesson
+import com.echinese.engine.lesson.ui.LocalLessonProgressOffset
 import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.lesson.ui.done.LessonDoneScreen
 import kotlinx.coroutines.CancellationException
@@ -44,14 +48,14 @@ class LessonEntry(
     override fun Content(route: Route, nav: Navigator) {
         val r = route as Route.LessonRoute
         val data by produceState<LessonEntryData?>(null, r.courseId, r.nodeId, r.lessonId) {
-            value = loadLessonEntry(repos, r)
+            value = loadLessonEntry(repos, r, resume)
         }
         val loaded = data
         if (loaded == null) {
             Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg))
             return
         }
-        LessonFlowView(loaded, r, repos, runtime, nav)
+        LessonFlowView(loaded, r, repos, runtime, nav, resume)
     }
 }
 
@@ -63,22 +67,47 @@ private fun LessonFlowView(
     repos: Repositories,
     runtime: LessonRuntime,
     nav: Navigator,
+    resume: LessonResumeStore,
 ) {
-    val model = remember(route.courseId, route.lessonId, route.nodeId, data) {
-        LessonEntryModel(repos, route.courseId, route.nodeId, data.lesson, data.subtitle)
+    val model = remember(route.courseId, route.lessonId, route.nodeId, data, resume) {
+        LessonEntryModel(
+            repos = repos,
+            courseId = route.courseId,
+            nodeId = route.nodeId,
+            lesson = data.lesson,
+            subtitle = data.subtitle,
+            resume = resume,
+            resumeFrom = data.resumeFrom,
+            resumeStats = data.resumeStats,
+        )
     }
     val state by model.state.collectAsState()
     val scope = rememberCoroutineScope()
     when (state.phase) {
-        LessonPhase.Playing, LessonPhase.Retrying -> runtime.Player(
-            lesson = state.lesson,
-            onClose = { nav.back() },
-            onFinished = { result -> scope.launch { model.onFinished(result) } },
-            // 错题再练用复习模式：不再发 XP，答错的题由服务端按 retry 上下文放进复习
-            mode = if (state.phase == LessonPhase.Retrying) StepMode.Review else StepMode.Learn,
-            context = state.context,
-            key = state.key,
-        )
+        LessonPhase.Playing, LessonPhase.Retrying -> {
+            // 续播课只含剩余步骤，进度条要加上断点前的步数；错题再练从小课第一步开始。
+            val progressOffset = if (state.phase == LessonPhase.Playing) data.resumeFrom else 0
+            CompositionLocalProvider(LocalLessonProgressOffset provides progressOffset) {
+                runtime.Player(
+                    lesson = state.lesson,
+                    onClose = { result ->
+                        if (model.state.value.phase == LessonPhase.Playing) {
+                            scope.launch {
+                                model.saveResume(result)
+                                nav.back()
+                            }
+                        } else {
+                            nav.back()
+                        }
+                    },
+                    onFinished = { result -> scope.launch { model.onFinished(result) } },
+                    // 错题再练用复习模式：不再发 XP，答错的题由服务端按 retry 上下文放进复习
+                    mode = if (state.phase == LessonPhase.Retrying) StepMode.Review else StepMode.Learn,
+                    context = state.context,
+                    key = state.key,
+                )
+            }
+        }
 
         // 第一次完成：先等 completeNode 写完，不提前露出完成页
         LessonPhase.Completing -> Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg))
@@ -106,13 +135,28 @@ private fun LessonFlowView(
     }
 }
 
-internal data class LessonEntryData(val lesson: Lesson, val subtitle: String?)
+/**
+ * 课时 + 副标题 + 断点。进度按步骤保存，下次进入从退出那一步继续：
+ * [lesson] 已经是用 [resumeLesson] 截好的剩余步骤，[resumeFrom] 是原课时里的起始下标，
+ * [resumeStats] 是断点里已经答过的统计（完成页加回去）。
+ */
+internal data class LessonEntryData(
+    val lesson: Lesson,
+    val subtitle: String?,
+    val resumeFrom: Int = 0,
+    val resumeStats: LessonResumeStats = LessonResumeStats.Empty,
+)
 
 /**
- * 课时 + 副标题。副标题取课程树里父单元与节点的中文标题（如「在饭馆 · 点菜」）；
+ * 课时 + 副标题 + 断点。副标题取课程树里父单元与节点的中文标题（如「在饭馆 · 点菜」）；
  * 节点、父单元或中文标题任一取不到就不显示，不影响课时播放。
+ * 断点下标无效（越界）时按从头开始处理，坏统计 JSON 由 [LessonResumeStats.fromJson] 降级为 0。
  */
-internal suspend fun loadLessonEntry(repos: Repositories, route: Route.LessonRoute): LessonEntryData? {
+internal suspend fun loadLessonEntry(
+    repos: Repositories,
+    route: Route.LessonRoute,
+    resume: LessonResumeStore? = null,
+): LessonEntryData? {
     val lesson = try {
         repos.courses.lesson(route.lessonId)
     } catch (e: CancellationException) {
@@ -120,6 +164,16 @@ internal suspend fun loadLessonEntry(repos: Repositories, route: Route.LessonRou
     } catch (_: Exception) {
         return null
     }
+    val stored = try {
+        resume?.load(lesson.id)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+    val valid = stored?.takeIf { it.stepIndex in lesson.steps.indices }
+    val from = valid?.stepIndex ?: 0
+    val stats = valid?.let { LessonResumeStats.fromJson(it.statsJson) } ?: LessonResumeStats.Empty
     val tree = try {
         repos.courses.tree(route.courseId).first()
     } catch (e: CancellationException) {
@@ -134,5 +188,5 @@ internal suspend fun loadLessonEntry(repos: Repositories, route: Route.LessonRou
         val nodeTitle = node.title.values[Langs.ZH]?.takeIf { it.isNotBlank() } ?: return@let null
         "$unitTitle · $nodeTitle"
     }
-    return LessonEntryData(lesson, subtitle)
+    return LessonEntryData(resumeLesson(lesson, from), subtitle, from, stats)
 }
