@@ -42,3 +42,7 @@ SELECT COUNT(*) FROM learning_event;
 -- 清空本机学习记录（演示账号「不保存进度」）。
 deleteAll:
 DELETE FROM learning_event;
+
+-- 全部事件按时间排列（本机学习统计：XP、今日分钟、连续天数、已学词数）。
+all:
+SELECT * FROM learning_event ORDER BY ts ASC;

@@ -11,6 +11,8 @@ kotlin {
             // 本地数据库（模块设计 6.1）；驱动由壳传入：Android 用 android-driver，测试用 JVM sqlite-driver
             api(libs.sqldelight.runtime)
             implementation(libs.sqldelight.coroutines)
+            // 学习统计按设备时区算「今天」与连续天数
+            implementation(libs.kotlinx.datetime)
         }
         jvmTest.dependencies {
             implementation(libs.sqldelight.sqlite.driver)

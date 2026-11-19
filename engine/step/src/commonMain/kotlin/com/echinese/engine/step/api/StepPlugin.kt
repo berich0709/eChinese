@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import com.echinese.core.model.Keyed
 import com.echinese.core.model.score.ScoreResult
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /** 步骤的播放模式（封闭集合）。同一个插件在四种模式下复用，差别只看 [StepHost.mode]。 */
@@ -49,6 +50,18 @@ interface StepPlugin<P : Any, R : Any> : Keyed {
 
     /** 需要的宿主能力，如 "audio"、"record"。宿主不具备时按不支持处理。 */
     val capabilities: Set<String> get() = emptySet()
+
+    /**
+     * 点选即提交：学习 / 复习模式下作答一变成非空，引擎立即判分（不显示「检查」按钮）。
+     * 只适合「选一个就是最终答案」的题型（单选、判断）；多选、排序、书写保持 false。考试模式忽略本开关。
+     */
+    val submitOnSelect: Boolean get() = false
+
+    /**
+     * 把判分结果里的标准答案（ScoreResult 的 detail.expected，与作答同构）转成给人看的文字，
+     * 例如单选把选项 id「b」转成选项内容「米饭 mǐfàn」。返回 null 时引擎按通用规则显示。
+     */
+    fun answerText(payload: P, expected: JsonElement): String? = null
 
     /** 解析 payload；数据不合法时抛 [PayloadException]，由引擎降级。 */
     fun decode(payload: JsonObject): P

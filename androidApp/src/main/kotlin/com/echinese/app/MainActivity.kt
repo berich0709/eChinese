@@ -16,7 +16,7 @@ import com.echinese.shell.AppGraph
 import com.echinese.shell.DataSourceMode
 
 class MainActivity : ComponentActivity() {
-    // 音频 / 录音用 Android 系统能力实现；其余平台服务暂时仍用假实现（C-06 的契约）。
+    // 音频 / 录音 / 时钟用 Android 系统能力实现；其余平台服务暂时仍用假实现（C-06 的契约）。
     private val audioDelegate = lazy { AndroidAudioPlayer(this) }
     private val audio by audioDelegate
     private val recorderDelegate = lazy { AndroidRecorder(this) }
@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
 
     private val graph by lazy {
         AppGraph(
-            fakePlatform().copy(audio = audio, recorder = recorder),
+            fakePlatform().copy(audio = audio, recorder = recorder, clock = { System.currentTimeMillis() }),
             mode = DataSourceMode.Demo,
             driver = AndroidSqliteDriver(EchineseDb.Schema, applicationContext, DB_NAME),
         )
