@@ -1,0 +1,153 @@
+package com.echinese.app.platform
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.MediaRecorder
+import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import com.echinese.core.platform.api.Recorder
+import com.echinese.core.platform.api.Recording
+import java.io.File
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.suspendCancellableCoroutine
+
+/**
+ * Android 录音：MediaRecorder 录 AAC 到 cacheDir/recordings/<时间戳>.m4a。
+ *
+ * - [level] 在录音期间每 100ms 读一次 [MediaRecorder.getMaxAmplitude] 并归一化到 0..1；
+ * - [requestPermission] 用 Activity 的 `registerForActivityResult(RequestPermission)` 挂起等待系统弹窗结果，
+ *   必须在主线程调用（界面里通过 rememberCoroutineScope 调用）；
+ * - 没有录音权限时 [start] 返回 false，不抛异常。
+ *
+ * Activity 销毁时必须调用 [release]（MainActivity.onDestroy）。
+ */
+class AndroidRecorder(private val activity: ComponentActivity) : Recorder {
+    private var pendingPermission: CancellableContinuation<Boolean>? = null
+
+    private val permissionLauncher: ActivityResultLauncher<String> =
+        activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val pending = pendingPermission
+            pendingPermission = null
+            pending?.resume(granted)
+        }
+
+    private var recorder: MediaRecorder? = null
+    private var outputFile: File? = null
+    private var startedAtMs = 0L
+
+    override val level: Flow<Float> = flow {
+        while (true) {
+            emit(readLevel())
+            delay(LEVEL_SAMPLE_MS)
+        }
+    }
+
+    override suspend fun hasPermission(): Boolean =
+        activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    override suspend fun requestPermission(): Boolean {
+        if (hasPermission()) return true
+        return suspendCancellableCoroutine { continuation ->
+            // 同时只保留一个等待者：新的请求让旧的直接失败，避免弹窗回调丢失。
+            pendingPermission?.resume(false)
+            pendingPermission = continuation
+            continuation.invokeOnCancellation {
+                if (pendingPermission === continuation) pendingPermission = null
+            }
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    override suspend fun start(): Boolean {
+        if (!hasPermission()) return false
+        if (recorder != null) return false
+        val dir = File(activity.cacheDir, RECORDINGS_DIR)
+        if (!dir.isDirectory && !dir.mkdirs()) return false
+        val file = File(dir, "${System.currentTimeMillis()}$RECORDING_SUFFIX")
+        val created = createRecorder()
+        return try {
+            created.apply {
+                setAudioSource(MediaRecorder.AudioSource.MIC)
+                setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                setAudioChannels(1)
+                setAudioSamplingRate(AUDIO_SAMPLE_RATE)
+                setAudioEncodingBitRate(AUDIO_BIT_RATE)
+                setOutputFile(file.absolutePath)
+            }
+            created.prepare()
+            created.start()
+            recorder = created
+            outputFile = file
+            startedAtMs = System.currentTimeMillis()
+            true
+        } catch (_: Exception) {
+            runCatching { created.release() }
+            file.delete()
+            false
+        }
+    }
+
+    override suspend fun stop(): Recording? {
+        val active = recorder ?: return null
+        recorder = null
+        val file = outputFile
+        outputFile = null
+        val durationMs = (System.currentTimeMillis() - startedAtMs).coerceAtLeast(0L)
+        startedAtMs = 0L
+        return try {
+            active.stop()
+            active.release()
+            if (file != null && file.exists()) Recording(file.absolutePath, durationMs) else null
+        } catch (_: RuntimeException) {
+            // 录音太短或设备异常时 stop() 会抛异常：释放并丢弃半截文件，不崩溃。
+            runCatching { active.release() }
+            file?.delete()
+            null
+        }
+    }
+
+    /** 释放录音器；Activity 销毁时调用。录音中的半截文件会删除。 */
+    fun release() {
+        val pending = pendingPermission
+        pendingPermission = null
+        pending?.resume(false)
+        val active = recorder
+        recorder = null
+        if (active != null) {
+            runCatching { active.stop() }
+            runCatching { active.release() }
+        }
+        outputFile?.delete()
+        outputFile = null
+        startedAtMs = 0L
+    }
+
+    private fun readLevel(): Float {
+        val active = recorder ?: return 0f
+        val amplitude = runCatching { active.maxAmplitude }.getOrDefault(0)
+        return normalizeAmplitude(amplitude)
+    }
+
+    private fun createRecorder(): MediaRecorder =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            MediaRecorder(activity)
+        } else {
+            @Suppress("DEPRECATION")
+            MediaRecorder()
+        }
+
+    private companion object {
+        const val RECORDINGS_DIR = "recordings"
+        const val RECORDING_SUFFIX = ".m4a"
+        const val LEVEL_SAMPLE_MS = 100L
+        const val AUDIO_SAMPLE_RATE = 44_100
+        const val AUDIO_BIT_RATE = 64_000
+    }
+}
