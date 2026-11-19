@@ -69,10 +69,21 @@ object PathLayout : CourseLayout {
         val initialIndex = remember(items, tree) { initialItemIndex(items) { id -> tree.stateOf(id) } }
         val listState = rememberLazyListState()
         val topOffset = with(LocalDensity.current) { BannerBlockHeight.roundToPx() }
+        // 节点行底部有留白（NodeSlot 的 bottom padding），横幅切换时只看到留白不应该算「上一单元还可见」。
+        val nodeRowInset = with(LocalDensity.current) { t.spacing.md.roundToPx() }
 
-        // 只在首行下标真正变化时更新横幅，避免滚动过程中每帧重组。
-        val bannerUnit by remember(items, listState) {
-            derivedStateOf { bannerUnitFor(items, listState.firstVisibleItemIndex) }
+        // 只在横幅下沿所属单元真正变化时更新横幅，避免滚动过程中每帧重组。
+        // firstVisibleItemIndex 会把被横幅盖住的 padding 区也算进来，因此按行的 offset 找横幅下方的第一行。
+        val bannerUnit by remember(items, listState, topOffset, nodeRowInset) {
+            derivedStateOf {
+                val info = listState.layoutInfo
+                val visible = info.visibleItemsInfo.map { row ->
+                    val inset = if (items.getOrNull(row.index) is PathItem.NodeRow) nodeRowInset else 0
+                    VisibleRow(row.index, row.offset, (row.size - inset).coerceAtLeast(0))
+                }
+                val bannerBottom = info.viewportStartOffset + topOffset
+                bannerRowIndex(visible, bannerBottom)?.let { bannerUnitFor(items, it) }
+            }
         }
 
         LaunchedEffect(course.id) {

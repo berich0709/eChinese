@@ -53,11 +53,13 @@ class LessonFlowTest {
         assertEquals(listOf("s1"), saving.result?.wrongStepIds)
         assertNotNull(saving.retryLesson)
 
-        val done = flow.onCompletionSaved(streakDays = 12, isGuest = true)
+        val next = NextLesson("next-node", "ls-next")
+        val done = flow.onCompletionSaved(streakDays = 12, isGuest = true, next = next)
         assertEquals(LessonPhase.Done, done.phase)
         assertFalse(done.awaitingCompletion)
         assertEquals(12, done.streakDays)
         assertTrue(done.isGuest)
+        assertEquals(next, done.next)
     }
 
     @Test
@@ -76,7 +78,8 @@ class LessonFlowTest {
     fun 错题再练换课时换上下文并重置() {
         val flow = LessonFlow(lesson)
         flow.onFinished(finished())
-        flow.onCompletionSaved(streakDays = 12, isGuest = false)
+        val next = NextLesson("next-node", "ls-next")
+        flow.onCompletionSaved(streakDays = 12, isGuest = false, next = next)
 
         val retrying = flow.startRetry()
         assertEquals(LessonPhase.Retrying, retrying.phase)
@@ -91,6 +94,7 @@ class LessonFlowTest {
         val done = flow.onFinished(finished(lessonId = retrying.lesson.id, wrongStepIds = emptyList()))
         assertEquals(LessonPhase.Done, done.phase)
         assertFalse(done.awaitingCompletion)
+        assertEquals(next, done.next)
         assertEquals("retry", done.context.source)
         assertEquals(1, done.key)
     }

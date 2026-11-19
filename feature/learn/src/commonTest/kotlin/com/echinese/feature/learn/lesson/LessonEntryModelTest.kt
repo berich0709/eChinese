@@ -63,6 +63,7 @@ class LessonEntryModelTest {
         assertEquals(LessonPhase.Done, state.phase)
         assertEquals(12, state.streakDays)
         assertTrue(state.isGuest)
+        assertEquals(NextLesson("u3l4", "ls-u3l4"), state.next)
     }
 
     @Test

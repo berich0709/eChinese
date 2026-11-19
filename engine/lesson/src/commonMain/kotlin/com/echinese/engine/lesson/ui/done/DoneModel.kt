@@ -3,6 +3,9 @@ package com.echinese.engine.lesson.ui.done
 import kotlin.math.roundToInt
 
 private const val WEEK_DAYS = 7
+
+/** 完成页「本课学到的词」最多显示的行数。 */
+internal const val MAX_LEARNED_WORDS = 8
 private const val MILLIS_PER_SECOND = 1_000L
 
 /**

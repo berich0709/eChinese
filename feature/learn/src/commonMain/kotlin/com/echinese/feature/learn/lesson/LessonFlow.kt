@@ -34,6 +34,8 @@ data class LessonFlowState(
     val streakDays: Int = 0,
     val isGuest: Boolean = false,
     val subtitle: String? = null,
+    /** 完成节点后算出的下一课；为空时完成页不显示「下一课」。 */
+    val next: NextLesson? = null,
 )
 
 /**
@@ -79,8 +81,8 @@ class LessonFlow(
         return _state.value
     }
 
-    /** 第一次完成的 completeNode 已经写完：进入完成页，带回连续天数与游客状态。 */
-    fun onCompletionSaved(streakDays: Int, isGuest: Boolean): LessonFlowState {
+    /** 第一次完成的 completeNode 已经写完：进入完成页，带回连续天数、游客状态与下一课。 */
+    fun onCompletionSaved(streakDays: Int, isGuest: Boolean, next: NextLesson? = null): LessonFlowState {
         val current = _state.value
         if (!current.awaitingCompletion) return current
         _state.value = current.copy(
@@ -88,6 +90,7 @@ class LessonFlow(
             awaitingCompletion = false,
             streakDays = streakDays,
             isGuest = isGuest,
+            next = next,
         )
         return _state.value
     }

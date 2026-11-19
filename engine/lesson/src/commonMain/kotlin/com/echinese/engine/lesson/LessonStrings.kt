@@ -30,6 +30,10 @@ object LessonStrings : StringTable {
         "lesson.done.retry" to "Ulangi {0} soal yang salah",
         "lesson.done.retry_sub" to "±1 menit · masuk ulasan jika masih salah",
         "lesson.done.signup" to "Simpan progres — daftar gratis",
+        "lesson.done.words" to "Kosakata yang dipelajari",
+        "lesson.done.next" to "Pelajaran berikutnya",
+        "lesson.done.back_to_path" to "Kembali ke jalur belajar",
+        "lesson.done.play_word" to "Putar audio",
     )
     override val en = mapOf(
         "lesson.combo" to "COMBO ×{0}",
@@ -56,6 +60,10 @@ object LessonStrings : StringTable {
         "lesson.done.retry" to "Retry {0} wrong answers",
         "lesson.done.retry_sub" to "±1 min · goes to review if still wrong",
         "lesson.done.signup" to "Save progress — sign up free",
+        "lesson.done.words" to "Words you learned",
+        "lesson.done.next" to "Next lesson",
+        "lesson.done.back_to_path" to "Back to learning path",
+        "lesson.done.play_word" to "Play audio",
     )
     override val zh = mapOf(
         "lesson.combo" to "连对 ×{0}",
@@ -82,5 +90,9 @@ object LessonStrings : StringTable {
         "lesson.done.retry" to "重做 {0} 道错题",
         "lesson.done.retry_sub" to "约 1 分钟 · 再错进入复习",
         "lesson.done.signup" to "保存进度 — 免费注册",
+        "lesson.done.words" to "本课学到的词",
+        "lesson.done.next" to "下一课",
+        "lesson.done.back_to_path" to "回到学习路径",
+        "lesson.done.play_word" to "播放发音",
     )
 }

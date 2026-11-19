@@ -19,6 +19,16 @@ class LessonEntryTest {
     }
 
     @Test
+    fun 学到的词来自完整课时的词卡() = runTest {
+        val repos = mockRepositories(FakeClock())
+
+        val data = loadLessonEntry(repos, Route.LessonRoute(courseId = "hsk2", nodeId = "u3l3", lessonId = "ls-u3l3"))
+
+        assertEquals(listOf("菜单"), data?.learnedWords?.map { it.hanzi })
+        assertEquals("càidān", data?.learnedWords?.single()?.pinyin)
+    }
+
+    @Test
     fun 节点取不到时不显示副标题() = runTest {
         val repos = mockRepositories(FakeClock())
 

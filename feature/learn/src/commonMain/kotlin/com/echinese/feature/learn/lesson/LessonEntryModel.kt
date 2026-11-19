@@ -8,6 +8,7 @@ import com.echinese.engine.lesson.LessonState
 import kotlinx.coroutines.CancellationException
 import com.echinese.engine.step.api.StepPhase
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 
 /**
  * 课时页宿主模型：把 [LessonFlow] 和仓库接起来，界面只读 [state]、只往上送事件。
@@ -59,11 +60,13 @@ class LessonEntryModel(
         // 完成页的统计 = 断点统计 + 本次统计；错题再练是新的子课，不合并断点统计。
         val merged = if (first) resumeStats.merge(result) else result
         // 先同步推进状态机，再做 suspend 的清理与写进度：重复到达的完成回调会直接返回。
-        val next = flow.onFinished(merged)
+        val afterFinish = flow.onFinished(merged)
         if (first) clearResume()
-        if (!next.awaitingCompletion) return
+        if (!afterFinish.awaitingCompletion) return
+        var saved = false
         try {
             repos.courses.completeNode(courseId, nodeId, merged.stars)
+            saved = true
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -71,7 +74,25 @@ class LessonEntryModel(
         }
         val streakDays = repos.learning.progress(courseId).value.streakDays
         val session = repos.account.session.value
-        flow.onCompletionSaved(streakDays = streakDays, isGuest = session == null || session.guest)
+        // completeNode 已经写入乐观进度，现在读课程树才能看到刚解锁的下一课；没写成功就不提供下一课，避免跳过本课。
+        val target = if (saved) loadNextLesson() else null
+        flow.onCompletionSaved(
+            streakDays = streakDays,
+            isGuest = session == null || session.guest,
+            next = target,
+        )
+    }
+
+    /** 下一课：课程树里当前节点之后第一个 Available 且带课时的节点；任何异常都按「没有下一课」处理。 */
+    private suspend fun loadNextLesson(): NextLesson? {
+        val tree = try {
+            repos.courses.tree(courseId).first()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return null
+        }
+        return nextLessonAfter(tree, nodeId)
     }
 
     private suspend fun clearResume() {

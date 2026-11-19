@@ -172,6 +172,33 @@ class PathLayoutTest {
     }
 
     @Test
+    fun 横幅下沿往下的第一行决定单元() {
+        val tree = NodeTree(
+            courseId = "c",
+            nodes = listOf(
+                unit("u3", 3, 3),
+                node("a", "u3", 0),
+                unit("u4", 4, 4),
+                node("b", "u4", 0),
+            ),
+        )
+        val items = pathItems(tree)
+        // 第 0 行已经滚到横幅后面（bottom = -20），第 1 行从 -20 露到 40：横幅应切到第 1 行所属单元。
+        val visible = listOf(VisibleRow(index = 0, offset = -100, size = 80), VisibleRow(index = 1, offset = -20, size = 60))
+        assertEquals(1, bannerRowIndex(visible, bannerBottom = 0))
+        val first = bannerRowIndex(visible, bannerBottom = 0)!!
+        assertEquals("u4", bannerUnitFor(items, first)?.id)
+
+        // firstVisibleItemIndex 会把被横幅盖住的行也算进来，正是原来的问题；bannerRowIndex 不会。
+        assertEquals(0, visible.first().index)
+        assertEquals(1, bannerRowIndex(visible, bannerBottom = 0))
+
+        // 全部被横幅挡住时退回第一行；空列表没有横幅。
+        assertEquals(0, bannerRowIndex(listOf(VisibleRow(0, -80, 60), VisibleRow(1, -10, 5)), bannerBottom = 0))
+        assertEquals(null, bannerRowIndex(emptyList(), bannerBottom = 0))
+    }
+
+    @Test
     fun 只有可用和进行中算当前() {
         assertTrue(isCurrent(NodeState.Available))
         assertTrue(isCurrent(NodeState.InProgress()))

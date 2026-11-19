@@ -89,6 +89,24 @@ internal fun bannerUnitFor(items: List<PathItem>, firstVisibleItemIndex: Int): P
 
 internal fun isCurrent(state: NodeState): Boolean = state is NodeState.Available || state is NodeState.InProgress
 
+/**
+ * LazyList 可见行在主轴上的位置（像素）。[offset] 与 LazyListState 的 item offset 同一坐标系：
+ * 0 是列表内容区的起点，顶部 contentPadding 区域在坐标里是负值。[size] 是有效高度：
+ * 节点行会去掉底部的留白，只看到留白时不再算这一行还可见。
+ */
+internal data class VisibleRow(val index: Int, val offset: Int, val size: Int)
+
+/**
+ * 吸顶横幅下沿往下的第一个可见行。列表顶部留了与横幅等高的 contentPadding，
+ * 所以不能直接用 firstVisibleItemIndex：它把被横幅挡住的 padding 区也算可见，
+ * 会导致滚到第 2 单元后横幅仍停在上一单元。
+ *
+ * [bannerBottom] 是横幅下沿在该坐标系里的位置（viewportStartOffset + 横幅高度）；
+ * 行只要还有一部分在横幅下方就算可见。全部被挡住时退回第一行。
+ */
+internal fun bannerRowIndex(visible: List<VisibleRow>, bannerBottom: Int): Int? =
+    visible.firstOrNull { it.offset + it.size > bannerBottom }?.index ?: visible.firstOrNull()?.index
+
 private const val UNIT_TYPE = "group"
 
 /** 首屏在当前位置之前多露出的节点数。 */

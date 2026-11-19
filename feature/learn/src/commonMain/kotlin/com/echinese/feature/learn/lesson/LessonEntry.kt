@@ -20,11 +20,13 @@ import com.echinese.core.model.Langs
 import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
+import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.engine.lesson.LessonResumeStats
 import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.lesson.resumeLesson
 import com.echinese.engine.lesson.ui.LocalLessonProgressOffset
 import com.echinese.engine.step.api.StepMode
+import com.echinese.engine.lesson.ui.done.LearnedWord
 import com.echinese.engine.lesson.ui.done.LessonDoneScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -34,13 +36,17 @@ import kotlin.reflect.KClass
 /**
  * 课时页（[Route.LessonRoute]）宿主：按 lessonId 取课时、按课程树取副标题，再把播放、完成页与
  * 错题再练交给 [LessonFlow] / [LessonEntryModel]。中途关闭直接回路径；完成页的「继续」也回路径，
- * 路径因为 completeNode 的乐观进度已经刷新。
+ * 路径因为 completeNode 的乐观进度已经刷新；有下一课时主按钮直接进去下一课（先回路径再压入新课，
+ * 不会叠两层课时页）。
+ *
+ * [audio] 用于完成页点词发音；为空时（例如没有音频能力的宿主）完成页不显示发音图标。
  */
 class LessonEntry(
     private val repos: Repositories,
     private val runtime: LessonRuntime,
     /** 课时断点（E-06 接入「保存并退出 / 从上次的步骤继续」）。 */
     private val resume: LessonResumeStore,
+    private val audio: AudioPlayer? = null,
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.LessonRoute::class
 
@@ -55,7 +61,7 @@ class LessonEntry(
             Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg))
             return
         }
-        LessonFlowView(loaded, r, repos, runtime, nav, resume)
+        LessonFlowView(loaded, r, repos, runtime, nav, resume, audio)
     }
 }
 
@@ -68,6 +74,7 @@ private fun LessonFlowView(
     runtime: LessonRuntime,
     nav: Navigator,
     resume: LessonResumeStore,
+    audio: AudioPlayer?,
 ) {
     val model = remember(route.courseId, route.lessonId, route.nodeId, data, resume) {
         LessonEntryModel(
@@ -130,6 +137,17 @@ private fun LessonFlowView(
                     nav.go(Route.LoginRoute("save_progress"))
                 },
                 subtitle = state.subtitle,
+                learnedWords = data.learnedWords,
+                onNext = state.next?.let { next ->
+                    {
+                        // 先弹掉本课，再进入下一课：返回时只回一层就到路径，不会叠两层课时页。
+                        nav.back()
+                        nav.go(Route.LessonRoute(route.courseId, next.nodeId, next.lessonId))
+                    }
+                },
+                onPlayWord = audio?.let { player ->
+                    { word: LearnedWord -> word.audio?.let { player.play(it) } }
+                },
             )
         }
     }
@@ -145,6 +163,8 @@ internal data class LessonEntryData(
     val subtitle: String?,
     val resumeFrom: Int = 0,
     val resumeStats: LessonResumeStats = LessonResumeStats.Empty,
+    /** 本课学到的词：取完整课时的 word_card（续播课时只有剩余步骤，不能拿它算）。 */
+    val learnedWords: List<LearnedWord> = emptyList(),
 )
 
 /**
@@ -188,5 +208,5 @@ internal suspend fun loadLessonEntry(
         val nodeTitle = node.title.values[Langs.ZH]?.takeIf { it.isNotBlank() } ?: return@let null
         "$unitTitle · $nodeTitle"
     }
-    return LessonEntryData(resumeLesson(lesson, from), subtitle, from, stats)
+    return LessonEntryData(resumeLesson(lesson, from), subtitle, from, stats, learnedWords(lesson))
 }
