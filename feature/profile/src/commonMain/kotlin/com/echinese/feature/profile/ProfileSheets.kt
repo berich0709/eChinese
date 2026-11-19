@@ -29,75 +29,46 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Skins
-import com.echinese.core.model.LangCode
-import com.echinese.core.model.Langs
 
-/** 「我的」页里的三个选择面板；只存在于页面状态，不注册路由。 */
-internal enum class ProfileSheet(val titleKey: String) {
-    UiLang("profile.row.ui_lang"),
-    ExplainLang("profile.row.explain_lang"),
-    Theme("profile.row.theme"),
+/** 「我的」页里的两个面板：语言二级菜单与主题选择；只存在于页面状态，不注册路由。 */
+internal enum class ProfileSheet {
+    Language,
+    Theme,
 }
 
-/**
- * 语言 / 主题选择面板（designsystem 的 [BottomSheet]）。
- * 三个选项来自任务卡：语言固定 id / en / zh；主题来自 [Skins.all]。
- */
+/** 主题选择面板（designsystem 的 [BottomSheet]）：选项来自 [Skins.all]。 */
 @Composable
-internal fun ProfileOptionSheet(
-    sheet: ProfileSheet,
-    uiLang: LangCode,
-    explainLang: LangCode,
+internal fun ThemeSheet(
     skinId: String,
     onDismiss: () -> Unit,
-    onUiLang: (LangCode) -> Unit,
-    onExplainLang: (LangCode) -> Unit,
     onSkin: (String) -> Unit,
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
     BottomSheet(onDismiss = onDismiss) {
         EText(
-            text = strings[sheet.titleKey],
+            text = strings["profile.row.theme"],
             style = TextStyles.H2,
             color = t.colors.ink,
             maxLines = 1,
         )
         Spacer(Modifier.height(t.spacing.md))
         Column(verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
-            when (sheet) {
-                ProfileSheet.UiLang -> LANGUAGES.forEach { lang ->
-                    OptionRow(
-                        label = languageName(lang, strings),
-                        selected = lang == uiLang,
-                        onClick = { onUiLang(lang) },
-                    )
-                }
-
-                ProfileSheet.ExplainLang -> LANGUAGES.forEach { lang ->
-                    OptionRow(
-                        label = languageName(lang, strings),
-                        selected = lang == explainLang,
-                        onClick = { onExplainLang(lang) },
-                    )
-                }
-
-                ProfileSheet.Theme -> Skins.all.forEach { skin ->
-                    OptionRow(
-                        label = strings["profile.skin.${skin.skinId}"],
-                        selected = skin.skinId == skinId,
-                        swatch = skin.colors.brand,
-                        onClick = { onSkin(skin.skinId) },
-                    )
-                }
+            Skins.all.forEach { skin ->
+                OptionRow(
+                    label = strings["profile.skin.${skin.skinId}"],
+                    selected = skin.skinId == skinId,
+                    swatch = skin.colors.brand,
+                    onClick = { onSkin(skin.skinId) },
+                )
             }
         }
     }
 }
 
-/** 一行选项：当前项品牌色浅底 + 描边 + 勾；点选后由调用方写回设置并关闭面板。 */
+/** 一行选项：当前项品牌色浅底 + 描边 + 勾；语言与主题两个面板共用。 */
 @Composable
-private fun OptionRow(
+internal fun OptionRow(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -137,7 +108,6 @@ private fun OptionRow(
     }
 }
 
-private val LANGUAGES = listOf(Langs.ID, Langs.EN, Langs.ZH)
 private val OPTION_BORDER = 2.dp
 private val SWATCH_SIZE = 16.dp
 private val CHECK_SIZE = 20.dp

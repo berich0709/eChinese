@@ -1,6 +1,7 @@
 package com.echinese.feature.profile
 
 import com.echinese.core.data.mock.mockRepositories
+import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
 import com.echinese.core.platform.fake.FakeClock
@@ -51,8 +52,46 @@ class ProfileModelTest {
         model.selectExplainLang(Langs.ZH)
         assertEquals(Langs.ZH, repos.settings.settings.value.explainLang)
 
+        model.selectPinyinDisplay("off")
+        assertEquals("off", repos.settings.settings.value.pinyinDisplay)
+
         model.selectSkin("sky")
         assertEquals("sky", repos.settings.settings.value.skinId)
+    }
+
+    @Test
+    fun `语言菜单三行的当前值随设置变化`() = runTest {
+        val repos = mockRepositories(clock)
+        val model = ProfileModel(repos)
+
+        fun values(state: ProfileUiState) = languageMenuValues(
+            uiLang = state.uiLang,
+            explainLang = state.explainLang,
+            pinyinDisplay = state.pinyinDisplay,
+            strings = Strings(state.uiLang, listOf(ProfileStrings)),
+        )
+
+        val before = values(model.state.first())
+        assertEquals("Bahasa Indonesia", before.uiLang)
+        assertEquals("Bahasa Indonesia", before.explainLang)
+        assertEquals("Hanya kata baru", before.pinyinDisplay)
+
+        model.selectUiLang(Langs.EN)
+        model.selectExplainLang(Langs.ZH)
+        model.selectPinyinDisplay("off")
+
+        val after = values(model.state.first())
+        assertEquals("English", after.uiLang)
+        assertEquals("中文", after.explainLang)
+        assertEquals("Hidden", after.pinyinDisplay)
+    }
+
+    @Test
+    fun `未知拼音档位按默认显示`() {
+        assertEquals(PinyinDisplay.NewWords, PinyinDisplay.from("unknown"))
+        assertEquals("all", PinyinDisplay.All.value)
+        assertEquals("new_words", PinyinDisplay.NewWords.value)
+        assertEquals("off", PinyinDisplay.Off.value)
     }
 
     @Test
@@ -69,6 +108,7 @@ class ProfileModelTest {
         assertEquals(186_000_000L, state.usedBytes)
         assertEquals("Jaya", state.orgShortName)
         assertEquals(Langs.ID, state.uiLang)
+        assertEquals("new_words", state.pinyinDisplay)
         assertEquals("jade", state.skinId)
     }
 

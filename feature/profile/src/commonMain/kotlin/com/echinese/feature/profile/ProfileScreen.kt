@@ -38,9 +38,10 @@ import com.echinese.core.model.route.Route
 
 /**
  * 「我的」Tab（原型 #s-me）：头像与目标、四格统计、课程与权益 / 下载 / 班级 / 扫码、
- * 界面语言 / 讲解语言 / 主题、退出登录。整页一个 LazyColumn。
+ * 语言 / 主题、退出登录。整页一个 LazyColumn。
  *
- * 选择面板由页面内的 [ProfileScreen] 状态控制，不走路由；选中后面板关闭并由调用方写回设置。
+ * 选择面板由页面内的 [ProfileScreen] 状态控制，不走路由；语言面板选完后留在面板里，
+ * 主题面板选完后关闭，两者都由调用方写回设置。
  */
 @Composable
 internal fun ProfileScreen(
@@ -48,6 +49,7 @@ internal fun ProfileScreen(
     nav: Navigator,
     onUiLangSelected: (LangCode) -> Unit,
     onExplainLangSelected: (LangCode) -> Unit,
+    onPinyinDisplaySelected: (String) -> Unit,
     onSkinSelected: (String) -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -107,16 +109,10 @@ internal fun ProfileScreen(
                 MenuGroup(Modifier.padding(top = t.spacing.md)) {
                     MenuRow(
                         icon = EIcons.Globe,
-                        label = strings["profile.row.ui_lang"],
+                        label = strings["profile.lang.title"],
                         value = languageName(state.uiLang, strings),
-                        onClick = { sheet = ProfileSheet.UiLang },
+                        onClick = { sheet = ProfileSheet.Language },
                         first = true,
-                    )
-                    MenuRow(
-                        icon = EIcons.Book,
-                        label = strings["profile.row.explain_lang"],
-                        value = languageName(state.explainLang, strings),
-                        onClick = { sheet = ProfileSheet.ExplainLang },
                     )
                     MenuRow(
                         icon = EIcons.Palette,
@@ -141,25 +137,26 @@ internal fun ProfileScreen(
         }
 
         sheet?.let { kind ->
-            ProfileOptionSheet(
-                sheet = kind,
-                uiLang = state.uiLang,
-                explainLang = state.explainLang,
-                skinId = state.skinId,
-                onDismiss = { sheet = null },
-                onUiLang = { lang ->
-                    sheet = null
-                    onUiLangSelected(lang)
-                },
-                onExplainLang = { lang ->
-                    sheet = null
-                    onExplainLangSelected(lang)
-                },
-                onSkin = { id ->
-                    sheet = null
-                    onSkinSelected(id)
-                },
-            )
+            when (kind) {
+                ProfileSheet.Language -> LanguageMenuSheet(
+                    uiLang = state.uiLang,
+                    explainLang = state.explainLang,
+                    pinyinDisplay = state.pinyinDisplay,
+                    onDismiss = { sheet = null },
+                    onUiLang = onUiLangSelected,
+                    onExplainLang = onExplainLangSelected,
+                    onPinyinDisplay = onPinyinDisplaySelected,
+                )
+
+                ProfileSheet.Theme -> ThemeSheet(
+                    skinId = state.skinId,
+                    onDismiss = { sheet = null },
+                    onSkin = { id ->
+                        sheet = null
+                        onSkinSelected(id)
+                    },
+                )
+            }
         }
     }
 }

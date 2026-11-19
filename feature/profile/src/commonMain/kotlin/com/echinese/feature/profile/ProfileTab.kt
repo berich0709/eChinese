@@ -37,6 +37,7 @@ class ProfileTab(private val repos: Repositories) : TabEntry {
             nav = nav,
             onUiLangSelected = { lang -> scope.launch { model.selectUiLang(lang) } },
             onExplainLangSelected = { lang -> scope.launch { model.selectExplainLang(lang) } },
+            onPinyinDisplaySelected = { value -> scope.launch { model.selectPinyinDisplay(value) } },
             onSkinSelected = { skinId -> scope.launch { model.selectSkin(skinId) } },
             onSignOut = { scope.launch { repos.account.signOut() } },
         )

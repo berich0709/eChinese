@@ -24,6 +24,8 @@ internal data class ProfileUiState(
     val orgShortName: String? = null,
     val uiLang: LangCode = Langs.ID,
     val explainLang: LangCode = Langs.ID,
+    /** all / new_words / off，见 [PinyinDisplay]。 */
+    val pinyinDisplay: String = "new_words",
     val skinId: String = "jade",
 )
 
@@ -62,6 +64,7 @@ internal class ProfileModel(
                     orgShortName = classes.firstOrNull()?.orgName?.let(::shortOrgName),
                     uiLang = settings.uiLang,
                     explainLang = settings.explainLang,
+                    pinyinDisplay = settings.pinyinDisplay,
                     skinId = settings.skinId,
                 )
             }
@@ -73,6 +76,10 @@ internal class ProfileModel(
 
     suspend fun selectExplainLang(lang: LangCode) {
         repos.settings.update { it.copy(explainLang = lang) }
+    }
+
+    suspend fun selectPinyinDisplay(value: String) {
+        repos.settings.update { it.copy(pinyinDisplay = value) }
     }
 
     suspend fun selectSkin(skinId: String) {
