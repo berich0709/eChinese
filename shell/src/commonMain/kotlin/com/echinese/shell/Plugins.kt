@@ -13,6 +13,7 @@ import com.echinese.feature.account.goal.GoalEntry
 import com.echinese.feature.account.login.AccountStrings
 import com.echinese.feature.account.login.LoginEntry
 import com.echinese.feature.account.login.providers.EmailProvider
+import com.echinese.feature.account.login.providers.DemoAccountProvider
 import com.echinese.feature.account.login.providers.OrgAccountProvider
 import com.echinese.feature.account.login.providers.PhoneOtpProvider
 import com.echinese.feature.classroom.ClassStrings
@@ -143,6 +144,7 @@ object Plugins {
 
     /** 登录方式（手机验证码、邮箱、机构账号、Google …）；登录页按注册顺序显示，新增方式只加一行。 */
     fun authProviders(g: AppGraph): List<AuthProvider> = listOf(
+        DemoAccountProvider,
         PhoneOtpProvider("whatsapp"),
         PhoneOtpProvider("sms"),
         EmailProvider,

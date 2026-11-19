@@ -32,8 +32,10 @@ abstract class GenerateMockJsonTask : DefaultTask() {
         }
         val pkg = packageName.get()
         val out = outputDir.get().asFile.resolve(pkg.replace('.', '/')).apply { mkdirs() }
+        // JVM 单个字符串常量上限 64KB（按修改版 UTF-8 计，中文 3 字节）：长文件切块，运行时拼接
         val body = entries.entries.joinToString(",\n") { (k, v) ->
-            "        \"$k\" to \"\"\"" + v.replace("$", "\${'$'}") + "\"\"\""
+            val chunks = v.chunked(15_000).joinToString(", ") { "\"\"\"" + it.replace("$", "\${'$'}") + "\"\"\"" }
+            "        \"$k\" to listOf($chunks).joinToString(\"\")"
         }
         File(out, "MockJson.kt").writeText(
             """

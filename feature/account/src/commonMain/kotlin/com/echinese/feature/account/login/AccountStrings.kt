@@ -11,6 +11,7 @@ import com.echinese.core.designsystem.i18n.StringTable
 object AccountStrings : StringTable {
     override val prefix = "account."
     override val id = mapOf(
+        "account.provider.demo" to "Masuk dengan akun demo",
         "account.login.close" to "Tutup",
         "account.login.title.save_progress" to "Masuk untuk menyimpan progres",
         "account.login.title.class" to "Masuk untuk bergabung dengan kelas",
@@ -76,6 +77,7 @@ object AccountStrings : StringTable {
         "account.goal.date.plus" to "+",
     )
     override val en = mapOf(
+        "account.provider.demo" to "Sign in with demo account",
         "account.login.close" to "Close",
         "account.login.title.save_progress" to "Log in to save your progress",
         "account.login.title.class" to "Log in to join your class",
@@ -141,6 +143,7 @@ object AccountStrings : StringTable {
         "account.goal.date.plus" to "+",
     )
     override val zh = mapOf(
+        "account.provider.demo" to "使用演示账号登录",
         "account.login.close" to "关闭",
         "account.login.title.save_progress" to "登录以保存进度",
         "account.login.title.class" to "登录以加入班级",

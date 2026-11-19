@@ -38,7 +38,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 
-class MockLearningRepository(private val courses: CourseRepository? = null) : LearningRepository {
+class MockLearningRepository(
+    private val courses: CourseRepository? = null,
+    /** 练习课时从哪节课里挑题（演示内容用 ls-u1l5）。 */
+    private val practiceSource: String = "ls-u3l3",
+) : LearningRepository {
     val events = mutableListOf<LearningEvent>()
     private val snapshot = MutableStateFlow(
         ProgressSnapshot("hsk2", xpTotal = 2340, xpToday = 30, streakDays = 12, dailyGoalMinutes = 10, minutesToday = 6, reviewDue = 14, completion = 0.45f, wordsMastered = 412, studyMinutesTotal = 18 * 60,
@@ -72,7 +76,7 @@ class MockLearningRepository(private val courses: CourseRepository? = null) : Le
 
     /** Mock：从演示课时里按来源挑几步（真实实现由服务端编排）。 */
     override suspend fun practiceLesson(source: String): Lesson {
-        val full = courses?.lesson("ls-u3l3") ?: return Lesson("practice-$source", steps = emptyList())
+        val full = courses?.lesson(practiceSource) ?: return Lesson("practice-$source", steps = emptyList())
         val steps = when (source) {
             "tone" -> full.steps.filter { it.type.contains("tone") || it.stem.any { b -> b.type.contains("tone") } }
             "listening" -> full.steps.filter { it.skippable == "listening" }
@@ -93,8 +97,8 @@ class MockAccountRepository(private val clock: Clock, initial: Session? = null) 
     override suspend fun saveGoal(goal: LearningGoal) { this.goal.value = goal }
 }
 
-class MockSettingsRepository : SettingsRepository {
-    override val settings = MutableStateFlow(UserSettings(currentCourseId = "hsk2"))
+class MockSettingsRepository(initial: UserSettings = UserSettings(currentCourseId = "hsk2")) : SettingsRepository {
+    override val settings = MutableStateFlow(initial)
     override suspend fun update(transform: (UserSettings) -> UserSettings) { settings.value = transform(settings.value) }
 }
 
@@ -167,6 +171,22 @@ class MockDownloadRepository : DownloadRepository {
 fun mockRepositories(clock: Clock, joinedClass: Boolean = true): Repositories {
     val courses = MockCourseRepository()
     return mockRepositoriesWith(clock, joinedClass, courses)
+}
+
+/**
+ * 真机演示用的 Mock：演示内容（HSK 1 两个单元、20 题试卷）、启动时未登录（先看到登录页，可用演示账号一键登录）、
+ * 当前课程 HSK 1、备考目标 HSK 1。
+ */
+fun demoRepositories(clock: Clock): Repositories {
+    val courses = MockCourseRepository(demo = true)
+    val account = MockAccountRepository(clock, null).apply {
+        goal.value = LearningGoal(purpose = "exam", targetLevel = "HSK 1", examDateMs = 1_804_809_600_000)
+    }
+    return mockRepositoriesWith(clock, true, courses, account).copy(
+        papers = MockPaperRepository(demo = true),
+        learning = MockLearningRepository(courses, practiceSource = "ls-u1l5"),
+        settings = MockSettingsRepository(UserSettings(currentCourseId = "hsk1")),
+    )
 }
 
 private fun mockRepositoriesWith(clock: Clock, joinedClass: Boolean, courses: MockCourseRepository): Repositories {

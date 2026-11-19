@@ -1,6 +1,7 @@
 package com.echinese.shell
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.account.PersistentAccountRepository
 import com.echinese.core.data.mock.MockPaperRepository
 import com.echinese.core.data.mock.MockCourseRepository
 import com.echinese.core.data.mock.MockContentApi
@@ -15,6 +16,7 @@ import com.echinese.core.data.learning.DbLearningRepository
 import com.echinese.core.data.db.createDatabase
 import com.echinese.core.data.db.EchineseDb
 import app.cash.sqldelight.db.SqlDriver
+import com.echinese.core.data.mock.demoRepositories
 import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.platform.api.PlatformServices
 import com.echinese.engine.scoring.api.PendingScoreService
@@ -32,7 +34,8 @@ import com.echinese.shell.links.builtInLinkHandlers
 import com.echinese.shell.nav.NavState
 
 /** 数据来源：真实后端或 Mock（后端接口就绪前用 Mock）。 */
-enum class DataSourceMode { Real, Mock }
+/** 数据来源：真实后端、单测用 Mock（协议示例）、真机演示（演示内容 + 启动先登录）。 */
+enum class DataSourceMode { Real, Mock, Demo }
 
 /**
  * 手写的依赖图（不引入 KSP / 依赖注入框架：构建快、运行时零开销）。
@@ -51,6 +54,7 @@ class AppGraph(
 
     val repos: Repositories = run {
         val base = when (mode) {
+            DataSourceMode.Demo -> demoRepositories(platform.clock)
             DataSourceMode.Mock, DataSourceMode.Real -> mockRepositories(platform.clock) // Real 在后端联调时接入
         }
         val local = db ?: return@run base
@@ -60,7 +64,8 @@ class AppGraph(
         base.copy(
             courses = CachedCourseRepository(local, contentApi, appScope, base.courses, platform.clock),
             papers = CachedPaperRepository(local, contentApi, appScope, base.papers, platform.clock),
-            settings = DbSettingsRepository(local),
+            settings = DbSettingsRepository(local, base.settings.settings.value),
+            account = PersistentAccountRepository(local, base.account, appScope),
             learning = DbLearningRepository(local, MockSyncApi(), platform.device.online, appScope, base.learning),
         )
     }

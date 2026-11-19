@@ -23,10 +23,17 @@ import kotlinx.serialization.builtins.ListSerializer
  * 结构与真实接口完全一致。真实后端接入后只替换实现，界面不改。
  */
 
-class MockCourseRepository : CourseRepository {
-    private val courses = EJson.decodeFromString(ListSerializer(Course.serializer()), MockJson["course/courses.json"])
-    private val tree = MutableStateFlow(EJson.decodeFromString(NodeTree.serializer(), MockJson["course/tree.json"]))
+/**
+ * [demo] = true：真机演示内容（core/data/mock/demo，由 tools/mock/gen_demo.py 生成：HSK 1 两个单元、每课不同题型）；
+ * false：单测用的协议示例（core/model 测试资源）。
+ */
+class MockCourseRepository(private val demo: Boolean = false) : CourseRepository {
+    private val courses = EJson.decodeFromString(ListSerializer(Course.serializer()), MockJson[if (demo) "demo/courses.json" else "course/courses.json"])
+    private val tree = MutableStateFlow(EJson.decodeFromString(NodeTree.serializer(), MockJson[if (demo) "demo/tree.json" else "course/tree.json"]))
     private val fullLesson = EJson.decodeFromString(Lesson.serializer(), MockJson["course/lesson.json"])
+    private val demoLessons: Map<String, Lesson> =
+        if (!demo) emptyMap()
+        else EJson.decodeFromString(ListSerializer(Lesson.serializer()), MockJson["demo/lessons.json"]).associateBy { it.id }
 
     override fun courses(subjectId: String): Flow<List<Course>> = MutableStateFlow(courses.filter { it.subjectId == subjectId })
 
@@ -34,7 +41,8 @@ class MockCourseRepository : CourseRepository {
 
     /** u3l3 是完整的 14 步课时（覆盖 12 类题型）；其余课时取其中几步，方便演示。 */
     override suspend fun lesson(lessonId: String): Lesson =
-        if (lessonId == "ls-u3l3") fullLesson
+        if (demo) demoLessons[lessonId] ?: demoLessons.values.first()
+        else if (lessonId == "ls-u3l3") fullLesson
         else fullLesson.copy(id = lessonId, steps = fullLesson.steps.take(4))
 
     /** 乐观进度：本地先把节点标为完成并解锁提示里的下一节（Mock 里也当作服务端结果）。星级只升不降，已开放的节点不回退。 */
@@ -46,15 +54,20 @@ class MockCourseRepository : CourseRepository {
     }
 }
 
-class MockPaperRepository : PaperRepository {
+class MockPaperRepository(private val demo: Boolean = false) : PaperRepository {
     private val paper = EJson.decodeFromString(Paper.serializer(), MockJson["exam/paper_hsk4_mock1.json"])
+    private val demoPapers: Map<String, Paper> =
+        if (!demo) emptyMap()
+        else EJson.decodeFromString(ListSerializer(Paper.serializer()), MockJson["demo/paper_full.json"]).associateBy { it.id }
     private val list: MutableStateFlow<List<PaperSummary>> =
-        MutableStateFlow(EJson.decodeFromString(ListSerializer(PaperSummary.serializer()), MockJson["exam/papers.json"]))
+        MutableStateFlow(EJson.decodeFromString(ListSerializer(PaperSummary.serializer()), MockJson[if (demo) "demo/papers.json" else "exam/papers.json"]))
 
     override fun papers(subjectId: String, level: String?): Flow<List<PaperSummary>> =
         list.map { all -> all.filter { level == null || it.level == level } }
 
-    override suspend fun paper(paperId: String): Paper = if (paperId == paper.id) paper else paper.copy(id = paperId)
+    override suspend fun paper(paperId: String): Paper =
+        if (demo) demoPapers[paperId] ?: demoPapers.values.first().copy(id = paperId)
+        else if (paperId == paper.id) paper else paper.copy(id = paperId)
 
     override suspend fun recordResult(paperId: String, score: Int, passed: Boolean) {
         list.value = list.value.map { if (it.id == paperId) it.copy(lastScore = score, lastPassed = passed) else it }
@@ -62,7 +75,7 @@ class MockPaperRepository : PaperRepository {
 
     /** Mock 定级卷：用示例卷改成定级用（不计时、自由翻页）。 */
     override suspend fun placementPaper(): Paper =
-        paper.copy(id = "pp-placement", kind = "placement", timing = "untimed", navigation = "free", durationSec = null)
+        demoPapers["pp-placement"] ?: paper.copy(id = "pp-placement", kind = "placement", timing = "untimed", navigation = "free", durationSec = null)
 
     /** Mock 定级：平均得分率越高建议等级越高；能力条按分部映射到词汇 / 听力 / 阅读。 */
     override suspend fun placementOutcome(paperId: String, sectionScores: Map<String, Float>): PlacementOutcome {

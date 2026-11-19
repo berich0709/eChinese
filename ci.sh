@@ -21,7 +21,10 @@ in_sandbox() {
   if ( mkdir -p "$HOME/.skiko" && : > "$probe" ) 2>/dev/null; then rm -f "$probe"; return 1; fi
   return 0
 }
-if [ "${DS_SANDBOX:-}" = "1" ] || in_sandbox; then
+# DeepSeek 只在 ../echinese-v2-wt/<卡号> 工作区里干活：工作区一律用沙箱守护进程池，主仓库用普通池，
+# 两边永远不共用 Gradle 守护进程（否则在沙箱里启动的守护进程会让主仓库构建报 Operation not permitted）
+case "$PWD" in */echinese-v2-wt/*) IN_WORKTREE=1 ;; *) IN_WORKTREE=0 ;; esac
+if [ "${DS_SANDBOX:-}" = "1" ] || [ "$IN_WORKTREE" = "1" ] || in_sandbox; then
   SANDBOX_ARGS=("-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Decho.sandbox=1")
 fi
 gradle_retry() {
