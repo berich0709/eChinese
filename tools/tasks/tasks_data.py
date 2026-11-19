@@ -601,6 +601,18 @@ t(id="H-03", ms="M6", title="扫码页", module=SH, pkg="scan", pre=["H-02", "C-
   accept=["截图：scan、scan_invalid", "单测：链接 / 班级码 / 兑换码 / 无效码 / 其他路由的处理结果"], ui=True, register=True)
 t(id="P-01", ms="M6", title="崩溃上报与埋点接入", module=":androidApp", pre=["C-06"],
   goal="CrashReporter、Analytics 的 Android 实现（供应商由用户确认后再接，先接本地日志实现）。", accept=["编译通过；事件写入日志"])
+t(id="P-04", ms="M6", title="Android 音频播放与录音", module=":androidApp", pkg="platform", pre=["C-06"],
+  goal="把 Android 壳里的假音频 / 假录音换成真实现：能放出声音（含文字转语音的演示音频），跟读题能真的录音。",
+  ctx=["现状：androidApp 的 MainActivity 用 core:platform 的 fakePlatform()，播放和录音都是空实现，所以 App 没有声音",
+       "契约（只读）：core:platform api 的 AudioPlayer（state: StateFlow<AudioState>、play(MediaRef, speed)、pause、stop；AudioState Idle / Loading / Playing / Failed）、Recorder（level 音量流、hasPermission、requestPermission、start、stop → Recording(localPath, durationMs)）；PlatformServices 是 data class，可以 fakePlatform().copy(audio = …, recorder = …)",
+       "MediaRef.url 三种：tts:<中文文本>（演示内容用系统中文语音合成朗读，没有音频文件）；http(s)://…（网络音频）；其他相对路径（以后的离线包，先当作找不到文件处理：state = Failed，不崩溃）",
+       "只用 Android 系统自带能力（android.speech.tts.TextToSpeech、android.media.MediaPlayer、android.media.MediaRecorder），不加依赖；minSdk 24"],
+  reqs=["platform/AndroidAudioPlayer.kt：tts: 用 TextToSpeech（Locale.SIMPLIFIED_CHINESE，speed 映射到 setSpeechRate，0.6 慢速）；网络地址用 MediaPlayer（setPlaybackParams 调速，API 23+）；同时只播一个，新的打断旧的；播放结束回到 Idle；初始化失败或设备没有中文语音时 state = Failed 并给出原因，不崩溃；Activity 销毁时释放",
+        "platform/AndroidRecorder.kt：MediaRecorder 录 AAC（m4a）到 cacheDir/recordings/<时间戳>.m4a；level 用 getMaxAmplitude 每 100ms 采样归一化到 0..1；requestPermission 通过 Activity 的 registerForActivityResult(RequestPermission) 挂起等待结果；没有权限时 start 返回 false",
+        "AndroidManifest.xml 声明 RECORD_AUDIO 权限；TextToSpeech 在 Android 11+ 需要在 manifest 的 <queries> 里声明 TTS_SERVICE intent",
+        "MainActivity：fakePlatform().copy(audio = AndroidAudioPlayer(this), recorder = AndroidRecorder(this)) 传给 AppGraph（其余平台服务暂时仍用 fake）"],
+  extra_allow=["androidApp/src/main/AndroidManifest.xml", "androidApp/src/main/kotlin/com/echinese/app/MainActivity.kt"],
+  accept=["./ci.sh build 通过（含 Android 编译）", "单测：url 分类（tts / http / 其他）与语速映射的纯函数"])
 t(id="P-02", ms="M6", title="最低版本强制升级", module=SH, pkg="update", pre=["H-01"],
   goal="AppConfig.minVersion 高于当前版本时显示升级页。", accept=["单测"])
 t(id="P-03", ms="M6", title="性能与包体", module=":", owner="Claude", pre=["L-06", "K-08", "M-01", "B-01"],

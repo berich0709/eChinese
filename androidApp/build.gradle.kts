@@ -6,4 +6,5 @@ dependencies {
     implementation(project(":core:data"))
     implementation(libs.sqldelight.android.driver)
     implementation(libs.androidx.activity.compose)
+    testImplementation(kotlin("test"))
 }

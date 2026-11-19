@@ -49,7 +49,9 @@ case "$cmd" in
     if [ "$mod" = ":androidApp" ]; then $G :androidApp:assembleDebug
     elif [ -n "$mod" ]; then $G "$(task_for compileKotlinJvm)" "$(task_for compileAndroidMain)"
     else $G jvmMainClasses :androidApp:assembleDebug; fi ;;
-  test) $G "$(task_for jvmTest)" ;;
+  test)
+    # Android 壳没有 jvm 目标，单测任务是 testDebugUnitTest
+    if [ "$mod" = ":androidApp" ]; then $G :androidApp:testDebugUnitTest; else $G "$(task_for jvmTest)"; fi ;;
   lint) python3 tools/ci/lint.py ${mod:+"$mod"} ;;
   shot)
     id="${2:-adhoc}"
