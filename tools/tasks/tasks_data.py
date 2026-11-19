@@ -539,6 +539,19 @@ t(id="A-06", ms="M6", title="演示账号退出选项与快速水平测试", mod
                "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/MockContent.kt",
                "shell/src/commonMain/kotlin/com/echinese/shell/App.kt"],
   accept=["截图：logout_demo_sheet、quick_check_intro、quick_check_result", "单测：演示账号退出两种选择（保存 / 不保存后 hasProgress）、快速测试取题数量与分部、得分率 → 起始节点、登录后只自动进入一次"], ui=True, register=True)
+t(id="U-41", ms="M7", title="「语言」二级菜单", module=":feature:profile", pkg="", pre=["D-07"],
+  goal="「我的」页设置区把「界面语言」「讲解语言」两行合并成一行「语言」，点进去是二级菜单：界面语言 / 讲解语言 / 拼音显示，每项一句说明。",
+  ctx=["用户真机反馈：两行语言设置分不清、切换没反应的感觉；要收进一个「语言」菜单里",
+       "现状：ProfileScreen.kt 设置分组里有 profile.row.ui_lang、profile.row.explain_lang 两行，点击打开 ProfileSheets.kt 的 ProfileOptionSheet（ProfileSheet.UiLang / ExplainLang / Theme）；ProfileModel.selectUiLang / selectExplainLang 写设置",
+       "设置字段（只读契约）：core:model account/Account.kt 的 UserSettings.uiLang、explainLang、pinyinDisplay（all / new_words / off）；写入用 repos.settings 的 update（参考 ProfileModel 现有写法）",
+       "不新增路由、不改其他模块：二级菜单用 designsystem 的 BottomSheet 实现（面板内两级：菜单 → 选项，选项页顶部有返回箭头回到菜单）"],
+  reqs=["设置分组：原两行替换为一行「语言」（EIcons.Globe），右侧值显示当前界面语言名；主题行不变",
+        "LanguageMenuSheet：三行，每行 = 标题 + 一句灰色说明 + 右侧当前值 + 箭头。界面语言（「按钮、菜单用的语言」）；讲解语言（「题目解析、词义用的语言」）；拼音显示（「汉字上方的拼音：全部 / 只标生词 / 不显示」）",
+        "点任一行 → 同一面板内切换到选项列表（复用 OptionRow 的样式：当前项浅底 + 描边 + 勾），顶部返回箭头回到菜单；选中后写设置并回到菜单（不关闭面板），菜单上的当前值立即更新；界面语言改了以后面板文案立即换语言",
+        "ProfileModel 增加 selectPinyinDisplay(value)；ProfileUiState 增加 pinyinDisplay",
+        "文案写在 ProfileStrings（id / en / zh 三语齐全，key 前缀 profile.lang.），删除不再使用的 key"],
+  accept=["截图：profile_settings（一行「语言」）、language_menu、language_pinyin_options",
+          "单测：selectPinyinDisplay 写入设置；菜单三行的当前值随设置变化"], ui=True)
 t(id="A-05", ms="M6", title="游客模式与数据合并", module=ACC, pkg="guest", pre=["A-03", "R-03"],
   goal="不登录也能学第一课；登录后把本地学习事件合并到账号。", accept=["单测：合并后事件不重复"])
 CLS = ":feature:class"
