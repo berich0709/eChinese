@@ -52,10 +52,12 @@ internal fun ProfileScreen(
     onPinyinDisplaySelected: (String) -> Unit,
     onSkinSelected: (String) -> Unit,
     onSignOut: () -> Unit,
+    onDiscardSignOut: () -> Unit = onSignOut,
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
     var sheet by remember { mutableStateOf<ProfileSheet?>(null) }
+    var demoLogout by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(t.colors.bg)) {
         LazyColumn(
@@ -127,7 +129,9 @@ internal fun ProfileScreen(
                     MenuRow(
                         icon = EIcons.Logout,
                         label = strings["profile.logout"],
-                        onClick = onSignOut,
+                        onClick = {
+                            if (isDemoAccount(state.session)) demoLogout = true else onSignOut()
+                        },
                         danger = true,
                         showChevron = false,
                         first = true,
@@ -157,6 +161,20 @@ internal fun ProfileScreen(
                     },
                 )
             }
+        }
+
+        if (demoLogout) {
+            DemoLogoutSheet(
+                onDismiss = { demoLogout = false },
+                onSave = {
+                    demoLogout = false
+                    onSignOut()
+                },
+                onDiscard = {
+                    demoLogout = false
+                    onDiscardSignOut()
+                },
+            )
         }
     }
 }

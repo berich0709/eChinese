@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.button.GhostButton
+import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.overlay.BottomSheet
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
@@ -111,3 +113,55 @@ internal fun OptionRow(
 private val OPTION_BORDER = 2.dp
 private val SWATCH_SIZE = 16.dp
 private val CHECK_SIZE = 20.dp
+
+/**
+ * 演示账号退出确认（designsystem 的 [BottomSheet]）：保存进度并退出 / 不保存并清空本机进度 / 取消。
+ * 两个动作只向上回调，清空与退出登录由 [ProfileTab] 调 [signOutDemo] 执行；不抓取任何仓库。
+ */
+@Composable
+internal fun DemoLogoutSheet(
+    onDismiss: () -> Unit,
+    onSave: () -> Unit,
+    onDiscard: () -> Unit,
+) {
+    val t = LocalTokens.current
+    val strings = LocalStrings.current
+    BottomSheet(onDismiss = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            EText(
+                text = strings["profile.logout.demo.title"],
+                style = TextStyles.H2,
+                color = t.colors.ink,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(t.spacing.sm))
+            EText(
+                text = strings["profile.logout.demo.message"],
+                style = TextStyles.Body,
+                color = t.colors.muted,
+            )
+            Spacer(Modifier.height(t.spacing.xl))
+            PrimaryButton(
+                text = strings["profile.logout.demo.save"],
+                onClick = onSave,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(t.spacing.xs))
+            GhostButton(
+                text = strings["profile.logout.demo.discard"],
+                onClick = onDiscard,
+                modifier = Modifier.fillMaxWidth(),
+                color = t.colors.badDark,
+            )
+            GhostButton(
+                text = strings["profile.logout.demo.cancel"],
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+                color = t.colors.muted,
+            )
+        }
+    }
+}

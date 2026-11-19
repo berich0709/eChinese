@@ -32,6 +32,7 @@ class ProfileTab(private val repos: Repositories) : TabEntry {
         val model = remember(repos) { ProfileModel(repos) }
         val state by model.state.collectAsState(ProfileUiState())
         val scope = rememberCoroutineScope()
+        val localProgress = LocalAppProgress.current
         ProfileScreen(
             state = state,
             nav = nav,
@@ -39,7 +40,8 @@ class ProfileTab(private val repos: Repositories) : TabEntry {
             onExplainLangSelected = { lang -> scope.launch { model.selectExplainLang(lang) } },
             onPinyinDisplaySelected = { value -> scope.launch { model.selectPinyinDisplay(value) } },
             onSkinSelected = { skinId -> scope.launch { model.selectSkin(skinId) } },
-            onSignOut = { scope.launch { repos.account.signOut() } },
+            onSignOut = { scope.launch { signOutDemo(localProgress, repos.account, saveProgress = true) } },
+            onDiscardSignOut = { scope.launch { signOutDemo(localProgress, repos.account, saveProgress = false) } },
         )
     }
 }

@@ -102,6 +102,17 @@ class MockPaperRepository(private val demo: Boolean = false) : PaperRepository {
     /** Mock 定级：平均得分率越高建议等级越高；能力条按分部映射到词汇 / 听力 / 阅读。 */
     override suspend fun placementOutcome(paperId: String, sectionScores: Map<String, Float>): PlacementOutcome {
         val avg = if (sectionScores.isEmpty()) 0f else sectionScores.values.average().toFloat()
+        // 演示课程只有 HSK 1 两个单元：高得分从第 2 单元（u2l1）开始，否则从第一课（u1l1）开始。
+        if (demo) {
+            val advanced = avg >= DEMO_ADVANCED_RATE
+            return PlacementOutcome(
+                level = "HSK 1",
+                courseId = "hsk1",
+                unitNo = if (advanced) 2 else 1,
+                startNodeId = if (advanced) "u2l1" else "u1l1",
+                abilities = demoAbilities(sectionScores, avg),
+            )
+        }
         val level = when {
             avg >= 0.85f -> 4
             avg >= 0.7f -> 3
@@ -113,13 +124,16 @@ class MockPaperRepository(private val demo: Boolean = false) : PaperRepository {
             courseId = "hsk$level",
             unitNo = if (level == 2) 3 else 1,
             startNodeId = if (level == 2) "u3l3" else null,
-            abilities = mapOf(
-                "vocab" to (sectionScores["writing"] ?: avg),
-                "listening" to (sectionScores["listening"] ?: avg),
-                "reading" to (sectionScores["reading"] ?: avg),
-            ),
+            abilities = demoAbilities(sectionScores, avg),
         )
     }
+
+    /** 能力条：书写得分当作词汇，听力 / 阅读按分部；缺的用平均分补。 */
+    private fun demoAbilities(sectionScores: Map<String, Float>, avg: Float): Map<String, Float> = mapOf(
+        "vocab" to (sectionScores["writing"] ?: avg),
+        "listening" to (sectionScores["listening"] ?: avg),
+        "reading" to (sectionScores["reading"] ?: avg),
+    )
 
     /** 预估分随试卷列表派生：成绩回写后自动更新（Mock 用最近一次成绩代替服务端模型）。 */
     override fun predictedScore(level: String): Flow<Int?> =
@@ -130,3 +144,6 @@ class MockDictionaryRepository : DictionaryRepository {
     private val entries = EJson.decodeFromString(ListSerializer(DictEntry.serializer()), MockJson["dict.json"]).associateBy { it.char }
     override suspend fun lookup(char: String): DictEntry? = entries[char]
 }
+
+/** 演示定级：平均得分率达到 0.8 从第 2 单元开始。 */
+private const val DEMO_ADVANCED_RATE = 0.8f

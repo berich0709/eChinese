@@ -113,6 +113,11 @@ class AppFlowShotTest {
         onAllNodesWithText("Masuk dengan akun demo")[0].performClick()
         waitUntil(timeoutMillis = 3_000) { graph.repos.account.session.value != null }
         waitForIdle()
+        // 本机没有进度：登录后先进 5 题快速水平测试；跳过则从第一课开始
+        onRoot().captureRoboImage("build/outputs/roborazzi/demo_quick_check.png")
+        onAllNodesWithText("Lewati, mulai dari pelajaran pertama")[0].performClick()
+        waitForIdle()
+        assertTrue(graph.localProgress.hasProgress.value, "跳过也算设定了起点，下次登录不再弹")
         onRoot().captureRoboImage("build/outputs/roborazzi/demo_learn.png")
         assertTrue(onAllNodesWithText("HSK 1").fetchSemanticsNodes().isNotEmpty(), "演示课程 HSK 1")
         assertTrue(onAllNodesWithText("Kelas").fetchSemanticsNodes().isNotEmpty(), "演示账号是机构学员")

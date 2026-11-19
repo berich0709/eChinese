@@ -23,6 +23,8 @@ import com.echinese.feature.commerce.unlock.UnlockEntry
 import com.echinese.feature.exam.ExamStrings
 import com.echinese.feature.exam.ExamTab
 import com.echinese.feature.exam.placement.PlacementEntry
+import com.echinese.feature.exam.quick.QuickCheckEntry
+import com.echinese.feature.exam.quick.QuickCheckStrings
 import com.echinese.feature.exam.run.ExamEntry
 import com.echinese.feature.learn.LearnStrings
 import com.echinese.feature.learn.courses.CoursePickerEntry
@@ -168,6 +170,7 @@ object Plugins {
         CoursePickerEntry(g.repos, g.platform.clock),
         ExamEntry(g.repos, g.exams),
         PlacementEntry(g.repos, g.exams),
+        QuickCheckEntry(g.repos, g.exams, g.localProgress),
         ReviewEntry(g.repos, g.lessons),
         LoginEntry(g.repos, authProviders(g)),
         GoalEntry(g.repos, g.platform.clock),
@@ -197,6 +200,7 @@ object Plugins {
         ToolsStrings,
         ReviewStrings,
         ExamStrings,
+        QuickCheckStrings,
         CourseStrings,
         HudStrings,
         HomeStrings,
