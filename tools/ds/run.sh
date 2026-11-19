@@ -28,7 +28,9 @@ fi
 # Gradle / Android 的缓存目录在工作区之外，需要额外授权写入
 ADD_DIRS=(--add-dir "$HOME/.gradle" --add-dir "$HOME/.android" --add-dir "$HOME/.kotlin")
 mkdir -p "$HOME/.kotlin"
+# 界面模式（DSH 桌面端侧边栏可实时观看）不支持额外授权目录；Gradle 检查由验收方补跑
+case " $* " in *" gui "*|*"--transport=gui"*) ADD_DIRS=() ;; esac
 
 # Kotlin 编译放在 Gradle 进程内，避免守护进程写沙箱外的临时目录（变量名带点号，只能用 env 传）
 env DS_SANDBOX=1 "ORG_GRADLE_PROJECT_kotlin.compiler.execution.strategy=in-process" python3 "$BRIDGE" run --task-file "$LOG/task.md" --cwd "$WT" --log-dir "$LOG" \
-  --permission-mode workspace-write --approval-policy never --timeout-ms "${DS_TIMEOUT_MS:-3600000}" "${ADD_DIRS[@]}" "$@"
+  --permission-mode workspace-write --approval-policy never --timeout-ms "${DS_TIMEOUT_MS:-3600000}" ${ADD_DIRS[@]+"${ADD_DIRS[@]}"} "$@"
