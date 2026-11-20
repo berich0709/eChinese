@@ -21,6 +21,8 @@ import com.echinese.engine.exam.runtime.ExamRuntime
 import com.echinese.feature.exam.run.ConfirmKind
 import com.echinese.feature.exam.run.ConfirmSpec
 import com.echinese.feature.exam.run.ExamConfirmSheet
+import com.echinese.feature.exam.run.ExamLoadingReveal
+import com.echinese.feature.exam.run.ExamLoadingSkeleton
 import com.echinese.feature.exam.run.ExamRunScreen
 import com.echinese.feature.exam.run.backConfirmation
 import com.echinese.feature.exam.run.sectionConfirmation
@@ -51,17 +53,19 @@ class QuickCheckEntry(
         val load by produceState(initialValue = QuickCheckLoad(), key1 = quickRoute.count) {
             value = QuickCheckLoad(plan = loadQuickCheckPlan(repos, quickRoute.count), done = true)
         }
-        val plan = load.plan
-        when {
-            !load.done -> QuickCheckStatusScreen("exam.quick.loading", onClose = { nav.back() })
-            plan == null -> QuickCheckStatusScreen("exam.quick.error", onClose = { nav.back() })
-            else -> QuickCheckFlow(
-                plan = plan,
-                repos = repos,
-                exams = exams,
-                localProgress = localProgress,
-                nav = nav,
-            )
+        // 加载很快不显示占位；超过 150ms 才显示骨架，内容按 overlay.contentFadeMillis 淡入。
+        ExamLoadingReveal(loaded = load.done, skeleton = { ExamLoadingSkeleton() }) {
+            val plan = load.plan
+            when {
+                plan == null -> QuickCheckStatusScreen("exam.quick.error", onClose = { nav.back() })
+                else -> QuickCheckFlow(
+                    plan = plan,
+                    repos = repos,
+                    exams = exams,
+                    localProgress = localProgress,
+                    nav = nav,
+                )
+            }
         }
     }
 }

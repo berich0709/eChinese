@@ -1,8 +1,22 @@
 package com.echinese.feature.exam.run
 
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -12,8 +26,14 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.designsystem.components.basic.SkeletonBlock
+import com.echinese.core.designsystem.motion.LocalMotion
+import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -26,6 +46,7 @@ import com.echinese.feature.exam.result.ExamResultScreen
 import com.echinese.feature.exam.result.ResultRecorder
 import com.echinese.feature.exam.sheet.AnswerSheet
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlin.reflect.KClass
 
@@ -35,6 +56,8 @@ import kotlin.reflect.KClass
  * 与左上角关闭、底部 / 答题卡的交卷一起弹确认（逻辑在 [ConfirmLogic.kt]）；确认后退出直接 nav.back()。
  * 计时到点由引擎自动交卷，不经过这里的确认。交卷后 [session.result] 不为空时在同一路由内
  * 切换到 [ExamResultScreen]（成绩报告不另开路由），成绩回写只调用一次。
+ *
+ * 取卷很快时不显示占位；超过 150ms 才显示试卷骨架，内容按 `overlay.contentFadeMillis` 淡入。
  */
 class ExamEntry(
     private val repos: Repositories,
@@ -47,85 +70,207 @@ class ExamEntry(
     override fun Content(route: Route, nav: Navigator) {
         val paperRoute = route as Route.PaperRoute
         val scope = rememberCoroutineScope()
-        val paper by produceState<Paper?>(initialValue = null, paperRoute.paperId) {
-            value = loadPaper(repos, paperRoute.paperId)
+        val load by produceState(initialValue = ExamPaperLoad(), key1 = paperRoute.paperId) {
+            value = ExamPaperLoad(paper = loadPaper(repos, paperRoute.paperId), done = true)
         }
-        val loaded = paper
-        if (loaded == null) {
-            Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg))
-            return
-        }
-        val practice = paperRoute.mode == PAPER_MODE_PRACTICE
-        val session = remember(loaded, practice, exams, scope) { exams.open(loaded, practice, scope) }
-        LaunchedEffect(session) {
-            while (!session.state.value.finished) {
-                delay(1000)
-                session.tick()
+        ExamLoadingReveal(loaded = load.done, skeleton = { ExamLoadingSkeleton() }) {
+            val paper = load.paper
+            if (paper == null) {
+                // 取卷失败：保持原来的空背景，不崩溃（不把失败当成一直在加载）。
+                Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg))
+            } else {
+                ExamPaperContent(paperRoute, paper, repos, exams, scope, nav)
             }
         }
-        var sheetOpen by remember(session) { mutableStateOf(false) }
-        var confirm by remember(session) { mutableStateOf<ConfirmSpec?>(null) }
-        val state by session.state.collectAsState()
-        val result by session.result.collectAsState()
-        val recorder = remember(session, repos) { ResultRecorder(repos.papers) }
-        LaunchedEffect(result) { result?.let { recorder.record(it) } }
-        val answered = state.responses.keys
-        InterceptBack(enabled = interceptBack(state.finished)) {
-            // 确认面板已经打开时，返回键先关面板；否则弹退出确认。
-            confirm = if (confirm != null) null else backConfirmation(state.finished, practice)
+    }
+}
+
+/** 取卷期间的状态：完成前即使 paper 为空也还在加载，不能把空值当成失败。 */
+private data class ExamPaperLoad(val paper: Paper? = null, val done: Boolean = false)
+
+@Composable
+private fun ExamPaperContent(
+    paperRoute: Route.PaperRoute,
+    loaded: Paper,
+    repos: Repositories,
+    exams: ExamRuntime,
+    scope: CoroutineScope,
+    nav: Navigator,
+) {
+    val practice = paperRoute.mode == PAPER_MODE_PRACTICE
+    val session = remember(loaded, practice, exams, scope) { exams.open(loaded, practice, scope) }
+    LaunchedEffect(session) {
+        while (!session.state.value.finished) {
+            delay(1000)
+            session.tick()
         }
-        Box(Modifier.fillMaxSize()) {
-            val examResult = result
-            if (examResult != null) {
-                ExamResultScreen(
-                    result = examResult,
-                    paper = loaded,
-                    sheet = remember(examResult) { session.sheet() },
-                    onBack = { nav.back() },
-                )
-            } else {
-                ExamRunScreen(
+    }
+    var sheetOpen by remember(session) { mutableStateOf(false) }
+    var confirm by remember(session) { mutableStateOf<ConfirmSpec?>(null) }
+    val state by session.state.collectAsState()
+    val result by session.result.collectAsState()
+    val recorder = remember(session, repos) { ResultRecorder(repos.papers) }
+    LaunchedEffect(result) { result?.let { recorder.record(it) } }
+    val answered = state.responses.keys
+    InterceptBack(enabled = interceptBack(state.finished)) {
+        // 确认面板已经打开时，返回键先关面板；否则弹退出确认。
+        confirm = if (confirm != null) null else backConfirmation(state.finished, practice)
+    }
+    Box(Modifier.fillMaxSize()) {
+        val examResult = result
+        if (examResult != null) {
+            ExamResultScreen(
+                result = examResult,
+                paper = loaded,
+                sheet = remember(examResult) { session.sheet() },
+                onBack = { nav.back() },
+            )
+        } else {
+            ExamRunScreen(
+                session = session,
+                catalog = exams.catalog,
+                audio = exams.platform.audio,
+                recorder = exams.platform.recorder,
+                onClose = { confirm = backConfirmation(state.finished, practice) },
+                onOpenSheet = { sheetOpen = true },
+                onFinished = {},
+                onSubmitSection = {
+                    confirm = sectionConfirmation(loaded, answered, state.position.section)
+                },
+                onSubmit = { confirm = submitConfirmation(loaded, answered) },
+            )
+            if (sheetOpen) {
+                AnswerSheet(
                     session = session,
-                    catalog = exams.catalog,
-                    audio = exams.platform.audio,
-                    recorder = exams.platform.recorder,
-                    onClose = { confirm = backConfirmation(state.finished, practice) },
-                    onOpenSheet = { sheetOpen = true },
-                    onFinished = {},
+                    onDismiss = { sheetOpen = false },
                     onSubmitSection = {
                         confirm = sectionConfirmation(loaded, answered, state.position.section)
                     },
                     onSubmit = { confirm = submitConfirmation(loaded, answered) },
                 )
-                if (sheetOpen) {
-                    AnswerSheet(
-                        session = session,
-                        onDismiss = { sheetOpen = false },
-                        onSubmitSection = {
-                            confirm = sectionConfirmation(loaded, answered, state.position.section)
-                        },
-                        onSubmit = { confirm = submitConfirmation(loaded, answered) },
-                    )
-                }
-                confirm?.let { spec ->
-                    ExamConfirmSheet(
-                        spec = spec,
-                        onDismiss = { confirm = null },
-                        onConfirm = {
-                            confirm = null
-                            sheetOpen = false
-                            when (spec.kind) {
-                                ConfirmKind.Exit -> nav.back()
-                                ConfirmKind.SubmitSection -> session.submitSection()
-                                ConfirmKind.Submit -> session.submit()
-                            }
-                        },
-                    )
-                }
+            }
+            confirm?.let { spec ->
+                ExamConfirmSheet(
+                    spec = spec,
+                    onDismiss = { confirm = null },
+                    onConfirm = {
+                        confirm = null
+                        sheetOpen = false
+                        when (spec.kind) {
+                            ConfirmKind.Exit -> nav.back()
+                            ConfirmKind.SubmitSection -> session.submitSection()
+                            ConfirmKind.Submit -> session.submit()
+                        }
+                    },
+                )
             }
         }
     }
 }
+
+/**
+ * 加载 → 内容的过渡（与课时页同一规则）：150ms 内取到试卷就不显示占位，内容按
+ * `overlay.contentFadeMillis` 淡入；更慢才显示骨架。MotionLevel.Off 直接到终态。
+ */
+@Composable
+internal fun ExamLoadingReveal(
+    loaded: Boolean,
+    skeleton: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val level = LocalMotion.current
+    val fadeMillis = remember(level) { MotionSpec.of(level).overlay.contentFadeMillis }
+    var showSkeleton by remember { mutableStateOf(false) }
+    LaunchedEffect(loaded) {
+        if (!loaded) {
+            showSkeleton = false
+            delay(EXAM_SKELETON_DELAY_MS)
+            showSkeleton = true
+        }
+    }
+    val animated by animateFloatAsState(
+        targetValue = if (loaded) 1f else 0f,
+        animationSpec = if (fadeMillis > 0) tween(fadeMillis, easing = LinearOutSlowInEasing) else snap(),
+        label = "exam.loading.content",
+    )
+    val progress = if (fadeMillis > 0) animated else if (loaded) 1f else 0f
+    Box(Modifier.fillMaxSize()) {
+        if (showSkeleton && (!loaded || progress < 1f)) skeleton()
+        if (loaded) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = progress }) { content() }
+        }
+    }
+}
+
+/**
+ * 试卷骨架：深色考试头部（标题 / 计时 / 分部占位）、题干占位、两张选项卡占位和底部操作占位。
+ * 全部是静态浅灰块，不做 shimmer 动画。
+ */
+@Composable
+internal fun ExamLoadingSkeleton(modifier: Modifier = Modifier) {
+    val t = LocalTokens.current
+    val onExam = t.colors.onBrand.copy(alpha = 0.18f)
+    Column(modifier.fillMaxSize().background(t.colors.bg).navigationBarsPadding()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(t.colors.exam)
+                .statusBarsPadding()
+                .padding(start = t.spacing.xs, end = t.spacing.page, bottom = t.spacing.md),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = t.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SkeletonBlock(Modifier.size(40.dp), color = onExam, radius = t.radii.sm)
+                SkeletonBlock(
+                    Modifier.weight(1f).padding(horizontal = t.spacing.sm).height(18.dp),
+                    color = onExam,
+                )
+                SkeletonBlock(Modifier.width(72.dp).height(30.dp), color = onExam, radius = t.radii.md)
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = t.spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
+            ) {
+                repeat(3) {
+                    SkeletonBlock(
+                        Modifier.weight(1f).height(34.dp),
+                        color = onExam,
+                        radius = t.radii.sm,
+                    )
+                }
+            }
+        }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = t.spacing.page, vertical = t.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(t.spacing.lg),
+        ) {
+            SkeletonBlock(Modifier.width(140.dp).height(16.dp))
+            SkeletonBlock(Modifier.fillMaxWidth().height(24.dp))
+            SkeletonBlock(Modifier.fillMaxWidth(0.78f).height(24.dp))
+            SkeletonBlock(Modifier.fillMaxWidth().height(72.dp), radius = t.radii.lg)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(t.spacing.md)) {
+                SkeletonBlock(Modifier.weight(1f).height(72.dp), radius = t.radii.lg)
+                SkeletonBlock(Modifier.weight(1f).height(72.dp), radius = t.radii.lg)
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = t.spacing.page, vertical = t.spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+        ) {
+            repeat(2) {
+                SkeletonBlock(Modifier.weight(1f).height(48.dp), radius = t.radii.md)
+            }
+            SkeletonBlock(Modifier.weight(1.4f).height(48.dp), radius = t.radii.md)
+        }
+    }
+}
+
+/** 加载超过这个时间才显示骨架（与课时页一致）。 */
+private const val EXAM_SKELETON_DELAY_MS = 150L
 
 /** 取试卷；失败时返回 null，页面显示空背景而不是崩溃。 */
 internal suspend fun loadPaper(repos: Repositories, paperId: String): Paper? = try {

@@ -1,21 +1,27 @@
 package com.echinese.feature.learn.lesson
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import com.echinese.core.data.api.LessonResumeStore
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.motion.LocalMotion
+import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.slot.ScreenEntry
-import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.Langs
 import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.ext.Navigator
@@ -23,11 +29,12 @@ import com.echinese.core.model.route.Route
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.engine.lesson.LessonResumeStats
 import com.echinese.engine.lesson.LessonRuntime
+import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.resumeLesson
 import com.echinese.engine.lesson.ui.LocalLessonProgressOffset
-import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.lesson.ui.done.LearnedWord
 import com.echinese.engine.lesson.ui.done.LessonDoneScreen
+import com.echinese.engine.step.api.StepMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -57,11 +64,13 @@ class LessonEntry(
             value = loadLessonEntry(repos, r, resume)
         }
         val loaded = data
-        if (loaded == null) {
-            Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg))
-            return
+        // 快速加载不显示占位：内容直接淡入；慢加载才显示骨架（见 LessonLoading.kt）。
+        LessonLoadingReveal(
+            loaded = loaded != null,
+            skeleton = { LessonLoadingSkeleton() },
+        ) {
+            loaded?.let { LessonFlowView(it, r, repos, runtime, nav, resume, audio) }
         }
-        LessonFlowView(loaded, r, repos, runtime, nav, resume, audio)
     }
 }
 
@@ -89,66 +98,121 @@ private fun LessonFlowView(
         )
     }
     val state by model.state.collectAsState()
+    val settings by repos.settings.settings.collectAsState()
     val scope = rememberCoroutineScope()
+    val motion = LocalMotion.current
+    val fadeMillis = remember(motion) { MotionSpec.of(motion).overlay.contentFadeMillis }
+    // 完成页从最后一题淡入：Off 档位第一帧就是终态，不播放透明度过渡。
+    val doneAlpha = remember(state.phase, fadeMillis) {
+        Animatable(if (state.phase == LessonPhase.Done && fadeMillis > 0) 0f else 1f)
+    }
+    // 完成页完全盖上最后一题后就不再绘制快照，避免一层看不见的页面一直留在组合里。
+    var doneSettled by remember(state.phase, fadeMillis) { mutableStateOf(fadeMillis <= 0) }
+    LaunchedEffect(state.phase, fadeMillis) {
+        if (state.phase == LessonPhase.Done && fadeMillis > 0) {
+            doneAlpha.animateTo(1f, tween(fadeMillis, easing = LinearOutSlowInEasing))
+            doneSettled = true
+        }
+    }
     when (state.phase) {
         LessonPhase.Playing, LessonPhase.Retrying -> {
             // 续播课只含剩余步骤，进度条要加上断点前的步数；错题再练从小课第一步开始。
             val progressOffset = if (state.phase == LessonPhase.Playing) data.resumeFrom else 0
+            // 引擎在走完最后一步的同一帧把播放器收掉，然后才回调 onFinished；完成写入（completeNode）
+            // 还要等一两帧。这里在同一帧记下最后一题并画在播放器上层，避免中间露出一帧背景色。
+            val lastFinished = remember(state.key) { mutableStateOf<LessonState?>(null) }
             CompositionLocalProvider(LocalLessonProgressOffset provides progressOffset) {
-                runtime.Player(
-                    lesson = state.lesson,
-                    onClose = { result ->
-                        if (model.state.value.phase == LessonPhase.Playing) {
-                            scope.launch {
-                                model.saveResume(result)
+                Box(Modifier.fillMaxSize()) {
+                    runtime.Player(
+                        lesson = state.lesson,
+                        onClose = { result ->
+                            if (model.state.value.phase == LessonPhase.Playing) {
+                                scope.launch {
+                                    model.saveResume(result)
+                                    nav.back()
+                                }
+                            } else {
                                 nav.back()
                             }
-                        } else {
-                            nav.back()
-                        }
-                    },
-                    onFinished = { result -> scope.launch { model.onFinished(result) } },
-                    // 错题再练用复习模式：不再发 XP，答错的题由服务端按 retry 上下文放进复习
-                    mode = if (state.phase == LessonPhase.Retrying) StepMode.Review else StepMode.Learn,
-                    context = state.context,
-                    key = state.key,
-                )
+                        },
+                        onFinished = { result ->
+                            // 同步记下最后一题（供同一帧的快照使用），再异步写进度、进完成页。
+                            if (lastFinished.value == null) lastFinished.value = result
+                            scope.launch { model.onFinished(result) }
+                        },
+                        // 错题再练用复习模式：不再发 XP，答错的题由服务端按 retry 上下文放进复习
+                        mode = if (state.phase == LessonPhase.Retrying) StepMode.Review else StepMode.Learn,
+                        context = state.context,
+                        key = state.key,
+                    )
+                    lastFinished.value?.let { frozen ->
+                        LessonSnapshot(
+                            state = frozen,
+                            resumeFrom = data.resumeFrom,
+                            catalog = runtime.catalog,
+                            settings = settings,
+                            audio = audio,
+                        )
+                    }
+                }
             }
         }
 
-        // 第一次完成：先等 completeNode 写完，不提前露出完成页
-        LessonPhase.Completing -> Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg))
+        // 第一次完成：先等 completeNode 写完。期间继续显示最后一题，不露出整屏背景色。
+        LessonPhase.Completing -> state.result?.let { result ->
+            LessonSnapshot(
+                state = result,
+                resumeFrom = data.resumeFrom,
+                catalog = runtime.catalog,
+                settings = settings,
+                audio = audio,
+            )
+        }
 
         LessonPhase.Done -> state.result?.let { result ->
-            LessonDoneScreen(
-                state = result,
-                streakDays = state.streakDays,
-                isGuest = state.isGuest,
-                motion = LocalMotion.current,
-                onRetryWrong = if (state.retryLesson != null) {
-                    { model.onRetry() }
-                } else {
-                    null
-                },
-                onContinue = { nav.back() },
-                onSignUp = {
-                    // 先离开课时页（返回时停在路径上），再打开登录页保存进度
-                    nav.back()
-                    nav.go(Route.LoginRoute("save_progress"))
-                },
-                subtitle = state.subtitle,
-                learnedWords = data.learnedWords,
-                onNext = state.next?.let { next ->
-                    {
-                        // 先弹掉本课，再进入下一课：返回时只回一层就到路径，不会叠两层课时页。
-                        nav.back()
-                        nav.go(Route.LessonRoute(route.courseId, next.nodeId, next.lessonId))
-                    }
-                },
-                onPlayWord = audio?.let { player ->
-                    { word: LearnedWord -> word.audio?.let { player.play(it) } }
-                },
-            )
+            Box(Modifier.fillMaxSize()) {
+                // 完成页的底：最后一题。完成页按 overlay.contentFadeMillis 从它上面淡入。
+                if (!doneSettled) {
+                    LessonSnapshot(
+                        state = result,
+                        resumeFrom = data.resumeFrom,
+                        catalog = runtime.catalog,
+                        settings = settings,
+                        audio = audio,
+                    )
+                }
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = doneAlpha.value }) {
+                    LessonDoneScreen(
+                        state = result,
+                        streakDays = state.streakDays,
+                        isGuest = state.isGuest,
+                        motion = motion,
+                        onRetryWrong = if (state.retryLesson != null) {
+                            { model.onRetry() }
+                        } else {
+                            null
+                        },
+                        onContinue = { nav.back() },
+                        onSignUp = {
+                            // 先离开课时页（返回时停在路径上），再打开登录页保存进度
+                            nav.back()
+                            nav.go(Route.LoginRoute("save_progress"))
+                        },
+                        subtitle = state.subtitle,
+                        learnedWords = data.learnedWords,
+                        onNext = state.next?.let { next ->
+                            {
+                                // 先弹掉本课，再进入下一课：返回时只回一层就到路径，不会叠两层课时页。
+                                nav.back()
+                                nav.go(Route.LessonRoute(route.courseId, next.nodeId, next.lessonId))
+                            }
+                        },
+                        onPlayWord = audio?.let { player ->
+                            { word: LearnedWord -> word.audio?.let { player.play(it) } }
+                        },
+                    )
+                }
+            }
         }
     }
 }
