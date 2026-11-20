@@ -21,6 +21,8 @@ import com.echinese.feature.account.login.providers.OrgAccountProvider
 import com.echinese.feature.account.login.providers.PhoneOtpProvider
 import com.echinese.feature.account.onboarding.OnboardingStrings
 import com.echinese.feature.account.onboarding.WelcomeEntry
+import com.echinese.feature.ai.home.AdviceModule
+import com.echinese.feature.ai.home.AdviceStrings
 import com.echinese.feature.classroom.ClassStrings
 import com.echinese.feature.classroom.ClassTab
 import com.echinese.feature.commerce.CommerceStrings
@@ -145,6 +147,7 @@ object Plugins {
 
     /** 学习页底部模块（daily_quest / review_due …），需要数据的从 graph 取。 */
     fun homeModules(g: AppGraph): List<HomeModule> = listOf(
+        AdviceModule(g.ai, g.repos, g.platform.clock, g.platform.device.online),
         DailyQuestModule(g.repos),
         ReviewDueModule(g.repos),
     )
@@ -186,6 +189,8 @@ object Plugins {
     )
 
     val strings: List<StringTable> = listOf(
+        AiStrings,
+        AdviceStrings,
         CharComposeStrings,
         DesignStrings,
         LessonStrings,
@@ -204,7 +209,6 @@ object Plugins {
         NavStrings,
         ScanStrings,
         LearnStrings,
-        AiStrings,
         PracticeStrings,
         ToolsStrings,
         ReviewStrings,
