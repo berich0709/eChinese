@@ -60,14 +60,10 @@ import com.echinese.engine.step.fallback.FallbackStepCard
 import com.echinese.engine.step.kit.LocalOptionStyle
 import com.echinese.engine.step.kit.OptionStyle
 
-private const val TIMER_ALPHA = 0.14f
-private const val SECTION_BG_ALPHA = 0.08f
-private const val SECTION_TEXT_ALPHA = 0.75f
-private const val SECTION_DIM_ALPHA = 0.35f
 private const val DISABLED_BUTTON_ALPHA = 0.4f
 
 /**
- * 考试作答页（原型 #s-exam-run）：深色头部 + 计时 / 分部标签 + 题组材料 + 插件作答 + 底部翻页。
+ * 考试作答页（原型 #s-exam-run）：浅色头部 + 计时 / 分部标签 + 题组材料 + 插件作答 + 底部翻页。
  * 页面只读 [ExamSession.state]，作答通过插件写入 [ExamSession]，翻页直接调用引擎方法；
  * 交本部分 / 交卷只向宿主发请求（由宿主弹确认），计时循环也由宿主（[ExamEntry]）驱动，本屏保持纯渲染。
  */
@@ -154,42 +150,43 @@ private fun ExamRunHeader(
     val t = LocalTokens.current
     val s = LocalStrings.current
     val timer = state.timer
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(t.colors.exam)
-            .statusBarsPadding()
-            .padding(start = t.spacing.xs, end = t.spacing.page, bottom = t.spacing.md),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(EIcons.X, s["exam.run.close"], onClose, tint = t.colors.onBrand)
-            EText(
-                text = paperHeading(paper, lang),
-                modifier = Modifier.weight(1f).padding(horizontal = t.spacing.sm),
-                style = TextStyles.Title,
-                color = t.colors.onBrand,
-                maxLines = 1,
-            )
-            if (hasCountdown(timer)) ExamTimerPill(timer.remaining)
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(top = t.spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
+    Column(Modifier.fillMaxWidth().background(t.colors.card)) {
+        Column(
+            Modifier
+                .statusBarsPadding()
+                .padding(start = t.spacing.xs, end = t.spacing.page, bottom = t.spacing.md),
         ) {
-            paper.sections.forEachIndexed { index, section ->
-                val current = index == state.position.section
-                val submitted = index in state.submittedSections
-                val future = index > state.position.section
-                val enabled = !current && !submitted && !future
-                ExamSectionTab(
-                    label = sectionTabLabel(section.title, lang),
-                    current = current,
-                    enabled = enabled,
-                    onClick = { onSection(index) },
-                    modifier = Modifier.weight(1f),
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(EIcons.X, s["exam.run.close"], onClose, tint = t.colors.ink)
+                EText(
+                    text = paperHeading(paper, lang),
+                    modifier = Modifier.weight(1f).padding(horizontal = t.spacing.sm),
+                    style = TextStyles.Title,
+                    color = t.colors.ink,
+                    maxLines = 1,
                 )
+                if (hasCountdown(timer)) ExamTimerPill(timer.remaining)
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = t.spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
+            ) {
+                paper.sections.forEachIndexed { index, section ->
+                    val current = index == state.position.section
+                    val submitted = index in state.submittedSections
+                    val future = index > state.position.section
+                    val enabled = !current && !submitted && !future
+                    ExamSectionTab(
+                        label = sectionTabLabel(section.title, lang),
+                        current = current,
+                        enabled = enabled,
+                        onClick = { onSection(index) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(t.colors.line))
     }
 }
 
@@ -197,16 +194,18 @@ private fun ExamRunHeader(
 private fun ExamTimerPill(remainingSec: Int) {
     val t = LocalTokens.current
     val warn = isLastMinute(remainingSec)
+    val background = if (warn) t.colors.badBg else t.colors.examSoft
+    val content = if (warn) t.colors.badDark else t.colors.exam2
     Row(
         Modifier
             .clip(RoundedCornerShape(t.radii.sm))
-            .background(if (warn) t.colors.bad else t.colors.onBrand.copy(alpha = TIMER_ALPHA))
+            .background(background)
             .padding(horizontal = t.spacing.md, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        EIcon(EIcons.Clock, t.colors.onBrand, size = 18.dp)
-        EText(formatCountdown(remainingSec), style = TextStyles.Title, color = t.colors.onBrand, maxLines = 1)
+        EIcon(EIcons.Clock, content, size = 18.dp)
+        EText(formatCountdown(remainingSec), style = TextStyles.Title, color = content, maxLines = 1)
     }
 }
 
@@ -221,14 +220,14 @@ private fun ExamSectionTab(
     val t = LocalTokens.current
     val shape = RoundedCornerShape(t.radii.sm)
     val textColor = when {
-        current -> t.colors.exam
-        enabled -> t.colors.onBrand.copy(alpha = SECTION_TEXT_ALPHA)
-        else -> t.colors.onBrand.copy(alpha = SECTION_DIM_ALPHA)
+        current -> t.colors.exam2
+        enabled -> t.colors.ink2
+        else -> t.colors.muted
     }
     Box(
         modifier
             .clip(shape)
-            .background(if (current) t.colors.onBrand else t.colors.onBrand.copy(alpha = SECTION_BG_ALPHA), shape)
+            .then(if (current) Modifier.background(t.colors.examSoft, shape) else Modifier)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = t.spacing.sm),
         contentAlignment = Alignment.Center,

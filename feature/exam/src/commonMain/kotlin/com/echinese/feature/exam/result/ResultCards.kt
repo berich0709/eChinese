@@ -161,7 +161,7 @@ internal fun ResultDetailsCard(sections: List<AnswerSectionUi>) {
                     text = s.format("exam.result.range", section.title, section.first, section.last),
                     modifier = Modifier.padding(top = t.spacing.md, bottom = t.spacing.sm),
                     style = TextStyles.Small,
-                    color = t.colors.ink2,
+                    color = t.colors.muted,
                 )
                 AnswerGrid(section.cells)
             }

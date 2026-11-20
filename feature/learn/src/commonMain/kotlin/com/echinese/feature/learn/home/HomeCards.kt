@@ -135,6 +135,7 @@ private fun HomeCard(
                 EText(
                     title,
                     style = TextStyles.Small.copy(fontWeight = FontWeight.ExtraBold),
+                    color = t.colors.ink,
                     maxLines = 1,
                 )
                 content()

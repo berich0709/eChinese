@@ -9,5 +9,5 @@ import com.echinese.core.designsystem.components.text.TextStyles
  */
 internal val SheetTitleStyle = TextStyles.H2.copy(fontSize = 21.sp, lineHeight = 27.sp)
 
-/** 原型 .exit-sheet p / .toast 的 14sp 半粗正文。 */
+/** 原型 .exit-sheet p / .toast 的 14sp 正文（字重跟随 TextStyles.Small 的 Medium）。 */
 internal val OverlayBodyStyle = TextStyles.Small.copy(fontSize = 14.sp, lineHeight = 20.sp)

@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.basic.SectionTitle
@@ -37,7 +36,7 @@ import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 
 /**
- * 考试 Tab 页面：深蓝头部 + 整卷模考列表 + 分部练三格 + 定级测试 + 最近成绩。
+ * 考试 Tab 页面：浅色头部 + 整卷模考列表 + 分部练三格 + 定级测试 + 最近成绩。
  * 整页只用一个 LazyColumn，头部作为第一项；所有列表项只渲染可见部分。
  */
 @Composable
@@ -120,30 +119,32 @@ internal fun ExamScreen(state: ExamUiState, nav: Navigator) {
     }
 }
 
-/** 深蓝头部：页标题 + 目标卡（有目标）或设定目标入口（无目标）。 */
+/** 浅色头部：页标题 + 目标卡（有目标）或设定目标入口（无目标），底部一条细分隔线。 */
 @Composable
 private fun ExamHeader(state: ExamUiState, onGoal: () -> Unit) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(t.colors.exam, t.colors.exam2)))
-            .statusBarsPadding()
-            .padding(start = t.spacing.page, end = t.spacing.page, bottom = t.spacing.xxl),
-    ) {
-        EText(
-            text = strings["exam.title"],
-            modifier = Modifier.padding(top = t.spacing.xs, bottom = t.spacing.lg),
-            style = TextStyles.PageTitle,
-            color = t.colors.onBrand,
-        )
-        val goal = state.goal
-        if (goal == null) SetGoalCard(onGoal) else TargetCard(state)
+    Column(Modifier.fillMaxWidth().background(t.colors.card)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = t.spacing.page, end = t.spacing.page, top = t.spacing.xs, bottom = t.spacing.xl),
+        ) {
+            EText(
+                text = strings["exam.title"],
+                modifier = Modifier.padding(bottom = t.spacing.lg),
+                style = TextStyles.PageTitle,
+                color = t.colors.ink,
+            )
+            val goal = state.goal
+            if (goal == null) SetGoalCard(onGoal) else TargetCard(state)
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(t.colors.line))
     }
 }
 
-/** 目标卡：等级、考试日期与天数、预估分、及格线与带刻度的进度条。 */
+/** 目标卡：等级、考试日期与天数、预估分、及格线与带刻度的进度条；白底 + 浅灰描边。 */
 @Composable
 private fun TargetCard(state: ExamUiState) {
     val t = LocalTokens.current
@@ -154,8 +155,8 @@ private fun TargetCard(state: ExamUiState) {
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(t.colors.onBrand.copy(alpha = CARD_BACKGROUND_ALPHA))
-            .border(1.dp, t.colors.onBrand.copy(alpha = CARD_BORDER_ALPHA), shape)
+            .background(t.colors.card)
+            .border(1.dp, t.colors.line, shape)
             .padding(horizontal = t.spacing.lg, vertical = t.spacing.md),
     ) {
         Row(
@@ -166,7 +167,7 @@ private fun TargetCard(state: ExamUiState) {
             EText(
                 text = strings.format("exam.target_level", goal.targetLevel),
                 style = TextStyles.Title,
-                color = t.colors.onBrand,
+                color = t.colors.ink,
                 maxLines = 1,
             )
             val date = goal.examDateMs?.let { formatExamDate(it, strings) }
@@ -175,7 +176,7 @@ private fun TargetCard(state: ExamUiState) {
                 EText(
                     text = "$date · ${formatDaysLeft(days, strings)}",
                     style = TextStyles.Small,
-                    color = t.colors.onBrand.copy(alpha = CARD_TEXT_ALPHA),
+                    color = t.colors.muted,
                     maxLines = 1,
                 )
             }
@@ -190,13 +191,13 @@ private fun TargetCard(state: ExamUiState) {
                 text = predicted?.let { strings.format("exam.predicted_score", it, state.totalMax) }
                     ?: strings["exam.predicted_none"],
                 style = TextStyles.Small,
-                color = t.colors.onBrand.copy(alpha = CARD_TEXT_ALPHA),
+                color = t.colors.muted,
                 maxLines = 1,
             )
             EText(
                 text = strings.format("exam.pass", state.passLine),
                 style = TextStyles.Small,
-                color = t.colors.onBrand.copy(alpha = CARD_TEXT_ALPHA),
+                color = t.colors.muted,
                 maxLines = 1,
             )
         }
@@ -216,8 +217,6 @@ private fun SetGoalCard(onClick: () -> Unit) {
     ECard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
-        background = t.colors.onBrand.copy(alpha = CARD_BACKGROUND_ALPHA),
-        borderColor = t.colors.onBrand.copy(alpha = CARD_BORDER_ALPHA),
         radius = t.radii.lg,
         padding = PaddingValues(horizontal = t.spacing.lg, vertical = t.spacing.md),
     ) {
@@ -227,28 +226,28 @@ private fun SetGoalCard(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
-                EText(strings["exam.set_goal"], style = TextStyles.Title, color = t.colors.onBrand)
+                EText(strings["exam.set_goal"], style = TextStyles.Title, color = t.colors.ink)
                 EText(
                     strings["exam.set_goal_hint"],
                     style = TextStyles.Small,
-                    color = t.colors.onBrand.copy(alpha = CARD_TEXT_ALPHA),
+                    color = t.colors.muted,
                 )
             }
-            EIcon(EIcons.ChevR, t.colors.onBrand)
+            EIcon(EIcons.ChevR, t.colors.muted)
         }
     }
 }
 
 /**
- * 目标卡里的进度条（原型 .pbar）：8dp 深色轨道 + 绿色预估分进度 + 白色及格线刻度。
+ * 目标卡里的进度条（原型 .pbar）：8dp 浅灰轨道 + 绿色预估分进度 + 深色及格线刻度。
  * 刻度画在轨道上下各伸出 4dp，和原型一致。
  */
 @Composable
 private fun ScoreBar(progress: Float, pass: Float, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
-    val track = t.colors.onBrand.copy(alpha = CARD_BAR_TRACK_ALPHA)
+    val track = t.colors.line
     val fill = t.colors.ok
-    val tick = t.colors.onBrand
+    val tick = t.colors.exam
     Canvas(modifier.fillMaxWidth().height(BAR_HEIGHT)) {
         val barHeight = 8.dp.toPx()
         val top = (size.height - barHeight) / 2f
@@ -278,8 +277,4 @@ private const val TAB_ME = "me"
 
 /** 复习来源：错题本（feature:practice 的复习页按 source 取题）。 */
 private const val REVIEW_SOURCE_WRONG = "wrong"
-private const val CARD_BACKGROUND_ALPHA = 0.08f
-private const val CARD_BORDER_ALPHA = 0.14f
-private const val CARD_TEXT_ALPHA = 0.8f
-private const val CARD_BAR_TRACK_ALPHA = 0.15f
 private val BAR_HEIGHT = 16.dp

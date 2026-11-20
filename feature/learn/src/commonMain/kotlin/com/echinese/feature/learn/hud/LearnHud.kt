@@ -101,6 +101,7 @@ private fun CourseChip(course: Course?, onClick: () -> Unit, lang: LangCode, mod
                 EText(
                     courseLabel(course, lang),
                     style = TextStyles.Body.copy(fontWeight = FontWeight.ExtraBold),
+                    color = t.colors.ink,
                     maxLines = 1,
                 )
             }

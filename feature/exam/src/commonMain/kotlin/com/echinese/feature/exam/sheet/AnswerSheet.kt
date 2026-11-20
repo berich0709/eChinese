@@ -192,7 +192,7 @@ private fun SectionHeading(text: String, locked: Boolean) {
         EText(
             text = text,
             style = TextStyles.Small,
-            color = if (locked) t.colors.muted else t.colors.ink2,
+            color = if (locked) t.colors.muted else t.colors.ink,
             maxLines = 1,
         )
         if (locked) EIcon(EIcons.Lock, t.colors.muted, size = LockIconSize)

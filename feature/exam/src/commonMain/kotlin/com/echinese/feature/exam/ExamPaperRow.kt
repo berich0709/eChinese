@@ -79,7 +79,12 @@ private fun LevelBadge(level: String?) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         levelLines(level).forEach { line ->
-            EText(line, style = TextStyles.Small, color = t.colors.exam2, maxLines = 1)
+            EText(
+                line,
+                style = TextStyles.Small.copy(fontWeight = FontWeight.ExtraBold),
+                color = t.colors.exam2,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -131,6 +136,7 @@ private fun SectionTile(paper: ExamPaperUi, lang: LangCode, onClick: () -> Unit)
                 text = paper.summary.title[lang],
                 modifier = Modifier.padding(top = t.spacing.xs),
                 style = TextStyles.Small.copy(fontWeight = FontWeight.ExtraBold),
+                color = t.colors.ink,
                 maxLines = 1,
             )
             EText(

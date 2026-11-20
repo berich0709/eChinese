@@ -134,8 +134,8 @@ internal fun ProfileDebugSheet(info: ProfileDebugInfo, onDismiss: () -> Unit) {
                 crashes.forEach { name ->
                     EText(
                         text = name,
-                        style = TextStyles.Small.copy(fontWeight = FontWeight.SemiBold),
-                        color = t.colors.ink2,
+                        style = TextStyles.Small,
+                        color = t.colors.muted,
                         maxLines = 1,
                     )
                 }

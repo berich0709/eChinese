@@ -184,7 +184,7 @@ private fun TitleCapsule(title: String) {
             .border(2.dp, t.colors.line, shape)
             .padding(horizontal = t.spacing.sm, vertical = t.spacing.xs),
     ) {
-        EText(title, style = TextStyles.Small, color = t.colors.ink2, maxLines = 1)
+        EText(title, style = TextStyles.Small, color = t.colors.ink, maxLines = 1)
     }
 }
 

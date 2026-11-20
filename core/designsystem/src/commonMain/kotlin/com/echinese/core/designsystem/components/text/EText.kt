@@ -11,10 +11,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.theme.LocalUiFont
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.designsystem.tokens.Palette
 
 /**
- * 字号阶梯（来自原型）。字体用系统自带字体，不打包字体文件（包体约束）。
+ * 字号阶梯（来自原型）。字体由 ETheme 的 LocalUiFont 提供，设计系统本身不打包字体（包体约束）。
  * 汉字相关样式（Hanzi*）比同字号的拉丁文字低一档字重，视觉更平衡。
+ *
+ * 样式里不写颜色：正文默认 muted、标题 / 数字默认 ink，调用方可以覆盖（见 [defaultTextColor]）。
+ * 正文（Body / Small）是 Medium，标题、按钮、数字保持 Bold 及以上，见 docs/体感规范.md 第 4 节。
  */
 object TextStyles {
     val PageTitle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Black, lineHeight = 34.sp)
@@ -22,8 +26,8 @@ object TextStyles {
     val Question = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 29.sp)
     val H2 = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 24.sp)
     val Title = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
-    val Body = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
-    val Small = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
+    val Body = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium, lineHeight = 22.sp)
+    val Small = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp)
     val Label = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 16.sp, letterSpacing = 0.8.sp)
     val Micro = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 14.sp, letterSpacing = 0.6.sp)
     val Button = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp)
@@ -34,13 +38,16 @@ object TextStyles {
     val HanziS = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold, lineHeight = 28.sp)
 }
 
-/** 统一的文本组件。颜色默认 ink；不要在业务代码里直接用 BasicText 写死样式。 */
+/**
+ * 统一的文本组件。颜色：正文（Medium）默认 muted，标题 / 按钮 / 数字默认 ink；
+ * 调用方显式传入 [color] 时以调用方为准。不要在业务代码里直接用 BasicText 写死样式。
+ */
 @Composable
 fun EText(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle = TextStyles.Body,
-    color: Color = LocalTokens.current.colors.ink,
+    color: Color = defaultTextColor(style, LocalTokens.current.colors),
     align: TextAlign? = null,
     maxLines: Int = Int.MAX_VALUE,
 ) {
@@ -56,3 +63,10 @@ fun EText(
         overflow = if (maxLines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis,
     )
 }
+
+/**
+ * 正文（Medium 字重，即 [TextStyles.Body] / [TextStyles.Small]）默认用 muted 灰，
+ * 标题、按钮、数字等更粗的样式默认用 ink。颜色不在样式里写死，调用方仍然可以覆盖。
+ */
+internal fun defaultTextColor(style: TextStyle, colors: Palette): Color =
+    if (style.fontWeight == FontWeight.Medium) colors.muted else colors.ink

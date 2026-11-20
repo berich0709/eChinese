@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,7 +55,6 @@ internal fun StatsRow(state: LessonState) {
     ) {
         StatTile(
             label = s["lesson.done.xp"],
-            tone = t.colors.gold,
             valueColor = t.colors.goldDark,
             modifier = Modifier.weight(1f),
             icon = EIcons.Bolt,
@@ -73,7 +71,6 @@ internal fun StatsRow(state: LessonState) {
         if (accuracy != null) {
             StatTile(
                 label = s["lesson.done.accuracy"],
-                tone = t.colors.ok,
                 valueColor = t.colors.okDark,
                 modifier = Modifier.weight(1f),
             ) {
@@ -89,7 +86,6 @@ internal fun StatsRow(state: LessonState) {
         }
         StatTile(
             label = s["lesson.done.time"],
-            tone = t.colors.blue,
             valueColor = t.colors.blueDark,
             modifier = Modifier.weight(1f),
         ) {
@@ -105,45 +101,47 @@ internal fun StatsRow(state: LessonState) {
     }
 }
 
-/** 单格数据（原型 .tile）：顶部彩色标题条 + 白底大数字，2dp 同色描边。 */
+/** 单格数据（原型 .tile 的去色版）：白卡 + 浅灰描边，标签灰色、数字用彩色。 */
 @Composable
 private fun StatTile(
     label: String,
-    tone: Color,
     valueColor: Color,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     value: @Composable () -> Unit,
 ) {
     val t = LocalTokens.current
-    val shape = RoundedCornerShape(t.radii.lg)
-    Column(modifier.clip(shape).border(2.dp, tone, shape)) {
-        Box(
-            Modifier.fillMaxWidth().background(tone).padding(vertical = 6.dp),
-            contentAlignment = Alignment.Center,
+    ECard(
+        modifier = modifier,
+        radius = t.radii.lg,
+        padding = PaddingValues(horizontal = t.spacing.xs, vertical = t.spacing.md),
+    ) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
         ) {
             EText(
                 text = label,
                 style = TextStyles.Micro,
-                color = t.colors.onBrand,
+                color = t.colors.muted,
                 align = TextAlign.Center,
                 maxLines = 1,
             )
-        }
-        Row(
-            Modifier.fillMaxWidth().background(t.colors.card).padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (icon != null) {
-                Image(
-                    painter = rememberVectorPainter(icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    colorFilter = ColorFilter.tint(valueColor),
-                )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (icon != null) {
+                    Image(
+                        painter = rememberVectorPainter(icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        colorFilter = ColorFilter.tint(valueColor),
+                    )
+                }
+                value()
             }
-            value()
         }
     }
 }
