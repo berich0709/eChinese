@@ -3,6 +3,7 @@ package com.echinese.core.model.config
 import com.echinese.core.model.LangCode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * 服务端下发的应用配置。Tab 顺序、首页模块、可用语言、皮肤、最低版本都在这里，
@@ -11,7 +12,12 @@ import kotlinx.serialization.json.JsonObject
 @Serializable
 data class AppConfig(
     val tabs: List<String> = listOf("learn", "practice", "exam", "class", "me"),
-    val homeModules: List<HomeModuleConfig> = listOf(HomeModuleConfig("daily_quest"), HomeModuleConfig("review_due")),
+    /** 学习页首页模块；config 里 "slot": "top" 的放在 HUD 下方通栏（AI 今日建议），其余在底部并排。 */
+    val homeModules: List<HomeModuleConfig> = listOf(
+        HomeModuleConfig("ai_advice", JsonObject(mapOf("slot" to JsonPrimitive("top")))),
+        HomeModuleConfig("daily_quest"),
+        HomeModuleConfig("review_due"),
+    ),
     val region: String = "id-ID",
     val uiLangs: List<LangCode> = listOf("id", "en", "zh"),
     val explainLangs: List<LangCode> = listOf("id", "en", "zh"),

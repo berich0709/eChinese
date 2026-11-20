@@ -1,5 +1,7 @@
 package com.echinese.feature.learn
 
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonObject
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +52,7 @@ internal fun LearnScreen(
     Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             LearnHud(state.course, state.progress, onCourseClick = { nav.go(Route.CoursePickerRoute) })
+            TopHomeModules(state, homeModules, nav)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val course = state.course
                 val tree = state.tree
@@ -72,10 +75,24 @@ internal fun LearnScreen(
     }
 }
 
+/** 首页模块放在哪：config 里 "slot": "top" 为 HUD 下方通栏，其余在底部。 */
+internal fun isTopSlot(config: JsonObject): Boolean = (config["slot"] as? JsonPrimitive)?.content == "top"
+
+/** HUD 下方的通栏模块（AI 今日建议）：竖排、占满宽度；配置里未注册的类型忽略。 */
+@Composable
+private fun TopHomeModules(state: LearnUiState, registry: Registry<HomeModule>, nav: Navigator) {
+    val items = state.homeModules.filter { isTopSlot(it.config) }.mapNotNull { cfg -> registry[cfg.type]?.let { it to cfg } }
+    if (items.isEmpty()) return
+    val t = LocalTokens.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = t.spacing.page, vertical = t.spacing.sm), verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
+        items.forEach { (module, cfg) -> module.Content(cfg.config, nav) }
+    }
+}
+
 /** 底部首页模块：并排放（原型的今日任务 + 复习双卡）；配置里未注册的类型忽略。 */
 @Composable
 private fun HomeModules(state: LearnUiState, registry: Registry<HomeModule>, nav: Navigator, modifier: Modifier) {
-    val items = state.homeModules.mapNotNull { cfg -> registry[cfg.type]?.let { it to cfg } }
+    val items = state.homeModules.filterNot { isTopSlot(it.config) }.mapNotNull { cfg -> registry[cfg.type]?.let { it to cfg } }
     if (items.isEmpty()) return
     val t = LocalTokens.current
     Row(modifier.fillMaxWidth().padding(horizontal = t.spacing.page, vertical = t.spacing.md), horizontalArrangement = Arrangement.spacedBy(t.spacing.md)) {
