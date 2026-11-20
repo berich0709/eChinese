@@ -29,6 +29,12 @@ object ProfileStrings : StringTable {
         "profile.sound.effects_desc" to "Bunyi saat memilih jawaban dan menyelesaikan pelajaran",
         "profile.sound.haptics" to "Getaran",
         "profile.sound.haptics_desc" to "Getaran ringan saat memilih, benar, atau salah",
+        "profile.row.reminder" to "Pengingat belajar",
+        "profile.reminder.title" to "Pengingat belajar",
+        "profile.reminder.desc" to "Kami akan mengingatkanmu belajar setiap hari pada waktu ini.",
+        "profile.reminder.switch" to "Pengingat harian",
+        "profile.reminder.time" to "Waktu pengingat",
+        "profile.reminder.off" to "Nonaktif",
         "profile.logout" to "Keluar",
         "profile.lang.title" to "Bahasa",
         "profile.lang.ui" to "Bahasa aplikasi",
@@ -72,6 +78,7 @@ object ProfileStrings : StringTable {
         "profile.debug.motion.off" to "Mati",
         "profile.debug.crashes" to "Crash terakhir",
         "profile.debug.no_crashes" to "Tidak ada",
+        "profile.debug.reminder_test" to "Uji pengingat (2 menit)",
     )
     override val en = mapOf(
         "profile.tab" to "Me",
@@ -97,6 +104,12 @@ object ProfileStrings : StringTable {
         "profile.sound.effects_desc" to "Sound when selecting answers and finishing a lesson",
         "profile.sound.haptics" to "Vibration",
         "profile.sound.haptics_desc" to "Light vibration when selecting, correct, or wrong",
+        "profile.row.reminder" to "Study reminder",
+        "profile.reminder.title" to "Study reminder",
+        "profile.reminder.desc" to "We will remind you to study every day at this time.",
+        "profile.reminder.switch" to "Daily reminder",
+        "profile.reminder.time" to "Reminder time",
+        "profile.reminder.off" to "Off",
         "profile.logout" to "Sign out",
         "profile.lang.title" to "Language",
         "profile.lang.ui" to "App language",
@@ -140,6 +153,7 @@ object ProfileStrings : StringTable {
         "profile.debug.motion.off" to "Off",
         "profile.debug.crashes" to "Recent crashes",
         "profile.debug.no_crashes" to "None",
+        "profile.debug.reminder_test" to "Test reminder (2 minutes)",
     )
     override val zh = mapOf(
         "profile.tab" to "我的",
@@ -165,6 +179,12 @@ object ProfileStrings : StringTable {
         "profile.sound.effects_desc" to "选择答案、完成课时时的提示音",
         "profile.sound.haptics" to "震动",
         "profile.sound.haptics_desc" to "点选、答对、答错时的轻震",
+        "profile.row.reminder" to "学习提醒",
+        "profile.reminder.title" to "学习提醒",
+        "profile.reminder.desc" to "每天到这个时间提醒你学习。",
+        "profile.reminder.switch" to "每日提醒",
+        "profile.reminder.time" to "提醒时间",
+        "profile.reminder.off" to "关闭",
         "profile.logout" to "退出登录",
         "profile.lang.title" to "语言",
         "profile.lang.ui" to "界面语言",
@@ -208,5 +228,6 @@ object ProfileStrings : StringTable {
         "profile.debug.motion.off" to "关闭",
         "profile.debug.crashes" to "最近崩溃",
         "profile.debug.no_crashes" to "无",
+        "profile.debug.reminder_test" to "测试提醒（2 分钟后）",
     )
 }

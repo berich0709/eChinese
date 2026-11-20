@@ -55,6 +55,7 @@ internal fun ProfileScreen(
     onDiscardSignOut: () -> Unit = onSignOut,
     onSoundOnChanged: (Boolean) -> Unit = {},
     onHapticsOnChanged: (Boolean) -> Unit = {},
+    onReminderMinuteSelected: (Int?) -> Unit = {},
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
@@ -132,6 +133,12 @@ internal fun ProfileScreen(
                         label = strings["profile.row.sound"],
                         onClick = { sheet = ProfileSheet.Sound },
                     )
+                    MenuRow(
+                        icon = EIcons.Bell,
+                        label = strings["profile.row.reminder"],
+                        value = reminderValueText(state.reminderMinuteOfDay, strings),
+                        onClick = { sheet = ProfileSheet.Reminder },
+                    )
                 }
             }
             item(key = "profile-logout") {
@@ -191,6 +198,12 @@ internal fun ProfileScreen(
                     onDismiss = { sheet = null },
                     onSoundOn = onSoundOnChanged,
                     onHapticsOn = onHapticsOnChanged,
+                )
+
+                ProfileSheet.Reminder -> ReminderSheet(
+                    minuteOfDay = state.reminderMinuteOfDay,
+                    onDismiss = { sheet = null },
+                    onMinuteSelected = onReminderMinuteSelected,
                 )
             }
         }

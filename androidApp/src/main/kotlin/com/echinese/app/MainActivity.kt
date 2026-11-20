@@ -1,11 +1,13 @@
 package com.echinese.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -19,6 +21,8 @@ import com.echinese.app.platform.AndroidDevice
 import com.echinese.app.platform.AndroidHaptics
 import com.echinese.app.platform.AndroidRecorder
 import com.echinese.app.platform.AndroidSounds
+import com.echinese.app.platform.AndroidReminders
+import com.echinese.app.platform.ReminderNotification
 import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.platform.fake.fakePlatform
@@ -29,6 +33,7 @@ import com.echinese.engine.step.kit.LocalFeedbackCues
 import com.echinese.shell.App
 import com.echinese.shell.AppGraph
 import com.echinese.shell.DataSourceMode
+import com.echinese.shell.nav.NavState
 
 class MainActivity : ComponentActivity() {
     // 音频 / 录音 / 音效 / 震动 / 时钟用 Android 系统能力实现；其余平台服务暂时仍用假实现（C-06 的契约）。
@@ -47,6 +52,10 @@ class MainActivity : ComponentActivity() {
     private val crashDelegate = lazy { AndroidCrashReporter(this) }
     private val crashReporter by crashDelegate
 
+    // 每日学习提醒（P-11）：需要 Activity 才能请求 Android 13+ 的通知权限。
+    private val remindersDelegate = lazy { AndroidReminders(this) }
+    private val reminders by remindersDelegate
+
     private val graph by lazy {
         AppGraph(
             fakePlatform().copy(
@@ -57,6 +66,7 @@ class MainActivity : ComponentActivity() {
                 sounds = sounds,
                 haptics = haptics,
                 clock = { System.currentTimeMillis() },
+                reminders = reminders,
             ),
             mode = DataSourceMode.Demo,
             driver = AndroidSqliteDriver(EchineseDb.Schema, applicationContext, DB_NAME),
@@ -82,6 +92,8 @@ class MainActivity : ComponentActivity() {
         // 崩溃日志尽早挂钩；设备档位 / 网络状态进入界面前就绪（调试面板和动效分级都要用）。
         crashDelegate.value
         deviceDelegate.value
+        // 提醒渠道尽早创建；通知在 App 不运行时也要能显示。
+        remindersDelegate.value
         crashReporter.breadcrumb("MainActivity.onCreate")
         soundsDelegate.value
         hapticsDelegate.value
@@ -94,6 +106,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             val online by device.online.collectAsState()
             val metered by device.metered.collectAsState()
+            val settings by graph.repos.settings.settings.collectAsState()
+            // Receiver 里读不到设置流：把当前界面语言镜像到提醒的本地存储，通知按它取文案。
+            LaunchedEffect(settings.uiLang) {
+                reminders.updateUiLang(settings.uiLang)
+            }
             val debugInfo = remember(online, metered) {
                 ProfileDebugInfo(
                     ramMb = device.ramMb,
@@ -102,11 +119,12 @@ class MainActivity : ComponentActivity() {
                     metered = metered,
                     appVersionCode = device.appVersionCode,
                     recentCrashes = { crashReporter.recentCrashFiles().map { it.name } },
+                    // 实测入口：2 分钟后发一条测试提醒（权限未授予时先请求）。
+                    testReminder = { reminders.scheduleTestIn() },
                 )
             }
             // 音效 / 震动开关来自设置流（「我的」→ 声音与震动）；引擎通过 CompositionLocal 使用，
             // 平台实现仍是 PlatformServices.sounds / haptics。
-            val settings by graph.repos.settings.settings.collectAsState()
             val cues = remember(settings.soundOn, settings.hapticsOn) {
                 FeedbackCues(sounds, haptics, settings.soundOn, settings.hapticsOn)
             }
@@ -114,6 +132,27 @@ class MainActivity : ComponentActivity() {
                 App(graph, fontFamily = uiFont)
             }
         }
+        openLearnIfRequested(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openLearnIfRequested(intent)
+    }
+
+    /**
+     * 通知点开（[ReminderNotification.ACTION_OPEN_LEARN]）时切到学习 Tab。
+     * 消费后清掉 action / extra，避免 Activity 重建时再次跳转。
+     */
+    private fun openLearnIfRequested(intent: Intent?) {
+        if (intent == null) return
+        val open = intent.getBooleanExtra(ReminderNotification.EXTRA_OPEN_LEARN, false) ||
+            intent.action == ReminderNotification.ACTION_OPEN_LEARN
+        if (!open) return
+        intent.removeExtra(ReminderNotification.EXTRA_OPEN_LEARN)
+        if (intent.action == ReminderNotification.ACTION_OPEN_LEARN) intent.action = null
+        graph.nav.switchTab(NavState.LEARN_TAB)
     }
 
     override fun onDestroy() {

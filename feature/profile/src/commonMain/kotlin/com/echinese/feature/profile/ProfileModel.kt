@@ -1,6 +1,7 @@
 package com.echinese.feature.profile
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
 import com.echinese.core.model.account.LearningGoal
@@ -30,6 +31,8 @@ internal data class ProfileUiState(
     /** 「声音与震动」：关闭后引擎不播对应音效 / 不震动。 */
     val soundOn: Boolean = true,
     val hapticsOn: Boolean = true,
+    /** 每日学习提醒时间（当天第几分钟）；null 表示关闭。 */
+    val reminderMinuteOfDay: Int? = DEFAULT_REMINDER_MINUTE,
 )
 
 /**
@@ -71,6 +74,7 @@ internal class ProfileModel(
                     skinId = settings.skinId,
                     soundOn = settings.soundOn,
                     hapticsOn = settings.hapticsOn,
+                    reminderMinuteOfDay = settings.reminderMinuteOfDay,
                 )
             }
         }
@@ -99,6 +103,11 @@ internal class ProfileModel(
     /** 「声音与震动」：震动开关。 */
     suspend fun selectHapticsOn(value: Boolean) {
         repos.settings.update { it.copy(hapticsOn = value) }
+    }
+
+    /** null 表示关闭提醒；通知调度由 shell 观察设置流后调用平台服务。 */
+    suspend fun selectReminderMinute(minuteOfDay: Int?) {
+        repos.settings.update { it.copy(reminderMinuteOfDay = minuteOfDay) }
     }
 
     private data class Counts(val entitlements: Int, val usedBytes: Long)
@@ -146,5 +155,24 @@ internal fun studyHours(minutes: Int): Int = minutes.coerceAtLeast(0) / 60
 
 /** 下载占用按十进制 MB 显示（186_000_000 B → 186 MB）。 */
 internal fun downloadMegabytes(bytes: Long): Long = bytes.coerceAtLeast(0L) / BYTES_PER_MB
+
+private const val MINUTES_PER_HOUR = 60
+private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+
+/** 提醒面板里的常用时间（原型只要求五个固定选项，够覆盖早上 / 中午 / 晚上）。 */
+internal val REMINDER_TIME_OPTIONS: List<Int> = listOf(7, 12, 19, 20, 21).map { it * MINUTES_PER_HOUR }
+
+/** 设置默认值 20:00（与 UserSettings.reminderMinuteOfDay 的默认值一致）：开关打开时用它。 */
+internal const val DEFAULT_REMINDER_MINUTE: Int = 20 * MINUTES_PER_HOUR
+
+/** 分钟数 → 「HH:mm」；非法值收敛，不会出现 25:00 这类文本。 */
+internal fun formatReminderMinute(minuteOfDay: Int): String {
+    val minute = minuteOfDay.coerceIn(0, MINUTES_PER_DAY - 1)
+    return "${(minute / MINUTES_PER_HOUR).toString().padStart(2, '0')}:${(minute % MINUTES_PER_HOUR).toString().padStart(2, '0')}"
+}
+
+/** 设置行右侧的值：时间或「关闭」；文案来自 LocalStrings。 */
+internal fun reminderValueText(minuteOfDay: Int?, strings: Strings): String =
+    if (minuteOfDay == null) strings["profile.reminder.off"] else formatReminderMinute(minuteOfDay)
 
 private const val BYTES_PER_MB = 1_000_000L

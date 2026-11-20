@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** 「我的」页的数字格式、设置写回和仓库到状态的拼装。 */
@@ -130,6 +131,38 @@ class ProfileModelTest {
         assertEquals("jade", state.skinId)
         assertTrue(state.soundOn)
         assertTrue(state.hapticsOn)
+        assertEquals(DEFAULT_REMINDER_MINUTE, state.reminderMinuteOfDay)
+    }
+
+    @Test
+    fun `提醒时间写回设置`() = runTest {
+        val repos = mockRepositories(clock)
+        val model = ProfileModel(repos)
+
+        model.selectReminderMinute(7 * 60)
+        assertEquals(7 * 60, repos.settings.settings.value.reminderMinuteOfDay)
+
+        model.selectReminderMinute(null)
+        assertNull(repos.settings.settings.value.reminderMinuteOfDay)
+    }
+
+    @Test
+    fun `提醒时间显示为两位时刻或关闭`() {
+        val strings = Strings(Langs.ID, listOf(ProfileStrings))
+
+        assertEquals("07:00", formatReminderMinute(7 * 60))
+        assertEquals("07:05", formatReminderMinute(7 * 60 + 5))
+        assertEquals("20:00", formatReminderMinute(20 * 60))
+        assertEquals("00:00", formatReminderMinute(-1))
+        assertEquals("23:59", formatReminderMinute(24 * 60))
+        assertEquals("20:00", reminderValueText(20 * 60, strings))
+        assertEquals("Nonaktif", reminderValueText(null, strings))
+    }
+
+    @Test
+    fun `提醒常用时间包含任务卡要求的五个`() {
+        assertEquals(listOf(7 * 60, 12 * 60, 19 * 60, 20 * 60, 21 * 60), REMINDER_TIME_OPTIONS)
+        assertTrue(DEFAULT_REMINDER_MINUTE in REMINDER_TIME_OPTIONS)
     }
 
     @Test

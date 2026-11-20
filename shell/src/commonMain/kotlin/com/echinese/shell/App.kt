@@ -37,6 +37,10 @@ fun App(
     val session by graph.repos.account.session.collectAsState()
     val config by graph.repos.config.config.collectAsState()
     val hasProgress by graph.localProgress.hasProgress.collectAsState()
+    // 每日学习提醒：设置变化就重排本机通知；桌面 / 测试环境注入的是 NoopReminders。
+    LaunchedEffect(settings.reminderMinuteOfDay) {
+        graph.platform.reminders.schedule(settings.reminderMinuteOfDay)
+    }
     val registered = remember(graph) { Plugins.tabs(graph) }
     val tabs = remember(registered, config.tabs, session) { planTabs(registered, config.tabs, session) }
     val screens = remember(graph) { Plugins.screens(graph) }

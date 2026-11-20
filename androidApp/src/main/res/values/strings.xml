@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">eChinese</string>
+
+    <!-- 每日学习提醒（P-11）；英文是默认 values，values-in / values-zh 提供另外两种界面语言。 -->
+    <string name="reminder_channel_name">Study reminder</string>
+    <string name="reminder_channel_description">A daily reminder to study Chinese</string>
+    <string name="reminder_title">Time to study!</string>
+    <string name="reminder_text">Today’s HSK lesson is waiting. Open eChinese and keep your streak going.</string>
 </resources>

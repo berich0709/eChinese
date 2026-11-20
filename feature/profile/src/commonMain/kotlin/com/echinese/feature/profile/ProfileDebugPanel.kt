@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import com.echinese.core.designsystem.components.button.GhostButton
 import com.echinese.core.designsystem.components.overlay.BottomSheet
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
@@ -46,6 +47,8 @@ class ProfileDebugInfo(
     val metered: Boolean,
     val appVersionCode: Int,
     val recentCrashes: () -> List<String>,
+    /** 每日提醒的调试入口（P-11）：2 分钟后发一条测试通知；桌面 / 截图测试为 null。 */
+    val testReminder: (() -> Unit)? = null,
 )
 
 val LocalProfileDebugInfo = staticCompositionLocalOf<ProfileDebugInfo?> { null }
@@ -137,6 +140,14 @@ internal fun ProfileDebugSheet(info: ProfileDebugInfo, onDismiss: () -> Unit) {
                     )
                 }
             }
+        }
+        info.testReminder?.let { test ->
+            Spacer(Modifier.height(t.spacing.xl))
+            GhostButton(
+                text = strings["profile.debug.reminder_test"],
+                onClick = test,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

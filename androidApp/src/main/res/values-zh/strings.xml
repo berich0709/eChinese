@@ -1,0 +1,7 @@
+<resources>
+    <!-- 每日学习提醒（P-11）· 中文 -->
+    <string name="reminder_channel_name">学习提醒</string>
+    <string name="reminder_channel_description">每天提醒你学习中文</string>
+    <string name="reminder_title">该学习啦！</string>
+    <string name="reminder_text">今天的 HSK 课程在等你，打开 eChinese 继续学习吧。</string>
+</resources>

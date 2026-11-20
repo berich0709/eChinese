@@ -42,6 +42,7 @@ class ProfileTab(private val repos: Repositories) : TabEntry {
             onSkinSelected = { skinId -> scope.launch { model.selectSkin(skinId) } },
             onSoundOnChanged = { on -> scope.launch { model.selectSoundOn(on) } },
             onHapticsOnChanged = { on -> scope.launch { model.selectHapticsOn(on) } },
+            onReminderMinuteSelected = { minute -> scope.launch { model.selectReminderMinute(minute) } },
             onSignOut = { scope.launch { signOutDemo(localProgress, repos.account, saveProgress = true) } },
             onDiscardSignOut = { scope.launch { signOutDemo(localProgress, repos.account, saveProgress = false) } },
         )
