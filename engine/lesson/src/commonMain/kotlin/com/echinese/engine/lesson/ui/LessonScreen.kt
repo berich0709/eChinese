@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,9 +55,12 @@ import com.echinese.core.designsystem.motion.StepSwapMotion
 import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.score.ScoreResult
+import com.echinese.engine.lesson.LocalLessonAi
 import com.echinese.engine.lesson.LessonSession
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.resultCue
+import com.echinese.engine.lesson.ui.ai.AiExplainSheet
+import com.echinese.engine.lesson.ui.ai.aiExplainRequest
 import com.echinese.engine.lesson.ui.exit.ExitSheet
 import com.echinese.engine.step.api.RenderStep
 import com.echinese.engine.step.api.Resolution
@@ -116,9 +120,15 @@ fun LessonScreen(
         if (waitMs > 0) delay(waitMs)
         session.check()
     }
-    // 关闭按钮和系统返回都先弹退出确认；面板打开时返回键先收起面板。
+    // 关闭按钮和系统返回都先弹退出确认；AI 面板打开时返回键先收起面板。
     var showExit by remember { mutableStateOf(false) }
-    InterceptBack { showExit = !showExit }
+    var showAi by remember(state.step.id) { mutableStateOf(false) }
+    InterceptBack { if (showAi) showAi = false else showExit = !showExit }
+    // AI 讲解：入口在反馈条上，面板挂在页面根部（遮罩盖住整页）；没有 AI 服务时（考试模式）不组合。
+    val ai = LocalLessonAi.current
+    val explainRequest = remember(state, ai) {
+        if (ai != null) aiExplainRequest(state, host.explainLang) else null
+    }
     // 点字查词：整页共用一个控制器，面板挂在根部（遮罩盖住整页）；换题时关闭
     val lookup = rememberLookupController()
     LaunchedEffect(state.index) { lookup.dismiss() }
@@ -144,9 +154,20 @@ fun LessonScreen(
             state = state,
             visible = feedbackVisible,
             host = host,
+            onAskAi = { showAi = true },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = FeedbackBottomInset),
         )
         LookupPanelHost(lookup, host)
+        if (ai != null && explainRequest != null) {
+            key(state.step.id) {
+                AiExplainSheet(
+                    visible = showAi,
+                    ai = ai,
+                    request = explainRequest,
+                    onDismiss = { showAi = false },
+                )
+            }
+        }
         if (showExit) {
             ExitSheet(
                 onStay = { showExit = false },

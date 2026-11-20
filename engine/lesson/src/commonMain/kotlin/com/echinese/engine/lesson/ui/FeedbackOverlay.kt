@@ -27,6 +27,7 @@ internal fun LessonFeedbackOverlay(
     state: LessonState,
     visible: Boolean,
     host: StepHost,
+    onAskAi: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val level = LocalMotion.current
@@ -53,7 +54,7 @@ internal fun LessonFeedbackOverlay(
                 alpha = progress
             },
         ) {
-            FeedbackPanel(state = content, host = host, xpGain = content.xpGain)
+            FeedbackPanel(state = content, host = host, xpGain = content.xpGain, onAskAi = onAskAi)
         }
     }
 }

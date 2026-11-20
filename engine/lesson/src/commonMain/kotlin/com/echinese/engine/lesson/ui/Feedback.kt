@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
@@ -30,25 +33,32 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.score.ScoreResult
+import com.echinese.engine.lesson.LocalLessonAi
 import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.lesson.ui.ai.AskAiState
+import com.echinese.engine.lesson.ui.ai.askAiState
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepHost
 
 /**
  * 反馈浮层（原型 .fb）：固定在底部按钮上方，覆盖在内容上，不改变页面高度。
  * 对 / 错显示标题（按步骤序号轮换）、标准答案和这道题的讲解；待出分用中性色，不显示对错；
- * 答对时显示 XP，右上角保持「问 AI」入口。
+ * 答对时显示 XP，右上角保持「问 AI」入口（没有 AI 服务时隐藏，离线时置灰并提示）。
  */
 @Composable
 internal fun FeedbackPanel(
     state: LessonState,
     host: StepHost,
     xpGain: Int,
+    onAskAi: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tone = feedbackTone(state.result) ?: return
     val t = LocalTokens.current
     val s = LocalStrings.current
+    val ai = LocalLessonAi.current
+    val online = if (ai != null) ai.online.collectAsState().value else false
+    val ask = askAiState(available = ai != null, online = online)
     val graded = state.result as? ScoreResult.Graded
     val background = when (tone) {
         FeedbackTone.Ok -> t.colors.okBg
@@ -93,12 +103,21 @@ internal fun FeedbackPanel(
                 }
                 Spacer(Modifier.width(t.spacing.sm))
                 EText(feedbackTitle(s, tone, state.index), style = TextStyles.H2, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
-                if (tone != FeedbackTone.Pending) {
+                if (tone != FeedbackTone.Pending && ask != AskAiState.Hidden) {
                     Spacer(Modifier.width(t.spacing.sm))
                     AskAiEntry(
                         label = s["lesson.ask_ai"],
-                        tint = if (tone == FeedbackTone.Bad) t.colors.badDark else t.colors.brandInk,
-                        onClick = { host.event("ask_ai", mapOf("stepId" to state.step.id)) },
+                        tint = when {
+                            ask == AskAiState.NeedsInternet -> t.colors.muted
+                            tone == FeedbackTone.Bad -> t.colors.badDark
+                            else -> t.colors.brandInk
+                        },
+                        hint = if (ask == AskAiState.NeedsInternet) s["lesson.ai.offline_hint"] else null,
+                        enabled = ask == AskAiState.Enabled,
+                        onClick = {
+                            host.event("ask_ai", mapOf("stepId" to state.step.id))
+                            onAskAi()
+                        },
                     )
                 }
             }
@@ -147,23 +166,39 @@ private fun XpBadge(xpGain: Int) {
     }
 }
 
-/** 浮层右上角的「问 AI」入口：只上报事件，不接真实 AI。 */
+/** 浮层右上角的「问 AI」入口：打开讲解面板；离线时置灰并在下方提示需要联网。 */
 @Composable
-private fun AskAiEntry(label: String, tint: Color, onClick: () -> Unit) {
-    Row(
+private fun AskAiEntry(
+    label: String,
+    tint: Color,
+    hint: String?,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val t = LocalTokens.current
+    Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(LocalTokens.current.radii.sm))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .clip(RoundedCornerShape(t.radii.sm))
+            .semantics(mergeDescendants = true) { if (!enabled) disabled() }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = t.spacing.xs, vertical = t.spacing.xs),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
     ) {
-        Image(
-            painter = rememberVectorPainter(EIcons.Spark),
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            colorFilter = ColorFilter.tint(tint),
-        )
-        EText(label, style = TextStyles.Small, color = tint, maxLines = 1)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(
+                painter = rememberVectorPainter(EIcons.Spark),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                colorFilter = ColorFilter.tint(tint),
+            )
+            EText(label, style = TextStyles.Small, color = tint, maxLines = 1)
+        }
+        if (hint != null) {
+            EText(hint, style = TextStyles.Micro, color = t.colors.muted, maxLines = 1)
+        }
     }
 }
