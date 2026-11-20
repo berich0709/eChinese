@@ -1,5 +1,6 @@
 package com.echinese.feature.ai
 
+import com.echinese.feature.ai.scenario.rememberRecommendedScenarios
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,8 +47,10 @@ class AiTab(
         val courseId = rememberCurrentCourseId(repos)
         val scenarios = rememberScenarios(ai, courseId)
         LaunchedEffect(scenarios) { model.setScenarios(scenarios) }
+        val recommended = rememberRecommendedScenarios(repos, courseId, scenarios)
         AiTabScreen(
             state = state,
+            recommended = recommended,
             onOpenChat = { threadId, scenarioId -> nav.go(Route.AiChatRoute(threadId, scenarioId)) },
             onQuickAsk = { question ->
                 scope.launch {

@@ -1,5 +1,6 @@
 package com.echinese.feature.ai
 
+import com.echinese.feature.ai.scenario.ScenarioRecommendedBadge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +48,8 @@ import com.echinese.core.model.ai.AiScenario
 @Composable
 internal fun AiTabScreen(
     state: AiTabUiState,
+    /** 学完对应单元后推荐的情景（显示「推荐」角标）。 */
+    recommended: Set<String> = emptySet(),
     onOpenChat: (threadId: String, scenarioId: String?) -> Unit,
     onQuickAsk: (String) -> Unit,
 ) {
@@ -83,6 +86,7 @@ internal fun AiTabScreen(
             item(key = "ai-scenarios") {
                 ScenarioRow(
                     scenarios = state.scenarios,
+                    recommended = recommended,
                     lang = lang,
                     onOpen = { scenario -> onOpenChat(scenarioThread(scenario.id), scenario.id) },
                 )
@@ -208,6 +212,7 @@ private fun QuickQuestions(canAsk: Boolean, onQuickAsk: (String) -> Unit) {
 @Composable
 private fun ScenarioRow(
     scenarios: List<AiScenario>,
+    recommended: Set<String>,
     lang: LangCode,
     onOpen: (AiScenario) -> Unit,
 ) {
@@ -218,13 +223,13 @@ private fun ScenarioRow(
         horizontalArrangement = Arrangement.spacedBy(t.spacing.md),
     ) {
         items(scenarios, key = { it.id }) { scenario ->
-            ScenarioCard(scenario = scenario, lang = lang, onClick = { onOpen(scenario) })
+            ScenarioCard(scenario = scenario, recommended = scenario.id in recommended, lang = lang, onClick = { onOpen(scenario) })
         }
     }
 }
 
 @Composable
-private fun ScenarioCard(scenario: AiScenario, lang: LangCode, onClick: () -> Unit) {
+private fun ScenarioCard(scenario: AiScenario, recommended: Boolean, lang: LangCode, onClick: () -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     ECard(
@@ -235,6 +240,7 @@ private fun ScenarioCard(scenario: AiScenario, lang: LangCode, onClick: () -> Un
         padding = PaddingValues(horizontal = t.spacing.md, vertical = t.spacing.md),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
+            if (recommended) ScenarioRecommendedBadge()
             Row(
                 horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,

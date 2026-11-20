@@ -1,5 +1,6 @@
 package com.echinese.feature.ai
 
+import com.echinese.feature.ai.scenario.ScenarioChat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,6 +34,22 @@ class AiChatEntry(
         val scope = rememberCoroutineScope()
         val settings by repos.settings.settings.collectAsState()
         val courseId = rememberCurrentCourseId(repos)
+        val scenarios = rememberScenarios(ai, courseId)
+        val scenario = remember(scenarios, chat.scenarioId) {
+            chat.scenarioId?.let { id -> scenarios.firstOrNull { it.id == id } }
+        }
+        // 情景对话（AI-03）：角色、目标清单、提示句、完成卡；不创建自由问答的 model
+        if (scenario != null) {
+            ScenarioChat(
+                scenario = scenario,
+                ai = ai,
+                online = online,
+                lang = settings.explainLang,
+                courseId = courseId,
+                onBack = { nav.back() },
+            )
+            return
+        }
         val model = remember(ai, scope, chat.thread, chat.scenarioId, settings.explainLang, courseId) {
             AiChatModel(
                 ai = ai,
@@ -45,10 +62,6 @@ class AiChatEntry(
             )
         }
         val state by model.state.collectAsState()
-        val scenarios = rememberScenarios(ai, courseId)
-        val scenario = remember(scenarios, chat.scenarioId) {
-            chat.scenarioId?.let { id -> scenarios.firstOrNull { it.id == id } }
-        }
         AiChatScreen(
             state = state,
             onSend = { text -> model.send(text) },

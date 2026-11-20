@@ -23,6 +23,7 @@ import com.echinese.feature.account.onboarding.OnboardingStrings
 import com.echinese.feature.account.onboarding.WelcomeEntry
 import com.echinese.feature.ai.home.AdviceModule
 import com.echinese.feature.ai.home.AdviceStrings
+import com.echinese.feature.ai.scenario.ScenarioStrings
 import com.echinese.feature.classroom.ClassStrings
 import com.echinese.feature.classroom.ClassTab
 import com.echinese.feature.commerce.CommerceStrings
@@ -191,6 +192,7 @@ object Plugins {
     val strings: List<StringTable> = listOf(
         AiStrings,
         AdviceStrings,
+        ScenarioStrings,
         CharComposeStrings,
         DesignStrings,
         LessonStrings,
