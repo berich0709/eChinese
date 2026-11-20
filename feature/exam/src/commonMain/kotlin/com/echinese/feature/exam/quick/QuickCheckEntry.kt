@@ -109,9 +109,11 @@ private fun QuickCheckFlow(
             outcome = settled,
             onStart = {
                 scope.launch {
-                    applyQuickCheckOutcome(repos, localProgress, settled)
+                    // 结果页「开始学习」直接打开起点课时；起点不是课时（例如测验）时才回学习路径。
+                    val applied = applyQuickCheckOutcome(repos, localProgress, settled)
+                    val lesson = if (applied) quickCheckLessonRoute(repos, settled) else null
                     nav.back()
-                    nav.switchTab(QUICK_CHECK_LEARN_TAB)
+                    if (lesson != null) nav.go(lesson) else nav.switchTab(QUICK_CHECK_LEARN_TAB)
                 }
             },
         )

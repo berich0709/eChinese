@@ -7,10 +7,12 @@ import com.echinese.core.model.content.NodeTree
 import com.echinese.core.model.content.Step
 import com.echinese.core.model.exam.Paper
 import com.echinese.core.model.exam.PlacementOutcome
+import com.echinese.core.model.route.Route
 import com.echinese.engine.exam.api.ExamResult
 import com.echinese.feature.exam.placement.sectionScoreRates
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 
 /*
@@ -124,6 +126,31 @@ internal suspend fun applyQuickCheckOutcome(
     localProgress.startFrom(outcome.courseId, nodeId)
     repos.settings.update { it.copy(currentCourseId = outcome.courseId) }
     return true
+}
+
+/**
+ * 结果页「开始学习」要直接打开的课时：起点节点本身就是 lesson / review 时取 payload.lessonId。
+ * 节点不是课时（例如测验）、没有 lessonId 或取不到课程树时返回 null，调用方退回学习路径。
+ */
+internal suspend fun quickCheckLessonRoute(
+    repos: Repositories,
+    outcome: PlacementOutcome,
+): Route.LessonRoute? {
+    if (outcome.courseId.isBlank()) return null
+    val nodeId = outcome.startNodeId ?: firstLessonFor(repos, outcome.courseId) ?: return null
+    val node = try {
+        repos.courses.tree(outcome.courseId).first().nodes.firstOrNull { it.id == nodeId }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    } ?: return null
+    val lessonId = (node.payload["lessonId"] as? JsonPrimitive)
+        ?.takeIf { it.isString }
+        ?.content
+        ?.takeIf { it.isNotBlank() }
+        ?: return null
+    return Route.LessonRoute(outcome.courseId, nodeId, lessonId)
 }
 
 private suspend fun firstLessonFor(repos: Repositories, courseId: String): String? = try {

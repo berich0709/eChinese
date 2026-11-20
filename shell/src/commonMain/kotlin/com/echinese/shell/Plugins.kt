@@ -16,6 +16,8 @@ import com.echinese.feature.account.login.providers.EmailProvider
 import com.echinese.feature.account.login.providers.DemoAccountProvider
 import com.echinese.feature.account.login.providers.OrgAccountProvider
 import com.echinese.feature.account.login.providers.PhoneOtpProvider
+import com.echinese.feature.account.onboarding.OnboardingStrings
+import com.echinese.feature.account.onboarding.WelcomeEntry
 import com.echinese.feature.classroom.ClassStrings
 import com.echinese.feature.classroom.ClassTab
 import com.echinese.feature.commerce.CommerceStrings
@@ -173,6 +175,7 @@ object Plugins {
         QuickCheckEntry(g.repos, g.exams, g.localProgress),
         ReviewEntry(g.repos, g.lessons),
         LoginEntry(g.repos, authProviders(g)),
+        WelcomeEntry(g.repos.settings),
         GoalEntry(g.repos, g.platform.clock),
         PinyinChartEntry(g.platform.audio),
     )
@@ -210,6 +213,7 @@ object Plugins {
         ClassStrings,
         ProfileStrings,
         AccountStrings,
+        OnboardingStrings,
         RecordStrings,
     )
 }
