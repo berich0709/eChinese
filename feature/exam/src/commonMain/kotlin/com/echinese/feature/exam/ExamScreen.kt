@@ -83,6 +83,15 @@ internal fun ExamScreen(state: ExamUiState, nav: Navigator) {
         item(key = "section_tiles") {
             SectionTiles(state.sectionPapers, strings.lang, nav)
         }
+        item(key = "wrongbook") {
+            WrongBookRow(
+                count = state.wrongCount,
+                modifier = Modifier
+                    .padding(horizontal = t.spacing.page)
+                    .padding(top = t.spacing.md),
+                onClick = { nav.go(Route.ReviewRoute(REVIEW_SOURCE_WRONG)) },
+            )
+        }
         item(key = "placement") {
             PlacementCard(
                 modifier = Modifier
@@ -266,6 +275,9 @@ internal fun scoreFraction(score: Int?, totalMax: Int): Float {
 }
 
 private const val TAB_ME = "me"
+
+/** 复习来源：错题本（feature:practice 的复习页按 source 取题）。 */
+private const val REVIEW_SOURCE_WRONG = "wrong"
 private const val CARD_BACKGROUND_ALPHA = 0.08f
 private const val CARD_BORDER_ALPHA = 0.14f
 private const val CARD_TEXT_ALPHA = 0.8f

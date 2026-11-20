@@ -11,7 +11,11 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 @Serializable
 data class AppConfig(
-    val tabs: List<String> = listOf("learn", "practice", "exam", "class", "me"),
+    /**
+     * 底部 Tab 的 type 与顺序。默认「学习 / AI 老师 / 考试 / 班级 / 我的」：
+     * 班级只对机构学员可见（由 TabEntry.visible 过滤），练习不再作为 Tab（内容已归位到学习、考试、我的）。
+     */
+    val tabs: List<String> = listOf("learn", "ai", "exam", "class", "me"),
     /** 学习页首页模块；config 里 "slot": "top" 的放在 HUD 下方通栏（AI 今日建议），其余在底部并排。 */
     val homeModules: List<HomeModuleConfig> = listOf(
         HomeModuleConfig("ai_advice", JsonObject(mapOf("slot" to JsonPrimitive("top")))),

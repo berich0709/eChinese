@@ -167,6 +167,10 @@ class MockClassRepository(joined: Boolean = true, private val account: MockAccou
     }
 }
 
+/**
+ * Mock 配置：与 [AppConfig] 默认值一致 —— Tab 顺序是「学习 / AI 老师 / 考试 / 班级 / 我的」，
+ * 练习不再作为 Tab（内容归位到学习、考试、我的）。测试可以传入自己的 AppConfig 覆盖。
+ */
 class MockConfigRepository(initial: AppConfig = AppConfig()) : ConfigRepository {
     override val config = MutableStateFlow(initial)
 }

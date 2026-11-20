@@ -21,6 +21,8 @@ internal data class ProfileUiState(
     val progress: ProgressSnapshot? = null,
     val entitlementCount: Int = 0,
     val usedBytes: Long = 0L,
+    /** 生词本里的词数（「我的」的生词本入口）。 */
+    val wordCount: Int = 0,
     /** 第一个班的机构名简称；没有班级时为 null。 */
     val orgShortName: String? = null,
     val uiLang: LangCode = Langs.ID,
@@ -51,8 +53,12 @@ internal class ProfileModel(
             settings to pickCurrentCourse(courses, settings.currentCourseId)
         }.flatMapLatest { (settings, course) ->
             val progress = course?.let { repos.learning.progress(it.id) } ?: flowOf(EMPTY_PROGRESS)
-            val counts = combine(repos.entitlements.entitlements, repos.downloads.usedBytes) { entitlements, bytes ->
-                Counts(entitlements.size, bytes)
+            val counts = combine(
+                repos.entitlements.entitlements,
+                repos.downloads.usedBytes,
+                repos.learning.wordBook(),
+            ) { entitlements, bytes, words ->
+                Counts(entitlements.size, bytes, words.size)
             }
             combine(
                 repos.account.session,
@@ -67,6 +73,7 @@ internal class ProfileModel(
                     progress = snapshot,
                     entitlementCount = countAndBytes.entitlements,
                     usedBytes = countAndBytes.usedBytes,
+                    wordCount = countAndBytes.words,
                     orgShortName = classes.firstOrNull()?.orgName?.let(::shortOrgName),
                     uiLang = settings.uiLang,
                     explainLang = settings.explainLang,
@@ -110,7 +117,7 @@ internal class ProfileModel(
         repos.settings.update { it.copy(reminderMinuteOfDay = minuteOfDay) }
     }
 
-    private data class Counts(val entitlements: Int, val usedBytes: Long)
+    private data class Counts(val entitlements: Int, val usedBytes: Long, val words: Int)
 
     companion object {
         /** 与学习 Tab 一致：HSK 学科。 */

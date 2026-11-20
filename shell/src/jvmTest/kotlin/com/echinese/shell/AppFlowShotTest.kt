@@ -67,12 +67,12 @@ class AppFlowShotTest {
         assertTrue(graph.repos.entitlements.entitlements.value.covers(ContentRef("course", "hsk5"), graph.platform.clock.nowMs()))
     }
 
-    /** 五个 Tab 都能打开；在「我的」切换界面语言后整个 App 立即换成中文。 */
+    /** 各 Tab 都能打开（练习 Tab 已从默认配置移除，不再出现）；在「我的」切换界面语言后整个 App 立即换成中文。 */
     @Test
     fun allTabsAndLanguageSwitch() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = AppGraph(fakePlatform())
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
-        for ((tab, label) in listOf("practice" to "Latihan", "exam" to "Ujian", "class" to "Kelas", "me" to "Saya")) {
+        for ((tab, label) in listOf("exam" to "Ujian", "class" to "Kelas", "me" to "Saya")) {
             onAllNodesWithText(label)[0].performClick()
             waitForIdle()
             assertTrue(graph.nav.snapshot.currentTab == tab, "当前 Tab 应为 $tab")

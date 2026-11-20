@@ -23,6 +23,8 @@ internal data class ExamUiState(
     val mockPapers: List<ExamPaperUi> = emptyList(),
     val sectionPapers: List<ExamPaperUi> = emptyList(),
     val recent: List<ExamPaperUi> = emptyList(),
+    /** 错题本里的题数（考试 Tab 的错题本入口）。 */
+    val wrongCount: Int = 0,
 ) {
     companion object {
         const val DEFAULT_TOTAL_MAX = 300
@@ -45,7 +47,8 @@ internal class ExamModel(private val repos: Repositories, private val clock: Clo
             repos.papers.papers(SUBJECT_ID, level),
             repos.papers.predictedScore(level),
             repos.entitlements.entitlements,
-        ) { papers, predicted, entitlements ->
+            repos.learning.wrongBook(),
+        ) { papers, predicted, entitlements, wrongBook ->
             val now = clock.nowMs()
             val scoring = scoringFor(papers)
             val rows = papers.map { ExamPaperUi(it, paperRowState(it, entitlements, now)) }
@@ -61,6 +64,7 @@ internal class ExamModel(private val repos: Repositories, private val clock: Clo
                 recent = rows
                     .filter { it.summary.kind == PAPER_KIND_MOCK && it.summary.lastScore != null }
                     .sortedByDescending { it.summary.lastAtMs ?: 0L },
+                wrongCount = wrongBook.size,
             )
         }
     }

@@ -179,6 +179,47 @@ internal fun PlacementCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
 }
 
 /**
+ * 错题本入口行（内容从练习 Tab 归位到考试 Tab）：红色错误图标 + 「错题本」+ 题数 → 复习页（source = wrong）。
+ * 样式与定级测试入口卡一致（42dp 图标方块 + 标题 / 副标题 + 右侧箭头）。
+ */
+@Composable
+internal fun WrongBookRow(count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    val strings = LocalStrings.current
+    ECard(
+        modifier = modifier.fillMaxWidth(),
+        onClick = onClick,
+        radius = t.radii.md,
+        padding = PaddingValues(horizontal = t.spacing.md, vertical = t.spacing.md),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(t.spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(t.radii.md))
+                    .background(t.colors.badBg),
+                contentAlignment = Alignment.Center,
+            ) {
+                EIcon(EIcons.X, t.colors.bad)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
+                EText(strings["exam.wrongbook"], style = TextStyles.Title)
+                EText(
+                    text = strings.format("exam.wrongbook_count", count),
+                    style = TextStyles.Small,
+                    color = t.colors.muted,
+                )
+            }
+            EIcon(EIcons.ChevR, t.colors.muted)
+        }
+    }
+}
+
+/**
  * 最近成绩行：成绩方块 + 等级 · 试卷名 + 距今天数。
  * 成绩报告需要 attemptId，当前 [com.echinese.core.model.exam.PaperSummary] 没有这个字段，所以本行只展示不可点。
  */

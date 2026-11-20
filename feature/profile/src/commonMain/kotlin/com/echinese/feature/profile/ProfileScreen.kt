@@ -85,6 +85,23 @@ internal fun ProfileScreen(
             item(key = "profile-stats") {
                 ProfileStats(state, strings)
             }
+            // 练习 Tab 归位的内容：生词本、拼音表。没有拼音表数量语义，第二行只显示入口箭头。
+            item(key = "profile-menu-learning") {
+                MenuGroup(Modifier.padding(top = t.spacing.md)) {
+                    MenuRow(
+                        icon = EIcons.Cards,
+                        label = strings["profile.row.words"],
+                        value = strings.format("profile.words_count", state.wordCount),
+                        onClick = { nav.go(Route.ReviewRoute(REVIEW_SOURCE_WORDS)) },
+                        first = true,
+                    )
+                    MenuRow(
+                        icon = EIcons.Speaker,
+                        label = strings["profile.row.pinyin"],
+                        onClick = { nav.go(Route.PinyinChartRoute) },
+                    )
+                }
+            }
             item(key = "profile-menu-main") {
                 MenuGroup(Modifier.padding(top = t.spacing.md)) {
                     MenuRow(
@@ -292,5 +309,8 @@ private fun Avatar(initial: String) {
 
 private const val ME_TAB = "me"
 private const val CLASS_TAB = "class"
+
+/** 复习来源：生词本（feature:practice 的复习页按 source 取题）。 */
+private const val REVIEW_SOURCE_WORDS = "words"
 private val AVATAR_RING = 74.dp
 private val AVATAR_SIZE = 66.dp
