@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,13 +26,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.basic.RingProgress
+import com.echinese.core.designsystem.components.text.CountingText
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.components.text.formatThousands
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
+import com.echinese.core.model.Langs
 import com.echinese.core.model.content.Course
 import com.echinese.core.model.learning.ProgressSnapshot
 
@@ -59,8 +63,13 @@ fun LearnHud(course: Course?, progress: ProgressSnapshot?, onCourseClick: () -> 
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
             ) {
+                // 从课时回来时 progress 已经涨了：两个数字都从 0 滚到新值，让 XP 的上涨看得见。
+                val lang = strings.lang
+                val xpFormatter = remember(lang) {
+                    { xp: Int -> formatThousands(xp, xpSeparator(lang)) }
+                }
                 HudStat(EIcons.Flame, progress?.streakDays, t.colors.flame, strings["learn.hud.streak"])
-                HudStat(EIcons.Bolt, progress?.xpToday, t.colors.goldDark, strings["learn.hud.xp"])
+                HudStat(EIcons.Bolt, progress?.xpToday, t.colors.goldDark, strings["learn.hud.xp"], formatter = xpFormatter)
                 GoalRing(progress)
             }
         }
@@ -114,9 +123,15 @@ private fun SubjectBadge(text: String) {
     }
 }
 
-/** 右侧单个统计（原型 .hs）：火焰 / 闪电 + 数值；[value] 为 null 时显示骨架块。 */
+/** 右侧单个统计（原型 .hs）：火焰 / 闪电 + 数值；[value] 为 null 时显示骨架块，有值时从 0 滚到新值。 */
 @Composable
-private fun HudStat(icon: ImageVector, value: Int?, color: Color, label: String) {
+private fun HudStat(
+    icon: ImageVector,
+    value: Int?,
+    color: Color,
+    label: String,
+    formatter: (Int) -> String = { it.toString() },
+) {
     val t = LocalTokens.current
     Row(
         Modifier.padding(horizontal = t.spacing.xs),
@@ -127,14 +142,25 @@ private fun HudStat(icon: ImageVector, value: Int?, color: Color, label: String)
         if (value == null) {
             SkeletonBlock(width = 26.dp, height = 14.dp)
         } else {
-            EText(
-                value.toString(),
+            // 首次显示直接是终值（每次回到学习页都会重新组合，不要每次从 0 数起）；停留期间数值变化才滚动
+            val firstShown = remember { value }
+            CountingText(
+                value = value,
+                from = firstShown,
                 style = TextStyles.Body.copy(fontWeight = FontWeight.ExtraBold),
                 color = color,
                 maxLines = 1,
+                formatter = formatter,
             )
         }
     }
+}
+
+/** 今日 XP 的千分位分隔符：与「我的」页 formatXp 一致（印尼语点、英语逗号、中文不分隔）。 */
+private fun xpSeparator(lang: LangCode): String = when (lang) {
+    Langs.ID -> "."
+    Langs.EN -> ","
+    else -> ""
 }
 
 /** 今日目标环（D-05 RingProgress，原型 .ring-mini）：minutesToday / dailyGoalMinutes。 */

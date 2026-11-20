@@ -24,47 +24,84 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.text.CountingText
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.components.text.formatThousands
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.motion.popIn
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.engine.lesson.LessonState
 
-/** 三格数据：总 XP、正确率、用时；没作答时（正确率未知）只显示两格。 */
+/** 三项统计依次滚动的错开间隔（任务卡 M-25）。 */
+private const val STAT_STAGGER_MILLIS = 120
+
+/**
+ * 统计项在行内的下标 → 数字滚动启动延迟：XP、正确率、用时依次错开 [STAT_STAGGER_MILLIS]。
+ * 抽成纯函数便于单测固定「依次滚动」的节奏。
+ */
+internal fun statCountDelay(index: Int): Int = (index * STAT_STAGGER_MILLIS).coerceAtLeast(0)
+
+/** 三格数据：总 XP、正确率、用时；没作答时（正确率未知）只显示两格。三项从 0 依次滚到终值。 */
 @Composable
 internal fun StatsRow(state: LessonState) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val accuracy = accuracyPercent(state.correct, state.answered)
+    val seconds = durationSeconds(state.finishedAtMs - state.startedAtMs)
     Row(
         Modifier.fillMaxWidth().padding(top = t.spacing.xxl),
         horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
     ) {
         StatTile(
             label = s["lesson.done.xp"],
-            value = state.xp.toString(),
             tone = t.colors.gold,
             valueColor = t.colors.goldDark,
             modifier = Modifier.weight(1f),
             icon = EIcons.Bolt,
-        )
+        ) {
+            CountingText(
+                value = state.xp,
+                style = TextStyles.Question,
+                color = t.colors.goldDark,
+                maxLines = 1,
+                startDelayMillis = statCountDelay(0),
+                formatter = { formatThousands(it) },
+            )
+        }
         if (accuracy != null) {
             StatTile(
                 label = s["lesson.done.accuracy"],
-                value = s.format("lesson.done.accuracy_value", accuracy),
                 tone = t.colors.ok,
                 valueColor = t.colors.okDark,
                 modifier = Modifier.weight(1f),
-            )
+            ) {
+                CountingText(
+                    value = accuracy,
+                    style = TextStyles.Question,
+                    color = t.colors.okDark,
+                    maxLines = 1,
+                    startDelayMillis = statCountDelay(1),
+                    formatter = { s.format("lesson.done.accuracy_value", it) },
+                )
+            }
         }
         StatTile(
             label = s["lesson.done.time"],
-            value = formatDuration(state.finishedAtMs - state.startedAtMs),
             tone = t.colors.blue,
             valueColor = t.colors.blueDark,
             modifier = Modifier.weight(1f),
-        )
+        ) {
+            CountingText(
+                value = seconds,
+                style = TextStyles.Question,
+                color = t.colors.blueDark,
+                maxLines = 1,
+                startDelayMillis = statCountDelay(2),
+                formatter = { formatSeconds(it) },
+            )
+        }
     }
 }
 
@@ -72,11 +109,11 @@ internal fun StatsRow(state: LessonState) {
 @Composable
 private fun StatTile(
     label: String,
-    value: String,
     tone: Color,
     valueColor: Color,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    value: @Composable () -> Unit,
 ) {
     val t = LocalTokens.current
     val shape = RoundedCornerShape(t.radii.lg)
@@ -106,7 +143,7 @@ private fun StatTile(
                     colorFilter = ColorFilter.tint(valueColor),
                 )
             }
-            EText(value, style = TextStyles.Question, color = valueColor, maxLines = 1)
+            value()
         }
     }
 }
@@ -130,7 +167,9 @@ internal fun StreakCard(streakDays: Int) {
                 Image(
                     painter = rememberVectorPainter(EIcons.Flame),
                     contentDescription = null,
-                    modifier = Modifier.size(30.dp),
+                    // 完成这一课通常让今天的连续天数 +1：火焰按 pop 规格跳一次。
+                    // 完成页只拿得到终值，无法区分今天是否已经学过；因此进入完成页时播放一次。
+                    modifier = Modifier.size(30.dp).popIn(visible = true, index = 0),
                     colorFilter = ColorFilter.tint(t.colors.flame),
                 )
             }
