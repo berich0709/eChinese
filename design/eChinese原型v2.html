@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>eChinese 原型 v2（toC · HSK 快速提分）</title>
+<style>
+:root{--brand:#16A36F;--brand-d:#0D7F53;--brand-soft:#E2F5EC;--brand-ink:#0B6B45;--gold:#FFB31A;--gold-d:#E08F00;--gold-soft:#FFF4D9;--flame:#FF7A1A;--blue:#2E7CF6;--blue-soft:#E7F0FE;--bg:#F5F7F6;--card:#fff;--ink:#15211D;--ink2:#3C4A45;--muted:#6E7D77;--line:#E3E9E6;--ok:#1FAF66;--ok-bg:#E5F7EC;--bad:#E5484D;--bad-bg:#FDECEC;--purple:#7B61FF;--purple-soft:#EFEBFF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito","PingFang SC","Noto Sans SC",system-ui,sans-serif;background:#E9EEEC;color:var(--ink);display:flex;height:100vh;overflow:hidden}
+/* 左侧目录 */
+#nav{width:250px;background:#fff;border-right:1px solid var(--line);overflow:auto;padding:16px 12px}
+#nav h1{font-size:15px;font-weight:900;margin-bottom:4px}
+#nav .sub{font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.5}
+#nav .grp{font-size:11px;font-weight:800;color:var(--muted);margin:14px 6px 6px;letter-spacing:.5px}
+#nav a{display:block;padding:7px 10px;border-radius:8px;font-size:13px;color:var(--ink2);cursor:pointer;text-decoration:none}
+#nav a:hover{background:var(--bg)}#nav a.on{background:var(--brand-soft);color:var(--brand-ink);font-weight:800}
+/* 中间手机 */
+#stage{flex:1;display:flex;align-items:center;justify-content:center;gap:28px;padding:20px;overflow:auto}
+.phone{width:390px;height:844px;background:var(--bg);border-radius:44px;border:10px solid #1b1f1e;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.18);flex-shrink:0}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column}
+.body{flex:1;overflow:auto;padding:14px 16px 20px}
+.status{height:34px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:800;flex-shrink:0}
+/* 右侧说明 */
+#note{width:300px;background:#fff;border-radius:16px;padding:18px;font-size:13px;line-height:1.6;align-self:flex-start;margin-top:40px;border:1px solid var(--line)}
+#note h2{font-size:16px;margin-bottom:6px}#note .tag{display:inline-block;background:var(--brand-soft);color:var(--brand-ink);font-weight:800;font-size:11px;padding:2px 8px;border-radius:99px;margin:0 4px 6px 0}
+#note h3{font-size:12px;color:var(--muted);margin:12px 0 4px}#note li{margin-left:16px}
+/* 组件 */
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card.hero{background:var(--brand);border:none;color:#fff}
+.row{display:flex;align-items:center;gap:10px}.sp{flex:1}
+.h1{font-size:24px;font-weight:900;line-height:1.25}.h2{font-size:18px;font-weight:900}.h3{font-size:15px;font-weight:800}
+.t{font-size:14px;font-weight:500;color:var(--ink2);line-height:1.5}.m{font-size:12px;color:var(--muted);font-weight:600}
+.btn{display:block;width:100%;text-align:center;background:var(--brand);color:#fff;font-weight:900;font-size:15px;letter-spacing:.5px;border-radius:14px;padding:14px;border:none;box-shadow:0 4px 0 var(--brand-d);cursor:pointer;margin-top:10px}
+.btn.line{background:#fff;color:var(--brand-ink);border:2px solid var(--line);box-shadow:0 3px 0 var(--line)}
+.btn.gold{background:var(--gold);box-shadow:0 4px 0 var(--gold-d)}
+.link{color:var(--brand-ink);font-weight:800;font-size:13px;cursor:pointer;text-align:center;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--bg);color:var(--ink2)}
+.chip.b{background:var(--brand-soft);color:var(--brand-ink)}.chip.g{background:var(--gold-soft);color:var(--gold-d)}.chip.r{background:var(--bad-bg);color:var(--bad)}.chip.bl{background:var(--blue-soft);color:var(--blue)}.chip.p{background:var(--purple-soft);color:var(--purple)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.bar.gold i{background:var(--gold)}.bar.blue i{background:var(--blue)}
+.list .it{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.list .it:first-child{border-top:none}
+.ico{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;background:var(--bg)}
+.tabbar{height:72px;background:#fff;border-top:1px solid var(--line);display:flex;flex-shrink:0;padding-bottom:10px}
+.tabbar div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--muted);cursor:pointer;gap:3px}
+.tabbar div b{font-size:20px;width:52px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.tabbar div.on{color:var(--brand-ink)}.tabbar div.on b{background:var(--brand-soft)}
+.top{display:flex;align-items:center;gap:10px;padding:6px 16px 10px;flex-shrink:0}
+.back{font-size:22px;cursor:pointer;width:32px}
+.score{display:flex;align-items:flex-end;gap:6px}.score .n{font-size:40px;font-weight:900;line-height:1}
+.gauge{position:relative;height:12px;background:rgba(255,255,255,.3);border-radius:99px;margin:12px 0 6px}.gauge i{position:absolute;left:0;top:0;bottom:0;background:#fff;border-radius:99px}.gauge u{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--gold);border-radius:2px}
+.secs{display:flex;gap:6px;margin-top:10px}.secs span{flex:1;height:6px;border-radius:99px;background:var(--line)}.secs span.d{background:var(--brand)}.secs span.c{background:var(--gold)}
+.opt{border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;font-weight:800;text-align:center;background:#fff;box-shadow:0 3px 0 var(--line);cursor:pointer}
+.opt.sel{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-ink)}.opt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.bubble{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;max-width:80%;margin-bottom:10px}
+.bubble.r{margin-left:auto;background:var(--brand-soft);border-color:#c5ead8}
+.py{font-size:11px;color:var(--brand-ink);font-weight:700}.zh{font-size:19px;font-weight:600;letter-spacing:1px}.tr{font-size:12px;color:var(--muted)}
+.hz{font-size:64px;font-weight:600;text-align:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px}.stat .n{font-size:22px;font-weight:900}
+.fb{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 26px;border-radius:20px 20px 0 0}
+.fb.ok{background:var(--ok-bg)}.fb.bad{background:var(--bad-bg)}
+.ring{width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--gold) var(--p),var(--line) 0);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0}
+.ring::before{content:"";position:absolute}.ring span{background:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;margin-bottom:12px}.seg div{flex:1;text-align:center;font-size:13px;font-weight:800;padding:7px;border-radius:10px;color:var(--muted);cursor:pointer}.seg div.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.pit{background:var(--gold-soft);border-radius:12px;padding:10px 12px;font-size:13px;color:#7a5200;margin-top:8px}
+.tip{font-size:11px;color:var(--muted);background:var(--bg);border-radius:8px;padding:6px 8px;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div id="stage"><div class="phone"><div class="scr" id="scr"></div></div><div id="note"></div></div>
+<script>
+// ───────────────────────── 工具 ─────────────────────────
+const go = id => { location.hash = id; };
+const tab = (on) => `<div class="tabbar">
+  ${[['learn','🏠','学习','P05'],['practice','🔁','练习','P15'],['exam','🎯','备考','P20'],['me','👤','我的','P24']].map(([k,i,l,p])=>`<div class="${on===k?'on':''}" onclick="go('${p}')"><b>${i}</b>${l}</div>`).join('')}</div>`;
+const status = `<div class="status"><span>09:41</span><span>●●● 100</span></div>`;
+const topBar = (title, back='P05', right='') => `<div class="top"><span class="back" onclick="go('${back}')">‹</span><span class="h3 sp">${title}</span>${right}</div>`;
+const screen = (inner, tb) => status + inner + (tb ? tab(tb) : '');
+const bar = (p, cls='') => `<div class="bar ${cls}"><i style="width:${p}%"></i></div>`;
+const ring = (p) => `<div class="ring" style="--p:${p}%;position:relative"><span>${p}%</span></div>`;
+
+// ───────────────────────── 页面 ─────────────────────────
+// 每页：组、标题、所属模块、数据来源、内容
+const P = {};
+P.P01 = {g:'启动', t:'欢迎', mod:'A1 账号与引导', data:['设置.界面语言'], html:()=>screen(`<div class="body" style="display:flex;flex-direction:column">
+  <div class="card hero" style="padding:28px 18px;text-align:center"><div class="m" style="color:#d7f5e7">HSK 1–9 · 印尼语讲解</div><div style="font-size:60px;font-weight:700;margin:8px 0">你好</div><div style="font-weight:800">nǐ hǎo</div></div>
+  <div class="h1" style="margin-top:8px">考 HSK，每天只练<br>最能提分的内容</div>
+  <div class="t" style="margin:8px 0 16px">告诉你离及格还差多少分，每天 10–15 分钟。</div>
+  <div class="m">界面语言</div><div class="grid2" style="grid-template-columns:1fr 1fr 1fr;margin-top:6px">
+  <div class="opt sel">Bahasa Indonesia</div><div class="opt">English</div><div class="opt">中文</div></div>
+  <div class="sp"></div><button class="btn" onclick="go('P02')">开始</button><div class="link" onclick="go('P05')">已有账号，登录</div></div>`)};
+
+P.P02 = {g:'启动', t:'设定目标', mod:'A2 目标', data:['KnowledgePoint 按 level 计数（约 x 词 + y 语法）','Topic / 任务描述','Goal.level、examDate、dailyMinutes'], html:()=>screen(`${topBar('你的目标','P01')}<div class="body">
+  <div class="h2">要考 HSK 几级？</div>
+  <div class="grid2" style="grid-template-columns:repeat(5,1fr);margin:12px 0">${[1,2,3,4,5].map(n=>`<div class="opt ${n==3?'sel':''}" style="padding:10px 0">${n}</div>`).join('')}</div>
+  <div class="card" style="background:var(--gold-soft);border:none"><div class="h3">HSK 3 需要掌握</div><div class="t">约 <b>1000 个词</b>、<b>210 个语法点</b><br>能描述人和地方、说明理由，在机场、医院能沟通。</div><div class="tip">按 2025 新版考纲；新版 HSK 2026-12-13 开考</div></div>
+  <div class="h3" style="margin-top:6px">考试日期</div><div class="card row" style="margin-top:6px"><span>📅</span><span class="h3 sp">2027 年 3 月 12 日</span><span class="m">还有 111 天</span></div>
+  <div class="h3">每天学多久</div><div class="grid2" style="grid-template-columns:repeat(4,1fr);margin-top:6px">${['5','10','15','20'].map(n=>`<div class="opt ${n=='15'?'sel':''}" style="padding:10px 0">${n}′</div>`).join('')}</div>
+  <button class="btn" onclick="go('P03')">下一步：测一测现在的水平</button></div>`)};
+
+P.P03 = {g:'启动', t:'快速测试', mod:'A3 水平测试', data:['Paper(kind=placement) 抽 5 题','Item.primaryPointId → 初始化 KnowledgeState'], html:()=>screen(`${topBar('快速测试 · 2 / 5','P02')}<div class="body">
+  ${bar(40)}<div style="margin-top:16px" class="chip bl">🎧 听力</div><div class="h2" style="margin:10px 0">听录音，选出你听到的句子</div>
+  <div class="card row" style="justify-content:center;padding:22px"><span style="font-size:34px">🔊</span><span class="chip">0.6×</span></div>
+  <div class="opt">我想去医院。</div><div class="opt sel">我想去银行。</div><div class="opt">他想去学校。</div>
+  <div class="link">现在不方便听</div><div style="height:20px"></div><button class="btn" onclick="go('P04')">下一题</button></div>`)};
+
+P.P04 = {g:'启动', t:'测试结果与计划', mod:'A3 → A2 → C1', data:['ScoreEstimate（由测试作答算出）','Goal.startPointId → Lesson','计划：Goal.examDate 倒推'], html:()=>screen(`<div class="body">
+  <div class="m" style="text-align:center;margin-top:20px">测试完成</div><div class="h1" style="text-align:center;margin:6px 0 16px">你现在大约能考</div>
+  <div class="card hero"><div class="score"><span class="n">96</span><span>/ 300</span><span class="sp"></span><span class="m" style="color:#d7f5e7">及格约 180</span></div>
+  <div class="gauge"><i style="width:32%"></i><u style="left:60%"></u></div><div class="m" style="color:#d7f5e7">还差 84 分 · 估算（官方分值未公布）</div></div>
+  <div class="grid2"><div class="stat"><div class="m">听力</div><div class="n">38</div>${bar(38,'blue')}</div><div class="stat"><div class="m">阅读</div><div class="n">41</div>${bar(41,'blue')}</div><div class="stat"><div class="m">书写</div><div class="n">17</div>${bar(17,'blue')}</div><div class="stat"><div class="m">词汇覆盖</div><div class="n">310</div><div class="m">/ 1000</div></div></div>
+  <div class="card" style="margin-top:12px"><div class="h3">你的计划</div><div class="t">从 <b>HSK 3 · 第 1 单元</b> 开始<br>每周 3 课 + 1 组提分练习，考前 4 周起每两周模考<br>按计划，考前预计可到 <b>195</b> 分</div></div>
+  <button class="btn" onclick="go('P05')">开始学习</button><div class="link">登录保存进度</div></div>`)};
+
+P.P05 = {g:'学习', t:'学习首页', mod:'B1 课程 · C1 今天 · D1 预计分数', data:['Goal.level / examDate','ScoreEstimate.total（估算）','TodayPlan.parts / minutes','LessonProgress + Lesson.sections','Unit.title'], html:()=>screen(`<div class="body">
+  <div class="row"><span class="chip b">HSK 3</span><span class="m">考试还有 111 天</span><span class="sp"></span><span class="chip g">🔥 6 天</span></div>
+  <div class="card hero" style="margin-top:12px;cursor:pointer" onclick="go('P21')"><div class="m" style="color:#d7f5e7">预计分数</div><div class="score"><span class="n">142</span><span>/ 300</span><span class="sp"></span><span class="chip" style="background:rgba(255,255,255,.2);color:#fff">本周 +11</span></div>
+  <div class="gauge"><i style="width:47%"></i><u style="left:60%"></u></div><div class="m" style="color:#d7f5e7">及格约 180 · 还差 38 分</div></div>
+  <div class="card" style="border-color:var(--brand)"><div class="row"><span class="h3">今天 · 12 分钟</span><span class="sp"></span><span class="chip b">预计 +3 分</span></div>
+  <div class="t" style="margin-top:6px">① 复习 6 题（到期的词 + 上次错的语法）<br>② 第 4 课 · 语法「一 + 量词」<br>③ 提分练习 3 题 · 听力判断</div>
+  <button class="btn" onclick="go('P16')">开始今天的学习</button></div>
+  <div class="card row" style="cursor:pointer" onclick="go('P08')"><div class="ico">🍜</div><div class="sp"><div class="m">继续学习 · 第 2 单元</div><div class="h3">第 4 课《在饭馆》</div><div class="secs"><span class="d"></span><span class="d"></span><span class="c"></span><span></span><span></span></div></div><span>›</span></div>
+  <div class="card"><div class="row"><span class="h3">第 2 单元 · 吃饭</span><span class="sp"></span><span class="link" style="margin:0" onclick="go('P07')">单元指南</span></div>
+  <div class="list" style="margin-top:6px">${[['第 3 课','点菜','✓'],['第 4 课','在饭馆','进行中'],['第 5 课','结账','']].map(([a,b,c])=>`<div class="it" onclick="go('P08')"><span class="m">${a}</span><span class="h3 sp">${b}</span><span class="m">${c}</span></div>`).join('')}</div>
+  <div class="link" onclick="go('P06')">查看全部课程</div></div></div>`,'learn')};
+
+P.P06 = {g:'学习', t:'课程目录', mod:'B1 课程', data:['Course → Unit → Lesson','LessonProgress.sectionsDone','KnowledgeState（Lesson.newPointIds）→ 掌握 x / y'], html:()=>screen(`${topBar('HSK 3 课程')}<div class="body">
+  <div class="seg"><div>HSK 2</div><div class="on">HSK 3</div><div>HSK 4</div></div>
+  ${[['第 1 单元 · 自我介绍',100,'12 / 12'],['第 2 单元 · 吃饭',45,'7 / 15'],['第 3 单元 · 出行',0,'0 / 14']].map(([u,p,w],i)=>`<div class="card"><div class="row"><span class="h3 sp">${u}</span><span class="m">掌握 ${w} 词</span></div>${bar(p)}
+  ${i==1?`<div class="list" style="margin-top:6px">${[['3','点菜',[1,1,1,1,1]],['4','在饭馆',[1,1,2,0,0]],['5','结账',[0,0,0,0,0]]].map(([n,t,s])=>`<div class="it" onclick="go('P08')"><span class="m">第 ${n} 课</span><span class="h3 sp">${t}</span><div class="secs" style="width:90px;margin:0">${s.map(x=>`<span class="${x==1?'d':x==2?'c':''}"></span>`).join('')}</div></div>`).join('')}</div>`:''}</div>`).join('')}
+  <div class="tip">每课 5 个点 = 课文 / 生词 / 语法 / 练习 / 小测</div></div>`,'learn')};
+
+P.P07 = {g:'学习', t:'单元指南', mod:'B1 课程', data:['Unit.guide（关键句）','Lesson.newPointIds 汇总 → Word / Grammar'], html:()=>screen(`${topBar('第 2 单元 · 吃饭')}<div class="body">
+  <div class="h3">关键句</div>${[['服务员，请给我菜单。','Pelayan, tolong beri saya menu.'],['我要一杯茶。','Saya mau segelas teh.'],['一共多少钱？','Semuanya berapa?']].map(([a,b])=>`<div class="bubble">🔊 <span class="zh" style="font-size:16px">${a}</span><div class="tr">${b}</div></div>`).join('')}
+  <div class="h3" style="margin-top:8px">本单元考点</div><div class="card"><div class="m">词汇 15</div><div style="margin:6px 0;line-height:2">${['菜单','米饭','面条','服务员','杯','碗','一共','钱'].map(w=>`<span class="chip">${w}</span> `).join('')}…</div><div class="m">语法 3</div><div class="t">一 + 量词 + 名词 · 想 / 要 · 多少</div></div>
+  <button class="btn line">已经会了？测一测，跳过本单元</button></div>`)};
+
+P.P08 = {g:'学习', t:'课页', mod:'B2 课', data:['Lesson.title / scene / estMinutes','Lesson.newPointIds → Word / Grammar','Lesson.sections + LessonProgress.sectionsDone','KnowledgeState → 掌握 x / y'], html:()=>screen(`${topBar('第 4 课')}<div class="body">
+  <div class="card hero" style="background:linear-gradient(135deg,#16A36F,#0D7F53)"><div style="font-size:40px">🍜</div><div class="h1">在饭馆</div><div class="m" style="color:#d7f5e7">Di restoran · 约 25 分钟 · 掌握 3 / 8 词</div></div>
+  <div class="h3">本课学什么</div><div class="card"><div style="line-height:2">${['菜单','米饭','面条','杯','碗','服务员','想','要'].map((w,i)=>`<span class="chip ${i<3?'b':''}">${w}</span> `).join('')}</div><div class="t" style="margin-top:6px">语法：<b>一 + 量词 + 名词</b>（一杯茶、一碗米饭）</div></div>
+  <div class="list card">${[['📖','课文','服务员和客人的对话 · 6 句','✓','P09'],['🔤','生词','8 个词 · 先学后练','✓','P10'],['🧩','语法','一 + 量词 + 名词','进行中','P11'],['✍️','练习','听说读写 12 题 · HSK 题型','','P12'],['🏁','小测','10 题 · 计入预计分数','','P14']].map(([i,a,b,c,p])=>`<div class="it" onclick="go('${p}')"><div class="ico">${i}</div><div class="sp"><div class="h3">${a}</div><div class="m">${b}</div></div><span class="m">${c}</span></div>`).join('')}</div>
+  <button class="btn" onclick="go('P11')">继续：语法</button></div>`)};
+
+P.P09 = {g:'学习', t:'课文环节', mod:'B2 课 · 课文', data:['Material(dialogue).lines：speaker、汉字、拼音、翻译、音频'], html:()=>screen(`${topBar('课文 · 在饭馆','P08','<span class="chip">拼音 开</span>')}<div class="body">
+  <div class="card row" style="background:var(--brand-soft);border:none"><span>▶</span><span class="h3 sp">播放全文</span><span class="chip">0.6×</span></div>
+  ${[['l','服务员','fúwùyuán','您好，请问几位？','Halo, berapa orang?'],['r','我','wǒ','两位。请给我菜单。','Dua orang. Tolong beri saya menu.'],['l','服务员','fúwùyuán','您想吃什么？','Mau makan apa?'],['r','我','wǒ','我要一碗面条，一杯茶。','Saya mau semangkuk mi, segelas teh.']].map(([s,n,p,z,t])=>`<div class="bubble ${s=='r'?'r':''}"><div class="m">${n}</div><div class="zh">${z}</div><div class="tr">${t}</div></div>`).join('')}
+  <div class="tip">点任一句播放；点任一字看释义（轻量气泡）</div>
+  <button class="btn line" onclick="go('P13')">🎤 跟读这段对话</button><button class="btn" onclick="go('P08')">完成课文</button></div>`)};
+
+P.P10 = {g:'学习', t:'生词环节', mod:'B2 课 · 生词', data:['Word.hanzi / pinyin / pos / meaning / audio / image / examples','Item（每个词 1 道小测）'], html:()=>screen(`${topBar('生词 · 3 / 8','P08')}<div class="body">
+  ${bar(37)}<div class="card" style="margin-top:14px;text-align:center"><div class="chip b" style="margin-bottom:6px">新词</div><div class="hz">碗</div><div class="py" style="font-size:16px">wǎn</div><div style="font-size:34px;margin:6px 0">🔊</div><div class="h3">mangkuk <span class="chip">量词</span> <span class="chip">HSK 3</span></div>
+  <div class="bubble" style="max-width:100%;margin-top:12px;text-align:left"><div class="zh" style="font-size:16px">我要一<span style="color:var(--gold-d)">碗</span>米饭。</div><div class="tr">Saya mau semangkuk nasi.</div></div>
+  <div class="row" style="justify-content:center;gap:18px;margin-top:6px"><span class="chip">🎤 跟读</span><span class="chip">✍️ 笔顺</span><span class="chip">☆ 收藏</span></div></div>
+  <button class="btn" onclick="go('P12')">继续（接着考这个词）</button></div>`)};
+
+P.P11 = {g:'学习', t:'语法环节', mod:'B2 课 · 语法', data:['Grammar.pattern / explain','Grammar.idContrast（印尼语对比）','Grammar.pitfalls（印尼人易错点）','Grammar.examples'], html:()=>screen(`${topBar('语法','P08')}<div class="body">
+  <div class="chip p">HSK 3 · 语法</div><div class="h1" style="margin:8px 0">一 + 量词 + 名词</div>
+  <div class="t">中文里数量后面要加<b>量词</b>，再接名词。不同东西用不同量词。</div>
+  <div class="card" style="margin-top:12px"><div class="m">对比印尼语</div><div class="t">印尼语：<b>se</b>gelas teh（se- + 容器）<br>中文：<b>一杯</b>茶（数字 + 量词）</div></div>
+  <div class="pit">⚠️ <b>印尼学员常错：</b>漏掉量词<br>✗ 我要一茶。　✓ 我要<b>一杯</b>茶。</div>
+  <div class="h3" style="margin-top:12px">例句</div>${[['一杯茶','segelas teh'],['一碗米饭','semangkuk nasi'],['两个人','dua orang']].map(([a,b])=>`<div class="bubble" style="max-width:100%">🔊 <span class="zh" style="font-size:16px">${a}</span> <span class="tr">${b}</span></div>`).join('')}
+  <button class="btn" onclick="go('P12')">练 3 题</button></div>`)};
+
+P.P12 = {g:'学习', t:'题目与反馈', mod:'B3 题型引擎', data:['Item.stem / payload / instruction','Item.explanation','Item.primaryPointId → Grammar.pitfalls','作答 → Attempt'], html:()=>screen(`${topBar('练习 · 5 / 12','P08')}<div class="body">
+  ${bar(42)}<div style="margin-top:14px" class="chip p">语法 · 量词</div><div class="h2" style="margin:10px 0">选出正确的句子</div>
+  <div class="opt bad">我要一茶。</div><div class="opt sel">我要一杯茶。</div><div class="opt">我要杯一茶。</div></div>
+  <div class="fb bad"><div class="row"><span style="font-size:22px">✗</span><span class="h3" style="color:var(--bad)">还差一点</span><span class="sp"></span><span class="m">问为什么</span></div>
+  <div class="t" style="margin-top:4px">正确答案：<b>我要一杯茶。</b></div><div class="pit" style="margin-top:6px">印尼学员常错：数字后面要加量词「杯」。</div>
+  <button class="btn" style="background:var(--bad);box-shadow:0 4px 0 #b8333a" onclick="go('P13')">知道了</button></div>`)};
+
+P.P13 = {g:'学习', t:'跟读逐字反馈', mod:'B3 题型引擎 · 口语', data:['判分结果 chars[] / issues[]（tone / initial / final）','申诉 → Attempt(kind=appeal)'], html:()=>screen(`${topBar('跟读','P09')}<div class="body">
+  <div class="card" style="text-align:center"><div class="m">你的得分</div><div style="font-size:44px;font-weight:900;color:var(--ok)">82</div>
+  <div style="font-size:30px;letter-spacing:6px;margin-top:6px">我<span style="color:var(--bad);border-bottom:3px solid var(--bad)">想</span>吃面<span style="color:var(--gold-d);border-bottom:3px solid var(--gold)">条</span>。</div></div>
+  <div class="card" style="border-color:var(--bad)"><div class="row"><span class="h2">想</span><span class="py" style="font-size:14px">xiǎng</span><span class="sp"></span><span class="chip r">声调</span></div>
+  <div class="t" style="margin-top:6px">应读<b>第三声</b>，听起来像<b>第二声</b>。先降再升：xiǎng ↘↗</div>
+  <div class="row" style="gap:8px;margin-top:10px"><span class="chip">🔊 标准音</span><span class="chip">🐢 慢速</span><span class="chip">🎤 再读一次</span></div></div>
+  <div class="card"><div class="row"><span class="h2">条</span><span class="py" style="font-size:14px">tiáo</span><span class="sp"></span><span class="chip g">韵母</span></div><div class="t">韵母 iao 不够饱满，嘴型从 i 滑到 ao。</div></div>
+  <div class="link">我读对了（提交复核）</div><button class="btn" onclick="go('P14')">继续</button></div>`)};
+
+P.P14 = {g:'学习', t:'课完成', mod:'B2 课 → D1 预计分数', data:['本次 Attempt 汇总（正确率、用时）','KnowledgeState 变化（学会的考点）','ScoreEstimate 前后差'], html:()=>screen(`<div class="body" style="text-align:center">
+  <div style="font-size:64px;margin-top:16px">🏆</div><div class="h1">第 4 课完成！</div><div class="m">在饭馆</div>
+  <div class="grid2" style="grid-template-columns:repeat(3,1fr);margin:16px 0"><div class="stat"><div class="m">正确率</div><div class="n" style="color:var(--ok)">86%</div></div><div class="stat"><div class="m">用时</div><div class="n" style="color:var(--blue)">23′</div></div><div class="stat"><div class="m">新学</div><div class="n" style="color:var(--gold-d)">9</div></div></div>
+  <div class="card hero" style="text-align:left"><div class="m" style="color:#d7f5e7">预计分数</div><div class="score"><span class="n">142</span><span>→</span><span class="n" style="color:#FFE27A">146</span><span class="sp"></span><span class="chip" style="background:rgba(255,255,255,.2);color:#fff">+4</span></div></div>
+  <div class="card" style="text-align:left"><div class="h3">学会的考点</div><div style="line-height:2;margin-top:6px">${['菜单','米饭','面条','杯','碗','服务员','想','要'].map(w=>`<span class="chip b">${w}</span> `).join('')}<span class="chip p">一 + 量词</span></div><div class="m" style="margin-top:6px">答错的 2 题已加入复习</div></div>
+  <button class="btn" onclick="go('P08')">下一课：结账</button><div class="link" onclick="go('P05')">回到首页</div></div>`)};
+
+P.P15 = {g:'练习', t:'练习首页', mod:'C1 今天 · C2 复习 · C3 知识库', data:['TodayPlan','KnowledgeState.due ≤ 今天 的数量','最近答错的 Item 数','KnowledgePoint 计数 × KnowledgeState'], html:()=>screen(`<div class="body">
+  <div class="h1">练习</div>
+  <div class="card" style="border-color:var(--brand);margin-top:12px"><div class="row"><span class="h3">今天的提分清单 · 12 分钟</span></div><div class="t" style="margin-top:6px">复习 6 · 新内容 1 段 · 提分练习 3</div><button class="btn" onclick="go('P16')">开始</button></div>
+  <div class="grid2"><div class="stat" onclick="go('P16')" style="cursor:pointer"><div class="m">今日到期复习</div><div class="n">18</div><div class="m">词 12 · 语法 6</div></div><div class="stat" style="cursor:pointer"><div class="m">错题</div><div class="n" style="color:var(--bad)">7</div><div class="m">量词 3 · 声调 4</div></div></div>
+  <div class="card" style="margin-top:12px"><div class="row"><span class="h3 sp">知识库</span><span class="link" style="margin:0" onclick="go('P18')">全部 ›</span></div>
+  <div class="list">${[['🔤','词汇','掌握 410 / 1000','41'],['字','汉字','掌握 380 / 900','42'],['🧩','语法','掌握 58 / 210','28']].map(([i,a,b,p])=>`<div class="it" onclick="go('P18')"><div class="ico">${i}</div><div class="sp"><div class="h3">${a}</div><div class="m">${b}</div></div>${ring(+p)}</div>`).join('')}</div></div>
+  <div class="card row"><div class="ico">🔊</div><div class="sp"><div class="h3">拼音与声调</div><div class="m">声调练习 · 拼音表</div></div>›</div></div>`,'practice')};
+
+P.P16 = {g:'练习', t:'今天（进行中）', mod:'C1 今天', data:['TodayPlan.parts[i]（review / lesson-section / drill）','每段题目 → Attempt'], html:()=>screen(`${topBar('今天 · 第 1 / 3 段','P05')}<div class="body">
+  <div class="row" style="gap:6px"><div class="sp">${bar(100)}</div><div class="sp">${bar(30,'gold')}</div><div class="sp">${bar(0)}</div></div>
+  <div class="m" style="margin-top:6px">① 复习 6 题　② 新内容　③ 提分练习</div>
+  <div class="chip bl" style="margin-top:14px">复习 · 上次答错</div><div class="h2" style="margin:10px 0">「碗」是什么意思？</div>
+  <div class="opt">gelas</div><div class="opt sel">mangkuk</div><div class="opt">piring</div><div class="opt">sendok</div>
+  <div class="tip">点选即提交；做完一段自动进入下一段，中途退出下次从这里继续</div>
+  <button class="btn" onclick="go('P17')">（演示）跳到今天完成</button></div>`)};
+
+P.P17 = {g:'练习', t:'今天完成', mod:'C1 → D1 · E2', data:['今日 Attempt 汇总','KnowledgeState 变化','ScoreEstimate 前后差','DailySummary.streakExtended'], html:()=>screen(`<div class="body" style="text-align:center">
+  <div style="font-size:60px;margin-top:20px">🔥</div><div class="h1">今天完成！连续 7 天</div>
+  <div class="card hero" style="text-align:left;margin-top:16px"><div class="m" style="color:#d7f5e7">今天提分</div><div class="score"><span class="n">146</span><span>→</span><span class="n" style="color:#FFE27A">149</span><span class="sp"></span><span class="chip" style="background:rgba(255,255,255,.2);color:#fff">+3</span></div></div>
+  <div class="grid2" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><div class="m">用时</div><div class="n">12′</div></div><div class="stat"><div class="m">复习</div><div class="n">6</div></div><div class="stat"><div class="m">学会</div><div class="n">5</div></div></div>
+  <div class="card" style="text-align:left;margin-top:12px"><div class="h3">明天</div><div class="t">到期复习 9 个词 · 第 5 课课文 · 听力第 2 部分</div></div>
+  <button class="btn" onclick="go('P05')">好的</button></div>`)};
+
+P.P18 = {g:'练习', t:'知识库', mod:'C3 知识库', data:['KnowledgePoint（word / char / grammar）','KnowledgeState.state / mastery','筛选：level、Lesson'], html:()=>screen(`${topBar('知识库','P15','<span>🔍</span>')}<div class="body">
+  <div class="seg"><div class="on">词汇</div><div>汉字</div><div>语法</div></div>
+  <div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip b">全部</span><span class="chip">最新</span><span class="chip r">薄弱 23</span><span class="chip g">待复习 12</span><span class="chip">已熟悉</span></div>
+  <div class="row" style="gap:6px;margin:8px 0"><span class="chip">HSK 3 ▾</span><span class="chip">第 2 单元 ▾</span></div>
+  <div class="list card">${[['碗','wǎn','mangkuk',35],['杯','bēi','gelas',63],['菜单','càidān','menu',80],['服务员','fúwùyuán','pelayan',72],['一共','yígòng','semuanya',20]].map(([h,p,m,v])=>`<div class="it" onclick="go('P19')"><div class="sp"><div class="py">${p}</div><div class="zh">${h}</div><div class="m">${m}</div></div>${ring(v)}</div>`).join('')}</div>
+  <button class="btn gold">练这些薄弱词（23）</button></div>`,'practice')};
+
+P.P19 = {g:'练习', t:'词条详情', mod:'C3 知识库', data:['Word.*（拼音、词性、释义、例句、图片、音频、笔顺）','KnowledgeState.mastery / familiar / due','所属 Lesson（引用）','Favorite'], html:()=>screen(`${topBar('','P18','<span>☆</span>')}<div class="body">
+  <div class="row" style="gap:6px"><span class="chip">第 4 课</span><span class="chip">HSK 3</span><span class="sp"></span><span class="chip">○ 已熟悉</span></div>
+  <div class="row" style="margin-top:12px"><div class="sp"><div class="py" style="font-size:16px">wǎn</div><div class="hz" style="text-align:left">碗</div></div>${ring(35)}</div>
+  <div class="row" style="gap:8px"><span class="chip g">量词</span><span class="h3">mangkuk</span><span class="sp"></span><span>✍️ 🔊</span></div>
+  <div class="card" style="margin-top:12px"><div class="m">例句</div><div class="zh" style="font-size:17px">我要一<span style="color:var(--gold-d)">碗</span>米饭。</div><div class="tr">Saya mau semangkuk nasi.</div></div>
+  <div class="card"><div class="m">复习</div><div class="t">上次答错 · 明天到期 · 已练 4 次</div></div>
+  <div class="card"><div class="m">常见搭配</div><div style="line-height:2"><span class="chip">一碗米饭</span> <span class="chip">一碗面</span> <span class="chip">两碗汤</span></div></div></div>`)};
+
+P.P20 = {g:'备考', t:'备考首页', mod:'D1 预计分数 · D2 分项 · D3 模考', data:['ScoreEstimate.total / parts / coverage','QuestionType（按级别）','PaperResult（最近）'], html:()=>screen(`<div class="body">
+  <div class="row"><span class="h1 sp">备考</span><span class="chip b">HSK 3 · 111 天</span></div>
+  <div class="card hero" style="margin-top:12px;cursor:pointer" onclick="go('P21')"><div class="m" style="color:#d7f5e7">预计分数（估算）</div><div class="score"><span class="n">142</span><span>/ 300</span><span class="sp"></span><span>›</span></div><div class="gauge"><i style="width:47%"></i><u style="left:60%"></u></div><div class="m" style="color:#d7f5e7">及格约 180 · 最弱：书写</div></div>
+  <div class="h3">分项练习</div><div class="grid2" style="grid-template-columns:repeat(3,1fr);margin:8px 0 12px">${[['🎧','听力','52'],['📖','阅读','61'],['✍️','书写','29']].map(([i,a,s])=>`<div class="stat" style="text-align:center;cursor:pointer" onclick="go('P22')"><div style="font-size:24px">${i}</div><div class="h3">${a}</div><div class="m">${s} / 100</div></div>`).join('')}</div>
+  <div class="h3">模考</div><div class="list card">${[['模考 1','上次 138 分 · 11 月 10 日','P23'],['模考 2','70 题 · 约 85 分钟',''],['模考 3','70 题 · 约 85 分钟','']].map(([a,b,p])=>`<div class="it" onclick="${p?`go('${p}')`:''}"><div class="ico">📝</div><div class="sp"><div class="h3">${a}</div><div class="m">${b}</div></div>›</div>`).join('')}</div>
+  <div class="tip">考前 4 周起每两周提醒一次模考；模考成绩用来校准预计分数</div></div>`,'exam')};
+
+P.P21 = {g:'备考', t:'预计分数详情', mod:'D1 预计分数', data:['ScoreEstimate.parts','ScoreEstimate.coverage（词 x / y、语法 x / y）','QuestionType.examWeight','提分建议：掌握度最低 × 权重最高的考点'], html:()=>screen(`${topBar('预计分数','P20')}<div class="body">
+  <div class="card"><div class="score"><span class="n" style="color:var(--brand)">142</span><span>/ 300 · 及格约 180</span></div><div class="m" style="margin-top:6px">估算：按新版考纲与你的掌握度计算，官方分值公布后校准</div></div>
+  ${[['🎧 听力',52,'听句子判断对错 68% · 听对话选答案 41%'],['📖 阅读',61,'选词填空 72% · 阅读理解 50%'],['✍️ 书写',29,'排列句子 40% · 看图写汉字 18%']].map(([a,s,d])=>`<div class="card"><div class="row"><span class="h3 sp">${a}</span><span class="h3">${s}</span><span class="m">/ 100</span></div>${bar(s,'blue')}<div class="m" style="margin-top:6px">${d}</div></div>`).join('')}
+  <div class="h3">考纲覆盖</div><div class="grid2" style="margin:8px 0 12px"><div class="stat"><div class="m">词汇</div><div class="n">410<span class="m"> / 1000</span></div>${bar(41)}</div><div class="stat"><div class="m">语法</div><div class="n">58<span class="m"> / 210</span></div>${bar(28)}</div></div>
+  <div class="card" style="background:var(--gold-soft);border:none"><div class="h3">最快提分</div><div class="t">练「看图写汉字」10 题，预计 +6 分</div><button class="btn gold">加入今天</button></div></div>`)};
+
+P.P22 = {g:'备考', t:'分项练习', mod:'D2 分项练习', data:['QuestionType（level=3, part=听力）','Item（按 qtypeId 抽题）'], html:()=>screen(`${topBar('听力练习','P20')}<div class="body">
+  ${[['第一部分','听句子，判断对错','10 题 · 68%'],['第二部分','听对话，选择答案','10 题 · 41%'],['第三部分','听短文，回答问题','10 题 · 未练']].map(([a,b,c],i)=>`<div class="card row"><div class="ico">${i+1}</div><div class="sp"><div class="h3">${a} · ${b}</div><div class="m">${c}</div></div><span class="chip ${i==1?'r':''}">${i==1?'最弱':'练'}</span></div>`).join('')}
+  <div class="tip">题型按 2025 新版 HSK 3：听力 30 题约 23 分钟（10 × 3）</div><button class="btn">练最弱的：第二部分</button></div>`)};
+
+P.P23 = {g:'备考', t:'模考报告', mod:'D3 模考与报告', data:['PaperResult.total / parts','上次 PaperResult','Attempt.pointIds 中答错最多的考点'], html:()=>screen(`${topBar('模考 1 · 报告','P20')}<div class="body">
+  <div class="card" style="text-align:center"><div class="m">总分（估算）</div><div style="font-size:48px;font-weight:900">138</div><div class="m">上次 121 · +17</div></div>
+  <div class="grid2" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><div class="m">听力</div><div class="n">49</div></div><div class="stat"><div class="m">阅读</div><div class="n">60</div></div><div class="stat"><div class="m">书写</div><div class="n">29</div></div></div>
+  <div class="card" style="margin-top:12px"><div class="h3">失分最多的考点</div><div class="list">${[['量词（杯 / 碗 / 个）','错 5 题'],['「了」的用法','错 4 题'],['听力 · 数字与时间','错 4 题']].map(([a,b])=>`<div class="it"><span class="h3 sp">${a}</span><span class="m">${b}</span></div>`).join('')}</div><button class="btn gold">把这些加入今天</button></div>
+  <div class="link">逐题回看</div></div>`)};
+
+P.P24 = {g:'我的', t:'我的', mod:'E1 记录 · A2 目标 · 设置', data:['Goal','DailySummary（本周）','ScoreEstimate 历史 → 提分曲线','Favorite 计数'], html:()=>screen(`<div class="body">
+  <div class="row"><div class="ico" style="width:56px;height:56px;border-radius:50%;background:var(--brand);color:#fff;font-weight:900">R</div><div class="sp"><div class="h2">Rina</div><div class="m">目标 HSK 3 · 2027-03-12 ›</div></div></div>
+  <div class="card" style="margin-top:14px"><div class="row"><span class="h3 sp">提分曲线</span><span class="chip b">4 周 +46</span></div>
+  <svg viewBox="0 0 300 80" style="width:100%;margin-top:8px"><polyline fill="none" stroke="#16A36F" stroke-width="3" points="0,70 50,62 100,55 150,48 200,38 250,30 300,22"/><line x1="0" y1="18" x2="300" y2="18" stroke="#FFB31A" stroke-dasharray="4"/></svg><div class="m">虚线：及格约 180</div></div>
+  <div class="grid2"><div class="stat"><div class="m">本周学习</div><div class="n">5 天</div></div><div class="stat"><div class="m">本周时长</div><div class="n">68′</div></div></div>
+  <div class="list card" style="margin-top:12px">${[['📊','本周周报','分享给家长','P25'],['☆','我的收藏','词 12 · 语法 3',''],['🔔','学习提醒','每天 20:00',''],['🌐','语言','界面 · 讲解 · 拼音',''],['⚙️','设置','声音、离线、账号','']].map(([i,a,b,p])=>`<div class="it" onclick="${p?`go('${p}')`:''}"><div class="ico">${i}</div><div class="sp"><div class="h3">${a}</div><div class="m">${b}</div></div>›</div>`).join('')}</div></div>`,'me')};
+
+P.P25 = {g:'我的', t:'周报（可分享）', mod:'E1 记录与周报', data:['DailySummary（7 天）','KnowledgeState 本周新掌握','ScoreEstimate 周初 / 周末'], html:()=>screen(`${topBar('本周周报','P24')}<div class="body">
+  <div class="card hero" style="text-align:center;padding:22px"><div class="m" style="color:#d7f5e7">Rina 的 HSK 3 学习周报 · 11 月 17–23 日</div><div class="score" style="justify-content:center;margin:10px 0"><span class="n">+9</span><span>分</span></div><div class="m" style="color:#d7f5e7">预计分数 140 → 149 · 及格约 180</div></div>
+  <div class="grid2" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><div class="m">学习</div><div class="n">5 天</div></div><div class="stat"><div class="m">时长</div><div class="n">68′</div></div><div class="stat"><div class="m">学会</div><div class="n">32 词</div></div></div>
+  <div class="card" style="margin-top:12px"><div class="row" style="gap:4px">${['一','二','三','四','五','六','日'].map((d,i)=>`<div style="flex:1;text-align:center"><div style="height:${[30,46,0,38,52,20,0][i]}px;background:${[30,46,0,38,52,20,0][i]?'var(--brand)':'var(--line)'};border-radius:6px;margin-top:${56-[30,46,0,38,52,20,0][i]}px"></div><div class="m">${d}</div></div>`).join('')}</div></div>
+  <button class="btn" style="background:#25D366;box-shadow:0 4px 0 #1a9e4d">分享到 WhatsApp</button><div class="tip" style="text-align:center">家长不用装 App，收到的是一张图片 + 链接</div></div>`)};
+
+// ───────────────────────── 渲染 ─────────────────────────
+const groups = ['启动','学习','练习','备考','我的'];
+document.getElementById('nav').innerHTML = `<h1>eChinese 原型 v2</h1><div class="sub">toC · HSK 快速提分<br>设计：docs/sop/05-产品设计.md<br>数据：docs/sop/07-数据模型.md<br>（原型用中文便于评审，正式界面以印尼语为准）</div>` +
+  groups.map(g=>`<div class="grp">${g}</div>` + Object.entries(P).filter(([k,v])=>v.g===g).map(([k,v])=>`<a data-id="${k}" onclick="go('${k}')">${k} ${v.t}</a>`).join('')).join('');
+function render(){
+  const id = (location.hash||'#P01').slice(1); const p = P[id] || P.P01;
+  document.getElementById('scr').innerHTML = p.html();
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.id===id));
+  document.getElementById('note').innerHTML = `<h2>${id} ${p.t}</h2><span class="tag">${p.mod}</span><h3>数据来源（07-数据模型）</h3><ul>${p.data.map(d=>`<li>${d}</li>`).join('')}</ul><h3>操作</h3><div>点击手机里的按钮、卡片、Tab 跳转；左侧目录直接跳到任一页。</div>`;
+}
+window.addEventListener('hashchange', render); render();
+</script>
+</body>
+</html>
