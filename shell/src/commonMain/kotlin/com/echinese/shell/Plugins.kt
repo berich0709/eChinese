@@ -45,6 +45,7 @@ import com.echinese.feature.learn.nodes.MilestoneNode
 import com.echinese.feature.learn.nodes.NodeStrings
 import com.echinese.feature.learn.nodes.PaperNode
 import com.echinese.feature.learn.nodes.ReviewNode
+import com.echinese.feature.learn.study.StudyStrings
 import com.echinese.feature.practice.PracticeStrings
 import com.echinese.feature.practice.session.ReviewEntry
 import com.echinese.feature.practice.tools.PinyinChartEntry
@@ -207,6 +208,7 @@ object Plugins {
         NavStrings,
         ScanStrings,
         LearnStrings,
+        StudyStrings,
         PracticeStrings,
         ToolsStrings,
         ReviewStrings,
