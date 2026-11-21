@@ -1,5 +1,6 @@
 package com.echinese.core.data.learning
 
+import com.echinese.core.model.learning.ItemRef
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.learning.ProgressSnapshot
 import com.echinese.core.model.score.ScoreResult
@@ -21,6 +22,7 @@ import kotlin.time.Instant
 
 private const val MS_PER_MINUTE = 60_000L
 private const val KIND_COMPLETE = "complete"
+private const val KIND_ANSWER = "answer"
 private const val EXTRA_XP = "xp"
 private const val WORD_TAG_PREFIX = "word:"
 
@@ -104,3 +106,18 @@ private fun streakLength(completeDays: Set<LocalDate>, today: LocalDate): Int {
 /** extra 里的数值字段可能是数字也可能是字符串（LessonSession 写的是字符串），两种都认。 */
 private fun JsonObject.intField(key: String): Int? =
     (this[key] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+
+/**
+ * 本机错题：作答事件里按题目编号取最后一次判分结果，最后一次答错的算错题（之后答对就移出）。
+ * 顺序按最近一次答错的时间从新到旧；没有题目编号或没有判分的事件忽略。
+ */
+fun localWrongItems(events: List<LearningEvent>): List<ItemRef> {
+    val last = LinkedHashMap<String, LearningEvent>()
+    events.filter { it.kind == KIND_ANSWER && it.itemId != null && it.result is ScoreResult.Graded }
+        .sortedBy { it.atMs }
+        .forEach { last[it.itemId!!] = it }
+    return last.values
+        .filter { (it.result as ScoreResult.Graded).correct.not() }
+        .sortedByDescending { it.atMs }
+        .map { ItemRef(it.itemId!!, it.itemVersion, it.knowledge) }
+}

@@ -39,3 +39,7 @@ SELECT * FROM content_blob WHERE pinned = 0 ORDER BY lastAccess ASC LIMIT ?;
 -- 删除 lastAccess 早于给定时间的未固定内容；固定保留的内容不受影响。
 evictUnpinnedOlderThan:
 DELETE FROM content_blob WHERE pinned = 0 AND lastAccess < ?;
+
+-- 清空全部内容缓存（演示内容整包版本变化时，见 content/ContentReset.kt）。
+deleteAll:
+DELETE FROM content_blob;

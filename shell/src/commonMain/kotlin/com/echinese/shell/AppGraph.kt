@@ -23,6 +23,8 @@ import com.echinese.core.data.db.createDatabase
 import com.echinese.core.data.db.EchineseDb
 import app.cash.sqldelight.db.SqlDriver
 import com.echinese.core.data.mock.demoRepositories
+import com.echinese.core.data.mock.demoContentVersion
+import com.echinese.core.data.content.resetContentCacheIfChanged
 import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.platform.api.PlatformServices
 import com.echinese.engine.scoring.api.PendingScoreService
@@ -65,6 +67,8 @@ class AppGraph(
             DataSourceMode.Mock, DataSourceMode.Real -> mockRepositories(platform.clock) // Real 在后端联调时接入
         }
         val local = db ?: return@run base
+        // 演示包内容更新后，清掉手机上旧的内容缓存（学习进度不受影响）
+        if (mode == DataSourceMode.Demo) resetContentCacheIfChanged(local, demoContentVersion())
         // 已经有本地实现的仓库换成数据库版本：设置持久化、学习事件先落库再同步（上报暂用 Mock 接口）
         // 内容接口暂用 Mock（与 Mock 仓库共用同一份数据，乐观进度与成绩回写保持一致）
         val contentApi = MockContentApi(base.courses as MockCourseRepository, base.papers as MockPaperRepository)

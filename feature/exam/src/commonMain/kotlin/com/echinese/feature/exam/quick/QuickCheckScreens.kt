@@ -133,7 +133,8 @@ internal fun QuickCheckResultScreen(outcome: PlacementOutcome, onStart: () -> Un
     val t = LocalTokens.current
     val s = LocalStrings.current
     val level = outcome.level.trim()
-    val subtitle = outcome.unitNo?.let { s.format("exam.quick.result_unit", it) }
+    // 从第 1 单元开始时前面没有内容可标记，统一说「从第一课开始」
+    val subtitle = outcome.unitNo?.takeIf { it > 1 }?.let { s.format("exam.quick.result_unit", it) }
         ?: s["exam.quick.result_first"]
     Column(
         Modifier

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.TimeZone
 
@@ -73,16 +74,30 @@ class DbLearningRepository(
     private fun createStatsFlow(courseId: String): StateFlow<ProgressSnapshot> {
         val base = delegate.progress(courseId)
 
-        fun stats(snapshot: ProgressSnapshot): ProgressSnapshot =
-            computeStats(eventQuery.executeAsList().map(LearningEventCodec::toEvent), clock.nowMs(), zone, snapshot)
+        fun stats(snapshot: ProgressSnapshot): ProgressSnapshot {
+            val events = eventQuery.executeAsList().map(LearningEventCodec::toEvent)
+            val stats = computeStats(events, clock.nowMs(), zone, snapshot)
+            // 待复习数至少包含本机还没答对的错题（服务端的数也可能已经算进去，取较大值避免重复）
+            return stats.copy(reviewDue = maxOf(stats.reviewDue, localWrongItems(events).size))
+        }
 
         return combine(base, revision) { snapshot, _ -> stats(snapshot) }
             .stateIn(scope, SharingStarted.Eagerly, stats(base.value))
     }
 
-    override fun reviewQueue(): Flow<ReviewQueue> = delegate.reviewQueue()
+    /** 本机错题随事件变化（最后一次答错、之后没答对的题）。 */
+    private val localWrong: Flow<List<ItemRef>> =
+        revision.map { localWrongItems(eventQuery.executeAsList().map(LearningEventCodec::toEvent)) }
 
-    override fun wrongBook(): Flow<List<ItemRef>> = delegate.wrongBook()
+    /** 今日复习 = 服务端下发的队列 + 本机错题（还没同步的错题也要能马上复习）。 */
+    override fun reviewQueue(): Flow<ReviewQueue> = combine(delegate.reviewQueue(), localWrong) { queue, wrong ->
+        queue.copy(dueToday = (queue.dueToday + wrong).distinctBy { it.itemId })
+    }
+
+    /** 错题本 = 服务端错题 + 本机错题，按题目去重。 */
+    override fun wrongBook(): Flow<List<ItemRef>> = combine(delegate.wrongBook(), localWrong) { server, wrong ->
+        (wrong + server).distinctBy { it.itemId }
+    }
 
     override fun wordBook(): Flow<List<ItemRef>> = delegate.wordBook()
 

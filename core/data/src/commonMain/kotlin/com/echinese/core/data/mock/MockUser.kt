@@ -32,6 +32,7 @@ import com.echinese.core.model.learning.ProgressSnapshot
 import com.echinese.core.model.learning.ReviewQueue
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.platform.api.Clock
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import com.echinese.core.model.content.Lesson
@@ -70,10 +71,13 @@ class MockLearningRepository(
             minutesToday = 0,
             wordsMastered = 0,
             studyMinutesTotal = 0,
+            reviewDue = 0,
         ),
     )
-    private val wrong = MutableStateFlow(List(9) { ItemRef("it-w$it") })
-    private val words = MutableStateFlow(List(126) { ItemRef("w-$it") })
+    /** 演示账号从零开始：错题、生词、复习队列都是空的，随学习增长（本机版见 DbLearningRepository）。 */
+    private val fresh = freshStats
+    private val wrong = MutableStateFlow(if (fresh) emptyList() else List(9) { ItemRef("it-w$it") })
+    private val words = MutableStateFlow(if (fresh) emptyList() else List(126) { ItemRef("w-$it") })
     private val updates = MutableSharedFlow<ScoreUpdate>(extraBufferCapacity = 8)
 
     override suspend fun record(event: LearningEvent) {
@@ -92,7 +96,8 @@ class MockLearningRepository(
     override fun progress(courseId: String): StateFlow<ProgressSnapshot> =
         if (courseId == snapshot.value.courseId) snapshot
         else MutableStateFlow(snapshot.value.copy(courseId = courseId, completion = otherCompletion[courseId] ?: 0f))
-    override fun reviewQueue(): Flow<ReviewQueue> = MutableStateFlow(ReviewQueue(dueToday = List(14) { ItemRef("it-r$it") }))
+    override fun reviewQueue(): Flow<ReviewQueue> =
+        if (fresh) wrong.map { ReviewQueue(dueToday = it) } else MutableStateFlow(ReviewQueue(dueToday = List(14) { ItemRef("it-r$it") }))
     override fun wrongBook(): Flow<List<ItemRef>> = wrong
     override fun wordBook(): Flow<List<ItemRef>> = words
     override suspend fun addWord(item: ItemRef) { words.value = (words.value + item).distinctBy { it.itemId } }

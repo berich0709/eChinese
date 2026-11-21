@@ -23,6 +23,9 @@ import kotlinx.serialization.builtins.ListSerializer
  * 结构与真实接口完全一致。真实后端接入后只替换实现，界面不改。
  */
 
+/** 演示内容的整包版本（tools/mock/gen_demo.py 按内容算出，内容一改就变）。 */
+fun demoContentVersion(): Int = EJson.decodeFromString(NodeTree.serializer(), MockJson["demo/tree.json"]).version
+
 /**
  * [demo] = true：真机演示内容（core/data/mock/demo，由 tools/mock/gen_demo.py 生成：HSK 1 两个单元、每课不同题型）；
  * false：单测用的协议示例（core/model 测试资源）。

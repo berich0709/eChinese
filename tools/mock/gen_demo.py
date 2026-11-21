@@ -15,6 +15,7 @@
 """
 import copy
 import json
+import zlib
 import os
 import random
 
@@ -890,6 +891,14 @@ def build():
                               "questionCount": n, "durationSec": p["durationSec"] if p["kind"] == "mock" else None,
                               "free": p["id"] not in ("pp-hsk1-m2", "pp-hsk1-m3"),
                               "offerIds": ["of-hsk1-mock"] if p["id"] in ("pp-hsk1-m2", "pp-hsk1-m3") else []})
+
+    # 内容版本号 = 内容的校验值：内容一改版本就变，手机上的缓存才会刷新（讨论记录第 24 轮）。
+    # 课程树的版本取整包内容（树 + 全部课时 + 试卷）的校验值，演示模式启动时据此判断是否清空旧缓存。
+    def content_version(obj):
+        return zlib.crc32(json.dumps(obj, ensure_ascii=False, sort_keys=True).encode("utf-8")) % 2_000_000_000 + 1
+    for les in lessons:
+        les["version"] = content_version(les["steps"])
+    tree["version"] = content_version({"nodes": nodes, "states": states, "lessons": lessons, "papers": papers})
 
     def dump(name, data):
         with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:

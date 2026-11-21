@@ -176,6 +176,19 @@ class LocalStatsTest {
         assertEquals(20, stats.xpToday)
     }
 
+    @Test
+    fun 错题取每题最后一次结果_后来答对就移出() {
+        val events = listOf(
+            event("a1", 1, "answer", correct = false).copy(itemId = "q1"),
+            event("a2", 2, "answer", correct = false).copy(itemId = "q2"),
+            event("a3", 3, "answer", correct = true).copy(itemId = "q1"),
+            event("a4", 4, "answer", correct = false).copy(itemId = "q3"),
+            event("a5", 5, "answer", correct = null).copy(itemId = "q4"),
+            event("c1", 6, "complete", xp = 10).copy(itemId = "q5"),
+        )
+        assertEquals(listOf("q3", "q2"), localWrongItems(events).map { it.itemId })
+    }
+
     private fun event(
         id: String,
         atMs: Long,
