@@ -74,6 +74,7 @@ body{font-family:"Nunito","PingFang SC","Noto Sans SC",system-ui,sans-serif;back
 .fbin{animation:up .22s ease-out}@keyframes up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}50%{box-shadow:0 0 0 16px rgba(229,72,77,0)}}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.35);animation:fade .2s}@keyframes fade{from{opacity:0}}
+.playing{background:var(--brand-soft)!important;border-color:var(--brand)!important}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px 28px;animation:up .24s ease-out}
 </style>
 </head>
@@ -150,8 +151,8 @@ P.P07 = {g:'学习', t:'单元指南', mod:'B1 课程', data:['Unit.guide（关�
 P.P08 = {g:'学习', t:'课页', mod:'B2 课', data:['Lesson.title / scene / estMinutes','Lesson.newPointIds → Word / Grammar','Lesson.sections + LessonProgress.sectionsDone','KnowledgeState → 掌握 x / y'], html:()=>screen(`${topBar('第 4 课')}<div class="body">
   <div class="card hero" style="background:linear-gradient(135deg,#16A36F,#0D7F53)"><div style="font-size:40px">🍜</div><div class="h1">在饭馆</div><div class="m" style="color:#d7f5e7">Di restoran · 约 25 分钟 · 掌握 3 / 8 词</div></div>
   <div class="h3">本课学什么</div><div class="card"><div style="line-height:2">${['菜单','米饭','面条','杯','碗','服务员','想','要'].map((w,i)=>`<span class="chip ${i<3?'b':''}">${w}</span> `).join('')}</div><div class="t" style="margin-top:6px">语法：<b>一 + 量词 + 名词</b>（一杯茶、一碗米饭）</div></div>
-  <div class="list card">${[['📖','课文','服务员和客人的对话 · 6 句','✓','P09'],['🔤','生词','8 个词 · 先学后练','✓','P10'],['🧩','语法','一 + 量词 + 名词','进行中','P11'],['✍️','练习','听说读写 12 题 · HSK 题型','','P12'],['🏁','小测','10 题 · 计入预计分数','','P14']].map(([i,a,b,c,p])=>`<div class="it" onclick="go('${p}')"><div class="ico">${i}</div><div class="sp"><div class="h3">${a}</div><div class="m">${b}</div></div><span class="m">${c}</span></div>`).join('')}</div>
-  <button class="btn" onclick="go('P11')">继续：语法</button></div>`)};
+  <div class="list card">${[['📖','课文','情景对话 5 句 · 理解判断','✓','dialogue'],['🔤','生词','菜单、碗、杯 · 先学后练 · 配对','✓','words'],['🧩','语法','一 + 量词 + 名词 · 3 题','进行中','grammar'],['✍️','练习','多选 · 组字 · 部件 · 描红 · 跟读','','practice'],['🏁','小测','4 题 · 计入预计分数','','quiz']].map(([i,a,b,c,p])=>`<div class="it" onclick="L.start('${p}')"><div class="ico">${i}</div><div class="sp"><div class="h3">${a}</div><div class="m">${b}</div></div><span class="m">${c}</span></div>`).join('')}</div>
+  <button class="btn" onclick="L.start('grammar')">继续：语法</button><div class="link" onclick="L.start()">从头上这一课（完整演示）</div></div>`)};
 
 P.P09 = {g:'学习', t:'课文环节', mod:'B2 课 · 课文', data:['Material(dialogue).lines：speaker、汉字、拼音、翻译、音频'], html:()=>screen(`${topBar('课文 · 在饭馆','P08','<span class="chip">拼音 开</span>')}<div class="body">
   <div class="card row" style="background:var(--brand-soft);border:none"><span>▶</span><span class="h3 sp">播放全文</span><span class="chip">0.6×</span></div>
@@ -296,7 +297,7 @@ A.next = id => { const s=St[id]; if(s && s.onNext) s.onNext(); else reset(id); }
 
 // I00 目录
 P.I00 = {g:'交互演示', t:'交互清单', mod:'B3 题型引擎 · 体感规范', impl:'interactions:objective / cards / speaking；engine:lesson；core:designsystem', data:['Item.type → 题型插件','docs/体感规范.md'], html:()=>screen(`${topBar('交互演示','P05')}<div class="body">
-  <div class="t">每种交互一个可操作的演示（会发出提示音）。正式 App 里已实现的标「已有」，原型新增的标「新」。</div>
+  <div class="t">这里是单独查看每种交互；<b>它们都已串进「学习 → ★ 完整一课」</b>（第 4 课《在饭馆》22 步）。正式 App 里已实现的标「已有」，新增的标「新」。</div><button class="btn" onclick="L.start()">去上完整的一课</button>
   <div class="list card" style="margin-top:12px">${[
     ['I01','单选 · 点选即交 · 连对 · 进度条','已有'],['I02','判断对错（听音 + 句子）','已有'],['I03','多选','已有'],['I04','配对（成功合并上移）','已有'],
     ['I05','排序（留空槽）','已有'],['I06','选词填空','已有'],['I07','部件组字','已有'],['I08','描红','已有'],['I09','跟读 · 逐字反馈 · 申诉','新'],
@@ -520,6 +521,177 @@ P.I17 = {g:'交互演示', t:'按压 · 面板 · 切换 · 音效', mod:'体感
   <div class="h3" style="margin-top:14px">页面切换（推入从右侧滑入）</div><div class="card" style="overflow:hidden;height:90px;position:relative"><div style="position:absolute;inset:12px;transition:transform .28s,opacity .28s;transform:translateX(${s.page?'-25%':'0'});opacity:${s.page?0:1}">📄 第一页</div><div style="position:absolute;inset:12px;transition:transform .28s,opacity .28s;transform:translateX(${s.page?'0':'25%'});opacity:${s.page?1:0}">📄 第二页（推入）</div></div><button class="btn line" onclick="St.I17.page=1-St.I17.page;render()">切换页面</button>
   <button class="btn line" onclick="St.I17.sheet=true;render()">打开底部面板</button></div>
   ${s.sheet?`<div class="scrim" onclick="St.I17.sheet=false;render()"></div><div class="sheet"><div class="h3">底部面板</div><div class="t">遮罩先淡入，面板再从底部滑上来；点遮罩关闭</div><button class="btn" onclick="St.I17.sheet=false;render()">关闭</button></div>`:''}`);
+}};
+
+// ───────────────────────── 完整一课：第 4 课《在饭馆》（所有交互按真实顺序串起来）─────────────────────────
+// 步骤数据与 docs/sop/09-一课的详细设计.md 一一对应（S1…S22）
+const SEC = {dialogue:'课文', words:'生词', grammar:'语法', practice:'练习', quiz:'小测'};
+const SEC_ORDER = ['dialogue','words','grammar','practice','quiz'];
+const AUTO = new Set(['choice','tf','listen','tone']);          // 点选即交
+const INFO = new Set(['dialogue','wordcard','explain']);        // 展示类（不判分）
+const SEG = (t,p,m)=>({t,p,m});
+const LESSON = { id:'hsk3-u2-l4', title:'在饭馆', steps:[
+  // ── 课文 ──
+  {id:'S1', sec:'dialogue', type:'dialogue', point:'T-3-饮食', lines:[
+    ['服务员',[SEG('您好','nín hǎo','halo'),SEG('，'),SEG('请问','qǐngwèn','permisi, mau tanya'),SEG('几','jǐ','berapa'),SEG('位','wèi','(kata bantu: orang, sopan)'),SEG('？')],'Halo, berapa orang?'],
+    ['客人',[SEG('两','liǎng','dua'),SEG('位','wèi','orang'),SEG('。'),SEG('请','qǐng','tolong'),SEG('给','gěi','beri'),SEG('我们','wǒmen','kami'),SEG('菜单','càidān','menu'),SEG('。')],'Dua orang. Tolong beri kami menu.'],
+    ['服务员',[SEG('好的','hǎo de','baik'),SEG('。'),SEG('您','nín','Anda'),SEG('想','xiǎng','ingin'),SEG('吃','chī','makan'),SEG('什么','shénme','apa'),SEG('？')],'Baik. Anda mau makan apa?'],
+    ['客人',[SEG('我','wǒ','saya'),SEG('要','yào','mau'),SEG('一碗','yì wǎn','semangkuk'),SEG('面条','miàntiáo','mi'),SEG('，'),SEG('一杯','yì bēi','segelas'),SEG('茶','chá','teh'),SEG('。')],'Saya mau semangkuk mi dan segelas teh.'],
+    ['服务员',[SEG('一共','yígòng','semuanya'),SEG('三十五','sānshíwǔ','tiga puluh lima'),SEG('块','kuài','yuan'),SEG('。')],'Semuanya tiga puluh lima yuan.'],
+  ]},
+  {id:'S2', sec:'dialogue', type:'tf', point:'T-3-饮食', skill:'reading', q:'根据课文，判断对错', stmt:'客人要了一碗米饭。', a:false, ans:'错', e:'客人要的是一碗<b>面条</b>和一杯茶。'},
+  // ── 生词：每个词「生词卡 → 马上小测」──
+  {id:'S3', sec:'words', type:'wordcard', point:'W-菜单', w:{h:'菜单',p:'càidān',pos:'名词',m:'menu',ex:['请给我们','菜单','。'],exT:'Tolong beri kami menu.'}},
+  {id:'S4', sec:'words', type:'choice', point:'W-菜单', q:'「菜单」是什么意思？', o:['menu','meja','minum','makan'], a:0, e:'菜单 càidān = menu。'},
+  {id:'S5', sec:'words', type:'wordcard', point:'W-碗', w:{h:'碗',p:'wǎn',pos:'量词',m:'mangkuk',ex:['我要一','碗','面条。'],exT:'Saya mau semangkuk mi.'}},
+  {id:'S6', sec:'words', type:'listen', point:'W-碗', skippable:'listening', q:'选出你听到的词', audio:'碗', o:[['碗','wǎn'],['杯','bēi'],['茶','chá'],['面','miàn']], a:0, e:'听到的是「碗 wǎn」。'},
+  {id:'S7', sec:'words', type:'wordcard', point:'W-杯', w:{h:'杯',p:'bēi',pos:'量词',m:'gelas',ex:['一','杯','茶'],exT:'segelas teh'}},
+  {id:'S8', sec:'words', type:'tone', point:'W-杯', q:'听一听，选出「杯」的声调', ch:'杯', o:['bēi','béi','běi','bèi'], a:0, e:'杯是第一声，高而平：bēi →', p:'印尼语没有声调，第一声容易读低'},
+  {id:'S9', sec:'words', type:'match', point:'W-菜单,W-碗,W-杯,W-服务员', pairs:[['菜单','càidān','menu'],['碗','wǎn','mangkuk'],['杯','bēi','gelas'],['服务员','fúwùyuán','pelayan']], order:[2,0,3,1]},
+  // ── 语法 ──
+  {id:'S10', sec:'grammar', type:'explain', point:'G-3-量词-01'},
+  {id:'S11', sec:'grammar', type:'fill', point:'G-3-量词-01', pre:'我要一', post:'面条。', tr:'Saya mau semangkuk mi.', c:[['个','gè'],['杯','bēi'],['本','běn'],['碗','wǎn']], a:3, e:'面条装在碗里：一碗面条。', p:'数字后面要加量词'},
+  {id:'S12', sec:'grammar', type:'choice', point:'G-3-量词-01', q:'选出正确的句子', o:['我要一茶。','我要一杯茶。','我要杯一茶。'], a:1, e:'一 + 杯（量词）+ 茶（名词）。', p:'漏掉量词「杯」：✗ 一茶'},
+  {id:'S13', sec:'grammar', type:'reorder', point:'G-3-量词-01', skill:'writing', tokens:['茶','我','一杯','想','喝'], ans:'我想喝一杯茶', tr:'Saya mau minum segelas teh.', e:'主语 + 想 + 动词 + 数量 + 名词。'},
+  // ── 练习 ──
+  {id:'S14', sec:'practice', type:'multi', point:'W-杯', q:'哪些可以说「一杯……」？（多选）', o:['茶','水','面条','米饭'], a:[0,1], e:'喝的东西用「杯」：一杯茶、一杯水；面条、米饭用「碗」。'},
+  {id:'S15', sec:'practice', type:'compose', point:'C-喝', target:{p:'hē',m:'minum'}, comps:['曷','口','氵','可','亻'], a:[1,0], e:'喝 = 口 + 曷；口字旁表示和嘴有关的动作。'},
+  {id:'S16', sec:'practice', type:'component', point:'C-口', comp:'口', compP:'kǒu · mulut', chars:['喝','吃','叫','杯','菜','哪','茶','吗'], a:[0,1,2,5,7], e:'喝、吃、叫、哪、吗都和嘴有关，带「口」。'},
+  {id:'S17', sec:'practice', type:'trace', point:'C-口', ch:'口', strokes:3, e:'笔顺：竖 → 横折 → 横。'},
+  {id:'S18', sec:'practice', type:'record', point:'W-碗', skill:'speaking', skippable:'speaking', chars:[['我','wǒ',null],['要','yào',null],['一','yì',null],['碗','wǎn','tone'],['面','miàn',null],['条','tiáo','final']], e:'读对了大部分，「碗」的声调再练练。'},
+  // ── 小测 ──
+  {id:'S19', sec:'quiz', type:'tf', point:'W-一共', skill:'listening', q:'听录音，判断对错', audio:'一共三十五块。', stmt:'一共五十三块。', a:false, ans:'错', e:'录音说的是「三十五块」。', p:'数字顺序：三十五 = 35'},
+  {id:'S20', sec:'quiz', type:'choice', point:'W-一共', q:'「一共」是什么意思？', o:['semuanya','sendiri','bersama','sekali'], a:0, e:'一共 yígòng = semuanya / total。'},
+  {id:'S21', sec:'quiz', type:'fill', point:'G-3-量词-01', pre:'我要两', post:'茶。', tr:'Saya mau dua gelas teh.', c:[['个','gè'],['杯','bēi'],['本','běn']], a:1, e:'两杯茶：数量 + 量词 + 名词。', p:'数字后面要加量词'},
+  {id:'S22', sec:'quiz', type:'listen', point:'W-服务员', skippable:'listening', q:'选出你听到的词', audio:'服务员', o:[['服务员','fúwùyuán'],['菜单','càidān'],['面条','miàntiáo'],['米饭','mǐfàn']], a:0, e:'听到的是「服务员 fúwùyuán」。'},
+]};
+
+let LS = null;
+const L = {};
+L.new = (from=0) => ({i:from, phase:'play', r:null, checked:false, ok:null, combo:0, xp:0, wrong:[], ri:0, first:{}, start:Date.now(), tmp:{}, skipped:{}, exit:false, sheet:null, word:null});
+L.start = sec => { const from = sec ? LESSON.steps.findIndex(s=>s.sec===sec) : 0; LS = L.new(Math.max(0,from)); location.hash==='#L01' ? render() : go('L01'); };
+L.cur = () => LS.phase==='retry' ? LESSON.steps[LS.wrong[LS.ri]] : LESSON.steps[LS.i];
+L.total = () => LESSON.steps.length + (LS.phase==='retry'||LS.phase==='done' ? LS.wrong.length : 0);
+L.resp = v => { if(LS.checked) return; LS.r = v; beep('tap'); render(); if(AUTO.has(L.cur().type)) setTimeout(L.check, 250); };
+L.judge = s => { const r=LS.r;
+  switch(s.type){
+    case 'choice': case 'listen': case 'tone': case 'fill': return r===s.a;
+    case 'tf': return r===s.a;
+    case 'multi': case 'component': return Array.isArray(r) && [...r].sort((a,b)=>a-b).join()===[...s.a].sort((a,b)=>a-b).join();
+    case 'reorder': return Array.isArray(r) && r.map(i=>s.tokens[i]).join('')===s.ans;
+    case 'compose': return Array.isArray(r) && r.join()===s.a.join();
+    case 'match': return (LS.tmp.mistakes||0)===0;
+    case 'trace': case 'record': return true;
+  } return true; };
+L.check = () => { if(LS.checked) return; const s=L.cur(); const ok=L.judge(s); LS.checked=true; LS.ok=ok;
+  if(LS.phase==='play'){ if(!(s.id in LS.first)) LS.first[s.id]=ok; if(ok){ LS.combo++; LS.xp+=10; } else { LS.combo=0; if(!LS.wrong.includes(LS.i)) LS.wrong.push(LS.i); } }
+  beep(ok ? (LS.phase==='play'&&LS.combo>=3?'combo':'ok') : 'bad'); render(); };
+L.next = () => { LS.r=null; LS.checked=false; LS.ok=null; LS.tmp={}; LS.word=null; LS.sheet=null;
+  if(LS.phase==='play'){ LS.i++; if(LS.i>=LESSON.steps.length){ LS.phase = LS.wrong.length ? 'retryIntro' : 'done'; if(LS.phase==='done') beep('done'); } }
+  else if(LS.phase==='retry'){ LS.ri++; if(LS.ri>=LS.wrong.length){ LS.phase='done'; beep('done'); } }
+  render(); };
+L.skip = kind => { LS.skipped[kind]=true; LS.tmp.skipBanner=kind; LS.checked=true; LS.ok=true; render(); };
+
+// ── 每种题型的渲染（body 部分）──
+const R = {};
+R.dialogue = s => `<div class="row" style="gap:6px;margin-bottom:10px"><span class="chip ${LS.tmp.noPy?'':'b'}" onclick="LS.tmp.noPy=!LS.tmp.noPy;render()">拼音 ${LS.tmp.noPy?'关':'开'}</span><span class="chip ${LS.tmp.noTr?'':'b'}" onclick="LS.tmp.noTr=!LS.tmp.noTr;render()">翻译 ${LS.tmp.noTr?'关':'开'}</span><span class="sp"></span><span class="chip" onclick="beep('tap')">▶ 全文</span><span class="chip">0.6×</span></div>
+  ${s.lines.map(([sp,segs,tr],li)=>`<div class="bubble ${li%2?'r':''} ${LS.tmp.play===li?'playing':''}" onclick="LS.tmp.play=${li};beep('tap');render()"><div class="m">${sp} 🔊</div><div style="line-height:1.9">${segs.map((g,gi)=>g.p?`<span style="display:inline-block;text-align:center;cursor:pointer;border-bottom:2px dotted ${LS.word&&LS.word[0]===li&&LS.word[1]===gi?'var(--brand)':'transparent'}" onclick="event.stopPropagation();LS.word=[${li},${gi}];beep('tap');render()">${LS.tmp.noPy?'':`<span class="py" style="display:block;line-height:1">${g.p}</span>`}<span class="zh">${g.t}</span></span>`:`<span class="zh">${g.t}</span>`).join('')}</div>${LS.tmp.noTr?'':`<div class="tr">${tr}</div>`}
+  ${LS.word&&LS.word[0]===li?(()=>{const g=segs[LS.word[1]];return `<div class="pop" style="display:inline-block;background:var(--ink);color:#fff;border-radius:10px;padding:6px 10px;font-size:12px;margin-top:6px">${g.t} <b>${g.p}</b> · ${g.m} <span style="color:#7fe0b5" onclick="event.stopPropagation();LS.sheet='word';render()">更多 ›</span></div>`;})():''}</div>`).join('')}
+  <div class="tip">点一句播放；点一个词看意思；跟读在「练习」环节</div>`;
+R.tf = s => `<div class="h2" style="margin:4px 0 12px">${s.q}</div>${s.audio?`<div class="card row" style="justify-content:center;padding:16px;cursor:pointer" onclick="beep('tap')"><span style="font-size:28px">🔊</span><span class="m">${LS.checked?s.audio:'点击播放'}</span></div>`:''}
+  <div class="card" style="text-align:center"><span class="zh">${s.stmt}</span></div><div class="grid2">${[[true,'✓ 对'],[false,'✗ 错']].map(([v,l])=>`<div class="opt ${LS.r===v?(LS.checked?(v===s.a?'sel':'bad shake'):'sel'):(LS.checked&&v===s.a?'sel':'')}" style="padding:20px" onclick="L.resp(${v})">${l}</div>`).join('')}</div>`;
+R.wordcard = s => { const w=s.w; return `<div class="card" style="text-align:center"><div class="chip b">新词</div><div class="hz">${w.h}</div><div class="py" style="font-size:16px">${w.p}</div>
+  <div style="font-size:28px;cursor:pointer;margin:4px 0" onclick="LS.tmp.play=1;beep('tap');render();setTimeout(()=>{if(LS){LS.tmp.play=0;render();}},800)">${LS.tmp.play?'🔊 播放中…':'🔊'}</div>
+  <div class="h3">${w.m} <span class="chip">${w.pos}</span> <span class="chip">HSK 3</span></div>
+  <div class="bubble" style="max-width:100%;margin-top:10px;text-align:left"><div class="zh" style="font-size:16px">${w.ex[0]}<span style="color:var(--gold-d)">${w.ex[1]}</span>${w.ex[2]}</div><div class="tr">${w.exT}</div></div>
+  <div class="row" style="justify-content:center;gap:10px;margin-top:6px"><span class="chip" onclick="beep('tap')">🎤 跟读</span><span class="chip" onclick="LS.sheet='stroke';render()">✍️ 笔顺</span><span class="chip ${LS.tmp.fav?'g':''}" onclick="LS.tmp.fav=!LS.tmp.fav;beep('tap');render()">${LS.tmp.fav?'★ 已收藏':'☆ 收藏'}</span></div></div>
+  <div class="tip">先学这个词，下一步马上考它</div>`; };
+R.choice = s => `<div class="h2" style="margin:4px 0 12px">${s.q}</div>${s.o.map((o,k)=>{ let c=''; if(LS.checked){ if(k===s.a) c='sel'; else if(k===LS.r) c='bad shake'; } else if(k===LS.r) c='sel pop'; return `<div class="opt ${c}" onclick="L.resp(${k})"><span class="chip" style="margin-right:8px">${k+1}</span>${o}</div>`; }).join('')}`;
+R.listen = s => `<div class="h2" style="margin:4px 0 10px">${s.q}</div><div class="row" style="justify-content:center;gap:12px;margin:10px 0 16px"><div onclick="beep('tap')" style="width:88px;height:88px;border-radius:22px;background:var(--brand);box-shadow:0 5px 0 var(--brand-d);color:#fff;font-size:36px;display:flex;align-items:center;justify-content:center;cursor:pointer">🔊</div><div class="opt ${LS.tmp.slow?'sel':''}" style="margin:0;padding:14px" onclick="LS.tmp.slow=!LS.tmp.slow;beep('tap');render()">🐢</div></div>
+  <div class="grid2">${s.o.map(([t,p],k)=>{ let c=''; if(LS.checked&&!LS.tmp.skipBanner){ if(k===s.a) c='sel'; else if(k===LS.r) c='bad shake'; } else if(k===LS.r) c='sel'; return `<div class="opt ${c}" onclick="L.resp(${k})"><div class="zh">${t}</div><div class="py">${p}</div></div>`; }).join('')}</div>
+  ${LS.checked?'':`<div class="link" onclick="L.skip('listening')">现在不方便听</div>`}`;
+R.tone = s => `<div class="h2" style="margin:4px 0 10px">${s.q}</div><div class="card" style="text-align:center;cursor:pointer" onclick="beep('tap')"><div style="font-size:26px">🔊</div><div class="hz">${s.ch}</div></div>
+  <div class="grid2">${s.o.map((p,k)=>`<div class="opt ${LS.r===k?(LS.checked?(k===s.a?'sel':'bad shake'):'sel'):(LS.checked&&k===s.a?'sel':'')}" onclick="L.resp(${k})"><div style="font-size:20px">${['ˉ','ˊ','ˇ','ˋ'][k]}</div>${p}</div>`).join('')}</div>`;
+R.match = s => { const t=LS.tmp; t.done=t.done||[]; const left=s.pairs.map((p,i)=>i).filter(i=>!t.done.includes(i)); const right=s.order.filter(j=>!t.done.includes(j));
+  return `<div class="h2" style="margin:4px 0 12px">把词和意思配对</div>${t.done.map(i=>`<div class="opt sel row pop" style="justify-content:space-around"><span><span class="py">${s.pairs[i][1]}</span> <span class="zh">${s.pairs[i][0]}</span></span><span>${s.pairs[i][2]}</span></div>`).join('')}
+  <div class="grid2">${left.map((i,k)=>{ const j=right[k]; const lc=t.wrongPair&&t.wrongPair[0]===i?'bad shake':(t.l===i?'sel':''); const rc=t.wrongPair&&t.wrongPair[1]===j?'bad shake':(t.rr===j?'sel':'');
+  return `<div class="opt ${lc}" onclick="L.mPick('l',${i})"><div class="py">${s.pairs[i][1]}</div><div class="zh">${s.pairs[i][0]}</div></div><div class="opt ${rc}" style="display:flex;align-items:center;justify-content:center" onclick="L.mPick('r',${j})">${s.pairs[j][2]}</div>`; }).join('')}</div>${LS.checked?'':'<div class="tip">配成一对就合并上移；全部配完自动提交</div>'}`; };
+L.mPick = (side,i) => { const s=L.cur(), t=LS.tmp; if(LS.checked||(t.done||[]).includes(i)) return; if(side==='l') t.l=i; else t.rr=i; beep('tap');
+  if(t.l!=null&&t.rr!=null){ if(t.l===t.rr){ t.done.push(t.l); t.l=t.rr=null; if(t.done.length===s.pairs.length){ render(); setTimeout(L.check,300); return; } beep('ok'); }
+    else { t.mistakes=(t.mistakes||0)+1; t.wrongPair=[t.l,t.rr]; beep('bad'); const w=t.wrongPair; setTimeout(()=>{ if(LS&&LS.tmp.wrongPair===w){ LS.tmp.wrongPair=null; LS.tmp.l=LS.tmp.rr=null; render(); } },500); } }
+  render(); };
+R.explain = s => `<div class="chip p">HSK 3 · 语法</div><div class="h1" style="margin:8px 0">一 + 量词 + 名词</div><div class="t">中文里数字后面要先加<b>量词</b>，再接名词。不同的东西用不同的量词。</div>
+  <div class="card" style="margin-top:12px"><div class="m">对比印尼语</div><div class="t">印尼语：<b>se</b>gelas teh、<b>se</b>mangkuk mi（se- + 容器）<br>中文：<b>一杯</b>茶、<b>一碗</b>面条（数字 + 量词）</div></div>
+  <div class="pit">⚠️ <b>印尼学员常错：</b>漏掉量词<br>✗ 我要一茶。　✓ 我要<b>一杯</b>茶。</div>
+  <div class="h3" style="margin-top:12px">例句（点击播放）</div>${[['一杯茶','segelas teh'],['一碗面条','semangkuk mi'],['两位','dua orang（位：sopan）']].map(([a,b])=>`<div class="bubble" style="max-width:100%" onclick="beep('tap')">🔊 <span class="zh" style="font-size:16px">${a}</span> <span class="tr">${b}</span></div>`).join('')}`;
+R.fill = s => `<div class="h2" style="margin:4px 0 12px">把句子补充完整</div><div class="card" style="text-align:center;padding:20px"><span class="zh" style="font-size:24px">${s.pre}<span style="display:inline-block;min-width:44px;border-bottom:3px dashed var(--brand);color:var(--brand-ink)">${LS.r!=null?s.c[LS.r][0]:'　'}</span>${s.post}</span><div class="tr" style="margin-top:6px">${s.tr}</div></div>
+  <div style="text-align:center">${s.c.map(([t,p],k)=>`<span class="tok ${LS.r===k?'slot':''}" onclick="${LS.checked?'':`LS.r=${k};beep('tap');render()`}">${t}<div class="py">${p}</div></span>`).join('')}</div>`;
+R.reorder = s => { const a=LS.r||[]; return `<div class="h2" style="margin:4px 0 12px">排出句子：${s.tr}</div><div class="card" style="min-height:84px">${a.map(i=>`<span class="tok" onclick="L.tok(${i})">${s.tokens[i]}</span>`).join('')||'<span class="m">点下面的词块</span>'}</div>
+  <div style="text-align:center">${s.tokens.map((t,i)=>a.includes(i)?`<span class="tok slot">${t}</span>`:`<span class="tok" onclick="L.tok(${i})">${t}</span>`).join('')}</div>`; };
+L.tok = i => { if(LS.checked) return; const a=LS.r||[]; LS.r = a.includes(i)?a.filter(x=>x!==i):[...a,i]; beep('tap'); render(); };
+R.multi = s => { const a=LS.r||[]; return `<div class="h2" style="margin:4px 0 12px">${s.q}</div>${s.o.map((o,k)=>{ let c=a.includes(k)?'sel':''; if(LS.checked) c = s.a.includes(k)?'sel':(a.includes(k)?'bad':''); return `<div class="opt ${c}" onclick="L.mt(${k})">${a.includes(k)?'☑':'☐'} ${o}</div>`; }).join('')}`; };
+L.mt = k => { if(LS.checked) return; const a=LS.r||[]; LS.r = a.includes(k)?a.filter(x=>x!==k):[...a,k]; beep('tap'); render(); };
+R.compose = s => { const a=LS.r||[]; return `<div class="h2" style="margin:4px 0 10px">用部件拼出「${s.target.p} · ${s.target.m}」</div><div style="display:flex;justify-content:center"><div style="width:170px;height:170px;border:2px solid var(--line);border-radius:18px;background:#fff;display:flex">${[0,1].map(i=>`<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:60px;${i==0?'border-right:2px dashed var(--brand)':''}">${a[i]!=null?s.comps[a[i]]:''}</div>`).join('')}</div></div>
+  <div class="m" style="text-align:center;margin:6px 0">左右结构</div><div style="text-align:center">${s.comps.map((t,k)=>`<span class="tok ${a.includes(k)?'slot':''}" style="font-size:24px" onclick="L.cp(${k})">${t}</span>`).join('')}</div>`; };
+L.cp = k => { if(LS.checked) return; const a=LS.r||[]; if(a.includes(k)||a.length>=2) return; LS.r=[...a,k]; beep('tap'); render(); if(LS.r.length===2) setTimeout(L.check,300); };
+R.component = s => { const a=LS.r||[]; return `<div class="card row" style="background:var(--purple-soft);border:none"><span style="font-size:44px">${s.comp}</span><span class="py" style="font-size:14px">${s.compP}</span></div><div class="h2" style="margin:6px 0 12px">选出所有含「${s.comp}」的字</div>
+  <div class="grid2" style="grid-template-columns:repeat(4,1fr)">${s.chars.map((c,k)=>{ let cl=a.includes(k)?'sel':''; if(LS.checked) cl=s.a.includes(k)?'sel':(a.includes(k)?'bad':''); return `<div class="opt ${cl}" style="font-size:26px;padding:10px 0" onclick="L.mt(${k})">${c}</div>`; }).join('')}</div>`; };
+R.trace = s => { setTimeout(L.trInit,0); return `<div class="h2" style="margin:4px 0 10px">按笔顺写「${s.ch}」</div><div style="position:relative;width:240px;height:240px;margin:0 auto;background:#fff;border:2px solid var(--line);border-radius:18px;overflow:hidden">
+  <div style="position:absolute;inset:0;background:linear-gradient(var(--line),var(--line)) center/2px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat"></div><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:180px;color:#E3E9E6">${s.ch}</div>
+  <canvas id="ltc" width="480" height="480" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none"></canvas></div><div class="m" style="text-align:center;margin-top:8px" id="ltn">${LS.tmp.strokes||0} / ${s.strokes} 笔</div>`; };
+L.trInit = () => { const c=document.getElementById('ltc'); if(!c||c.dataset.on) return; c.dataset.on=1; const g=c.getContext('2d'); g.lineWidth=14; g.lineCap='round'; g.strokeStyle='#16A36F'; let d=false; const s=L.cur();
+  const pos=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]; };
+  c.onpointerdown=e=>{ if(LS.checked) return; d=true; const [x,y]=pos(e); g.beginPath(); g.moveTo(x,y); };
+  c.onpointermove=e=>{ if(!d) return; const [x,y]=pos(e); g.lineTo(x,y); g.stroke(); };
+  c.onpointerup=()=>{ if(!d) return; d=false; LS.tmp.strokes=(LS.tmp.strokes||0)+1; beep('tap'); document.getElementById('ltn').textContent=LS.tmp.strokes+' / '+s.strokes+' 笔'; if(LS.tmp.strokes>=s.strokes) L.check(); }; };
+R.record = s => { const t=LS.tmp; t.ph=t.ph||'idle'; const res=t.ph==='done';
+  return `<div class="h2" style="margin:4px 0 10px">跟读这句话</div><div class="card" style="text-align:center"><div style="font-size:32px;letter-spacing:6px">${s.chars.map(([c,p,iss],i)=>`<span style="cursor:pointer;${res&&iss?`color:${iss=='tone'?'var(--bad)':'var(--gold-d)'};border-bottom:3px solid currentColor`:''}" onclick="LS.tmp.ch=${i};render()">${c}</span>`).join('')}。</div><div class="py" style="font-size:13px">${s.chars.map(x=>x[1]).join(' ')}</div>${res?'<div style="font-size:28px;font-weight:900;color:var(--ok);margin-top:4px">82 分</div>':''}</div>
+  ${res?(()=>{ const [c,p,iss]=s.chars[t.ch??3]; return `<div class="card" style="border-color:${iss?'var(--bad)':'var(--line)'}"><div class="row"><span class="h2">${c}</span><span class="py" style="font-size:14px">${p}</span><span class="sp"></span>${iss?`<span class="chip ${iss=='tone'?'r':'g'}">${iss=='tone'?'声调':'韵母'}</span>`:'<span class="chip b">正确</span>'}</div><div class="t" style="margin-top:4px">${iss=='tone'?'应读<b>第三声</b>，听起来像<b>第一声</b>（先降再升 ↘↗）':iss=='final'?'韵母 iao 不够饱满，嘴型从 i 滑到 ao':'读得很准'}</div><div class="row" style="gap:8px;margin-top:8px"><span class="chip" onclick="beep('tap')">🔊 标准音</span><span class="chip" onclick="beep('tap')">🐢 慢速</span><span class="chip" onclick="LS.tmp.ph='idle';render()">🎤 再读</span></div></div><div class="link" onclick="LS.tmp.appeal=1;render()">${t.appeal?'已提交复核 ✓':'我读对了（提交复核）'}</div>`; })()
+  :`<div style="text-align:center;margin-top:24px"><div onclick="L.rec()" style="width:84px;height:84px;border-radius:50%;margin:0 auto;background:${t.ph=='rec'?'var(--bad)':'var(--brand)'};color:#fff;font-size:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;${t.ph=='rec'?'animation:pulse 1s infinite':''}">🎤</div><div class="m" style="margin-top:10px">${{idle:'点一下开始录音',rec:'正在录音…',scoring:'正在评分…'}[t.ph]}</div>${t.ph=='idle'?'<div class="link" onclick="L.skip(\'speaking\')">现在不方便说</div>':''}</div>`}`; };
+L.rec = () => { const t=LS.tmp; if(t.ph!=='idle') return; t.ph='rec'; beep('tap'); render(); setTimeout(()=>{ if(!LS) return; LS.tmp.ph='scoring'; render(); setTimeout(()=>{ if(!LS) return; LS.tmp.ph='done'; LS.tmp.ch=3; L.check(); },900); },1500); };
+
+// ── 底部：反馈条 / 继续 / 检查 ──
+const CHECK_TYPES = new Set(['multi','reorder','fill','component']);
+function lessonBottom(s){
+  if(INFO.has(s.type)) return `<div style="padding:0 16px 22px"><button class="btn" onclick="beep('tap');L.next()">${s.type==='explain'?'开始练习':'继续'}</button></div>`;
+  if(LS.checked){
+    if(LS.tmp.skipBanner) return `<div class="fb fbin" style="background:var(--gold-soft)"><div class="t">${LS.tmp.skipBanner==='listening'?'🎧 听力题暂停 15 分钟，到时自动恢复':'🎤 口语题暂停 15 分钟'}；不扣分，进度照走</div><button class="btn gold" onclick="L.next()">继续</button></div>`;
+    const ok=LS.ok; const n=LESSON.steps.indexOf(s);
+    const ans = s.type==='choice'?s.o[s.a]:s.type==='listen'?s.o[s.a][0]:s.type==='tone'?s.o[s.a]:s.type==='fill'?s.c[s.a][0]:s.type==='tf'?s.ans:s.type==='multi'?s.a.map(k=>s.o[k]).join('、'):s.type==='component'?s.a.map(k=>s.chars[k]).join('、'):s.type==='reorder'?s.ans:s.type==='compose'?'喝 = 口 + 曷':'';
+    return `<div class="fb fbin ${ok?'ok':'bad'}"><div class="row"><span style="font-size:22px;color:${ok?'var(--ok)':'var(--bad)'}">${ok?'✓':'✗'}</span><span class="h3" style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?okTitles[n%3]:badTitles[n%2]}</span><span class="sp"></span>${ok&&LS.phase==='play'?'<span class="chip g">⚡ +10</span>':''}${ok?'':'<span class="m">问为什么</span>'}</div>
+    ${!ok&&ans?`<div class="t" style="margin-top:4px">正确答案：<b>${ans}</b></div>`:''}<div class="t" style="margin-top:2px">${s.e||''}</div>${!ok&&s.p?`<div class="pit">印尼学员常错：${s.p}</div>`:''}
+    <button class="btn" style="${ok?'':'background:var(--bad);box-shadow:0 4px 0 #b8333a'}" onclick="L.next()">继续</button></div>`;
+  }
+  if(CHECK_TYPES.has(s.type)){ const has = LS.r!=null && (!Array.isArray(LS.r)||LS.r.length) && (s.type!=='reorder'||LS.r.length===s.tokens.length);
+    return `<div style="padding:0 16px 22px"><button class="btn" style="${has?'':'opacity:.4'}" onclick="${has?'L.check()':''}">检查</button></div>`; }
+  return '';
+}
+
+// ── 页面 ──
+P.L01 = {g:'学习', t:'★ 完整一课（所有交互）', mod:'B2 课 · B3 题型引擎', impl:'feature:learn LessonEntry → engine:lesson LessonRuntime（播放、判分、反馈、连对、错题重做、完成页）+ 各题型插件', data:['GET /lessons/{id} → Lesson.sections[].items（Item.type、payload、primaryPointId）','作答 → Attempt → POST /me/attempts','环节完成 → PUT /me/lessons/{id}/progress','完成页 → ScoreEstimate 前后差'], html:()=>{
+  if(!LS) LS = L.new(0);
+  if(LS.phase==='retryIntro') return screen(`<div class="body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div style="font-size:72px" class="pop">🔁</div><div class="h1" style="margin:10px 0">把刚才错的<br>再练一遍</div><div class="t">本课有 ${LS.wrong.length} 道题答错了，再做一遍就完成这一课</div><div style="height:30px"></div><button class="btn" onclick="LS.phase='retry';LS.ri=0;render()">继续</button></div>`);
+  if(LS.phase==='done'){ setTimeout(A.count,50); const firsts=Object.values(LS.first); const acc=firsts.length?Math.round(firsts.filter(Boolean).length/firsts.length*100):100; const mins=Math.max(1,Math.round((Date.now()-LS.start)/60000));
+    return screen(`<div class="body" style="text-align:center"><div style="font-size:60px;margin-top:6px">🏆</div><div style="font-size:30px">${[0,1,2].map(i=>`<span class="pop" style="display:inline-block;animation-delay:${.2+i*.15}s;color:${i<(acc>=90?3:acc>=70?2:1)?'var(--gold)':'var(--line)'}">★</span>`).join('')}</div>
+    <div class="h1">第 4 课完成！</div><div class="m">在饭馆</div><div class="grid2" style="grid-template-columns:repeat(3,1fr);margin:14px 0">
+    <div class="stat"><div class="m">XP</div><div class="n" style="color:var(--gold-d)" data-count="${LS.xp}">0</div></div><div class="stat"><div class="m">正确率</div><div class="n" style="color:var(--ok)" data-count="${acc}" data-suf="%">0</div></div><div class="stat"><div class="m">用时</div><div class="n" style="color:var(--blue)" data-count="${mins}" data-suf="′">0</div></div></div>
+    <div class="card hero" style="text-align:left"><div class="m" style="color:#d7f5e7">预计分数</div><div class="score"><span class="n">142</span><span>→</span><span class="n" style="color:#FFE27A" data-count="146">0</span><span class="sp"></span><span class="chip" style="background:rgba(255,255,255,.2);color:#fff">+4</span></div></div>
+    <div class="card" style="text-align:left"><div class="h3">学会的考点</div><div style="line-height:2;margin-top:4px">${['菜单','碗','杯','服务员','一共','喝','口'].map(w=>`<span class="chip b">${w}</span> `).join('')}<span class="chip p">一 + 量词 + 名词</span></div>${LS.wrong.length?`<div class="m" style="margin-top:4px">重做过的 ${LS.wrong.length} 题已加入复习</div>`:''}</div>
+    ${(()=>{ const q=LESSON.steps.filter(x=>x.sec==='quiz'&&x.id in LS.first); const qa=q.length?q.filter(x=>LS.first[x.id]).length/q.length:1; return qa<0.6?'<div class="pit" style="text-align:left">小测正确率低于 60%，建议再练一遍本课</div>':''; })()}
+    <button class="btn" onclick="go('P08')">下一课：结账</button><div class="link" onclick="L.start()">从头再上一遍</div></div>`); }
+  const s=L.cur();
+  // 文档 二.5：选过「现在不方便听 / 说」后，15 分钟内同类题自动跳过
+  if(s.skippable && LS.skipped[s.skippable] && !LS.checked){ LS.tmp.skipBanner=s.skippable; LS.checked=true; LS.ok=true; }
+  const total=L.total(); const done = LS.phase==='retry' ? LESSON.steps.length+LS.ri : LS.i; const secIdx=SEC_ORDER.indexOf(s.sec);
+  const firstOfSec = LS.phase==='play' && LESSON.steps.findIndex(x=>x.sec===s.sec)===LS.i;
+  return screen(`<div class="top"><span class="back" onclick="LS.exit=true;render()">✕</span><div class="sp">${bar(Math.round((done+(LS.checked?1:0))/total*100))}</div><span class="m">${LS.phase==='retry'?'重做':''}</span></div>
+  <div class="row" style="padding:0 16px;gap:6px">${SEC_ORDER.map((k,i)=>`<span class="chip ${i===secIdx?'b':''}" style="${i<secIdx?'opacity:.5':''}">${i<secIdx?'✓ ':''}${SEC[k]}</span>`).join('')}</div>
+  <div style="height:24px;text-align:center">${LS.phase==='play'&&LS.combo>=3?`<span class="chip g pop">${LS.combo} 连对</span>`:''}</div>
+  <div class="body" style="padding-top:0">${firstOfSec&&!LS.checked?`<div class="m pop" style="margin-bottom:6px">环节 ${secIdx+1} / 5 · ${SEC[s.sec]}</div>`:''}${LS.phase==='retry'?'<span class="chip g" style="margin-bottom:6px">之前的错题</span> ':''}<span class="m">${s.id}</span>
+  ${R[s.type](s)}</div>${lessonBottom(s)}
+  ${LS.sheet==='stroke'?`<div class="scrim" onclick="LS.sheet=null;render()"></div><div class="sheet"><div class="h3">${s.w?s.w.h:''} · 笔顺</div><div class="pop" style="width:180px;height:180px;margin:12px auto;border:2px solid var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:130px;background:#fff">${s.w?s.w.h:''}</div><button class="btn line" onclick="LS.sheet=null;render()">关闭</button></div>`:''}
+  ${LS.sheet==='word'&&LS.word?(()=>{ const g=s.lines[LS.word[0]][1][LS.word[1]]; return `<div class="scrim" onclick="LS.sheet=null;render()"></div><div class="sheet"><div class="row"><span class="hz" style="font-size:44px;text-align:left">${g.t}</span><span class="sp"></span><span onclick="beep('tap')">🔊</span></div><div class="py" style="font-size:15px">${g.p}</div><div class="h3" style="margin:6px 0">${g.m}</div><button class="btn" onclick="LS.sheet=null;beep('ok');render()">加入生词本</button></div>`; })():''}
+  ${LS.exit?`<div class="scrim" onclick="LS.exit=false;render()"></div><div class="sheet"><div class="h2">退出这一课？</div><div class="t" style="margin:6px 0">进度已保存，下次从第 ${done+1} 步继续</div><button class="btn" onclick="LS.exit=false;render()">继续学习</button><div class="link" style="color:var(--bad)" onclick="LS.exit=false;go('P08')">保存并退出</div></div>`:''}`);
 }};
 
 // ───────────────────────── 渲染 ─────────────────────────
