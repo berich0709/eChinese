@@ -72,17 +72,27 @@ class AppGraph(
         // 已经有本地实现的仓库换成数据库版本：设置持久化、学习事件先落库再同步（上报暂用 Mock 接口）
         // 内容接口暂用 Mock（与 Mock 仓库共用同一份数据，乐观进度与成绩回写保持一致）
         val contentApi = MockContentApi(base.courses as MockCourseRepository, base.papers as MockPaperRepository)
+        // 课程树 = 缓存的内容 + 本机进度叠加（完成节点、解锁、设定起点都落库，重启不丢）；
+        // 先建变量再传给 learning：两个仓库在同一个 copy 里构造，学习仓库要用同一份课程树做本机编排。
+        val courses = OverlayCourseRepository(
+            local,
+            CachedCourseRepository(local, contentApi, appScope, base.courses, platform.clock),
+            platform.clock,
+        )
         base.copy(
-            // 课程树 = 缓存的内容 + 本机进度叠加（完成节点、解锁、设定起点都落库，重启不丢）
-            courses = OverlayCourseRepository(
-                local,
-                CachedCourseRepository(local, contentApi, appScope, base.courses, platform.clock),
-                platform.clock,
-            ),
+            courses = courses,
             papers = CachedPaperRepository(local, contentApi, appScope, base.papers, platform.clock),
             settings = DbSettingsRepository(local, base.settings.settings.value),
             account = PersistentAccountRepository(local, base.account, appScope),
-            learning = DbLearningRepository(local, MockSyncApi(), platform.device.online, appScope, base.learning, platform.clock),
+            learning = DbLearningRepository(
+                local,
+                MockSyncApi(),
+                platform.device.online,
+                appScope,
+                base.learning,
+                platform.clock,
+                courses = courses,
+            ),
         )
     }
     /** 本机学习进度（演示账号退出时保存 / 不保存、没有进度时先做快速测试）：有数据库时持久化，否则内存。 */

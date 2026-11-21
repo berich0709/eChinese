@@ -85,7 +85,7 @@ fun computeStats(
     )
 }
 
-private fun localDateOf(epochMs: Long, zone: TimeZone): LocalDate =
+internal fun localDateOf(epochMs: Long, zone: TimeZone): LocalDate =
     Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(zone).date
 
 /** 不足一分钟按一分钟算（学了几十秒也要显示成 1 分钟）。 */
