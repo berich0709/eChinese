@@ -57,6 +57,7 @@ import com.echinese.feature.practice.session.ReviewEntry
 import com.echinese.feature.practice.tools.PinyinChartEntry
 import com.echinese.feature.practice.tools.ToolsStrings
 import com.echinese.feature.practice.session.ReviewStrings
+import com.echinese.feature.practice.today.PracticeHomeStrings
 import com.echinese.feature.profile.ProfileStrings
 import com.echinese.feature.profile.ProfileTab
 import com.echinese.feature.practice.PracticeTab
@@ -221,6 +222,7 @@ object Plugins {
         LearnStrings,
         StudyStrings,
         PracticeStrings,
+        PracticeHomeStrings,
         ToolsStrings,
         ReviewStrings,
         ExamStrings,

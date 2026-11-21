@@ -8,6 +8,7 @@ import com.echinese.core.model.v2.KnowledgePoint
 import com.echinese.core.model.v2.LessonOutline
 import com.echinese.core.model.v2.PlayIds
 import com.echinese.core.model.v2.SectionKind
+import com.echinese.core.model.v2.TodayKind
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.ui.done.LearnedPoint
 import com.echinese.engine.step.api.Resolution
@@ -54,13 +55,18 @@ internal class LessonCompletionLoader(
     private val scoreFrom: Int?,
 ) {
     suspend fun load(firstPass: LessonState, completed: Boolean): LessonCompletionData {
-        val target = PlayIds.parse(playId) as? PlayIds.Target.Lesson
+        val parsed = PlayIds.parse(playId)
+        val target = parsed as? PlayIds.Target.Lesson
         val quizRate = if (target != null && catalog != null) {
             quizCorrectRate(firstPass, fullLesson, catalog)
         } else {
             null
         }
         val repo = v2
+        // 今天的播放（P17）：只要预计分数前后与学会的考点，没有下一课和小测再练。
+        if (parsed is PlayIds.Target.Today) {
+            return if (repo == null) LessonCompletionData() else loadToday(repo, parsed)
+        }
         if (target == null || repo == null) {
             val next = if (completed) loadV1Next() else null
             return LessonCompletionData(next = next, quizRate = quizRate)
@@ -78,6 +84,47 @@ internal class LessonCompletionLoader(
             learnedPoints = learned,
             quizRate = quizRate,
         )
+    }
+
+    /**
+     * 今天完成页（P17）的数据：预计分数（前后两端，前端在开始播放前记下）、今天涉及的考点里此刻已掌握的。
+     * 今日计划的复习 / 提分练习按题取考点，新内容段按大纲里该课的 newPointIds 取。
+     */
+    private suspend fun loadToday(repo: RepositoriesV2, target: PlayIds.Target.Today): LessonCompletionData {
+        val scoreTo = loadOrNull { repo.study.scoreEstimate().first() }?.total?.roundToInt()
+        return LessonCompletionData(
+            scoreFrom = scoreFrom,
+            scoreTo = scoreTo,
+            learnedPoints = todayLearnedPoints(repo, target.date),
+        )
+    }
+
+    /** 今日计划里出现过的考点，此刻已经掌握的，按大纲顺序取显示名。 */
+    private suspend fun todayLearnedPoints(repo: RepositoriesV2, date: String): List<LearnedPoint> {
+        val states = loadOrNull { repo.study.knowledgeStates().first() } ?: return emptyList()
+        val plan = loadOrNull { repo.study.today(date) } ?: return emptyList()
+        val pointIds = buildList {
+            val itemIds = plan.parts
+                .filter { it.kind == TodayKind.REVIEW || it.kind == TodayKind.DRILL }
+                .flatMap { it.itemIds }
+            if (itemIds.isNotEmpty()) {
+                loadOrNull { repo.courses.items(itemIds) }.orEmpty().forEach { addAll(it.allPointIds) }
+            }
+            val lessonIds = plan.parts
+                .filter { it.kind == TodayKind.LESSON_SECTION }
+                .mapNotNull { it.lessonId }
+            if (lessonIds.isNotEmpty()) {
+                val outline = loadOrNull { repo.courses.outline(courseId) }
+                outline?.units.orEmpty()
+                    .flatMap { it.lessons }
+                    .filter { it.id in lessonIds }
+                    .forEach { addAll(it.newPointIds) }
+            }
+        }
+        val mastered = pointIds.distinct().filter { states[it]?.mastered == true }
+        if (mastered.isEmpty()) return emptyList()
+        val points = loadOrNull { repo.syllabus.pointsByIds(mastered) } ?: return emptyList()
+        return points.mapNotNull { it.toLearnedPoint() }
     }
 
     /** v1：完成节点后从课程树取下一个 Available 且带课时的节点（沿用 [nextLessonAfter]）。 */

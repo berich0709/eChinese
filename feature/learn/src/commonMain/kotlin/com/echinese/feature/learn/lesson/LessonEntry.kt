@@ -113,6 +113,8 @@ private fun LessonFlowView(
     v2: RepositoriesV2?,
     onReplay: () -> Unit,
 ) {
+    // 今天的播放（PlayIds.today）完成页换成 P17 的今天完成页；其余仍是 engine:lesson 的课时完成页。
+    val isToday = v2 != null && PlayIds.parse(route.lessonId) is PlayIds.Target.Today
     val model = remember(route.courseId, route.lessonId, route.nodeId, data, resume, v2) {
         LessonEntryModel(
             repos = repos,
@@ -222,49 +224,60 @@ private fun LessonFlowView(
                     )
                 }
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = doneAlpha.value }) {
-                    val nextLesson = state.next
-                    val nextCourse = state.nextCourseLesson
-                    val goNext: (() -> Unit)? = when {
-                        nextCourse != null -> {
-                            {
-                                // 先弹掉本课，再进入下一课的课页（P08）；返回时不会叠两层课时页。
-                                nav.back()
-                                nav.go(Route.CourseLessonRoute(route.courseId, nextCourse.lessonId))
+                    if (isToday) {
+                        TodayDoneScreen(
+                            minutes = elapsedMinutes(result),
+                            streakDays = state.streakDays,
+                            learnedPoints = state.learnedPoints,
+                            scoreFrom = state.scoreFrom,
+                            scoreTo = state.scoreTo,
+                            onContinue = { nav.back() },
+                        )
+                    } else {
+                        val nextLesson = state.next
+                        val nextCourse = state.nextCourseLesson
+                        val goNext: (() -> Unit)? = when {
+                            nextCourse != null -> {
+                                {
+                                    // 先弹掉本课，再进入下一课的课页（P08）；返回时不会叠两层课时页。
+                                    nav.back()
+                                    nav.go(Route.CourseLessonRoute(route.courseId, nextCourse.lessonId))
+                                }
                             }
-                        }
 
-                        nextLesson != null -> {
-                            {
-                                // v1：先弹掉本课，再进入下一课；返回时只回一层就到路径。
-                                nav.back()
-                                nav.go(Route.LessonRoute(route.courseId, nextLesson.nodeId, nextLesson.lessonId))
+                            nextLesson != null -> {
+                                {
+                                    // v1：先弹掉本课，再进入下一课；返回时只回一层就到路径。
+                                    nav.back()
+                                    nav.go(Route.LessonRoute(route.courseId, nextLesson.nodeId, nextLesson.lessonId))
+                                }
                             }
-                        }
 
-                        else -> null
+                            else -> null
+                        }
+                        LessonDoneScreen(
+                            state = result,
+                            streakDays = state.streakDays,
+                            isGuest = state.isGuest,
+                            motion = motion,
+                            onContinue = { nav.back() },
+                            onSignUp = {
+                                // 先离开课时页（返回时停在路径上），再打开登录页保存进度
+                                nav.back()
+                                nav.go(Route.LoginRoute("save_progress"))
+                            },
+                            subtitle = state.subtitle,
+                            learnedWords = data.learnedWords,
+                            onNext = goNext,
+                            onPlayWord = audio?.let { player ->
+                                { word: LearnedWord -> word.audio?.let { player.play(it) } }
+                            },
+                            scoreFrom = state.scoreFrom,
+                            scoreTo = state.scoreTo,
+                            learnedPoints = state.learnedPoints,
+                            onRetryLesson = state.quizRate?.takeIf { it < QUIZ_RETRY_RATE }?.let { onReplay },
+                        )
                     }
-                    LessonDoneScreen(
-                        state = result,
-                        streakDays = state.streakDays,
-                        isGuest = state.isGuest,
-                        motion = motion,
-                        onContinue = { nav.back() },
-                        onSignUp = {
-                            // 先离开课时页（返回时停在路径上），再打开登录页保存进度
-                            nav.back()
-                            nav.go(Route.LoginRoute("save_progress"))
-                        },
-                        subtitle = state.subtitle,
-                        learnedWords = data.learnedWords,
-                        onNext = goNext,
-                        onPlayWord = audio?.let { player ->
-                            { word: LearnedWord -> word.audio?.let { player.play(it) } }
-                        },
-                        scoreFrom = state.scoreFrom,
-                        scoreTo = state.scoreTo,
-                        learnedPoints = state.learnedPoints,
-                        onRetryLesson = state.quizRate?.takeIf { it < QUIZ_RETRY_RATE }?.let { onReplay },
-                    )
                 }
             }
         }
@@ -307,7 +320,11 @@ internal suspend fun loadLessonEntry(
     } catch (_: Exception) {
         return null
     }
-    val scoreFrom = if (v2 != null && PlayIds.parse(route.lessonId) is PlayIds.Target.Lesson) {
+    val v2Target = if (v2 != null) PlayIds.parse(route.lessonId) else null
+    // 课时与今天的播放都记下开始前的预计分数：完成页要显示「a → b」。
+    val scoreFrom = if (
+        v2 != null && (v2Target is PlayIds.Target.Lesson || v2Target is PlayIds.Target.Today)
+    ) {
         loadScoreFrom(v2)
     } else {
         null
