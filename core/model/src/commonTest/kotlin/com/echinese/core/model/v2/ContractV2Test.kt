@@ -46,6 +46,10 @@ class ContractV2Test {
         assertEquals(PlayIds.Target.Lesson("L-3-04", "grammar"), PlayIds.parse(PlayIds.lesson("L-3-04", "grammar")))
         assertEquals(PlayIds.Target.Today("2026-11-21"), PlayIds.parse(PlayIds.today("2026-11-21")))
         assertEquals(PlayIds.Target.Items("weak", listOf("I-1", "I-2")), PlayIds.parse(PlayIds.items("weak", listOf("I-1", "I-2"))))
+        assertEquals(
+            PlayIds.Target.Items("placement:quick-hsk3", listOf("I-1", "I-2")),
+            PlayIds.parse(PlayIds.items("placement:quick-hsk3", listOf("I-1", "I-2"))),
+        )
         assertEquals(null, PlayIds.parse("lesson-1"))
         assertEquals("grammar", Item(id = "I", type = "x", primaryPointId = "W-1").toStep(section = "grammar").section)
     }

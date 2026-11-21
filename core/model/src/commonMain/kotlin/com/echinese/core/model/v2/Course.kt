@@ -255,8 +255,11 @@ object PlayIds {
     fun lesson(lessonId: String, section: String? = null) = LESSON + lessonId + ":" + (section ?: "all")
     /** 今天的提分清单（[date] = yyyy-MM-dd）。 */
     fun today(date: String) = TODAY + date
-    /** 一组题（知识库「练这些词」、分项练习等）：[key] 为来源说明，[itemIds] 逗号拼接。 */
-    fun items(key: String, itemIds: List<String>) = ITEMS + key + ":" + itemIds.joinToString(",")
+    /**
+     * 一组题（知识库「练这些词」、分项练习、快速测试等）：[key] 为来源说明，可以带冒号
+     * （如 placement:<paperId>、drill:<qtypeId>），不能含「|」；[itemIds] 逗号拼接。
+     */
+    fun items(key: String, itemIds: List<String>) = ITEMS + key + "|" + itemIds.joinToString(",")
 
     sealed interface Target {
         data class Lesson(val lessonId: String, val section: String?) : Target
@@ -273,8 +276,8 @@ object PlayIds {
         }
         id.startsWith(TODAY) -> id.removePrefix(TODAY).takeIf { it.isNotEmpty() }?.let { Target.Today(it) }
         id.startsWith(ITEMS) -> id.removePrefix(ITEMS).let { rest ->
-            val key = rest.substringBefore(':')
-            val ids = rest.substringAfter(':', "").split(',').filter { it.isNotBlank() }
+            val key = rest.substringBefore('|')
+            val ids = rest.substringAfter('|', "").split(',').filter { it.isNotBlank() }
             if (key.isEmpty() || ids.isEmpty()) null else Target.Items(key, ids)
         }
         else -> null
