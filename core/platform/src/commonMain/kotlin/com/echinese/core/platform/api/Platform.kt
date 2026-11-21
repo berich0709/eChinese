@@ -104,6 +104,16 @@ interface Scanner {
     suspend fun scan(): String?
 }
 
+/**
+ * 系统分享（周报分享给家长，WhatsApp 优先）。Android 用 ACTION_SEND 文本分享面板；
+ * 返回 false 表示没有可用的分享方式（界面改为复制链接）。
+ */
+interface ShareService {
+    fun shareText(text: String): Boolean = false
+}
+
+object NoopShare : ShareService
+
 /** 一个应用里所有平台服务的集合，由 androidApp / iosApp 提供实现，shell 组装时注入。 */
 data class PlatformServices(
     val audio: AudioPlayer,
@@ -117,4 +127,5 @@ data class PlatformServices(
     val scanner: Scanner,
     val sounds: SoundEffects = NoopSounds,
     val reminders: ReminderScheduler = NoopReminders,
+    val share: ShareService = NoopShare,
 )

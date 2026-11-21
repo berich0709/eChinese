@@ -84,7 +84,7 @@ for x in T:
 # 看板（状态来自 tools/tasks/status.json：done / running / review / rework）
 _status_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "status.json")
 STATUS = json.load(open(_status_path)) if os.path.exists(_status_path) else {}
-ICON = {"done": "✅", "running": "🟦", "review": "🟨", "rework": "🔁"}
+ICON = {"done": "✅", "running": "🟦", "review": "🟨", "rework": "🔁", "dropped": "⛔"}
 ms_name = {"M0": "骨架、契约、样板", "M1": "设计系统与题干", "M2": "判分与交互插件", "M3": "课时引擎与数据层", "M4": "学习与练习板块", "M5": "考试板块", "M6": "账号、班级、我的、付费、组装"}
 B = ["# 任务看板", "", "> 由生成脚本根据任务数据产出；状态列由 `/ds-status` 维护。任务卡格式说明见 [../开发方案-DeepSeek协作.md](../开发方案-DeepSeek协作.md) 第 3 章。", ""]
 cnt = {"Claude": 0, "DeepSeek": 0}

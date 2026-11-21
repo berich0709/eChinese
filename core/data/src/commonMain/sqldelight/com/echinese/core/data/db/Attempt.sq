@@ -1,0 +1,37 @@
+-- 契约 v2 作答（docs/api/openapi.yaml Attempt）：原始事件，只增不改；同时是上传队列（synced = 0 待上传）。
+-- json 是整条 Attempt 的 JSON；pointIds 是逗号分隔的考点快照（主考点在前），用于按考点汇总。
+CREATE TABLE attempt (
+    id TEXT NOT NULL PRIMARY KEY,
+    atMs INTEGER NOT NULL,
+    itemId TEXT NOT NULL,
+    pointIds TEXT NOT NULL,
+    source TEXT NOT NULL,
+    correct INTEGER,
+    json TEXT NOT NULL,
+    synced INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX attempt_pending ON attempt(synced, atMs);
+CREATE INDEX attempt_item ON attempt(itemId);
+
+put:
+INSERT OR IGNORE INTO attempt(id, atMs, itemId, pointIds, source, correct, json, synced)
+VALUES (?, ?, ?, ?, ?, ?, ?, 0);
+
+pending:
+SELECT * FROM attempt WHERE synced = 0 ORDER BY atMs ASC LIMIT ?;
+
+markSynced:
+UPDATE attempt SET synced = 1 WHERE id IN ?;
+
+all:
+SELECT * FROM attempt ORDER BY atMs ASC;
+
+since:
+SELECT * FROM attempt WHERE atMs >= ? ORDER BY atMs ASC;
+
+count:
+SELECT COUNT(*) FROM attempt;
+
+deleteAll:
+DELETE FROM attempt;

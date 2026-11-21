@@ -834,11 +834,12 @@ t(id="LP-01", ms="M9", title="课时热身复习与题目来源标签", module=L
         "热身题答错同样计入错题（事件 context 仍是本课）"],
   extra_allow=["engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/LessonScreen.kt", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonStrings.kt", "engine/lesson/src/jvmTest/kotlin/com/echinese/engine/lesson/**"],
   accept=["截图：lesson_warmup_tag（第一题带「复习」标签）", "单测：续学不加热身、热身为空不加、最多 2 题"], ui=True)
-t(id="LP-02", ms="M9", title="课末错题自动重做", module=LRN, pkg="lesson", pre=["LP-01"],
+t(id="LP-02", ms="M10", title="课末错题自动重做", module=LRN, pkg="lesson", pre=["V-08"],
   goal="本课答错的题在最后自动再出一遍（标「之前的错题」），再进入完成页；完成页去掉「重做错题」入口。",
   ctx=[LPDOC,
        "现状：feature/learn/lesson/LessonFlow.kt 有 Playing → Completing → Done，以及从完成页手动进入的 Retrying；engine:lesson 的 RetryLesson.kt 的 retryLesson(lesson, wrongStepIds) 生成错题小课",
-       "对标：多邻国课末「我们把刚才做错的再练一遍」（docs/research/duolingo-web/26-next.jpg），SuperChinese 课末回顾错题"],
+       "对标：多邻国课末「我们把刚才做错的再练一遍」（docs/research/duolingo-web/26-next.jpg），SuperChinese 课末回顾错题",
+       "契约 v2 规格：docs/sop/09-一课的详细设计.md 第二节 6 与第四节（过渡屏文案「把刚才错的再练一遍 · 本课有 N 道题答错了，再做一遍就完成这一课」、🔁 图标 pop、重做不加 XP 不计连对）；v2 课时（PlayIds）同样适用"],
   reqs=["Playing 结束且有答错的作答题时：先显示一屏过渡（「把刚才错的再练一遍」+ 继续按钮），然后自动 Retrying（步骤 tag = retry，复习模式不再发 XP）；没有错题直接完成",
         "重做里再答错不卡住：照常继续，结束后进入完成页（错题已在错题本里）",
         "完成页统计仍按第一遍作答（正确率不因重做变化）；完成页去掉「重做 N 道错题」卡",
@@ -890,13 +891,13 @@ t(id="U-23", ms="M9", title="单元跳过测试", module=EXF, pkg="testout", pre
   reqs=["testout/TestOutEntry.kt：说明页（「通过本单元测验即可跳过，需要 80%」+ 开始 / 取消）→ 作答 → 结果页（通过：「已跳过第 N 单元」+ 去下一单元；未通过：得分与「回去学」）",
         "Plugins 注册、文案三语"],
   accept=["截图：testout_intro、testout_pass、testout_fail", "单测：阈值、下一单元起点选择"], ui=True, register=True)
-t(id="U-24", ms="M9", title="汉字部件课题型", module=OBJ, pkg="componentpick", pre=["U-18"],
+t(id="U-24", ms="M10", title="汉字部件课题型（S16）", module=OBJ, pkg="componentpick", pre=["V-01"],
   goal="新题型 component_pick：「选出所有含『日』的字」，从 6–8 个字里多选；并在演示内容里用上。",
   ctx=["对标：多邻国 2026 年新增部件课（https://blog.duolingo.com/component-sessions/）", "插件写法照 S-03（single_choice）与 multichoice；判分用已有 set 规则；answerText 返回正确的字用「、」连接；submitOnSelect = false",
        "payload：{component: \"日\", componentPinyin: \"rì\", componentMeaning: {id,en,zh}, options: [{id, char, pinyin}]}；题干由插件自己画：大号部件 + 拼音 + 意思",
-       "演示内容：tools/mock/gen_demo.py 的 l3（汉字课）加 1 道、l5 复习课加 1 道；运行脚本重新生成 JSON"],
-  reqs=["componentpick/ComponentPickPlugin.kt（+ 解析、界面）", "Plugins 注册（steps）、文案表", "core/model/src/commonTest/resources 加一份示例 JSON（只加文件，不改已有）", "gen_demo 生成并提交 JSON"],
-  extra_allow=["tools/mock/gen_demo.py", "core/data/mock/demo/**", "core/model/src/commonTest/resources/**"],
+       "规格：docs/sop/09-一课的详细设计.md 的 S16（紫色部件卡 + 4×2 字格，需要「检查」）；演示内容已在 V-01 的第 4 课里（core/data/mock/v2/lessons/L-3-04.json），本卡不改内容"],
+  reqs=["componentpick/ComponentPickPlugin.kt（+ 解析、界面）", "Plugins 注册（steps）、文案表", "core/model/src/commonTest/resources 加一份示例 JSON（只加文件，不改已有）"],
+  extra_allow=["core/model/src/commonTest/resources/**"],
   accept=["截图：component_pick_idle、component_pick_checked", "单测：解析、编码往返、answerText"], ui=True, register=True)
 t(id="PY-01", ms="M9", title="拼音预备单元", module=DATA, pkg="mock", pre=["U-17"],
   goal="演示课程最前面加一个可选的「拼音入门」单元：四个声调、声母、韵母、拼读，用已有题型。",
@@ -906,7 +907,7 @@ t(id="PY-01", ms="M9", title="拼音预备单元", module=DATA, pkg="mock", pre=
         "快速测试结果从第 1 单元开始时不受影响（startNodeId 仍为 u1l1）", "重新生成 JSON；core:data 测试全部通过"],
   extra_allow=["tools/mock/gen_demo.py", "core/data/mock/demo/**", "core/data/src/jvmTest/kotlin/com/echinese/core/data/mock/**"],
   accept=["生成的 tree.json 有 u0 单元且 u0l1、u1l1 都可学", "单测：演示课时都能解析"])
-t(id="SP-01", ms="M9", title="口语逐字反馈：错在声调还是声母韵母", module=SPK, pkg="record", pre=["I-09"],
+t(id="SP-01", ms="M10", title="口语逐字反馈：错在声调还是声母韵母（S18）", module=SPK, pkg="record", pre=["I-09"],
   goal="跟读出分后逐字标色，点开一个字说明错在哪（「应读三声，你读成了二声」「韵母不准」），附标准音和慢速；加「我读对了」申诉。",
   ctx=["竞品：SuperChinese 只标色不说原因，用户抱怨「读对了被判错」（docs/竞品优化报告.md C 节）",
        "评分数据：engine:scoring 的 rules/pending/MockRemoteGrading.kt 给出 chars（index, char, ok）与 issues（index, char, kind = tone / initial / final / fluency）；本卡给 tone 问题再加 expectedTone / heardTone（1–4，heardTone 随机取不同于 expected 的值），并给每个字加 pinyin（取题目 payload 里的拼音，没有就省略）",
@@ -1019,6 +1020,231 @@ t(id="P-02", ms="M6", title="最低版本强制升级", module=SH, pkg="update",
   goal="AppConfig.minVersion 高于当前版本时显示升级页。", accept=["单测"])
 t(id="P-03", ms="M6", title="性能与包体", module=":", owner="Claude", pre=["L-06", "K-08", "M-01", "B-01"],
   goal="Baseline Profile、启动耗时测量、包体预算（≤10MB）检查加入 ci.sh。", accept=["预算超标时 ./ci.sh size 失败"])
+
+# ---------------- M10 toC v2：按契约 v2 与产品设计实现 App（SOP 第 10 步） ----------------
+V2DOC = ("设计依据：docs/sop/05-产品设计.md（页面编号 Pxx）、docs/sop/09-一课的详细设计.md（课内每一步）、docs/sop/07-数据模型.md、docs/sop/08-接口设计.md、docs/api/openapi.yaml；"
+         "可操作原型 design/eChinese原型v2.html（浏览器打开，地址加 #P05 这样的页面 id 直接到该页；#L01 是完整一课）。"
+         "契约 v2 已由 Claude 写好（只读）：core:model 的 com.echinese.core.model.v2（Syllabus.kt / Course.kt / Plan.kt / Record.kt / Progress.kt，含 Item.toStep、PlayIds）、"
+         "core:data 的 api/ApiV2.kt（远端接口，与 openapi 一一对应）与 api/RepositoriesV2.kt（界面用的仓库：SyllabusRepository / CourseRepositoryV2 / StudyRepository / SpeechRepository / RepositoriesV2）")
+V2UI = ("界面只依赖 RepositoriesV2（构造参数传入，AppGraph 上是 g.v2）；日期用 core:designsystem 的 i18n/Dates.kt（按设备时区，yyyy-MM-dd 字符串与契约一致）；"
+        "预计分数必须带「估算」字样（ScoreEstimate.isEstimate）；参考图是原型截图，颜色、圆角、字号只从 LocalTokens 取")
+
+t(id="V-00", ms="M10", owner="Claude", title="契约 v2（模型、接口、仓库、路由、作答表）", module=":",
+  goal="把 docs/api/openapi.yaml 落成代码契约：core:model v2 模型、core:data 远端接口与仓库接口、v2 页面路由、Step.section / pitfalls、attempt 表与迁移、ShareService。",
+  accept=["./ci.sh build 通过；ContractV2Test 通过"])
+
+t(id="V-01", ms="M10", title="演示内容 v2：考纲、HSK 3 课程、第 4 课完整 22 题、试卷", module=DATA, pkg="mock", pre=["V-00"],
+  goal="按契约 v2 写演示内容 JSON（内容团队上线前的样板）：考纲概况与考点、HSK 3 课程大纲（3 单元 9 课）、9 节课的题、快速测试卷、分项练习卷、1 套小模考。",
+  ctx=[V2DOC,
+       "文件放 core/data/mock/v2/（构建时由 generateMockJson 生成为 MockJson.files 常量，键是相对路径，如 \"v2/course-hsk3.json\"）；JSON 必须能被 EJson 按 v2 模型解析",
+       "考纲数字依据 docs/research/hsk/HSK考纲结构.md 与 新版HSK考试大纲-2025.txt；passLine 官方未公布写 null；totalMax：1–2 级 200，3 级及以上 300（估算）",
+       "第 4 课《在饭馆》的 22 步内容照 docs/sop/09-一课的详细设计.md 第三节逐条写（原型源文件里 const LESSON 有同样的数据可以参考）；dialogue 环节 Section.material = Material(kind = dialogue, lines…)；语法环节 Section.grammarPointId = G-3-量词-01",
+       "题的 payload / stem / scoring 格式必须和现有插件一致：照 core/model/src/commonTest/resources/steps/*.json 每种题型的示例写（single_choice / true_false / match / fill_blank / reorder / multi_choice / char_compose / stroke_trace / record / single_choice_tone 等）；component_pick 的 payload 见任务卡 U-24",
+       "word_card 题 payload 留空：卡片内容由 V-05 的桥接按 primaryPointId 从 WordPoint 填；语法讲解卡也由桥接按 GrammarPoint 生成，语法环节的 items 不要再放 explain_card",
+       "音频一律 tts:<中文文本>；图片不用"],
+  reqs=["v2/levels.json：List<SyllabusLevel> 1–9 级（wordCount / charCount / grammarCount 为累计数，canDo 三语一句话，examStructure 列该级题型 QuestionType）",
+        "v2/points-hsk3.json：List<KnowledgePoint>：本课程与试卷用到的全部考点（词约 60、字约 20、语法约 10、话题 3、题型 = HSK 1–3 级全部题型），每个词有 meaning 三语、pos、至少 1 个例句（Sentence.chars 逐字拼音）；语法点有 explain / localContrast（印尼语对比）/ pitfalls（audience = id）/ examples",
+        "v2/courses.json（List<CourseSummary>，只有 hsk3）、v2/course-hsk3.json（CourseOutline：3 个单元，每单元 3 课；单元 guide 有 2–3 个关键句和考点；第 2 单元第 1 课即第 4 课 L-3-04《在饭馆》；每课 newPointIds、scene、estMinutes、sections 概况与 lessons/*.json 一致）",
+        "v2/lessons/<lessonId>.json（CourseLesson）：L-3-04 完整 22 题；其余 8 课每课 5 个环节各 2–3 题（课文环节必须有 material），覆盖各种题型；每题都有 primaryPointId、skill、qtypeId（能对上 HSK 题型时）、explanation；听力题 skippable = listening，跟读题 skippable = speaking",
+        "v2/papers.json（List<PaperSummary>）与 v2/papers/<paperId>.json（PaperV2）：quick-hsk3（快速测试 5 题，难度由易到难）、section-<qtype>（HSK 3 每个题型 1 套，各 5 题）、mock-hsk3-1（听 / 读 / 写三部分共 20 题，timing = paper_total，durationSec = 1800）",
+        "commonTest 加 V2MockContentTest：全部文件能解析；每题 primaryPointId / pointIds / qtypeId、每课 newPointIds、单元 guide.pointIds 都能在 points-hsk3.json 找到；每课 5 个环节齐全；题 id 全局唯一"],
+  extra_allow=["core/data/mock/v2/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/mock/**"],
+  accept=["单测 V2MockContentTest 通过（引用完整性、可解析、id 唯一）"])
+
+t(id="V-02", ms="M10", title="内容仓库 v2：Mock 接口与本地缓存", module=DATA, pkg="content", pre=["V-01"],
+  goal="ContentApiV2 的 Mock 实现（读 V-01 的 JSON），以及界面用的 SyllabusRepository、CourseRepositoryV2 实现（按版本缓存到本机 content_blob 表）。",
+  ctx=[V2DOC, "现有 v1 的缓存写法参考 content/ContentCache.kt、CachedCourseRepository.kt（content_blob 表按 key + version 存 JSON）",
+       "离线规则见 08-接口设计.md 第三节：先用缓存，后台带 knownVersion 校验，有新版本再替换"],
+  reqs=["mock/v2/MockContentApiV2.kt：implements ContentApiV2，数据来自 MockJson.files 里 v2/ 开头的文件；points 支持 level / kind 过滤与 cursor 分页（cursor 为偏移量字符串）；knownVersion 等于当前版本时返回 null；items(ids) 从全部课时与试卷里按 id 找",
+        "content/v2/ContentRepositoriesV2.kt：class CachedSyllabusRepository(api, db?) : SyllabusRepository 与 class CachedCourseRepositoryV2(api, db?) : CourseRepositoryV2；db 为 null 时只用内存缓存；outline / lesson / paper 按 version 缓存，网络失败时用缓存，没有缓存时抛异常；points(level, kind) 是 Flow（先发缓存再发新数据）；pointsByIds 保持传入顺序并跳过找不到的",
+        "单测（jvmTest，内存 SQLite）：首读走接口并写缓存、二读命中缓存不再请求、版本变化替换、接口抛异常时退回缓存、pointsByIds 顺序"],
+  extra_allow=["core/data/src/jvmTest/kotlin/com/echinese/core/data/content/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/content/**"],
+  accept=["单测通过"])
+
+t(id="V-03", ms="M10", title="学习记录 v2：作答、掌握度、课进度、目标、收藏", module=DATA, pkg="study", pre=["V-02"],
+  goal="StudyRepository 的本机实现第一部分：作答写入 attempt 表，按考点算 KnowledgeState（借 FSRS 字段的简化算法），课时环节进度、目标、收藏、已熟悉。",
+  ctx=[V2DOC, "attempt 表与查询在 core/data/src/commonMain/sqldelight/.../Attempt.sq（Claude 已加，含迁移 1.sqm）；小数据存 kv 表（Kv.sq），值用 JSON",
+       "掌握度算法（照此实现，便于以后换成服务端）：按考点把作答按时间排序，只用 correct 不为 null 的；初值 difficulty = 5、stability = 0；答对：stability = 首次 1 天、之后 ×2.5（上限 365），difficulty −0.3；答错：stability = max(0.2, stability × 0.3)，difficulty +1，lapses +1；difficulty 夹在 1–10；reps = 作答次数；lastReview = 最后一次时间；due = lastReview + stability 天；state：没作答 new，最后一次答错且之前到过 review 为 relearning，reps ≥ 2 且最后一次答对为 review，其余 learning；mastery = 0.7 × 最近 5 次正确率 + 0.3 × min(1, stability / 7)；familiar 为 true 时 mastery = 1 且 due = null；lastWrongItemId = 最近一次答错的题",
+       "一条作答对它的全部 pointIds（主考点在前）都生效"],
+  reqs=["study/StudyStore.kt：interface StudyStore（作答 put / all / since / pending / markSynced；kv get / put）+ DbStudyStore(db) + MemoryStudyStore()（测试与没有数据库时用）",
+        "study/KnowledgeCalc.kt：纯函数 knowledgeStates(attempts, familiar: Set<String>, now): Map<String, KnowledgeState>（按上面的算法）",
+        "study/LocalStudyRepository.kt：class LocalStudyRepository(store, courses: CourseRepositoryV2, clock) : StudyRepository —— 本卡实现 goal / setGoal（kv）、record（写表，返回受影响考点的新状态，knowledgeStates 流随之更新）、completeSection（kv 存每课 LessonProgress；5 个环节都完成 state = done；stars 用该课 quiz 环节的 correctRate：≥ 0.9 三星、≥ 0.7 两星、其余一星）、lessonProgress（课程大纲里每课一条，没学过的 available）、knowledgeStates、setFamiliar、favorites / setFavorite；其余方法（预计分数、计划、记录、定级、交卷）本卡先返回空结构（不能用 TODO()），由 V-04 实现",
+        "study/AttemptBridge.kt：class AttemptBridge(delegate: LearningRepository, study: StudyRepository, clock) : LearningRepository —— 课时播放器记的 v1 LearningEvent 同时转成 v2 Attempt：kind = answer 时 correct 取 ScoreResult.Graded 的 score ≥ max（Pending 为 null）、skip 时 correct = null 且 response = {skipped: 类别}；context.id 用 PlayIds.parse 解析（Lesson → source = lesson、id = lessonId；Today → source = today；Items → source = drill，key 以 placement: 开头时 source = placement）；sectionKind / tag 取事件 extra 的 section / tag；pointIds = event.knowledge；其余方法全部转给 delegate",
+        "AttemptBridge 收到 kind = complete 的事件且目标是 Lesson 时：对本次播放涉及的每个环节调用 study.completeSection(lessonId, 环节, 该环节首轮正确率)（首轮 = tag 不是 retry 的作答）",
+        "单测：算法各分支（首答对、连对、答错降级、relearning、familiar、due）、record 返回受影响考点、completeSection 星级与 done、AttemptBridge 的转换与 complete 时的环节完成"],
+  extra_allow=["core/data/src/jvmTest/kotlin/com/echinese/core/data/study/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/study/**"],
+  accept=["单测通过"])
+
+t(id="V-04", ms="M10", title="预计分数、今日计划、周计划、记录与周报、定级、口语 Mock", module=DATA, pkg="study", pre=["V-03"],
+  goal="补全 LocalStudyRepository：预计分数（本机估算）、今天的提分清单、本周计划、每日汇总、周报、快速测试定级、交卷成绩；加 MockSpeechRepository。",
+  ctx=[V2DOC,
+       "预计分数（照此实现）：级别 L = 目标级别；SyllabusLevel(L) 给 totalMax、passLine（null 时用 0.6 × totalMax）、examStructure（题型与 examWeight）；考纲覆盖 coverage = 级别 ≤ L 的词 / 语法 / 字考点中 mastered 的数量 / 总数；先验 prior = 0.25 + 0.65 × 覆盖率（词与语法平均）；每个题型 rate = (该题型最近 20 次作答答对数 + 5 × prior) / (次数 + 5)；每个部分（听 / 读 / 写…）0–100 分 = Σ(examWeight × rate) / Σ examWeight × 100；total = Σ 各部分分数 / 100 × (totalMax / 部分数)，四舍五入到整数；suggestion = examWeight × (1 − rate) 最大的题型，itemCount 10，expectedGain = 该题型 rate 提高 0.1 带来的总分增量；isEstimate = true；at = 今天",
+       "每天第一次算出的预计分数存 kv（score:<yyyy-MM-dd>），scoreHistory 读这些快照",
+       "今日计划（照此实现）：① review：到期（due ≤ 现在）考点与最近答错的题，题从课程内容里找主考点对应的题（答错的直接用 lastWrongItemId），最多 dailyMinutes / 2 题，至少 1 题才有；② lesson_section：课程里第一个没完成的课的第一个没完成的环节（reason = next_lesson）；③ drill：预计分数 suggestion 的题型，从该题型分项卷里取 3 题（reason = weak_qtype）；minutes = 复习与练习每题 0.5 分钟 + 环节 estMinutes，向上取整；expectedGain 按各部分估算；title 三语",
+       "周计划：考试日期到今天的周数，剩余课数 / 周数向上取整为本周课数；projectedScoreAtExam = 当前预计分数 + 剩余课数 × 每课约 3 分（不超过 totalMax）；behind = 本周已完成课数 < 本周课数 × 已过天数 / 7",
+       "日期按设备时区（kotlinx-datetime 的 TimeZone.currentSystemDefault()，core:data 已依赖），周用 ISO 周（2026-W47）"],
+  reqs=["study/ScoreCalc.kt、study/TodayPlanner.kt、study/WeekCalc.kt：纯函数，可单测",
+        "LocalStudyRepository：scoreEstimate（随 knowledgeStates 变化重新计算的 Flow；没有目标为 null）、scoreHistory、today、weeklyPlan、dailySummaries（按天汇总作答：分钟 = 当天 durationMs 之和向上取整、lessons = 当天完成的环节所属的课数、attempts、连续天数 streakDays）、weeklyReport（studyDays、minutes、newWords = 本周首次 mastered 的词数、scoreFrom / scoreTo 取本周第一天与最后一天快照、dailyMinutes 7 个、shareUrl = https://echinese.app/share/weekly/<week>）",
+        "submitPlacement：写入作答（source = placement），算预计分数；正确率 ≥ 80% 从第 2 单元第一课开始，否则从第一课；setGoal 写入 startLessonId；返回并保存 PlacementResult（含 WeeklyPlan）；lastPlacement 读保存的结果",
+        "submitPaper：写入作答，按部分算 PaperResult（各部分得分 = 该部分正确率 × 该部分满分，满分按 totalMax 平均分到试卷的部分），weakPointIds = 答错最多的 3 个考点；按 paperId 保存最近一次成绩（CourseRepositoryV2.papers 的 lastResult 由界面合并，不改内容仓库）",
+        "mock/v2/MockSpeechRepository.kt：assess 按 referenceText 稳定地给出结果（分数 70–95，第二个字标 tone 问题并给 expectedTone / heardTone，其余 ok），appeal 只记录",
+        "单测：预计分数（无作答时为先验、答对后上升、passLine 为 null 用 0.6、suggestion 选最弱题型）、今日计划三段的有无与分钟数、周计划 behind、每日汇总与连续天数（跨时区边界用固定时区测试）、定级起点、交卷分数与薄弱考点"],
+  extra_allow=["core/data/src/jvmTest/kotlin/com/echinese/core/data/study/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/study/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/v2/**"],
+  accept=["单测通过"])
+
+t(id="V-06", ms="M10", title="情景对话题型 dialogue（课文环节 S1）", module=CARDS, pkg="dialogue", pre=["V-00"], proto=["v2-L01-S1", "v2-P09"],
+  goal="展示类插件 dialogue：对话气泡逐句点读、点字查词小气泡、拼音 / 翻译开关、全文连播、0.6× 慢速。",
+  ctx=[V2DOC, "规格：docs/sop/09-一课的详细设计.md 的 S1；原型 #L01 第 1 步与 #I00 交互演示里的点字查词",
+       "payload = v2 的 Material JSON（kind = dialogue，lines[{speaker: LocalizedText, sentence: Sentence{text, chars[{c, pinyin, pointId}], translation, audio}}]），用 kotlinx.serialization 解析 core:model 的 Material；V-05 的桥接会把课文环节的 Material 转成一个 type = dialogue 的步骤",
+       "展示类（answerable = false）：引擎显示「继续」；音频用 host.audio.play(MediaRef, speed)；逐字排版与点字查词用 engine:step 的公共能力（stem/text 的 HanziTextRow、LocalLookupController），拼音显示跟随 host.pinyinDisplay，翻译按 host.explainLang"],
+  reqs=["dialogue/DialoguePlugin.kt：说话人左右交替的气泡（第一个说话人在左）；每句：说话人名 + 🔊（音频缺失时置灰）、逐字拼音 + 汉字、下方翻译",
+        "顶部开关行：拼音 开/关、翻译 开/关、▶ 全文（按顺序连播，正在播的句子高亮品牌浅色描边）、🐢 慢速；开关状态只在本步内保存",
+        "点一句播放该句并高亮；点一个字（有 pointId 的词）显示小气泡「字 pinyin · 释义（若有）」，再点空白处收起；动效按 MotionLevel",
+        "文案表 DialogueStrings（prefix cards.dialogue.），Plugins.kt 注册插件与文案"],
+  accept=["截图：dialogue_idle、dialogue_playing（第 2 句高亮）、dialogue_no_pinyin", "单测：payload 解析（缺字段、未知 kind 不崩溃）"], ui=True, register=True)
+
+t(id="V-07", ms="M10", title="语法讲解卡：印尼语对比与常错（S10）", module=CARDS, pkg="explaincard", pre=["V-00"], proto=["v2-L01-S10", "v2-P11"],
+  goal="explain_card 新增块类型：badge（「HSK 3 · 语法」标签）、pattern（大号句型）、contrast（对比印尼语卡）、pitfall（印尼学员常错黄卡），例句块可点击播放。",
+  ctx=[V2DOC, "规格：09 文档 S10；原型 #L01 语法环节第一步（参考图 v2-L01-S10）",
+       "现有 explain_card 支持 p / em / example 三种块（core/model/src/commonTest/resources/steps/explain_card.json）；未知块跳过不崩溃的行为要保留",
+       "新块 JSON：{type: badge, text: LocalizedText}、{type: pattern, text: \"一 + 量词 + 名词\"}、{type: contrast, title: LocalizedText, text: LocalizedText}、{type: pitfall, wrong, right, note: LocalizedText}；example 块可带 audio（MediaRef），有音频时整块可点、前面显示 🔊",
+       "V-05 的桥接会按 GrammarPoint 生成这些块（badge ← 等级、pattern ← pattern、p ← explain、contrast ← localContrast、pitfall ← pitfalls、example ← examples）"],
+  reqs=["四种新块的渲染（样式见参考图：对比卡白底描边、常错卡浅黄底 + ⚠️ + ✗ / ✓ 两行）", "example 块点击播放（host.audio）", "core/model/src/commonTest/resources/steps/ 加 explain_card_grammar.json 示例（只加文件）"],
+  extra_allow=["core/model/src/commonTest/resources/steps/explain_card_grammar.json"],
+  accept=["截图：explain_card_grammar", "单测：新块解析、未知块跳过"], ui=True)
+
+t(id="V-05", ms="M10", title="v2 播放桥接与装配：课、今天、题组进现有课时页", module=DATA, pkg="study", pre=["V-04", "V-06", "V-07"],
+  goal="把 v2 内容转成 v1 Lesson 交给现有课时页播放（续学、反馈、完成页、错题重做全部复用），并在 AppGraph 装配 RepositoriesV2。",
+  ctx=[V2DOC, "播放 id 约定见 core:model v2 的 PlayIds（Route.LessonRoute(courseId, PlayIds.NODE, PlayIds.lesson(...) / today(...) / items(...))）",
+       "v1 课程仓库接口 CourseRepository（core:data api/Repositories.kt）：lesson(lessonId) 返回 v1 Lesson；Item.toStep(tag, section) 已提供",
+       "word_card payload 格式见 core/model/src/commonTest/resources/steps/word_card.json（payload.word：id、hanzi、pinyin、meaning、partOfSpeech、hskLevel、audio、examples[{chars, translation}]）",
+       "AppGraph（shell）现有 repos 是 v1 的 Repositories；LessonRuntime 用 repos.learning 记事件、LessonEntry 用 repos.courses.lesson 取课"],
+  reqs=["study/V2PlayBridge.kt：class V2CourseBridge(delegate: CourseRepository, v2: RepositoriesV2, clock) : CourseRepository —— lesson(id) 遇到 PlayIds 时构造 v1 Lesson（id 保持播放 id 不变，title 用课名或「今天的学习」），否则交给 delegate；其余方法转给 delegate",
+        "整课 / 单环节：按 Section 顺序；dialogue 环节有 material 时先插一个 type = dialogue 的步骤（payload = Material JSON，knowledge = 课文里出现的 pointId）；grammar 环节有 grammarPointId 时先插一个 explain_card 步骤（块按 V-07 的格式由 GrammarPoint 生成）；word_card 题 payload 为空时按 primaryPointId 的 WordPoint 填 payload.word；所有步骤 section = 环节；作答题的 pitfalls 取其考点里 GrammarPoint 的 pitfalls（audience 为空或 id 的）",
+        "今天：StudyRepository.today(日期) 的各段依次展开：review 段按 itemIds 取题（tag = review）、lesson_section 段取该课该环节（同上规则）、drill 段按 itemIds 取题；items：按 itemIds 取题",
+        "shell/AppGraph.kt：Demo / Mock 模式组装 val v2: RepositoriesV2（MockContentApiV2 → Cached*；LocalStudyRepository 用 DbStudyStore(db) 或 MemoryStudyStore；MockSpeechRepository），并把 repos 换成 repos.copy(courses = V2CourseBridge(repos.courses, v2, clock), learning = AttemptBridge(repos.learning, v2.study, clock))（只改装配，不动其他行）",
+        "单测：整课步骤顺序与 section、语法讲解卡生成、word_card 填充、pitfalls、今天三段展开、非 v2 id 交给 delegate"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "core/data/src/jvmTest/kotlin/com/echinese/core/data/study/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/study/**"],
+  accept=["单测通过；./ci.sh build 通过"])
+
+t(id="V-08", ms="M10", title="课时页按一课设计：环节标签、来源标签、常错、跳过暂停", module=LES, pkg="ui", pre=["V-05"], proto=["v2-L01-S3", "v2-L01-S10"],
+  goal="课时页骨架对齐 09 文档第二节：顶部环节标签行、进入新环节显示「环节 k / 5 · 名称」、题目来源标签（复习 / 之前的错题）、答错时反馈条显示「印尼学员常错」。",
+  ctx=[V2DOC, "规格：09 文档第二节 1、3、5；原型 #L01（参考图 v2-L01-S3 / v2-L01-S10 的顶部）",
+       "数据：Step.section（dialogue / words / grammar / practice / quiz，v1 内容为空时不显示环节行）、Step.tag（review / retry）、Step.pitfalls（答错时显示第一条）",
+       "LessonSession.kt / LessonRuntime.kt 只读；界面在 engine/lesson/ui（LessonScreen.kt 顶部、Feedback*.kt 反馈条）；「现在不方便听 / 说」的跳过与同类题自动跳过已由 LessonSession 处理，本卡只把提示条文案改成「听力题暂停 15 分钟，到时自动恢复；不扣分，进度照走」（口语同理）"],
+  reqs=["环节标签行：课文 · 生词 · 语法 · 练习 · 小测，只显示本课出现过的环节；当前高亮（品牌浅底），已过的打勾变淡",
+        "进入新环节的第一步，题型徽标上方显示「环节 k / n · 名称」",
+        "题型徽标同一行显示来源标签：review →「复习」（品牌浅色），retry →「之前的错题」（金色）",
+        "答错反馈条：正确答案与讲解之后，有 pitfalls 时显示浅黄块「印尼学员常错」+ ✗ wrong / ✓ right + note（讲解语言）",
+        "文案写 LessonStrings 三语"],
+  extra_allow=["engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonStrings.kt", "engine/lesson/src/jvmTest/kotlin/com/echinese/engine/lesson/**"],
+  accept=["截图：lesson_section_chips（生词环节第一步，显示「环节 2 / 5 · 生词」）、lesson_tag_retry、lesson_feedback_pitfall", "单测：环节序号计算（只算出现过的环节）"], ui=True)
+
+t(id="V-10", ms="M10", title="学习 Tab 首页 P05：目标条、预计分数、今天、继续学习、本单元", module=LRN, pkg="study", pre=["V-05"], proto=["v2-P05"],
+  goal="新的学习 Tab 首页：第一屏回答「今天做什么、做完能涨几分」（设计决定 D1、D2）。",
+  ctx=[V2DOC, V2UI, "页面与数据来源：05-产品设计.md 第三节 P05；接口对应 08 第二节 P05",
+       "本卡新建 StudyTab（TabEntry，key = learn），先不在 Plugins.kt 的 tabs 注册（Claude 在 V-19 统一切换）；截图测试直接渲染 StudyTab 的 Root"],
+  reqs=["study/StudyTab.kt + StudyHomeModel.kt（UiState 不可变，数据来自 v2.study.goal / scoreEstimate / today / lessonProgress / dailySummaries、v2.courses.courseForLevel + outline）",
+        "目标条：「HSK L」标签 +「考试还有 N 天」（无考试日期时显示「设置考试日期」→ GoalRoute()）+ 右侧连续天数 🔥",
+        "预计分数卡（品牌色）：「预计分数（估算）」、大号 total / totalMax、进度条带及格线标记、「及格约 X · 还差 Y 分」（已过线显示「已超过及格线」）、右上「本周 +n」（与本周第一天快照比较，没有则不显示）；点卡片 → ScoreRoute",
+        "今天卡：「今天 · m 分钟」+「预计 +g 分」标签、各段列表（① 复习 n 题… ② 第 k 课 · 环节名 ③ 提分练习 n 题 · 题型名）、主按钮「开始今天的学习」→ LessonRoute(courseId, PlayIds.NODE, PlayIds.today(今天))；计划为空时显示「今天的任务完成了」",
+        "继续学习卡：当前课（第一个没完成的课）的封面占位、单元名、课名、5 段环节进度条（完成绿、进行中金、未做灰）→ CourseLessonRoute",
+        "本单元卡：单元名 +「单元指南」→ UnitRoute；各课一行（完成 ✓ / 进行中 / 空）→ CourseLessonRoute；「查看全部课程」→ CourseRoute",
+        "没有目标：整页显示引导卡「设定目标，开始提分」→ GoalRoute(onboarding = true)；该级还没有课程：显示「HSK L 课程即将上线」",
+        "文案 StudyStrings（prefix learn.study.），在 Plugins.kt strings 注册"],
+  accept=["截图：study_home（有目标、今天三段、第 4 课进行中）、study_home_no_goal、study_home_done_today", "单测：UiState 计算（还差分数、本周增量、当前课选择）"], ui=True, register=True)
+
+t(id="V-11", ms="M10", title="课程目录 P06 与单元指南 P07", module=LRN, pkg="catalog", pre=["V-10"], proto=["v2-P06", "v2-P07"],
+  goal="课程目录：级别 → 单元 → 课，每课显示环节完成点与「掌握 x / y」；单元指南：关键句可点读、本单元考点、跳过测试入口。",
+  ctx=[V2DOC, V2UI, "数据：v2.courses.outline、v2.study.lessonProgress、knowledgeStates（课的 newPointIds 中 mastered 的数量）；单元考点 = guide.pointIds（v2.syllabus.pointsByIds）",
+       "路由：Route.CourseRoute(courseId) = P06、Route.UnitRoute(courseId, unitId) = P07（只读契约里已有）"],
+  reqs=["catalog/CatalogEntry.kt（ScreenEntry，route = CourseRoute）：顶部级别标题与总进度（完成课数 / 总课数）；按单元分组的课列表（LazyColumn），每课：序号、课名、场景、5 个小圆点（环节完成）、「掌握 x / y」、状态（完成 ✓ / 进行中）→ CourseLessonRoute；单元标题行右侧「指南」→ UnitRoute",
+        "catalog/UnitGuideEntry.kt（ScreenEntry，route = UnitRoute）：单元标题与话题；关键句卡（逐字拼音、翻译、点击播放 platform audio）；本单元考点分组（词 / 语法，每个显示掌握状态小圈）→ PointRoute；testOutPaperId 不为空时底部「已经会了？做跳过测试」→ PaperRoute(testOutPaperId)",
+        "在 Plugins.kt 的 screens 注册两个 Entry；文案 CatalogStrings（prefix learn.catalog.）"],
+  accept=["截图：catalog、unit_guide", "单测：掌握 x / y 与完成点计算"], ui=True, register=True)
+
+t(id="V-12", ms="M10", title="课页 P08 与完成页 P14（预计分数变化、学会的考点）", module=LRN, pkg="lessonpage", pre=["V-11"], proto=["v2-P08", "v2-P14"],
+  goal="课页：场景、本课学什么（新词、语法）、5 个环节（可单独进入）、从头上这一课；v2 课时完成页加「预计分数 a → b +n」和「学会的考点」，下一课按课程目录。",
+  ctx=[V2DOC, V2UI, "规格：05 的 P08 / P14，09 文档第五节（完成页）",
+       "播放：整课 LessonRoute(courseId, PlayIds.NODE, PlayIds.lesson(lessonId))，单环节 PlayIds.lesson(lessonId, section)",
+       "完成页在 engine/lesson/ui/done（LessonDoneScreen）；课时宿主是 feature/learn/lesson/LessonEntry.kt：播放 id 是 PlayIds 时，开始前记下当时的预计分数，完成后再取一次，把前后分数和学会的考点（本课 newPointIds 中此刻 mastered 的，pointsByIds 取显示名）传给完成页；「下一课」用课程大纲里的下一课（CourseLessonRoute），不再用 v1 课程树"],
+  reqs=["lessonpage/CourseLessonEntry.kt（ScreenEntry，route = CourseLessonRoute）：头图区（场景 + 课名 + 预计时长）；「本课学什么」：新词标签（汉字 + 拼音，点 → PointRoute）、语法标签；5 个环节卡（图标、名称、summary、题数 / 分钟、完成 ✓）→ 单环节播放；「掌握 x / y」；主按钮「开始学习」/「继续：<下一个没完成的环节>」/ 全部完成后「从头再上一遍」",
+        "LessonDoneScreen 增加可选参数：scoreFrom / scoreTo（有才显示「预计分数 a → b +n（估算）」，数字滚动按 MotionLevel）与 learnedPoints（标签列表），不影响 v1 调用",
+        "LessonEntry：PlayIds 课时按上面取数据并传入；小测正确率 < 60% 时完成页次按钮为「再练一遍本课」",
+        "在 Plugins.kt 注册 CourseLessonEntry；文案 LessonPageStrings（prefix learn.lessonpage.）"],
+  extra_allow=["feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/lesson/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/done/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonStrings.kt", "engine/lesson/src/jvmTest/kotlin/com/echinese/engine/lesson/**", "feature/learn/src/commonTest/kotlin/com/echinese/feature/learn/lesson/**"],
+  accept=["截图：course_lesson（第 4 课，课文生词已完成）、lesson_done_v2（预计分数变化与学会的考点）", "单测：「继续：环节」按钮选择、下一课计算"], ui=True, register=True)
+
+t(id="V-13", ms="M10", title="练习 Tab P15 与今天完成 P17", module=PRA, pkg="today", pre=["V-12"], proto=["v2-P15", "v2-P17"],
+  goal="练习首页：今天的提分清单、复习到期 N、错题 N、知识库入口（词汇 / 汉字 / 语法 掌握 x / y）、收藏；今天播放完成后显示今天完成页。",
+  ctx=[V2DOC, V2UI, "数据：v2.study.today / knowledgeStates（到期数 = due ≤ 现在；错题数 = 有 lastWrongItemId 且 mastery < 0.8 的考点）/ favorites；知识库计数 = v2.syllabus.points(目标级别, kind) 与 knowledgeStates",
+       "今天的播放走课时页（PlayIds.today）；今天完成页：LessonEntry 遇到 PlayIds.Today 时完成页显示「今天 m 分钟 · 学会 k 个考点 · 预计 a → b」（复用 V-12 加的完成页参数，标题换成「今天的任务完成了」）",
+       "本卡新建 PracticeHomeTab（TabEntry，key = practice），先不在 tabs 注册（V-19 切换）"],
+  reqs=["today/PracticeHomeTab.kt：今天卡（同首页今天卡的简版 + 开始按钮）；「复习到期 N 题」「错题 N 题」两张入口卡 → 用 PlayIds.items(\"due\" / \"wrong\", 题 id) 播放（题 id：考点对应的题，最多 10 题；0 题时置灰）；知识库三格（词汇 / 汉字 / 语法，掌握 x / y）→ PointsRoute(级别, kind)；收藏 n 个 → PointsRoute(级别, \"favorite\")",
+        "LessonEntry 的今天完成页文案（改 feature/learn/lesson，复用 V-12 的参数）",
+        "文案 PracticeHomeStrings（prefix practice.home.）"],
+  extra_allow=["feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/lesson/**", "feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/LearnStrings.kt"],
+  accept=["截图：practice_home、practice_home_empty", "单测：到期数与错题数计算"], ui=True, register=True)
+
+t(id="V-14", ms="M10", title="知识库 P18 与词条详情 P19", module=PRA, pkg="points", pre=["V-13"], proto=["v2-P18", "v2-P19"],
+  goal="知识库：词汇 / 汉字 / 语法，按掌握状态 × 等级 × 课筛选，「练这些」；词条详情：拼音、词性、释义、例句、笔顺、发音、掌握度、所属课、收藏、已熟悉。",
+  ctx=[V2DOC, V2UI, "流程 F4：知识库 → 筛「薄弱」→ 词条 →「练这些词」→ 练完回来掌握度更新",
+       "掌握状态分组：未学（没有状态）/ 薄弱（mastery < 0.5）/ 学习中（0.5–0.8）/ 已掌握（mastered）；所属课 = 课程大纲里 newPointIds 含该考点的课",
+       "PointsRoute(level, kind) 的 kind 为 favorite 时显示收藏的考点"],
+  reqs=["points/PointsEntry.kt（route = PointsRoute）：顶部类别切换（词汇 / 汉字 / 语法）、筛选条（全部 / 薄弱 / 学习中 / 已掌握 / 未学，带数量）、列表（LazyColumn：汉字、拼音、释义、掌握度小圈）→ PointRoute；底部「练这些（n）」按当前筛选取最多 10 个考点对应的题，PlayIds.items(\"points\", 题 id) 播放",
+        "points/PointEntry.kt（route = PointRoute）：词：大字 + 拼音 + 🔊、词性与等级、释义（讲解语言）、例句（逐字拼音，点击播放）、搭配、构成的字（→ 字详情）、掌握度条与「下次复习 x 天后」、所属课 → CourseLessonRoute、☆ 收藏、「已熟悉」开关（setFamiliar）；字：拼音、读写等级、部件；语法：句型、讲解、印尼语对比、常错、例句",
+        "文案 PointsStrings（prefix practice.points.）"],
+  accept=["截图：points_words、points_weak_filter、point_word、point_grammar", "单测：分组与筛选计数、所属课查找"], ui=True, register=True)
+
+t(id="V-15", ms="M10", title="备考 Tab P20 与预计分数详情 P21", module=EXF, pkg="prep", pre=["V-14"], proto=["v2-P20", "v2-P21"],
+  goal="备考首页：预计分数（分项）、考纲覆盖、分项练习入口、模考；预计分数详情：听 / 读 / 写分项、各题型正确率、考纲覆盖、最快提分建议。",
+  ctx=[V2DOC, V2UI, "数据：v2.study.scoreEstimate / scoreHistory；题型名称与权重来自 v2.syllabus.questionTypes(级别)；模考与分项卷来自 v2.courses.papers(级别, kind)",
+       "本卡新建 PrepTab（TabEntry，key = exam），先不在 tabs 注册（V-19 切换）；路由 ScoreRoute（P21）"],
+  reqs=["prep/PrepTab.kt：预计分数卡（total / totalMax、及格线、估算标签、各部分小条）；考纲覆盖（词 x / y、语法 x / y、字 x / y 三条进度）；「分项练习」→ DrillsRoute(级别)；模考卡（最近一次成绩或「还没做过」，考前 4 周内显示「建议每两周一次」）→ PaperRoute(mock 卷 id)；「最快提分」建议卡 → 用 suggestion 的题型的分项卷开始练",
+        "prep/ScoreEntry.kt（route = ScoreRoute）：大号分数与及格线；分项（听 / 读 / 写 0–100 条形）；题型正确率列表（名称、rate %、权重）；考纲覆盖；提分建议；近 4 周曲线（scoreHistory，简单折线用 Canvas，按 MotionLevel 不做动画也可）；底部说明「新版 HSK 官方分值未公布，预计分数为估算」",
+        "文案 PrepStrings（prefix exam.prep.）"],
+  accept=["截图：prep_home、score_detail", "单测：覆盖率与分项显示数据"], ui=True, register=True)
+
+t(id="V-16", ms="M10", title="分项练习 P22、模考报告 P23 与 v2 试卷桥接", module=EXF, pkg="prep", pre=["V-15"], proto=["v2-P22", "v2-P23"],
+  goal="分项练习：按 HSK 题型列出可练的卷；v2 试卷交给现有考试引擎；交卷后写 v2 成绩并显示报告（总分、分项、和上次比、薄弱考点 → 加入今天）。",
+  ctx=[V2DOC, V2UI, "现有考试：Route.PaperRoute → feature/exam 的 ExamEntry，引擎 engine:exam（只读 api / runtime）用 v1 PaperRepository.paper(id) 取 v1 Paper（sections → groups → items 为 Step）",
+       "v2 试卷 PaperV2(parts → groups → items: Item) 与 v1 结构相同、字段改名（08 文档第四节），Item.toStep 可直接用",
+       "交卷：ExamEntry 拿到作答后，对 v2 试卷调用 v2.study.submitPaper（作答转 Attempt，source = paper），然后打开 PaperReportRoute(paperId)"],
+  reqs=["core/data study/V2PaperBridge.kt：class V2PaperBridge(delegate: PaperRepository, v2) : PaperRepository —— paper(id) 先找 v2 卷并转成 v1 Paper，找不到交给 delegate；在 AppGraph 的 repos.copy 里加 papers = V2PaperBridge(...)",
+        "prep/DrillsEntry.kt（route = DrillsRoute）：按部分（听力 / 阅读 / 书写）分组的题型列表：题型名、题数、该题型 rate、最近成绩 → PaperRoute(section 卷, mode = practice)",
+        "prep/PaperReportEntry.kt（route = PaperReportRoute）：总分 / 满分（估算）、各部分得分条、和上次比（↑↓）、薄弱考点列表（pointsByIds，点 → PointRoute）、「加入今天」（把薄弱考点对应的题用 PlayIds.items(\"weak\", …) 立刻练）",
+        "ExamEntry 交卷后对 v2 卷写成绩并跳报告（v1 卷行为不变）",
+        "文案加到 PrepStrings"],
+  extra_allow=["feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/study/**", "core/data/src/jvmTest/kotlin/com/echinese/core/data/study/**", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt"],
+  accept=["截图：drills、paper_report", "单测：PaperV2 → v1 Paper 转换、报告的上次比较"], ui=True, register=True)
+
+t(id="V-17", ms="M10", title="我的 Tab P24 与周报 P25（分享给家长）", module=PRF, pkg="me", pre=["V-16"], proto=["v2-P24", "v2-P25"],
+  goal="我的：目标（可改）、本周记录、提分曲线、周报入口、收藏、设置；周报：学习天数、分钟、学会的词、预计分数变化，可分享到 WhatsApp。",
+  ctx=[V2DOC, V2UI, "数据：v2.study.goal / dailySummaries / scoreHistory / weeklyReport / favorites；账号信息仍用 v1 repos.account（登录状态、昵称）",
+       "分享：PlatformServices.share.shareText(文本)（core:platform 新契约 ShareService，返回 false 时改为复制链接并 Toast）；分享文本模板：「<名字> 本周学了 x 天、y 分钟，学会 z 个词，HSK L 预计分数 a → b（估算）<shareUrl>」",
+       "本卡新建 MeTab（TabEntry，key = me），先不在 tabs 注册（V-19 切换）；androidApp 实现 ShareService 在本卡做（ACTION_SEND 文本，Intent.createChooser）"],
+  reqs=["me/MeTab.kt：头部（头像占位、昵称或「游客」+ 登录按钮 → LoginRoute）；目标卡（HSK L、考试日期、每天 n 分钟 → GoalRoute()）；本周记录（7 天柱状：每天分钟，今天高亮；连续天数）；提分曲线（近 8 周 scoreHistory）；「本周周报」→ WeeklyReportRoute(本周)；收藏 n 个 → PointsRoute(级别, favorite)；设置行（界面语言、讲解语言、拼音显示、音效、提醒时间，沿用 v1 设置页的入口）",
+        "me/WeeklyReportEntry.kt（route = WeeklyReportRoute）：分享卡样式（适合截图）：周次、学习天数、分钟、新学的词、预计分数 a → b、7 天分钟条；底部「分享给家长（WhatsApp）」主按钮",
+        "androidApp：platform/AndroidShare.kt 实现 ShareService，MainActivity 里 copy(share = AndroidShare(this))",
+        "文案 MeStrings（prefix profile.me.）"],
+  extra_allow=["androidApp/src/main/kotlin/com/echinese/app/**"],
+  accept=["截图：me_home、weekly_report", "单测：分享文本拼装、7 天柱状数据"], ui=True, register=True)
+
+t(id="V-18", ms="M10", title="首次使用 P02–P04：目标、快速测试、结果与计划", module=ACC, pkg="onboard", pre=["V-17"], proto=["v2-P02", "v2-P03", "v2-P04"],
+  goal="流程 F1：目标（要考 HSK 几级 · 考试日期 · 每天几分钟）→ 快速测试 5 题 → 结果「预计 a / 满分，及格约 b，还差 c 分；从第 k 课开始，每周 n 课」→ 首页。",
+  ctx=[V2DOC, V2UI, "目标页各级描述来自 v2.syllabus.levels（「约 x 词 + y 语法」+ canDo）；保存 v2.study.setGoal",
+       "快速测试走课时页播放：LessonRoute(courseId, PlayIds.NODE, PlayIds.items(\"placement:<paperId>\", 卷里全部题 id))；AttemptBridge 已把 placement: 前缀记为 source = placement；LessonEntry 遇到 placement 题组时完成后不显示完成页，改为调用 v2.study.submitPlacement(paperId, 本次作答) 并打开 PlanResultRoute",
+       "现有 v1 的 GoalEntry（GoalRoute）与 WelcomeEntry 保留；本卡新建 GoalPlanEntry（route = GoalRoute），注册由 Claude 在 V-19 替换"],
+  reqs=["onboard/GoalPlanEntry.kt：级别选择（1–9 卡片，显示 x 词 + y 语法 + canDo；默认 3）、考试日期（可选：近两次考试日期快捷项 + 「还不确定」；日期选择用 designsystem 已有组件，没有就用年 / 月 / 日三个步进器）、每天 5 / 10 / 15 / 20 分钟；「继续」：onboarding 时 → 快速测试，否则保存后返回",
+        "onboard/PlanResultEntry.kt（route = PlanResultRoute）：读 lastPlacement：大号「预计 a / totalMax（估算）」、及格线与差距、起点课（课名）、本周计划（n 课、分项练习、按计划考前预计 projectedScoreAtExam）；主按钮「开始第一课」→ TabRoute(learn) 后打开 CourseLessonRoute(起点课)",
+        "LessonEntry：placement 题组完成后的处理（改 feature/learn/lesson）",
+        "文案 OnboardStrings（prefix account.onboard.）"],
+  extra_allow=["feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/lesson/**"],
+  accept=["截图：goal_plan、plan_result", "单测：还差分数、每周课数显示数据"], ui=True, register=True)
+
+t(id="V-19", ms="M10", owner="Claude", title="切换到 v2：4 个 Tab、引导流程、真机走查", module=":", pre=["V-18", "LP-02", "U-24", "SP-01", "V-08"],
+  goal="Plugins.kt 换成 学习 / 练习 / 备考 / 我的 四个 v2 Tab（去掉班级 Tab），新用户引导接 GoalPlanEntry，真机走完 F1–F6 并记录问题（按 SOP 三点五分类）。",
+  accept=["真机：F1 首次使用、F2 今天、F3 学一课（含错题重做）、F4 知识库练薄弱、F5 分项与模考、F6 周报分享 全部走通"])
 
 # ---------------- 统一调整 ----------------
 for _x in T:

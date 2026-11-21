@@ -50,6 +50,20 @@ data class Step(
      * retry = 课末错题重做；为空是本课新内容。界面据此显示「复习」「之前的错题」标签。
      */
     val tag: String? = null,
+    /**
+     * 所属课内环节（契约 v2：dialogue / words / grammar / practice / quiz）。课时页据此显示环节标签与
+     * 「环节 k / 5」；v1 内容为空，不显示。
+     */
+    val section: String? = null,
+    /** 学习者常见错误（契约 v2 来自 GrammarPoint.pitfalls）：答错时反馈条显示「印尼学员常错」。 */
+    val pitfalls: List<StepPitfall> = emptyList(),
+)
+
+@Serializable
+data class StepPitfall(
+    val wrong: String,
+    val right: String,
+    val note: LocalizedText = LocalizedText.Empty,
 )
 
 object StepListSerializer : LenientListSerializer<Step>(Step.serializer())

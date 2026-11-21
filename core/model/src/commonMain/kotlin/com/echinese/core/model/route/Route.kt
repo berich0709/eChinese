@@ -19,6 +19,23 @@ sealed interface Route {
     @Serializable @SerialName("unit") data class UnitRoute(val courseId: String, val unitId: String) : Route
     /** 单元跳过测试：通过后把本单元标为完成、从下一单元开始。 */
     @Serializable @SerialName("test_out") data class TestOutRoute(val courseId: String, val unitId: String) : Route
+    // ── 契约 v2 页面（docs/sop/05-产品设计.md 页面编号）。CourseRoute = P06 课程目录，UnitRoute = P07 单元指南 ──
+    /** P08 课页：场景、本课学什么、5 个环节。 */
+    @Serializable @SerialName("course_lesson") data class CourseLessonRoute(val courseId: String, val lessonId: String) : Route
+    /** P18 知识库。[kind]：word / char / grammar（PointKind）。 */
+    @Serializable @SerialName("points") data class PointsRoute(val level: Int, val kind: String = "word") : Route
+    /** P19 词条 / 字 / 语法点详情。 */
+    @Serializable @SerialName("point") data class PointRoute(val pointId: String) : Route
+    /** P21 预计分数详情。 */
+    @Serializable @SerialName("score") data object ScoreRoute : Route
+    /** P22 分项练习（按 HSK 题型）。 */
+    @Serializable @SerialName("drills") data class DrillsRoute(val level: Int) : Route
+    /** P23 模考 / 分项报告（最近一次成绩）。 */
+    @Serializable @SerialName("paper_report") data class PaperReportRoute(val paperId: String) : Route
+    /** P25 周报。[week] 形如 2026-W47。 */
+    @Serializable @SerialName("weekly_report") data class WeeklyReportRoute(val week: String) : Route
+    /** P04 快速测试结果与计划（读 StudyRepository 最近一次定级结果）。 */
+    @Serializable @SerialName("plan_result") data object PlanResultRoute : Route
     // 练习
     @Serializable @SerialName("review") data class ReviewRoute(val source: String = "due") : Route
     @Serializable @SerialName("pinyin_chart") data object PinyinChartRoute : Route

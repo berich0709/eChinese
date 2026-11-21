@@ -1,0 +1,14 @@
+-- v1 → v2：新增契约 v2 作答表（Attempt.sq）。
+CREATE TABLE IF NOT EXISTS attempt (
+    id TEXT NOT NULL PRIMARY KEY,
+    atMs INTEGER NOT NULL,
+    itemId TEXT NOT NULL,
+    pointIds TEXT NOT NULL,
+    source TEXT NOT NULL,
+    correct INTEGER,
+    json TEXT NOT NULL,
+    synced INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS attempt_pending ON attempt(synced, atMs);
+CREATE INDEX IF NOT EXISTS attempt_item ON attempt(itemId);
