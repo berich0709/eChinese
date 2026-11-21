@@ -68,6 +68,8 @@ import com.echinese.engine.step.stem.passage.PassageStem
 import com.echinese.engine.step.stem.passage.PassageStrings
 import com.echinese.engine.step.stem.text.HanziTextStem
 import com.echinese.engine.step.stem.tone.ToneContourOption
+import com.echinese.interactions.cards.dialogue.DialoguePlugin
+import com.echinese.interactions.cards.dialogue.DialogueStrings
 import com.echinese.interactions.cards.explaincard.ExplainCardPlugin
 import com.echinese.interactions.cards.sentence.SentencePlugin
 import com.echinese.interactions.cards.sentence.SentenceStrings
@@ -110,6 +112,7 @@ object Plugins {
         StrokeTracePlugin,
         WordCardPlugin,
         SentencePlugin,
+        DialoguePlugin,
         ExplainCardPlugin,
         RecordPlugin,
     )
@@ -193,6 +196,7 @@ object Plugins {
         StrokeTraceStrings,
         WordCardStrings,
         SentenceStrings,
+        DialogueStrings,
         ImageStrings,
         LookupStrings,
         PassageStrings,
