@@ -1,0 +1,1177 @@
+{
+  "id": "L-3-06",
+  "version": 1,
+  "title": {
+    "id": "Membayar",
+    "en": "Paying the bill",
+    "zh": "结账"
+  },
+  "sections": [
+    {
+      "kind": "dialogue",
+      "items": [
+        {
+          "id": "it-3-06-01",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "T-3-饮食",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "一",
+                    "pinyin": "yí",
+                    "pointId": "W-一共"
+                  },
+                  {
+                    "c": "共",
+                    "pinyin": "gòng",
+                    "pointId": "W-一共"
+                  },
+                  {
+                    "c": "五",
+                    "pinyin": "wǔ"
+                  },
+                  {
+                    "c": "十",
+                    "pinyin": "shí"
+                  },
+                  {
+                    "c": "八",
+                    "pinyin": "bā"
+                  },
+                  {
+                    "c": "块",
+                    "pinyin": "kuài",
+                    "pointId": "W-块"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": true
+            }
+          },
+          "pointIds": [
+            "W-一共",
+            "W-块"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Pelayan berkata «一共五十八块».",
+            "en": "The waiter says «一共五十八块».",
+            "zh": "服务员说「一共五十八块」。"
+          }
+        },
+        {
+          "id": "it-3-06-02",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "list",
+            "options": [
+              {
+                "id": "yougui",
+                "render": "text",
+                "text": "有点儿贵"
+              },
+              {
+                "id": "pianyi",
+                "render": "text",
+                "text": "很便宜"
+              },
+              {
+                "id": "buhaochi",
+                "render": "text",
+                "text": "不好吃"
+              },
+              {
+                "id": "la",
+                "render": "text",
+                "text": "很辣"
+              }
+            ]
+          },
+          "primaryPointId": "T-3-饮食",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "这",
+                    "pinyin": "zhè"
+                  },
+                  {
+                    "c": "个",
+                    "pinyin": "ge"
+                  },
+                  {
+                    "c": "菜",
+                    "pinyin": "cài",
+                    "pointId": "W-菜"
+                  },
+                  {
+                    "c": "怎",
+                    "pinyin": "zěn"
+                  },
+                  {
+                    "c": "么",
+                    "pinyin": "me"
+                  },
+                  {
+                    "c": "样",
+                    "pinyin": "yàng"
+                  },
+                  {
+                    "c": "？"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "yougui"
+            }
+          },
+          "pointIds": [
+            "W-贵"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Tamu berkata «这个菜有点儿贵» (agak mahal).",
+            "en": "The guest says «这个菜有点儿贵».",
+            "zh": "客人说「这个菜有点儿贵」。"
+          }
+        }
+      ],
+      "material": {
+        "kind": "dialogue",
+        "lines": [
+          {
+            "speaker": {
+              "id": "客人",
+              "en": "Guest",
+              "zh": "Tamu"
+            },
+            "sentence": {
+              "text": "服务员，结账。",
+              "chars": [
+                {
+                  "c": "服",
+                  "pinyin": "fú",
+                  "pointId": "W-服务员"
+                },
+                {
+                  "c": "务",
+                  "pinyin": "wù",
+                  "pointId": "W-服务员"
+                },
+                {
+                  "c": "员",
+                  "pinyin": "yuán",
+                  "pointId": "W-服务员"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "结",
+                  "pinyin": "jié",
+                  "pointId": "W-结账"
+                },
+                {
+                  "c": "账",
+                  "pinyin": "zhàng",
+                  "pointId": "W-结账"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Pelayan, saya mau bayar.",
+                "en": "Waiter, the bill please.",
+                "zh": "服务员，结账。"
+              },
+              "audio": {
+                "url": "tts:服务员，结账。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "服务员",
+              "en": "Waiter",
+              "zh": "Pelayan"
+            },
+            "sentence": {
+              "text": "好的，一共五十八块。",
+              "chars": [
+                {
+                  "c": "好",
+                  "pinyin": "hǎo"
+                },
+                {
+                  "c": "的",
+                  "pinyin": "de"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "一",
+                  "pinyin": "yí",
+                  "pointId": "W-一共"
+                },
+                {
+                  "c": "共",
+                  "pinyin": "gòng",
+                  "pointId": "W-一共"
+                },
+                {
+                  "c": "五",
+                  "pinyin": "wǔ"
+                },
+                {
+                  "c": "十",
+                  "pinyin": "shí"
+                },
+                {
+                  "c": "八",
+                  "pinyin": "bā"
+                },
+                {
+                  "c": "块",
+                  "pinyin": "kuài",
+                  "pointId": "W-块"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Baik, seluruhnya lima puluh delapan yuan.",
+                "en": "Sure, fifty-eight yuan in total.",
+                "zh": "好的，一共五十八块。"
+              },
+              "audio": {
+                "url": "tts:好的，一共五十八块。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "客人",
+              "en": "Guest",
+              "zh": "Tamu"
+            },
+            "sentence": {
+              "text": "这个菜有点儿贵。",
+              "chars": [
+                {
+                  "c": "这",
+                  "pinyin": "zhè"
+                },
+                {
+                  "c": "个",
+                  "pinyin": "ge"
+                },
+                {
+                  "c": "菜",
+                  "pinyin": "cài",
+                  "pointId": "W-菜"
+                },
+                {
+                  "c": "有",
+                  "pinyin": "yǒu"
+                },
+                {
+                  "c": "点",
+                  "pinyin": "diǎnr"
+                },
+                {
+                  "c": "儿"
+                },
+                {
+                  "c": "贵",
+                  "pinyin": "guì",
+                  "pointId": "W-贵"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Masakan ini agak mahal.",
+                "en": "This dish is a bit expensive.",
+                "zh": "这个菜有点儿贵。"
+              },
+              "audio": {
+                "url": "tts:这个菜有点儿贵。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "服务员",
+              "en": "Waiter",
+              "zh": "Pelayan"
+            },
+            "sentence": {
+              "text": "但是很好吃，对吗？",
+              "chars": [
+                {
+                  "c": "但",
+                  "pinyin": "dàn"
+                },
+                {
+                  "c": "是",
+                  "pinyin": "shì"
+                },
+                {
+                  "c": "很",
+                  "pinyin": "hěn"
+                },
+                {
+                  "c": "好",
+                  "pinyin": "hǎo"
+                },
+                {
+                  "c": "吃",
+                  "pinyin": "chī"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "对",
+                  "pinyin": "duì"
+                },
+                {
+                  "c": "吗",
+                  "pinyin": "ma"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Tetapi enak, bukan?",
+                "en": "But it is tasty, right?",
+                "zh": "但是很好吃，对吗？"
+              },
+              "audio": {
+                "url": "tts:但是很好吃，对吗？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "客人",
+              "en": "Guest",
+              "zh": "Tamu"
+            },
+            "sentence": {
+              "text": "对，很好吃。给你钱。",
+              "chars": [
+                {
+                  "c": "对",
+                  "pinyin": "duì"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "很",
+                  "pinyin": "hěn"
+                },
+                {
+                  "c": "好",
+                  "pinyin": "hǎo"
+                },
+                {
+                  "c": "吃",
+                  "pinyin": "chī"
+                },
+                {
+                  "c": "。"
+                },
+                {
+                  "c": "给",
+                  "pinyin": "gěi",
+                  "pointId": "W-给"
+                },
+                {
+                  "c": "你",
+                  "pinyin": "nǐ"
+                },
+                {
+                  "c": "钱",
+                  "pinyin": "qián",
+                  "pointId": "W-钱"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Betul, enak. Ini uangnya.",
+                "en": "Right, it is tasty. Here is the money.",
+                "zh": "对，很好吃。给你钱。"
+              },
+              "audio": {
+                "url": "tts:对，很好吃。给你钱。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "words",
+      "items": [
+        {
+          "id": "it-3-06-03",
+          "version": 1,
+          "type": "word_card",
+          "payload": {},
+          "primaryPointId": "W-钱",
+          "instruction": {
+            "id": "Kata baru",
+            "en": "New word",
+            "zh": "新词"
+          },
+          "skill": "reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kata baru: 钱 (qián) — uang.",
+            "en": "New word: 钱 (qián) — money.",
+            "zh": "新词：钱（qián）买东西用的钱。"
+          }
+        },
+        {
+          "id": "it-3-06-04",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "yuan (satuan uang)"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "tiket"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "membeli"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "jauh"
+              }
+            ]
+          },
+          "primaryPointId": "W-块",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "块",
+                    "pinyin": "kuài",
+                    "pointId": "W-块"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "a"
+            }
+          },
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "块 kuài = yuan (satuan uang).",
+            "en": "块 kuài = yuan (unit of money).",
+            "zh": "块 kuài：中国钱的单位。"
+          }
+        },
+        {
+          "id": "it-3-06-05",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "多少",
+                "pinyin": "duōshao"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "国家",
+                "pinyin": "guójiā"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "远",
+                "pinyin": "yuǎn"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "票",
+                "pinyin": "piào"
+              }
+            ]
+          },
+          "primaryPointId": "W-多少",
+          "instruction": {
+            "id": "Pilih kata yang Anda dengar",
+            "en": "Select the word you hear",
+            "zh": "选出你听到的词"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:多少"
+                },
+                "slow": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "a"
+            }
+          },
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "多少 duōshao = berapa.",
+            "en": "多少 duōshao = how much.",
+            "zh": "多少 duōshao：问数量。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "grammar",
+      "items": [
+        {
+          "id": "it-3-06-06",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "一",
+                "pinyin": "yí",
+                "pointId": "W-一共"
+              },
+              {
+                "c": "共",
+                "pinyin": "gòng",
+                "pointId": "W-一共"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "钱",
+                "pinyin": "qián",
+                "pointId": "W-钱"
+              },
+              {
+                "c": "？"
+              }
+            ],
+            "translation": {
+              "id": "___ uangnya seluruhnya?",
+              "en": "___ money in total?",
+              "zh": "一共___钱？"
+            },
+            "candidates": [
+              {
+                "id": "duoshao",
+                "text": "多少",
+                "pinyin": "duō shao"
+              },
+              {
+                "id": "shenme",
+                "text": "什么",
+                "pinyin": "shén me"
+              },
+              {
+                "id": "zenme",
+                "text": "怎么",
+                "pinyin": "zěn me"
+              },
+              {
+                "id": "nar",
+                "text": "哪儿",
+                "pinyin": "nǎr"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-多少-01",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "duoshao"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-钱"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 多少 — ___ uangnya seluruhnya?",
+            "en": "Answer: 多少 — ___ money in total?",
+            "zh": "填「多少」：一共多少钱？"
+          }
+        },
+        {
+          "id": "it-3-06-07",
+          "version": 1,
+          "type": "reorder",
+          "payload": {
+            "tokens": [
+              {
+                "id": "t1",
+                "text": "一共",
+                "pinyin": "yí gòng"
+              },
+              {
+                "id": "t3",
+                "text": "钱",
+                "pinyin": "qián"
+              },
+              {
+                "id": "t2",
+                "text": "多少",
+                "pinyin": "duō shao"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-一共-01",
+          "instruction": {
+            "id": "Terjemahkan ke bahasa Mandarin",
+            "en": "Translate into Chinese",
+            "zh": "翻译成中文"
+          },
+          "stem": [
+            {
+              "type": "text",
+              "data": {
+                "text": {
+                  "id": "Seluruhnya berapa?",
+                  "en": "How much is it in total?",
+                  "zh": "一共多少钱？"
+                },
+                "bubble": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "t1",
+                  "t2",
+                  "t3"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-多少",
+            "W-钱"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kalimat yang benar: Seluruhnya berapa?",
+            "en": "Correct sentence: How much is it in total?",
+            "zh": "正确句子：一共多少钱？"
+          }
+        }
+      ],
+      "grammarPointId": "G-3-多少-01"
+    },
+    {
+      "kind": "practice",
+      "items": [
+        {
+          "id": "it-3-06-08",
+          "version": 1,
+          "type": "match",
+          "payload": {
+            "layout": "pairs",
+            "left": [
+              {
+                "id": "l1",
+                "text": "钱",
+                "pinyin": "qián",
+                "key": "l1"
+              },
+              {
+                "id": "l2",
+                "text": "块",
+                "pinyin": "kuài",
+                "key": "l2"
+              },
+              {
+                "id": "l3",
+                "text": "便宜",
+                "pinyin": "piányi",
+                "key": "l3"
+              },
+              {
+                "id": "l4",
+                "text": "贵",
+                "pinyin": "guì",
+                "key": "l4"
+              }
+            ],
+            "right": [
+              {
+                "id": "r2",
+                "text": "yuan (satuan uang)",
+                "key": "l2"
+              },
+              {
+                "id": "r3",
+                "text": "murah",
+                "key": "l3"
+              },
+              {
+                "id": "r1",
+                "text": "uang",
+                "key": "l1"
+              },
+              {
+                "id": "r4",
+                "text": "mahal",
+                "key": "l4"
+              }
+            ]
+          },
+          "primaryPointId": "W-钱",
+          "instruction": {
+            "id": "Ketuk pasangan yang cocok",
+            "en": "Tap the matching pairs",
+            "zh": "点击配对"
+          },
+          "scoring": {
+            "rule": "set",
+            "spec": {
+              "answer": [
+                [
+                  "l1",
+                  "r1"
+                ],
+                [
+                  "l2",
+                  "r2"
+                ],
+                [
+                  "l3",
+                  "r3"
+                ],
+                [
+                  "l4",
+                  "r4"
+                ]
+              ],
+              "mode": "all_or_nothing"
+            }
+          },
+          "pointIds": [
+            "W-块",
+            "W-便宜",
+            "W-贵"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "钱 = uang; 块 = yuan (satuan uang); 便宜 = murah; 贵 = mahal",
+            "en": "钱 = money; 块 = yuan (unit of money); 便宜 = cheap; 贵 = expensive",
+            "zh": "钱 = 买东西用的钱；块 = 中国钱的单位；便宜 = 价钱低；贵 = 价钱高"
+          }
+        },
+        {
+          "id": "it-3-06-09",
+          "version": 1,
+          "type": "char_compose",
+          "payload": {
+            "structure": "left_right",
+            "result": "钱",
+            "target": {
+              "pinyin": "qián",
+              "meaning": {
+                "id": "钱",
+                "en": "money",
+                "zh": "uang"
+              }
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "text": "钅"
+              },
+              {
+                "id": "p2",
+                "text": "戋"
+              },
+              {
+                "id": "p3",
+                "text": "口"
+              },
+              {
+                "id": "p4",
+                "text": "可"
+              },
+              {
+                "id": "p5",
+                "text": "木"
+              }
+            ]
+          },
+          "primaryPointId": "C-钱",
+          "instruction": {
+            "id": "Gabungkan komponen menjadi karakter ini",
+            "en": "Combine components to form this character",
+            "zh": "用部件拼出这个字"
+          },
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "p1",
+                  "p2"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-钱"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "钱 = 钅 + 戋.",
+            "en": "钱 = 钅 + 戋.",
+            "zh": "钱 = 钅 + 戋。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "items": [
+        {
+          "id": "it-3-06-10",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "W-一共",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:一共三十五块。"
+                }
+              }
+            },
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "一",
+                    "pinyin": "yí",
+                    "pointId": "W-一共"
+                  },
+                  {
+                    "c": "共",
+                    "pinyin": "gòng",
+                    "pointId": "W-一共"
+                  },
+                  {
+                    "c": "五",
+                    "pinyin": "wǔ"
+                  },
+                  {
+                    "c": "十",
+                    "pinyin": "shí"
+                  },
+                  {
+                    "c": "三",
+                    "pinyin": "sān"
+                  },
+                  {
+                    "c": "块",
+                    "pinyin": "kuài",
+                    "pointId": "W-块"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": false
+            }
+          },
+          "pointIds": [
+            "W-块"
+          ],
+          "skill": "listening",
+          "qtypeId": "Q-3-listening",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Audionya «一共三十五块»; 三十五 = 35.",
+            "en": "The audio says «一共三十五块»; 三十五 = 35.",
+            "zh": "录音是「一共三十五块」，三十五 = 35。"
+          },
+          "skippable": "listening"
+        },
+        {
+          "id": "it-3-06-11",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "murah"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "memesan makanan"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "membayar"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "menu"
+              }
+            ]
+          },
+          "primaryPointId": "W-结账",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "结",
+                    "pinyin": "jié",
+                    "pointId": "W-结账"
+                  },
+                  {
+                    "c": "账",
+                    "pinyin": "zhàng",
+                    "pointId": "W-结账"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "c"
+            }
+          },
+          "pointIds": [
+            "W-钱"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "结账 jiézhàng = membayar.",
+            "en": "结账 jiézhàng = to pay the bill.",
+            "zh": "结账 jiézhàng：吃完饭付钱。"
+          }
+        },
+        {
+          "id": "it-3-06-12",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "要",
+                "pinyin": "yào",
+                "pointId": "W-要"
+              },
+              {
+                "c": "两",
+                "pinyin": "liǎng"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "茶",
+                "pinyin": "chá",
+                "pointId": "W-茶"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya mau dua ___ teh.",
+              "en": "I want two ___ of tea.",
+              "zh": "我要两___茶。"
+            },
+            "candidates": [
+              {
+                "id": "bei",
+                "text": "杯",
+                "pinyin": "bēi"
+              },
+              {
+                "id": "ge",
+                "text": "个",
+                "pinyin": "gè"
+              },
+              {
+                "id": "ben",
+                "text": "本",
+                "pinyin": "běn"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-量词-01",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "bei"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-茶",
+            "W-杯"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 杯 — Saya mau dua ___ teh.",
+            "en": "Answer: 杯 — I want two ___ of tea.",
+            "zh": "填「杯」：我要两杯茶。"
+          }
+        }
+      ]
+    }
+  ]
+}

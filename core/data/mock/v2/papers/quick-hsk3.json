@@ -1,0 +1,460 @@
+{
+  "id": "quick-hsk3",
+  "version": 1,
+  "kind": "quick",
+  "level": 3,
+  "title": {
+    "id": "Tes cepat · HSK 3",
+    "en": "Quick test · HSK 3",
+    "zh": "快速测试 · HSK 3"
+  },
+  "timing": "untimed",
+  "navigation": "free",
+  "parts": [
+    {
+      "id": "p-listening",
+      "part": "listening",
+      "groups": [
+        {
+          "id": "g-listening-1",
+          "items": [
+            {
+              "id": "it-quick-01",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "学生",
+                    "pinyin": "xuésheng"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "老师",
+                    "pinyin": "lǎoshī"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "朋友",
+                    "pinyin": "péngyou"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "名字",
+                    "pinyin": "míngzi"
+                  }
+                ]
+              },
+              "primaryPointId": "W-老师",
+              "instruction": {
+                "id": "Pilih kata yang Anda dengar",
+                "en": "Select the word you hear",
+                "zh": "选出你听到的词"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:老师"
+                    },
+                    "slow": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "b"
+                }
+              },
+              "pointIds": [
+                "C-你"
+              ],
+              "skill": "listening",
+              "difficulty": 0.15,
+              "skippable": "listening",
+              "explanation": {
+                "id": "老师 lǎoshī = guru.",
+                "en": "老师 lǎoshī = teacher.",
+                "zh": "老师 lǎoshī：教书的人。"
+              }
+            }
+          ],
+          "audioPlays": 2
+        }
+      ]
+    },
+    {
+      "id": "p-reading",
+      "part": "reading",
+      "groups": [
+        {
+          "id": "g-reading-1",
+          "items": [
+            {
+              "id": "it-quick-02",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "murid"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "nama"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "guru"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "teman"
+                  }
+                ]
+              },
+              "primaryPointId": "W-名字",
+              "instruction": {
+                "id": "Pilih arti yang benar",
+                "en": "Choose the correct meaning",
+                "zh": "选出正确的意思"
+              },
+              "stem": [
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "名",
+                        "pinyin": "míng",
+                        "pointId": "W-名字"
+                      },
+                      {
+                        "c": "字",
+                        "pinyin": "zi",
+                        "pointId": "W-名字"
+                      }
+                    ],
+                    "size": "large"
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "b"
+                }
+              },
+              "pointIds": [
+                "C-你"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-reading",
+              "difficulty": 0.3,
+              "explanation": {
+                "id": "名字 míngzi = nama.",
+                "en": "名字 míngzi = name.",
+                "zh": "名字 míngzi：人或者东西的称呼。"
+              }
+            },
+            {
+              "id": "it-quick-03",
+              "version": 1,
+              "type": "match",
+              "payload": {
+                "layout": "pairs",
+                "left": [
+                  {
+                    "id": "l1",
+                    "text": "米饭",
+                    "pinyin": "mǐfàn",
+                    "key": "l1"
+                  },
+                  {
+                    "id": "l2",
+                    "text": "面条",
+                    "pinyin": "miàntiáo",
+                    "key": "l2"
+                  },
+                  {
+                    "id": "l3",
+                    "text": "茶",
+                    "pinyin": "chá",
+                    "key": "l3"
+                  },
+                  {
+                    "id": "l4",
+                    "text": "钱",
+                    "pinyin": "qián",
+                    "key": "l4"
+                  }
+                ],
+                "right": [
+                  {
+                    "id": "r4",
+                    "text": "uang",
+                    "key": "l4"
+                  },
+                  {
+                    "id": "r1",
+                    "text": "nasi",
+                    "key": "l1"
+                  },
+                  {
+                    "id": "r2",
+                    "text": "mi",
+                    "key": "l2"
+                  },
+                  {
+                    "id": "r3",
+                    "text": "teh",
+                    "key": "l3"
+                  }
+                ]
+              },
+              "primaryPointId": "W-米饭",
+              "instruction": {
+                "id": "Ketuk pasangan yang cocok",
+                "en": "Tap the matching pairs",
+                "zh": "点击配对"
+              },
+              "scoring": {
+                "rule": "set",
+                "spec": {
+                  "answer": [
+                    [
+                      "l1",
+                      "r1"
+                    ],
+                    [
+                      "l2",
+                      "r2"
+                    ],
+                    [
+                      "l3",
+                      "r3"
+                    ],
+                    [
+                      "l4",
+                      "r4"
+                    ]
+                  ],
+                  "mode": "all_or_nothing"
+                }
+              },
+              "pointIds": [
+                "W-面条",
+                "W-茶",
+                "W-钱"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-reading",
+              "difficulty": 0.45,
+              "explanation": {
+                "id": "米饭 = nasi; 面条 = mi; 茶 = teh; 钱 = uang",
+                "en": "米饭 = rice; 面条 = noodles; 茶 = tea; 钱 = money",
+                "zh": "米饭 = 用米做的主食；面条 = 用面粉做的长条形食物；茶 = 用茶叶泡的饮料；钱 = 买东西用的钱"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p-writing",
+      "part": "writing",
+      "groups": [
+        {
+          "id": "g-writing-1",
+          "items": [
+            {
+              "id": "it-quick-04",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  {
+                    "c": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "c": "要",
+                    "pinyin": "yào",
+                    "pointId": "W-要"
+                  },
+                  {
+                    "c": "一",
+                    "pinyin": "yī"
+                  },
+                  {
+                    "blank": 0
+                  },
+                  {
+                    "c": "米",
+                    "pinyin": "mǐ",
+                    "pointId": "W-米饭"
+                  },
+                  {
+                    "c": "饭",
+                    "pinyin": "fàn",
+                    "pointId": "W-米饭"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ],
+                "translation": {
+                  "id": "Saya mau ___ nasi.",
+                  "en": "I want a bowl of rice.",
+                  "zh": "我要一___米饭。"
+                },
+                "candidates": [
+                  {
+                    "id": "ge",
+                    "text": "个",
+                    "pinyin": "gè"
+                  },
+                  {
+                    "id": "bei",
+                    "text": "杯",
+                    "pinyin": "bēi"
+                  },
+                  {
+                    "id": "ben",
+                    "text": "本",
+                    "pinyin": "běn"
+                  },
+                  {
+                    "id": "wan",
+                    "text": "碗",
+                    "pinyin": "wǎn"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-量词-01",
+              "instruction": {
+                "id": "Lengkapi kalimatnya",
+                "en": "Complete the sentence",
+                "zh": "把句子补充完整"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "wan"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-米饭"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-writing",
+              "difficulty": 0.6,
+              "explanation": {
+                "id": "Jawaban: 碗 — Saya mau ___ nasi.",
+                "en": "Answer: 碗 — I want a bowl of rice.",
+                "zh": "填「碗」：我要一碗米饭。"
+              }
+            },
+            {
+              "id": "it-quick-05",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  {
+                    "id": "t3",
+                    "text": "地铁",
+                    "pinyin": "dì tiě"
+                  },
+                  {
+                    "id": "t4",
+                    "text": "去",
+                    "pinyin": "qù"
+                  },
+                  {
+                    "id": "t5",
+                    "text": "学校",
+                    "pinyin": "xué xiào"
+                  },
+                  {
+                    "id": "t2",
+                    "text": "坐",
+                    "pinyin": "zuò"
+                  },
+                  {
+                    "id": "t1",
+                    "text": "我",
+                    "pinyin": "wǒ"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-坐车-01",
+              "instruction": {
+                "id": "Terjemahkan ke bahasa Mandarin",
+                "en": "Translate into Chinese",
+                "zh": "翻译成中文"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Saya naik MRT ke sekolah.",
+                      "en": "I take the subway to school.",
+                      "zh": "我坐地铁去学校。"
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "t1",
+                      "t2",
+                      "t3",
+                      "t4",
+                      "t5"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-地铁",
+                "W-学校"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-writing",
+              "difficulty": 0.8,
+              "explanation": {
+                "id": "Kalimat yang benar: Saya naik MRT ke sekolah.",
+                "en": "Correct sentence: I take the subway to school.",
+                "zh": "正确句子：我坐地铁去学校。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

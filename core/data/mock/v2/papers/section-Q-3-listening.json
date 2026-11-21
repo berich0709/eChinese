@@ -1,0 +1,385 @@
+{
+  "id": "section-Q-3-listening",
+  "version": 1,
+  "kind": "section",
+  "level": 3,
+  "title": {
+    "id": "Latihan mendengarkan · HSK 3",
+    "en": "Listening practice · HSK 3",
+    "zh": "听力练习 · HSK 3"
+  },
+  "timing": "untimed",
+  "navigation": "free",
+  "parts": [
+    {
+      "id": "p-listening",
+      "part": "listening",
+      "groups": [
+        {
+          "id": "g-listening-1",
+          "items": [
+            {
+              "id": "it-sec-lis-01",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "面条",
+                    "pinyin": "miàntiáo"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "米饭",
+                    "pinyin": "mǐfàn"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "菜单",
+                    "pinyin": "càidān"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "服务员",
+                    "pinyin": "fúwùyuán"
+                  }
+                ]
+              },
+              "primaryPointId": "W-服务员",
+              "instruction": {
+                "id": "Pilih kata yang Anda dengar",
+                "en": "Select the word you hear",
+                "zh": "选出你听到的词"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:服务员"
+                    },
+                    "slow": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "d"
+                }
+              },
+              "pointIds": [
+                "W-菜单"
+              ],
+              "skill": "listening",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "服务员 fúwùyuán = pelayan.",
+                "en": "服务员 fúwùyuán = waiter.",
+                "zh": "服务员 fúwùyuán：饭馆里为客人服务的人。"
+              }
+            },
+            {
+              "id": "it-sec-lis-02",
+              "version": 1,
+              "type": "true_false",
+              "payload": {},
+              "primaryPointId": "W-面条",
+              "instruction": {
+                "id": "Benar atau salah?",
+                "en": "True or false?",
+                "zh": "判断对错"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:我要一碗面条。"
+                    }
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "我",
+                        "pinyin": "wǒ"
+                      },
+                      {
+                        "c": "要",
+                        "pinyin": "yào",
+                        "pointId": "W-要"
+                      },
+                      {
+                        "c": "一",
+                        "pinyin": "yì"
+                      },
+                      {
+                        "c": "碗",
+                        "pinyin": "wǎn"
+                      },
+                      {
+                        "c": "米",
+                        "pinyin": "mǐ",
+                        "pointId": "W-米饭"
+                      },
+                      {
+                        "c": "饭",
+                        "pinyin": "fàn",
+                        "pointId": "W-米饭"
+                      },
+                      {
+                        "c": "。"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": false
+                }
+              },
+              "pointIds": [
+                "W-米饭"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-listening",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Audionya «我要一碗面条» (mi).",
+                "en": "The audio says «我要一碗面条».",
+                "zh": "录音是「我要一碗面条」。"
+              },
+              "skippable": "listening"
+            },
+            {
+              "id": "it-sec-lis-03",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "t1",
+                    "render": "tone",
+                    "tone": 1,
+                    "label": "bēi"
+                  },
+                  {
+                    "id": "t2",
+                    "render": "tone",
+                    "tone": 2,
+                    "label": "béi"
+                  },
+                  {
+                    "id": "t3",
+                    "render": "tone",
+                    "tone": 3,
+                    "label": "běi"
+                  },
+                  {
+                    "id": "t4",
+                    "render": "tone",
+                    "tone": 4,
+                    "label": "bèi"
+                  }
+                ]
+              },
+              "primaryPointId": "W-杯",
+              "instruction": {
+                "id": "Dengarkan, lalu pilih nadanya",
+                "en": "Listen, then choose the tone",
+                "zh": "听一听，选出声调"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:杯"
+                    }
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "杯",
+                        "pinyin": "bēi",
+                        "pointId": "W-杯"
+                      }
+                    ],
+                    "size": "large",
+                    "hidePinyinTone": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "t1"
+                }
+              },
+              "pointIds": [
+                "C-杯"
+              ],
+              "skill": "listening",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "杯 dibaca bēi, nada ke-1.",
+                "en": "杯 is bēi, the first tone.",
+                "zh": "「杯」读 bēi，第一声。"
+              }
+            },
+            {
+              "id": "it-sec-lis-04",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "水",
+                    "pinyin": "shuǐ"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "咖啡",
+                    "pinyin": "kāfēi"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "茶",
+                    "pinyin": "chá"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "钱",
+                    "pinyin": "qián"
+                  }
+                ]
+              },
+              "primaryPointId": "W-茶",
+              "instruction": {
+                "id": "Pilih kata yang Anda dengar",
+                "en": "Select the word you hear",
+                "zh": "选出你听到的词"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:茶"
+                    },
+                    "slow": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "c"
+                }
+              },
+              "pointIds": [
+                "W-水"
+              ],
+              "skill": "listening",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "茶 chá = teh.",
+                "en": "茶 chá = tea.",
+                "zh": "茶 chá：用茶叶泡的饮料。"
+              }
+            },
+            {
+              "id": "it-sec-lis-05",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "list",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "三十五块"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "五十三块"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "三十块"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "四十五块"
+                  }
+                ]
+              },
+              "primaryPointId": "W-一共",
+              "instruction": {
+                "id": "Pilih kata yang Anda dengar",
+                "en": "Select the word you hear",
+                "zh": "选出你听到的词"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:一共三十五块。"
+                    }
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "W-块"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-listening",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Yang Anda dengar: «一共三十五块».",
+                "en": "You heard «一共三十五块».",
+                "zh": "听到的是「一共三十五块」。"
+              },
+              "skippable": "listening"
+            }
+          ],
+          "audioPlays": 2
+        }
+      ]
+    }
+  ]
+}

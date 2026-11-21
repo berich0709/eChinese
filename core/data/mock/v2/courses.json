@@ -1,0 +1,14 @@
+[
+  {
+    "id": "hsk3",
+    "level": 3,
+    "title": {
+      "id": "Kursus HSK 3",
+      "en": "HSK 3 Course",
+      "zh": "HSK 3 课程"
+    },
+    "version": 1,
+    "unitCount": 3,
+    "lessonCount": 9
+  }
+]

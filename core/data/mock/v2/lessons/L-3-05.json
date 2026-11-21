@@ -1,0 +1,1191 @@
+{
+  "id": "L-3-05",
+  "version": 1,
+  "title": {
+    "id": "Memesan makanan",
+    "en": "Ordering food",
+    "zh": "点菜"
+  },
+  "sections": [
+    {
+      "kind": "dialogue",
+      "items": [
+        {
+          "id": "it-3-05-01",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "T-3-饮食",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "这",
+                    "pinyin": "zhèr"
+                  },
+                  {
+                    "c": "儿"
+                  },
+                  {
+                    "c": "的",
+                    "pinyin": "de"
+                  },
+                  {
+                    "c": "菜",
+                    "pinyin": "cài",
+                    "pointId": "W-菜"
+                  },
+                  {
+                    "c": "很",
+                    "pinyin": "hěn"
+                  },
+                  {
+                    "c": "好",
+                    "pinyin": "hǎo"
+                  },
+                  {
+                    "c": "吃",
+                    "pinyin": "chī"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": true
+            }
+          },
+          "pointIds": [
+            "W-菜",
+            "W-好吃"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Pelayan berkata «很好吃» (enak).",
+            "en": "The waiter says «很好吃».",
+            "zh": "服务员说「很好吃」。"
+          }
+        },
+        {
+          "id": "it-3-05-02",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "list",
+            "options": [
+              {
+                "id": "buyao",
+                "render": "text",
+                "text": "不要辣的"
+              },
+              {
+                "id": "yao",
+                "render": "text",
+                "text": "要辣的"
+              },
+              {
+                "id": "kafei",
+                "render": "text",
+                "text": "要一杯咖啡"
+              },
+              {
+                "id": "buzhidao",
+                "render": "text",
+                "text": "不知道"
+              }
+            ]
+          },
+          "primaryPointId": "T-3-饮食",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "客",
+                    "pinyin": "kè"
+                  },
+                  {
+                    "c": "人",
+                    "pinyin": "rén"
+                  },
+                  {
+                    "c": "要",
+                    "pinyin": "yào",
+                    "pointId": "W-要"
+                  },
+                  {
+                    "c": "辣",
+                    "pinyin": "là",
+                    "pointId": "W-辣"
+                  },
+                  {
+                    "c": "的",
+                    "pinyin": "de"
+                  },
+                  {
+                    "c": "吗",
+                    "pinyin": "ma"
+                  },
+                  {
+                    "c": "？"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "buyao"
+            }
+          },
+          "pointIds": [
+            "W-辣"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Tamu berkata «不要辣的» (jangan pedas).",
+            "en": "The guest says «不要辣的».",
+            "zh": "客人说「不要辣的」。"
+          }
+        }
+      ],
+      "material": {
+        "kind": "dialogue",
+        "lines": [
+          {
+            "speaker": {
+              "id": "服务员",
+              "en": "Waiter",
+              "zh": "Pelayan"
+            },
+            "sentence": {
+              "text": "您想吃什么？",
+              "chars": [
+                {
+                  "c": "您",
+                  "pinyin": "nín"
+                },
+                {
+                  "c": "想",
+                  "pinyin": "xiǎng",
+                  "pointId": "W-想"
+                },
+                {
+                  "c": "吃",
+                  "pinyin": "chī"
+                },
+                {
+                  "c": "什",
+                  "pinyin": "shén"
+                },
+                {
+                  "c": "么",
+                  "pinyin": "me"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Anda mau makan apa?",
+                "en": "What would you like to eat?",
+                "zh": "您想吃什么？"
+              },
+              "audio": {
+                "url": "tts:您想吃什么？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "客人",
+              "en": "Guest",
+              "zh": "Tamu"
+            },
+            "sentence": {
+              "text": "这儿的菜好吃吗？",
+              "chars": [
+                {
+                  "c": "这",
+                  "pinyin": "zhèr"
+                },
+                {
+                  "c": "儿"
+                },
+                {
+                  "c": "的",
+                  "pinyin": "de"
+                },
+                {
+                  "c": "菜",
+                  "pinyin": "cài",
+                  "pointId": "W-菜"
+                },
+                {
+                  "c": "好",
+                  "pinyin": "hǎo",
+                  "pointId": "W-好吃"
+                },
+                {
+                  "c": "吃",
+                  "pinyin": "chī",
+                  "pointId": "W-好吃"
+                },
+                {
+                  "c": "吗",
+                  "pinyin": "ma"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Apakah masakan di sini enak?",
+                "en": "Is the food here tasty?",
+                "zh": "这儿的菜好吃吗？"
+              },
+              "audio": {
+                "url": "tts:这儿的菜好吃吗？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "服务员",
+              "en": "Waiter",
+              "zh": "Pelayan"
+            },
+            "sentence": {
+              "text": "很好吃。您要辣的吗？",
+              "chars": [
+                {
+                  "c": "很",
+                  "pinyin": "hěn"
+                },
+                {
+                  "c": "好",
+                  "pinyin": "hǎo"
+                },
+                {
+                  "c": "吃",
+                  "pinyin": "chī"
+                },
+                {
+                  "c": "。"
+                },
+                {
+                  "c": "您",
+                  "pinyin": "nín"
+                },
+                {
+                  "c": "要",
+                  "pinyin": "yào",
+                  "pointId": "W-要"
+                },
+                {
+                  "c": "辣",
+                  "pinyin": "là",
+                  "pointId": "W-辣"
+                },
+                {
+                  "c": "的",
+                  "pinyin": "de"
+                },
+                {
+                  "c": "吗",
+                  "pinyin": "ma"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Enak. Apakah Anda mau yang pedas?",
+                "en": "It is tasty. Would you like it spicy?",
+                "zh": "很好吃。您要辣的吗？"
+              },
+              "audio": {
+                "url": "tts:很好吃。您要辣的吗？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "客人",
+              "en": "Guest",
+              "zh": "Tamu"
+            },
+            "sentence": {
+              "text": "不要辣的。我要一碗米饭，一个菜。",
+              "chars": [
+                {
+                  "c": "不",
+                  "pinyin": "bù"
+                },
+                {
+                  "c": "要",
+                  "pinyin": "yào",
+                  "pointId": "W-要"
+                },
+                {
+                  "c": "辣",
+                  "pinyin": "là",
+                  "pointId": "W-辣"
+                },
+                {
+                  "c": "的",
+                  "pinyin": "de"
+                },
+                {
+                  "c": "。"
+                },
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "要",
+                  "pinyin": "yào",
+                  "pointId": "W-要"
+                },
+                {
+                  "c": "一",
+                  "pinyin": "yì"
+                },
+                {
+                  "c": "碗",
+                  "pinyin": "wǎn"
+                },
+                {
+                  "c": "米",
+                  "pinyin": "mǐ",
+                  "pointId": "W-米饭"
+                },
+                {
+                  "c": "饭",
+                  "pinyin": "fàn",
+                  "pointId": "W-米饭"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "一",
+                  "pinyin": "yí"
+                },
+                {
+                  "c": "个",
+                  "pinyin": "gè"
+                },
+                {
+                  "c": "菜",
+                  "pinyin": "cài",
+                  "pointId": "W-菜"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Jangan pedas. Saya mau semangkuk nasi dan satu lauk.",
+                "en": "Not spicy. I want a bowl of rice and one dish.",
+                "zh": "不要辣的。我要一碗米饭，一个菜。"
+              },
+              "audio": {
+                "url": "tts:不要辣的。我要一碗米饭，一个菜。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "服务员",
+              "en": "Waiter",
+              "zh": "Pelayan"
+            },
+            "sentence": {
+              "text": "好的，请等一会儿。",
+              "chars": [
+                {
+                  "c": "好",
+                  "pinyin": "hǎo"
+                },
+                {
+                  "c": "的",
+                  "pinyin": "de"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "请",
+                  "pinyin": "qǐng",
+                  "pointId": "W-请"
+                },
+                {
+                  "c": "等",
+                  "pinyin": "děng"
+                },
+                {
+                  "c": "一",
+                  "pinyin": "yí"
+                },
+                {
+                  "c": "会",
+                  "pinyin": "huìr"
+                },
+                {
+                  "c": "儿"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Baik, mohon tunggu sebentar.",
+                "en": "Okay, please wait a moment.",
+                "zh": "好的，请等一会儿。"
+              },
+              "audio": {
+                "url": "tts:好的，请等一会儿。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "words",
+      "items": [
+        {
+          "id": "it-3-05-03",
+          "version": 1,
+          "type": "word_card",
+          "payload": {},
+          "primaryPointId": "W-菜",
+          "instruction": {
+            "id": "Kata baru",
+            "en": "New word",
+            "zh": "新词"
+          },
+          "skill": "reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kata baru: 菜 (cài) — masakan.",
+            "en": "New word: 菜 (cài) — dish.",
+            "zh": "新词：菜（cài）做好的食物。"
+          }
+        },
+        {
+          "id": "it-3-05-04",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "murah"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "enak"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "kenal"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "bahasa Mandarin"
+              }
+            ]
+          },
+          "primaryPointId": "W-好吃",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "好",
+                    "pinyin": "hǎo",
+                    "pointId": "W-好吃"
+                  },
+                  {
+                    "c": "吃",
+                    "pinyin": "chī",
+                    "pointId": "W-好吃"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "b"
+            }
+          },
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "好吃 hǎochī = enak.",
+            "en": "好吃 hǎochī = tasty.",
+            "zh": "好吃 hǎochī：味道好。"
+          }
+        },
+        {
+          "id": "it-3-05-05",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "工作",
+                "pinyin": "gōngzuò"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "学生",
+                "pinyin": "xuésheng"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "辣",
+                "pinyin": "là"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "走",
+                "pinyin": "zǒu"
+              }
+            ]
+          },
+          "primaryPointId": "W-辣",
+          "instruction": {
+            "id": "Pilih kata yang Anda dengar",
+            "en": "Select the word you hear",
+            "zh": "选出你听到的词"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:辣"
+                },
+                "slow": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "c"
+            }
+          },
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "辣 là = pedas.",
+            "en": "辣 là = spicy.",
+            "zh": "辣 là：像辣椒的味道。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "grammar",
+      "items": [
+        {
+          "id": "it-3-05-06",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "喝",
+                "pinyin": "hē"
+              },
+              {
+                "c": "一",
+                "pinyin": "yì"
+              },
+              {
+                "c": "杯",
+                "pinyin": "bēi"
+              },
+              {
+                "c": "茶",
+                "pinyin": "chá",
+                "pointId": "W-茶"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya ___ minum segelas teh.",
+              "en": "I ___ to drink a cup of tea.",
+              "zh": "我___喝一杯茶。"
+            },
+            "candidates": [
+              {
+                "id": "xiang",
+                "text": "想",
+                "pinyin": "xiǎng"
+              },
+              {
+                "id": "shi",
+                "text": "是",
+                "pinyin": "shì"
+              },
+              {
+                "id": "you",
+                "text": "有",
+                "pinyin": "yǒu"
+              },
+              {
+                "id": "zai",
+                "text": "在",
+                "pinyin": "zài"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-想-01",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "xiang"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-茶",
+            "W-杯"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 想 — Saya ___ minum segelas teh.",
+            "en": "Answer: 想 — I ___ to drink a cup of tea.",
+            "zh": "填「想」：我想喝一杯茶。"
+          }
+        },
+        {
+          "id": "it-3-05-07",
+          "version": 1,
+          "type": "reorder",
+          "payload": {
+            "tokens": [
+              {
+                "id": "t4",
+                "text": "一杯",
+                "pinyin": "yì bēi"
+              },
+              {
+                "id": "t2",
+                "text": "想",
+                "pinyin": "xiǎng"
+              },
+              {
+                "id": "t3",
+                "text": "喝",
+                "pinyin": "hē"
+              },
+              {
+                "id": "t1",
+                "text": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "id": "t5",
+                "text": "茶",
+                "pinyin": "chá"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-想-01",
+          "instruction": {
+            "id": "Terjemahkan ke bahasa Mandarin",
+            "en": "Translate into Chinese",
+            "zh": "翻译成中文"
+          },
+          "stem": [
+            {
+              "type": "text",
+              "data": {
+                "text": {
+                  "id": "Saya ingin minum segelas teh.",
+                  "en": "I want to drink a cup of tea.",
+                  "zh": "我想喝一杯茶。"
+                },
+                "bubble": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t4",
+                  "t5"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-杯",
+            "W-茶"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kalimat yang benar: Saya ingin minum segelas teh.",
+            "en": "Correct sentence: I want to drink a cup of tea.",
+            "zh": "正确句子：我想喝一杯茶。"
+          }
+        }
+      ],
+      "grammarPointId": "G-3-想-01"
+    },
+    {
+      "kind": "practice",
+      "items": [
+        {
+          "id": "it-3-05-08",
+          "version": 1,
+          "type": "multi_choice",
+          "payload": {
+            "columns": 3,
+            "options": [
+              {
+                "id": "cha",
+                "render": "text",
+                "text": "茶",
+                "pinyin": "chá"
+              },
+              {
+                "id": "shui",
+                "render": "text",
+                "text": "水",
+                "pinyin": "shuǐ"
+              },
+              {
+                "id": "miantiao",
+                "render": "text",
+                "text": "面条",
+                "pinyin": "miàn tiáo"
+              },
+              {
+                "id": "mifan",
+                "render": "text",
+                "text": "米饭",
+                "pinyin": "mǐ fàn"
+              }
+            ]
+          },
+          "primaryPointId": "W-杯",
+          "instruction": {
+            "id": "Mana yang bisa dipakai dengan 一杯?",
+            "en": "Which can be used with 一杯?",
+            "zh": "哪些可以说「一杯」？"
+          },
+          "stem": [],
+          "scoring": {
+            "rule": "set",
+            "spec": {
+              "answer": [
+                "cha",
+                "shui"
+              ],
+              "mode": "all_or_nothing"
+            }
+          },
+          "pointIds": [
+            "W-茶",
+            "W-水"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Minuman memakai 杯: 一杯茶, 一杯水; mi dan nasi memakai 碗.",
+            "en": "Drinks take 杯: 一杯茶, 一杯水; noodles and rice take 碗.",
+            "zh": "喝的东西用「杯」：一杯茶、一杯水；面条、米饭用「碗」。"
+          }
+        },
+        {
+          "id": "it-3-05-09",
+          "version": 1,
+          "type": "char_compose",
+          "payload": {
+            "structure": "top_bottom",
+            "result": "菜",
+            "target": {
+              "pinyin": "cài",
+              "meaning": {
+                "id": "菜",
+                "en": "dish",
+                "zh": "masakan"
+              }
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "text": "艹"
+              },
+              {
+                "id": "p2",
+                "text": "采"
+              },
+              {
+                "id": "p3",
+                "text": "口"
+              },
+              {
+                "id": "p4",
+                "text": "木"
+              },
+              {
+                "id": "p5",
+                "text": "氵"
+              }
+            ]
+          },
+          "primaryPointId": "C-菜",
+          "instruction": {
+            "id": "Gabungkan komponen menjadi karakter ini",
+            "en": "Combine components to form this character",
+            "zh": "用部件拼出这个字"
+          },
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "p1",
+                  "p2"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-菜"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "菜 = 艹 + 采.",
+            "en": "菜 = 艹 + 采.",
+            "zh": "菜 = 艹 + 采。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "items": [
+        {
+          "id": "it-3-05-10",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "W-辣",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:这个菜很辣。"
+                }
+              }
+            },
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "这",
+                    "pinyin": "zhè"
+                  },
+                  {
+                    "c": "个",
+                    "pinyin": "ge"
+                  },
+                  {
+                    "c": "菜",
+                    "pinyin": "cài",
+                    "pointId": "W-菜"
+                  },
+                  {
+                    "c": "不",
+                    "pinyin": "bù"
+                  },
+                  {
+                    "c": "辣",
+                    "pinyin": "là",
+                    "pointId": "W-辣"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": false
+            }
+          },
+          "pointIds": [
+            "W-菜"
+          ],
+          "skill": "listening",
+          "qtypeId": "Q-3-listening",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Audionya «这个菜很辣» (pedas).",
+            "en": "The audio says «这个菜很辣».",
+            "zh": "录音是「这个菜很辣」。"
+          },
+          "skippable": "listening"
+        },
+        {
+          "id": "it-3-05-11",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "memesan makanan"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "murah"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "menu"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "membayar"
+              }
+            ]
+          },
+          "primaryPointId": "W-点菜",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "点",
+                    "pinyin": "diǎn",
+                    "pointId": "W-点菜"
+                  },
+                  {
+                    "c": "菜",
+                    "pinyin": "cài",
+                    "pointId": "W-点菜"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "a"
+            }
+          },
+          "pointIds": [
+            "W-菜"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "点菜 diǎncài = memesan makanan.",
+            "en": "点菜 diǎncài = to order food.",
+            "zh": "点菜 diǎncài：选要吃的菜。"
+          }
+        },
+        {
+          "id": "it-3-05-12",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "请",
+                "pinyin": "qǐng",
+                "pointId": "W-请"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "一",
+                "pinyin": "yì"
+              },
+              {
+                "c": "杯",
+                "pinyin": "bēi"
+              },
+              {
+                "c": "茶",
+                "pinyin": "chá",
+                "pointId": "W-茶"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Tolong ___ saya secangkir teh.",
+              "en": "Please ___ me a cup of tea.",
+              "zh": "请___我一杯茶。"
+            },
+            "candidates": [
+              {
+                "id": "gei",
+                "text": "给",
+                "pinyin": "gěi"
+              },
+              {
+                "id": "shi",
+                "text": "是",
+                "pinyin": "shì"
+              },
+              {
+                "id": "zai",
+                "text": "在",
+                "pinyin": "zài"
+              },
+              {
+                "id": "he",
+                "text": "喝",
+                "pinyin": "hē"
+              }
+            ]
+          },
+          "primaryPointId": "W-给",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "gei"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-请"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 给 — Tolong ___ saya secangkir teh.",
+            "en": "Answer: 给 — Please ___ me a cup of tea.",
+            "zh": "填「给」：请给我一杯茶。"
+          }
+        }
+      ]
+    }
+  ]
+}

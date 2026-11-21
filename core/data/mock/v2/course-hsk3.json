@@ -1,0 +1,1332 @@
+{
+  "id": "hsk3",
+  "level": 3,
+  "version": 1,
+  "units": [
+    {
+      "id": "U-3-1",
+      "order": 1,
+      "title": {
+        "id": "Perkenalan diri",
+        "en": "Self-introduction",
+        "zh": "自我介绍"
+      },
+      "topicIds": [
+        "T-3-自我介绍"
+      ],
+      "guide": {
+        "keySentences": [
+          {
+            "text": "你好，我叫安妮。",
+            "chars": [
+              {
+                "c": "你",
+                "pinyin": "nǐ",
+                "pointId": "W-你好"
+              },
+              {
+                "c": "好",
+                "pinyin": "hǎo",
+                "pointId": "W-你好"
+              },
+              {
+                "c": "，"
+              },
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "叫",
+                "pinyin": "jiào",
+                "pointId": "W-叫"
+              },
+              {
+                "c": "安",
+                "pinyin": "ān"
+              },
+              {
+                "c": "妮",
+                "pinyin": "nī"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Halo, nama saya Ani.",
+              "en": "Hello, my name is Ani.",
+              "zh": "你好，我叫安妮。"
+            },
+            "audio": {
+              "url": "tts:你好，我叫安妮。"
+            }
+          },
+          {
+            "text": "很高兴认识你。",
+            "chars": [
+              {
+                "c": "很",
+                "pinyin": "hěn"
+              },
+              {
+                "c": "高",
+                "pinyin": "gāo",
+                "pointId": "W-高兴"
+              },
+              {
+                "c": "兴",
+                "pinyin": "xìng",
+                "pointId": "W-高兴"
+              },
+              {
+                "c": "认",
+                "pinyin": "rèn",
+                "pointId": "W-认识"
+              },
+              {
+                "c": "识",
+                "pinyin": "shi",
+                "pointId": "W-认识"
+              },
+              {
+                "c": "你",
+                "pinyin": "nǐ"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Senang berkenalan denganmu.",
+              "en": "Nice to meet you.",
+              "zh": "很高兴认识你。"
+            },
+            "audio": {
+              "url": "tts:很高兴认识你。"
+            }
+          },
+          {
+            "text": "我会说一点汉语。",
+            "chars": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "会",
+                "pinyin": "huì",
+                "pointId": "W-会"
+              },
+              {
+                "c": "说",
+                "pinyin": "shuō",
+                "pointId": "W-说"
+              },
+              {
+                "c": "一",
+                "pinyin": "yì",
+                "pointId": "W-一点"
+              },
+              {
+                "c": "点",
+                "pinyin": "diǎn",
+                "pointId": "W-一点"
+              },
+              {
+                "c": "汉",
+                "pinyin": "Hàn",
+                "pointId": "W-汉语"
+              },
+              {
+                "c": "语",
+                "pinyin": "yǔ",
+                "pointId": "W-汉语"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya bisa sedikit bahasa Mandarin.",
+              "en": "I can speak a little Chinese.",
+              "zh": "我会说一点汉语。"
+            },
+            "audio": {
+              "url": "tts:我会说一点汉语。"
+            }
+          }
+        ],
+        "pointIds": [
+          "T-3-自我介绍",
+          "W-你好",
+          "W-老师",
+          "W-学生",
+          "W-名字",
+          "W-谢谢",
+          "W-再见",
+          "C-你",
+          "C-好",
+          "G-1-是字句-01",
+          "W-姓",
+          "W-叫",
+          "W-认识",
+          "W-高兴",
+          "W-朋友",
+          "W-工作",
+          "C-叫",
+          "G-1-的-01",
+          "G-1-吗-01",
+          "W-国家",
+          "W-中国",
+          "W-汉语",
+          "W-会",
+          "W-说",
+          "W-一点",
+          "C-国",
+          "C-语",
+          "G-2-会-01"
+        ]
+      },
+      "lessons": [
+        {
+          "id": "L-3-01",
+          "order": 1,
+          "title": {
+            "id": "Halo",
+            "en": "Hello",
+            "zh": "你好"
+          },
+          "scene": {
+            "id": "Hari pertama sekolah, dua siswa baru bertemu.",
+            "en": "On the first day of school, two new classmates meet for the first time.",
+            "zh": "开学第一天，两个新同学第一次见面。"
+          },
+          "newPointIds": [
+            "W-你好",
+            "W-老师",
+            "W-学生",
+            "W-名字",
+            "W-谢谢",
+            "W-再见",
+            "C-你",
+            "C-好",
+            "G-1-是字句-01"
+          ],
+          "estMinutes": 21,
+          "version": 1,
+          "sections": [
+            {
+              "kind": "dialogue",
+              "summary": {
+                "id": "Teks · 2 soal",
+                "en": "Text · 2 tasks",
+                "zh": "课文 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "words",
+              "summary": {
+                "id": "Kata baru · 3 soal",
+                "en": "New words · 3 tasks",
+                "zh": "生词 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 6
+            },
+            {
+              "kind": "grammar",
+              "summary": {
+                "id": "Tata bahasa · 2 soal",
+                "en": "Grammar · 2 tasks",
+                "zh": "语法 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "practice",
+              "summary": {
+                "id": "Latihan · 2 soal",
+                "en": "Practice · 2 tasks",
+                "zh": "练习 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "quiz",
+              "summary": {
+                "id": "Kuis · 3 soal",
+                "en": "Quiz · 3 tasks",
+                "zh": "小测 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 3
+            }
+          ],
+          "unlock": {
+            "afterLessonIds": []
+          }
+        },
+        {
+          "id": "L-3-02",
+          "order": 2,
+          "title": {
+            "id": "Nama saya Ani",
+            "en": "My name is Ani",
+            "zh": "我叫安妮"
+          },
+          "scene": {
+            "id": "Di kelas, guru menanyakan nama dan kebangsaan siswa.",
+            "en": "In the classroom, the teacher asks about names and nationality.",
+            "zh": "在教室里，老师问学生的姓名和国籍。"
+          },
+          "newPointIds": [
+            "W-姓",
+            "W-叫",
+            "W-认识",
+            "W-高兴",
+            "W-朋友",
+            "W-工作",
+            "C-叫",
+            "G-1-的-01",
+            "G-1-吗-01"
+          ],
+          "estMinutes": 21,
+          "version": 1,
+          "sections": [
+            {
+              "kind": "dialogue",
+              "summary": {
+                "id": "Teks · 2 soal",
+                "en": "Text · 2 tasks",
+                "zh": "课文 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "words",
+              "summary": {
+                "id": "Kata baru · 3 soal",
+                "en": "New words · 3 tasks",
+                "zh": "生词 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 6
+            },
+            {
+              "kind": "grammar",
+              "summary": {
+                "id": "Tata bahasa · 2 soal",
+                "en": "Grammar · 2 tasks",
+                "zh": "语法 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "practice",
+              "summary": {
+                "id": "Latihan · 2 soal",
+                "en": "Practice · 2 tasks",
+                "zh": "练习 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "quiz",
+              "summary": {
+                "id": "Kuis · 3 soal",
+                "en": "Quiz · 3 tasks",
+                "zh": "小测 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 3
+            }
+          ],
+          "unlock": {
+            "afterLessonIds": [
+              "L-3-01"
+            ]
+          }
+        },
+        {
+          "id": "L-3-03",
+          "order": 3,
+          "title": {
+            "id": "Apakah kamu bisa bahasa Mandarin?",
+            "en": "Can you speak Chinese?",
+            "zh": "你会说汉语吗"
+          },
+          "scene": {
+            "id": "Dua teman berbicara tentang bahasa dan negara.",
+            "en": "Two classmates talk about languages and countries.",
+            "zh": "两个同学聊语言和国籍。"
+          },
+          "newPointIds": [
+            "W-国家",
+            "W-中国",
+            "W-汉语",
+            "W-会",
+            "W-说",
+            "W-一点",
+            "C-国",
+            "C-语",
+            "G-2-会-01"
+          ],
+          "estMinutes": 21,
+          "version": 1,
+          "sections": [
+            {
+              "kind": "dialogue",
+              "summary": {
+                "id": "Teks · 2 soal",
+                "en": "Text · 2 tasks",
+                "zh": "课文 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "words",
+              "summary": {
+                "id": "Kata baru · 3 soal",
+                "en": "New words · 3 tasks",
+                "zh": "生词 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 6
+            },
+            {
+              "kind": "grammar",
+              "summary": {
+                "id": "Tata bahasa · 2 soal",
+                "en": "Grammar · 2 tasks",
+                "zh": "语法 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "practice",
+              "summary": {
+                "id": "Latihan · 2 soal",
+                "en": "Practice · 2 tasks",
+                "zh": "练习 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "quiz",
+              "summary": {
+                "id": "Kuis · 3 soal",
+                "en": "Quiz · 3 tasks",
+                "zh": "小测 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 3
+            }
+          ],
+          "unlock": {
+            "afterLessonIds": [
+              "L-3-02"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "U-3-2",
+      "order": 2,
+      "title": {
+        "id": "Makan",
+        "en": "Eating out",
+        "zh": "吃饭"
+      },
+      "topicIds": [
+        "T-3-饮食"
+      ],
+      "guide": {
+        "keySentences": [
+          {
+            "text": "服务员，请给我菜单。",
+            "chars": [
+              {
+                "c": "服",
+                "pinyin": "fú",
+                "pointId": "W-服务员"
+              },
+              {
+                "c": "务",
+                "pinyin": "wù",
+                "pointId": "W-服务员"
+              },
+              {
+                "c": "员",
+                "pinyin": "yuán",
+                "pointId": "W-服务员"
+              },
+              {
+                "c": "，"
+              },
+              {
+                "c": "请",
+                "pinyin": "qǐng",
+                "pointId": "W-请"
+              },
+              {
+                "c": "给",
+                "pinyin": "gěi",
+                "pointId": "W-给"
+              },
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "菜",
+                "pinyin": "cài",
+                "pointId": "W-菜单"
+              },
+              {
+                "c": "单",
+                "pinyin": "dān",
+                "pointId": "W-菜单"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Pelayan, tolong beri saya menu.",
+              "en": "Waiter, the menu please.",
+              "zh": "服务员，请给我菜单。"
+            },
+            "audio": {
+              "url": "tts:服务员，请给我菜单。"
+            }
+          },
+          {
+            "text": "我要一杯茶。",
+            "chars": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "要",
+                "pinyin": "yào",
+                "pointId": "W-要"
+              },
+              {
+                "c": "一",
+                "pinyin": "yì"
+              },
+              {
+                "c": "杯",
+                "pinyin": "bēi"
+              },
+              {
+                "c": "茶",
+                "pinyin": "chá",
+                "pointId": "W-茶"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya mau segelas teh.",
+              "en": "I want a cup of tea.",
+              "zh": "我要一杯茶。"
+            },
+            "audio": {
+              "url": "tts:我要一杯茶。"
+            }
+          },
+          {
+            "text": "一共多少钱？",
+            "chars": [
+              {
+                "c": "一",
+                "pinyin": "yí",
+                "pointId": "W-一共"
+              },
+              {
+                "c": "共",
+                "pinyin": "gòng",
+                "pointId": "W-一共"
+              },
+              {
+                "c": "多",
+                "pinyin": "duō",
+                "pointId": "W-多少"
+              },
+              {
+                "c": "少",
+                "pinyin": "shao",
+                "pointId": "W-多少"
+              },
+              {
+                "c": "钱",
+                "pinyin": "qián",
+                "pointId": "W-钱"
+              },
+              {
+                "c": "？"
+              }
+            ],
+            "translation": {
+              "id": "Seluruhnya berapa?",
+              "en": "How much is it in total?",
+              "zh": "一共多少钱？"
+            },
+            "audio": {
+              "url": "tts:一共多少钱？"
+            }
+          }
+        ],
+        "pointIds": [
+          "T-3-饮食",
+          "W-菜单",
+          "W-米饭",
+          "W-面条",
+          "W-杯",
+          "W-碗",
+          "W-服务员",
+          "W-想",
+          "W-要",
+          "W-一共",
+          "C-口",
+          "C-喝",
+          "C-吃",
+          "C-茶",
+          "C-杯",
+          "G-3-量词-01",
+          "W-菜",
+          "W-好吃",
+          "W-辣",
+          "W-点菜",
+          "W-茶",
+          "W-水",
+          "W-咖啡",
+          "W-请",
+          "W-给",
+          "C-饭",
+          "C-菜",
+          "C-单",
+          "C-面",
+          "C-点",
+          "G-3-想-01",
+          "W-钱",
+          "W-块",
+          "W-多少",
+          "W-结账",
+          "W-便宜",
+          "W-贵",
+          "C-钱",
+          "C-共",
+          "C-员",
+          "G-3-多少-01",
+          "G-3-一共-01"
+        ]
+      },
+      "lessons": [
+        {
+          "id": "L-3-04",
+          "order": 4,
+          "title": {
+            "id": "Di restoran",
+            "en": "At the restaurant",
+            "zh": "在饭馆"
+          },
+          "scene": {
+            "id": "Di restoran, memesan makanan: percakapan pelayan dan tamu.",
+            "en": "Ordering at a restaurant: a waiter talks with a guest.",
+            "zh": "在饭馆点菜，服务员和客人对话。"
+          },
+          "newPointIds": [
+            "W-菜单",
+            "W-米饭",
+            "W-面条",
+            "W-杯",
+            "W-碗",
+            "W-服务员",
+            "W-想",
+            "W-要",
+            "W-一共",
+            "C-口",
+            "C-喝",
+            "C-吃",
+            "C-茶",
+            "C-杯",
+            "G-3-量词-01"
+          ],
+          "estMinutes": 25,
+          "version": 1,
+          "sections": [
+            {
+              "kind": "dialogue",
+              "summary": {
+                "id": "Teks · 1 soal",
+                "en": "Text · 1 tasks",
+                "zh": "课文 · 1 题"
+              },
+              "itemCount": 1,
+              "estMinutes": 4
+            },
+            {
+              "kind": "words",
+              "summary": {
+                "id": "Kata baru · 7 soal",
+                "en": "New words · 7 tasks",
+                "zh": "生词 · 7 题"
+              },
+              "itemCount": 7,
+              "estMinutes": 7
+            },
+            {
+              "kind": "grammar",
+              "summary": {
+                "id": "Tata bahasa · 3 soal",
+                "en": "Grammar · 3 tasks",
+                "zh": "语法 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 5
+            },
+            {
+              "kind": "practice",
+              "summary": {
+                "id": "Latihan · 5 soal",
+                "en": "Practice · 5 tasks",
+                "zh": "练习 · 5 题"
+              },
+              "itemCount": 5,
+              "estMinutes": 5
+            },
+            {
+              "kind": "quiz",
+              "summary": {
+                "id": "Kuis · 4 soal",
+                "en": "Quiz · 4 tasks",
+                "zh": "小测 · 4 题"
+              },
+              "itemCount": 4,
+              "estMinutes": 4
+            }
+          ],
+          "unlock": {
+            "afterLessonIds": [
+              "L-3-03"
+            ]
+          }
+        },
+        {
+          "id": "L-3-05",
+          "order": 5,
+          "title": {
+            "id": "Memesan makanan",
+            "en": "Ordering food",
+            "zh": "点菜"
+          },
+          "scene": {
+            "id": "Melihat menu dan memesan makanan serta minuman.",
+            "en": "Looking at the menu and ordering food and drinks.",
+            "zh": "看菜单，点菜和饮料。"
+          },
+          "newPointIds": [
+            "W-菜",
+            "W-好吃",
+            "W-辣",
+            "W-点菜",
+            "W-茶",
+            "W-水",
+            "W-咖啡",
+            "W-请",
+            "W-给",
+            "C-饭",
+            "C-菜",
+            "C-单",
+            "C-面",
+            "C-点",
+            "G-3-想-01"
+          ],
+          "estMinutes": 21,
+          "version": 1,
+          "sections": [
+            {
+              "kind": "dialogue",
+              "summary": {
+                "id": "Teks · 2 soal",
+                "en": "Text · 2 tasks",
+                "zh": "课文 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "words",
+              "summary": {
+                "id": "Kata baru · 3 soal",
+                "en": "New words · 3 tasks",
+                "zh": "生词 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 6
+            },
+            {
+              "kind": "grammar",
+              "summary": {
+                "id": "Tata bahasa · 2 soal",
+                "en": "Grammar · 2 tasks",
+                "zh": "语法 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "practice",
+              "summary": {
+                "id": "Latihan · 2 soal",
+                "en": "Practice · 2 tasks",
+                "zh": "练习 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "quiz",
+              "summary": {
+                "id": "Kuis · 3 soal",
+                "en": "Quiz · 3 tasks",
+                "zh": "小测 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 3
+            }
+          ],
+          "unlock": {
+            "afterLessonIds": [
+              "L-3-04"
+            ]
+          }
+        },
+        {
+          "id": "L-3-06",
+          "order": 6,
+          "title": {
+            "id": "Membayar",
+            "en": "Paying the bill",
+            "zh": "结账"
+          },
+          "scene": {
+            "id": "Setelah makan, tamu membayar.",
+            "en": "After the meal, the guest pays the bill.",
+            "zh": "吃完饭，客人结账。"
+          },
+          "newPointIds": [
+            "W-钱",
+            "W-块",
+            "W-多少",
+            "W-结账",
+            "W-便宜",
+            "W-贵",
+            "C-钱",
+            "C-共",
+            "C-员",
+            "G-3-多少-01",
+            "G-3-一共-01"
+          ],
+          "estMinutes": 21,
+          "version": 1,
+          "sections": [
+            {
+              "kind": "dialogue",
+              "summary": {
+                "id": "Teks · 2 soal",
+                "en": "Text · 2 tasks",
+                "zh": "课文 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "words",
+              "summary": {
+                "id": "Kata baru · 3 soal",
+                "en": "New words · 3 tasks",
+                "zh": "生词 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 6
+            },
+            {
+              "kind": "grammar",
+              "summary": {
+                "id": "Tata bahasa · 2 soal",
+                "en": "Grammar · 2 tasks",
+                "zh": "语法 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "practice",
+              "summary": {
+                "id": "Latihan · 2 soal",
+                "en": "Practice · 2 tasks",
+                "zh": "练习 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "quiz",
+              "summary": {
+                "id": "Kuis · 3 soal",
+                "en": "Quiz · 3 tasks",
+                "zh": "小测 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 3
+            }
+          ],
+          "unlock": {
+            "afterLessonIds": [
+              "L-3-05"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "U-3-3",
+      "order": 3,
+      "title": {
+        "id": "Bepergian",
+        "en": "Getting around",
+        "zh": "出行"
+      },
+      "topicIds": [
+        "T-3-出行"
+      ],
+      "guide": {
+        "keySentences": [
+          {
+            "text": "我坐地铁去学校。",
+            "chars": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "坐",
+                "pinyin": "zuò",
+                "pointId": "W-坐"
+              },
+              {
+                "c": "地",
+                "pinyin": "dì",
+                "pointId": "W-地铁"
+              },
+              {
+                "c": "铁",
+                "pinyin": "tiě",
+                "pointId": "W-地铁"
+              },
+              {
+                "c": "去",
+                "pinyin": "qù"
+              },
+              {
+                "c": "学",
+                "pinyin": "xué",
+                "pointId": "W-学校"
+              },
+              {
+                "c": "校",
+                "pinyin": "xiào",
+                "pointId": "W-学校"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya naik MRT ke sekolah.",
+              "en": "I take the subway to school.",
+              "zh": "我坐地铁去学校。"
+            },
+            "audio": {
+              "url": "tts:我坐地铁去学校。"
+            }
+          },
+          {
+            "text": "银行在医院旁边。",
+            "chars": [
+              {
+                "c": "银",
+                "pinyin": "yín",
+                "pointId": "W-银行"
+              },
+              {
+                "c": "行",
+                "pinyin": "háng",
+                "pointId": "W-银行"
+              },
+              {
+                "c": "在",
+                "pinyin": "zài"
+              },
+              {
+                "c": "医",
+                "pinyin": "yī",
+                "pointId": "W-医院"
+              },
+              {
+                "c": "院",
+                "pinyin": "yuàn",
+                "pointId": "W-医院"
+              },
+              {
+                "c": "旁",
+                "pinyin": "páng"
+              },
+              {
+                "c": "边",
+                "pinyin": "biān"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Banknya di samping rumah sakit.",
+              "en": "The bank is next to the hospital.",
+              "zh": "银行在医院旁边。"
+            },
+            "audio": {
+              "url": "tts:银行在医院旁边。"
+            }
+          },
+          {
+            "text": "机场很远。",
+            "chars": [
+              {
+                "c": "机",
+                "pinyin": "jī",
+                "pointId": "W-机场"
+              },
+              {
+                "c": "场",
+                "pinyin": "chǎng",
+                "pointId": "W-机场"
+              },
+              {
+                "c": "很",
+                "pinyin": "hěn"
+              },
+              {
+                "c": "远",
+                "pinyin": "yuǎn",
+                "pointId": "W-远"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Bandaranya jauh.",
+              "en": "The airport is far.",
+              "zh": "机场很远。"
+            },
+            "audio": {
+              "url": "tts:机场很远。"
+            }
+          }
+        ],
+        "pointIds": [
+          "T-3-出行",
+          "W-机场",
+          "W-出租车",
+          "W-坐",
+          "W-到",
+          "W-飞机",
+          "W-票",
+          "C-机",
+          "G-3-坐车-01",
+          "W-地铁",
+          "W-火车",
+          "W-走",
+          "W-远",
+          "W-近",
+          "W-车",
+          "C-车",
+          "W-银行",
+          "W-医院",
+          "W-学校",
+          "W-时间",
+          "W-买",
+          "W-知道",
+          "G-3-的时候-01"
+        ]
+      },
+      "lessons": [
+        {
+          "id": "L-3-07",
+          "order": 7,
+          "title": {
+            "id": "Pergi ke bandara",
+            "en": "Going to the airport",
+            "zh": "去机场"
+          },
+          "scene": {
+            "id": "Menanyakan cara ke bandara dan membandingkan taksi dengan pesawat.",
+            "en": "Asking how to get to the airport and comparing taxis with planes.",
+            "zh": "问怎么去机场，比较出租车和飞机。"
+          },
+          "newPointIds": [
+            "W-机场",
+            "W-出租车",
+            "W-坐",
+            "W-到",
+            "W-飞机",
+            "W-票",
+            "C-机",
+            "G-3-坐车-01"
+          ],
+          "estMinutes": 21,
+          "version": 1,
+          "sections": [
+            {
+              "kind": "dialogue",
+              "summary": {
+                "id": "Teks · 2 soal",
+                "en": "Text · 2 tasks",
+                "zh": "课文 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "words",
+              "summary": {
+                "id": "Kata baru · 3 soal",
+                "en": "New words · 3 tasks",
+                "zh": "生词 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 6
+            },
+            {
+              "kind": "grammar",
+              "summary": {
+                "id": "Tata bahasa · 2 soal",
+                "en": "Grammar · 2 tasks",
+                "zh": "语法 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "practice",
+              "summary": {
+                "id": "Latihan · 2 soal",
+                "en": "Practice · 2 tasks",
+                "zh": "练习 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "quiz",
+              "summary": {
+                "id": "Kuis · 3 soal",
+                "en": "Quiz · 3 tasks",
+                "zh": "小测 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 3
+            }
+          ],
+          "unlock": {
+            "afterLessonIds": [
+              "L-3-06"
+            ]
+          }
+        },
+        {
+          "id": "L-3-08",
+          "order": 8,
+          "title": {
+            "id": "Naik kereta bawah tanah",
+            "en": "Taking the subway",
+            "zh": "坐地铁"
+          },
+          "scene": {
+            "id": "Membahas MRT, kereta, dan pergi kerja.",
+            "en": "Talking about the subway, trains and commuting.",
+            "zh": "聊地铁、火车和上班。"
+          },
+          "newPointIds": [
+            "W-地铁",
+            "W-火车",
+            "W-走",
+            "W-远",
+            "W-近",
+            "W-车",
+            "C-车"
+          ],
+          "estMinutes": 21,
+          "version": 1,
+          "sections": [
+            {
+              "kind": "dialogue",
+              "summary": {
+                "id": "Teks · 2 soal",
+                "en": "Text · 2 tasks",
+                "zh": "课文 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "words",
+              "summary": {
+                "id": "Kata baru · 3 soal",
+                "en": "New words · 3 tasks",
+                "zh": "生词 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 6
+            },
+            {
+              "kind": "grammar",
+              "summary": {
+                "id": "Tata bahasa · 2 soal",
+                "en": "Grammar · 2 tasks",
+                "zh": "语法 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "practice",
+              "summary": {
+                "id": "Latihan · 2 soal",
+                "en": "Practice · 2 tasks",
+                "zh": "练习 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "quiz",
+              "summary": {
+                "id": "Kuis · 3 soal",
+                "en": "Quiz · 3 tasks",
+                "zh": "小测 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 3
+            }
+          ],
+          "unlock": {
+            "afterLessonIds": [
+              "L-3-07"
+            ]
+          }
+        },
+        {
+          "id": "L-3-09",
+          "order": 9,
+          "title": {
+            "id": "Di bank",
+            "en": "At the bank",
+            "zh": "在银行"
+          },
+          "scene": {
+            "id": "Menanyakan arah ke bank di jalan.",
+            "en": "Asking the way to the bank on the street.",
+            "zh": "在路上问银行在哪儿。"
+          },
+          "newPointIds": [
+            "W-银行",
+            "W-医院",
+            "W-学校",
+            "W-时间",
+            "W-买",
+            "W-知道",
+            "G-3-的时候-01"
+          ],
+          "estMinutes": 21,
+          "version": 1,
+          "sections": [
+            {
+              "kind": "dialogue",
+              "summary": {
+                "id": "Teks · 2 soal",
+                "en": "Text · 2 tasks",
+                "zh": "课文 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "words",
+              "summary": {
+                "id": "Kata baru · 3 soal",
+                "en": "New words · 3 tasks",
+                "zh": "生词 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 6
+            },
+            {
+              "kind": "grammar",
+              "summary": {
+                "id": "Tata bahasa · 2 soal",
+                "en": "Grammar · 2 tasks",
+                "zh": "语法 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "practice",
+              "summary": {
+                "id": "Latihan · 2 soal",
+                "en": "Practice · 2 tasks",
+                "zh": "练习 · 2 题"
+              },
+              "itemCount": 2,
+              "estMinutes": 4
+            },
+            {
+              "kind": "quiz",
+              "summary": {
+                "id": "Kuis · 3 soal",
+                "en": "Quiz · 3 tasks",
+                "zh": "小测 · 3 题"
+              },
+              "itemCount": 3,
+              "estMinutes": 3
+            }
+          ],
+          "unlock": {
+            "afterLessonIds": [
+              "L-3-08"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

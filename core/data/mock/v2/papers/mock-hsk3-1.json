@@ -1,0 +1,1729 @@
+{
+  "id": "mock-hsk3-1",
+  "version": 1,
+  "kind": "mock",
+  "level": 3,
+  "title": {
+    "id": "Simulasi 1 · HSK 3",
+    "en": "Mock test 1 · HSK 3",
+    "zh": "模考 1 · HSK 3"
+  },
+  "timing": "paper_total",
+  "navigation": "part_locked",
+  "parts": [
+    {
+      "id": "p-listening",
+      "part": "listening",
+      "groups": [
+        {
+          "id": "g-listening-1",
+          "items": [
+            {
+              "id": "it-mock-01",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "菜单",
+                    "pinyin": "càidān"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "面条",
+                    "pinyin": "miàntiáo"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "米饭",
+                    "pinyin": "mǐfàn"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "茶",
+                    "pinyin": "chá"
+                  }
+                ]
+              },
+              "primaryPointId": "W-菜单",
+              "instruction": {
+                "id": "Pilih kata yang Anda dengar",
+                "en": "Select the word you hear",
+                "zh": "选出你听到的词"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:菜单"
+                    },
+                    "slow": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "C-菜"
+              ],
+              "skill": "listening",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "菜单 càidān = menu.",
+                "en": "菜单 càidān = menu.",
+                "zh": "菜单 càidān：饭馆里写菜名的单子。"
+              }
+            },
+            {
+              "id": "it-mock-02",
+              "version": 1,
+              "type": "true_false",
+              "payload": {},
+              "primaryPointId": "W-一共",
+              "instruction": {
+                "id": "Benar atau salah?",
+                "en": "True or false?",
+                "zh": "判断对错"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:一共三十五块。"
+                    }
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "一",
+                        "pinyin": "yí",
+                        "pointId": "W-一共"
+                      },
+                      {
+                        "c": "共",
+                        "pinyin": "gòng",
+                        "pointId": "W-一共"
+                      },
+                      {
+                        "c": "五",
+                        "pinyin": "wǔ"
+                      },
+                      {
+                        "c": "十",
+                        "pinyin": "shí"
+                      },
+                      {
+                        "c": "三",
+                        "pinyin": "sān"
+                      },
+                      {
+                        "c": "块",
+                        "pinyin": "kuài",
+                        "pointId": "W-块"
+                      },
+                      {
+                        "c": "。"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": false
+                }
+              },
+              "pointIds": [
+                "W-块"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-listening",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Audionya «一共三十五块».",
+                "en": "The audio says «一共三十五块».",
+                "zh": "录音是「一共三十五块」。"
+              },
+              "skippable": "listening"
+            },
+            {
+              "id": "it-mock-03",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "t1",
+                    "render": "tone",
+                    "tone": 1,
+                    "label": "qiān"
+                  },
+                  {
+                    "id": "t2",
+                    "render": "tone",
+                    "tone": 2,
+                    "label": "qián"
+                  },
+                  {
+                    "id": "t3",
+                    "render": "tone",
+                    "tone": 3,
+                    "label": "qiǎn"
+                  },
+                  {
+                    "id": "t4",
+                    "render": "tone",
+                    "tone": 4,
+                    "label": "qiàn"
+                  }
+                ]
+              },
+              "primaryPointId": "W-钱",
+              "instruction": {
+                "id": "Dengarkan, lalu pilih nadanya",
+                "en": "Listen, then choose the tone",
+                "zh": "听一听，选出声调"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:钱"
+                    }
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "钱",
+                        "pinyin": "qián",
+                        "pointId": "W-钱"
+                      }
+                    ],
+                    "size": "large",
+                    "hidePinyinTone": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "t2"
+                }
+              },
+              "pointIds": [
+                "C-钱"
+              ],
+              "skill": "listening",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "钱 dibaca qián, nada ke-2.",
+                "en": "钱 is qián, the second tone.",
+                "zh": "「钱」读 qián，第二声。"
+              }
+            },
+            {
+              "id": "it-mock-04",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "学校",
+                    "pinyin": "xuéxiào"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "医院",
+                    "pinyin": "yīyuàn"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "银行",
+                    "pinyin": "yínháng"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "机场",
+                    "pinyin": "jīchǎng"
+                  }
+                ]
+              },
+              "primaryPointId": "W-医院",
+              "instruction": {
+                "id": "Pilih kata yang Anda dengar",
+                "en": "Select the word you hear",
+                "zh": "选出你听到的词"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:医院"
+                    },
+                    "slow": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "b"
+                }
+              },
+              "pointIds": [
+                "W-银行"
+              ],
+              "skill": "listening",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "医院 yīyuàn = rumah sakit.",
+                "en": "医院 yīyuàn = hospital.",
+                "zh": "医院 yīyuàn：看病的地方。"
+              }
+            },
+            {
+              "id": "it-mock-05",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "好吃",
+                    "pinyin": "hǎochī"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "便宜",
+                    "pinyin": "piányi"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "贵",
+                    "pinyin": "guì"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "辣",
+                    "pinyin": "là"
+                  }
+                ]
+              },
+              "primaryPointId": "W-便宜",
+              "instruction": {
+                "id": "Pilih kata yang Anda dengar",
+                "en": "Select the word you hear",
+                "zh": "选出你听到的词"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:便宜"
+                    },
+                    "slow": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "b"
+                }
+              },
+              "pointIds": [
+                "W-贵"
+              ],
+              "skill": "listening",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "便宜 piányi = murah.",
+                "en": "便宜 piányi = cheap.",
+                "zh": "便宜 piányi：价钱低。"
+              }
+            },
+            {
+              "id": "it-mock-06",
+              "version": 1,
+              "type": "true_false",
+              "payload": {},
+              "primaryPointId": "W-地铁",
+              "instruction": {
+                "id": "Benar atau salah?",
+                "en": "True or false?",
+                "zh": "判断对错"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:我坐地铁去机场。"
+                    }
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "我",
+                        "pinyin": "wǒ"
+                      },
+                      {
+                        "c": "坐",
+                        "pinyin": "zuò",
+                        "pointId": "W-坐"
+                      },
+                      {
+                        "c": "地",
+                        "pinyin": "dì",
+                        "pointId": "W-地铁"
+                      },
+                      {
+                        "c": "铁",
+                        "pinyin": "tiě",
+                        "pointId": "W-地铁"
+                      },
+                      {
+                        "c": "去",
+                        "pinyin": "qù"
+                      },
+                      {
+                        "c": "学",
+                        "pinyin": "xué",
+                        "pointId": "W-学校"
+                      },
+                      {
+                        "c": "校",
+                        "pinyin": "xiào",
+                        "pointId": "W-学校"
+                      },
+                      {
+                        "c": "。"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": false
+                }
+              },
+              "pointIds": [
+                "W-机场",
+                "W-学校"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-listening",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Audionya «我坐地铁去机场», bukan sekolah.",
+                "en": "The audio says «我坐地铁去机场», not school.",
+                "zh": "录音是「我坐地铁去机场」，不是学校。"
+              },
+              "skippable": "listening"
+            },
+            {
+              "id": "it-mock-07",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "出租车",
+                    "pinyin": "chūzūchē"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "火车",
+                    "pinyin": "huǒchē"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "地铁",
+                    "pinyin": "dìtiě"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "飞机",
+                    "pinyin": "fēijī"
+                  }
+                ]
+              },
+              "primaryPointId": "W-火车",
+              "instruction": {
+                "id": "Pilih kata yang Anda dengar",
+                "en": "Select the word you hear",
+                "zh": "选出你听到的词"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:火车"
+                    },
+                    "slow": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "b"
+                }
+              },
+              "pointIds": [
+                "W-地铁"
+              ],
+              "skill": "listening",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "火车 huǒchē = kereta.",
+                "en": "火车 huǒchē = train.",
+                "zh": "火车 huǒchē：在铁路上开的车。"
+              }
+            },
+            {
+              "id": "it-mock-08",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "银行",
+                    "pinyin": "yínháng"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "医院",
+                    "pinyin": "yīyuàn"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "时间",
+                    "pinyin": "shíjiān"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "学校",
+                    "pinyin": "xuéxiào"
+                  }
+                ]
+              },
+              "primaryPointId": "W-时间",
+              "instruction": {
+                "id": "Pilih kata yang Anda dengar",
+                "en": "Select the word you hear",
+                "zh": "选出你听到的词"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:时间"
+                    },
+                    "slow": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "c"
+                }
+              },
+              "pointIds": [
+                "W-医院"
+              ],
+              "skill": "listening",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "时间 shíjiān = waktu.",
+                "en": "时间 shíjiān = time.",
+                "zh": "时间 shíjiān：几点、有没有空。"
+              }
+            }
+          ],
+          "audioPlays": 2
+        }
+      ]
+    },
+    {
+      "id": "p-reading",
+      "part": "reading",
+      "groups": [
+        {
+          "id": "g-reading-1",
+          "items": [
+            {
+              "id": "it-mock-09",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "murah"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "memesan makanan"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "membayar"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "menu"
+                  }
+                ]
+              },
+              "primaryPointId": "W-点菜",
+              "instruction": {
+                "id": "Pilih arti yang benar",
+                "en": "Choose the correct meaning",
+                "zh": "选出正确的意思"
+              },
+              "stem": [
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "点",
+                        "pinyin": "diǎn",
+                        "pointId": "W-点菜"
+                      },
+                      {
+                        "c": "菜",
+                        "pinyin": "cài",
+                        "pointId": "W-点菜"
+                      }
+                    ],
+                    "size": "large"
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "b"
+                }
+              },
+              "pointIds": [
+                "W-菜"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-reading",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "点菜 diǎncài = memesan makanan.",
+                "en": "点菜 diǎncài = to order food.",
+                "zh": "点菜 diǎncài：选要吃的菜。"
+              }
+            },
+            {
+              "id": "it-mock-10",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "list",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "医院旁边"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "学校旁边"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "机场旁边"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "我家里边"
+                  }
+                ]
+              },
+              "primaryPointId": "W-银行",
+              "instruction": {
+                "id": "Baca, lalu jawab",
+                "en": "Read and answer",
+                "zh": "阅读后回答"
+              },
+              "stem": [
+                {
+                  "type": "passage",
+                  "data": {
+                    "sentences": [
+                      {
+                        "text": "我家离银行很近。",
+                        "chars": [
+                          {
+                            "c": "我",
+                            "pinyin": "wǒ"
+                          },
+                          {
+                            "c": "家",
+                            "pinyin": "jiā"
+                          },
+                          {
+                            "c": "离",
+                            "pinyin": "lí"
+                          },
+                          {
+                            "c": "银",
+                            "pinyin": "yín",
+                            "pointId": "W-银行"
+                          },
+                          {
+                            "c": "行",
+                            "pinyin": "háng",
+                            "pointId": "W-银行"
+                          },
+                          {
+                            "c": "很",
+                            "pinyin": "hěn"
+                          },
+                          {
+                            "c": "近",
+                            "pinyin": "jìn",
+                            "pointId": "W-近"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ],
+                        "translation": {
+                          "id": "Rumah saya dekat dengan bank.",
+                          "en": "My home is close to the bank.",
+                          "zh": "我家离银行很近。"
+                        },
+                        "audio": {
+                          "url": "tts:我家离银行很近。"
+                        }
+                      },
+                      {
+                        "text": "银行在医院旁边。",
+                        "chars": [
+                          {
+                            "c": "银",
+                            "pinyin": "yín",
+                            "pointId": "W-银行"
+                          },
+                          {
+                            "c": "行",
+                            "pinyin": "háng",
+                            "pointId": "W-银行"
+                          },
+                          {
+                            "c": "在",
+                            "pinyin": "zài"
+                          },
+                          {
+                            "c": "医",
+                            "pinyin": "yī",
+                            "pointId": "W-医院"
+                          },
+                          {
+                            "c": "院",
+                            "pinyin": "yuàn",
+                            "pointId": "W-医院"
+                          },
+                          {
+                            "c": "旁",
+                            "pinyin": "páng"
+                          },
+                          {
+                            "c": "边",
+                            "pinyin": "biān"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ],
+                        "translation": {
+                          "id": "Banknya di samping rumah sakit.",
+                          "en": "The bank is next to the hospital.",
+                          "zh": "银行在医院旁边。"
+                        },
+                        "audio": {
+                          "url": "tts:银行在医院旁边。"
+                        }
+                      },
+                      {
+                        "text": "我走路去银行，要五分钟。",
+                        "chars": [
+                          {
+                            "c": "我",
+                            "pinyin": "wǒ"
+                          },
+                          {
+                            "c": "走",
+                            "pinyin": "zǒu"
+                          },
+                          {
+                            "c": "路",
+                            "pinyin": "lù"
+                          },
+                          {
+                            "c": "去",
+                            "pinyin": "qù"
+                          },
+                          {
+                            "c": "银",
+                            "pinyin": "yín",
+                            "pointId": "W-银行"
+                          },
+                          {
+                            "c": "行",
+                            "pinyin": "háng",
+                            "pointId": "W-银行"
+                          },
+                          {
+                            "c": "，"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào",
+                            "pointId": "W-要"
+                          },
+                          {
+                            "c": "五",
+                            "pinyin": "wǔ"
+                          },
+                          {
+                            "c": "分",
+                            "pinyin": "fēn"
+                          },
+                          {
+                            "c": "钟",
+                            "pinyin": "zhōng"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ],
+                        "translation": {
+                          "id": "Saya berjalan ke bank, lima menit.",
+                          "en": "I walk to the bank; it takes five minutes.",
+                          "zh": "我走路去银行，要五分钟。"
+                        },
+                        "audio": {
+                          "url": "tts:我走路去银行，要五分钟。"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "银",
+                        "pinyin": "yín",
+                        "pointId": "W-银行"
+                      },
+                      {
+                        "c": "行",
+                        "pinyin": "háng",
+                        "pointId": "W-银行"
+                      },
+                      {
+                        "c": "在",
+                        "pinyin": "zài"
+                      },
+                      {
+                        "c": "哪",
+                        "pinyin": "nǎr"
+                      },
+                      {
+                        "c": "儿"
+                      },
+                      {
+                        "c": "？"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "W-医院"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-reading",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Teks berkata «银行在医院旁边».",
+                "en": "The text says «银行在医院旁边».",
+                "zh": "短文说「银行在医院旁边」。"
+              }
+            },
+            {
+              "id": "it-mock-11",
+              "version": 1,
+              "type": "match",
+              "payload": {
+                "layout": "pairs",
+                "left": [
+                  {
+                    "id": "l1",
+                    "text": "银行",
+                    "pinyin": "yínháng",
+                    "key": "l1"
+                  },
+                  {
+                    "id": "l2",
+                    "text": "医院",
+                    "pinyin": "yīyuàn",
+                    "key": "l2"
+                  },
+                  {
+                    "id": "l3",
+                    "text": "学校",
+                    "pinyin": "xuéxiào",
+                    "key": "l3"
+                  },
+                  {
+                    "id": "l4",
+                    "text": "机场",
+                    "pinyin": "jīchǎng",
+                    "key": "l4"
+                  }
+                ],
+                "right": [
+                  {
+                    "id": "r3",
+                    "text": "sekolah",
+                    "key": "l3"
+                  },
+                  {
+                    "id": "r1",
+                    "text": "bank",
+                    "key": "l1"
+                  },
+                  {
+                    "id": "r2",
+                    "text": "rumah sakit",
+                    "key": "l2"
+                  },
+                  {
+                    "id": "r4",
+                    "text": "bandara",
+                    "key": "l4"
+                  }
+                ]
+              },
+              "primaryPointId": "W-银行",
+              "instruction": {
+                "id": "Ketuk pasangan yang cocok",
+                "en": "Tap the matching pairs",
+                "zh": "点击配对"
+              },
+              "scoring": {
+                "rule": "set",
+                "spec": {
+                  "answer": [
+                    [
+                      "l1",
+                      "r1"
+                    ],
+                    [
+                      "l2",
+                      "r2"
+                    ],
+                    [
+                      "l3",
+                      "r3"
+                    ],
+                    [
+                      "l4",
+                      "r4"
+                    ]
+                  ],
+                  "mode": "all_or_nothing"
+                }
+              },
+              "pointIds": [
+                "W-医院",
+                "W-学校",
+                "W-机场"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-reading",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "银行 = bank; 医院 = rumah sakit; 学校 = sekolah; 机场 = bandara",
+                "en": "银行 = bank; 医院 = hospital; 学校 = school; 机场 = airport",
+                "zh": "银行 = 存钱取钱的地方；医院 = 看病的地方；学校 = 学习的地方；机场 = 飞机起飞和降落的地方"
+              }
+            },
+            {
+              "id": "it-mock-12",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  {
+                    "c": "一",
+                    "pinyin": "yí",
+                    "pointId": "W-一共"
+                  },
+                  {
+                    "c": "共",
+                    "pinyin": "gòng",
+                    "pointId": "W-一共"
+                  },
+                  {
+                    "blank": 0
+                  },
+                  {
+                    "c": "钱",
+                    "pinyin": "qián",
+                    "pointId": "W-钱"
+                  },
+                  {
+                    "c": "？"
+                  }
+                ],
+                "translation": {
+                  "id": "___ uangnya seluruhnya?",
+                  "en": "___ money in total?",
+                  "zh": "一共___钱？"
+                },
+                "candidates": [
+                  {
+                    "id": "duoshao",
+                    "text": "多少",
+                    "pinyin": "duō shao"
+                  },
+                  {
+                    "id": "shenme",
+                    "text": "什么",
+                    "pinyin": "shén me"
+                  },
+                  {
+                    "id": "zenme",
+                    "text": "怎么",
+                    "pinyin": "zěn me"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-一共-01",
+              "instruction": {
+                "id": "Lengkapi kalimatnya",
+                "en": "Complete the sentence",
+                "zh": "把句子补充完整"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "duoshao"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-钱"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-reading",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Jawaban: 多少 — ___ uangnya seluruhnya?",
+                "en": "Answer: 多少 — ___ money in total?",
+                "zh": "填「多少」：一共多少钱？"
+              }
+            },
+            {
+              "id": "it-mock-13",
+              "version": 1,
+              "type": "multi_choice",
+              "payload": {
+                "columns": 3,
+                "options": [
+                  {
+                    "id": "chuzuche",
+                    "render": "text",
+                    "text": "出租车",
+                    "pinyin": "chū zū chē"
+                  },
+                  {
+                    "id": "ditie",
+                    "render": "text",
+                    "text": "地铁",
+                    "pinyin": "dì tiě"
+                  },
+                  {
+                    "id": "huoche",
+                    "render": "text",
+                    "text": "火车",
+                    "pinyin": "huǒ chē"
+                  },
+                  {
+                    "id": "xuexiao",
+                    "render": "text",
+                    "text": "学校",
+                    "pinyin": "xué xiào"
+                  }
+                ]
+              },
+              "primaryPointId": "W-车",
+              "instruction": {
+                "id": "Mana yang kendaraan?",
+                "en": "Which are vehicles?",
+                "zh": "哪些是交通工具？"
+              },
+              "stem": [],
+              "scoring": {
+                "rule": "set",
+                "spec": {
+                  "answer": [
+                    "chuzuche",
+                    "ditie",
+                    "huoche"
+                  ],
+                  "mode": "all_or_nothing"
+                }
+              },
+              "pointIds": [
+                "W-出租车",
+                "W-地铁",
+                "W-火车"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-reading",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "出租车, 地铁, 火车 adalah kendaraan; 学校 tempat.",
+                "en": "出租车, 地铁 and 火车 are vehicles; 学校 is a place.",
+                "zh": "出租车、地铁、火车都是交通工具；学校是地方。"
+              }
+            },
+            {
+              "id": "it-mock-14",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "membeli"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "tahu"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "pekerjaan"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "waktu"
+                  }
+                ]
+              },
+              "primaryPointId": "W-知道",
+              "instruction": {
+                "id": "Pilih arti yang benar",
+                "en": "Choose the correct meaning",
+                "zh": "选出正确的意思"
+              },
+              "stem": [
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "知",
+                        "pinyin": "zhī",
+                        "pointId": "W-知道"
+                      },
+                      {
+                        "c": "道",
+                        "pinyin": "dào",
+                        "pointId": "W-知道"
+                      }
+                    ],
+                    "size": "large"
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "b"
+                }
+              },
+              "pointIds": [
+                "W-时间"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-reading",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "知道 zhīdào = tahu.",
+                "en": "知道 zhīdào = know.",
+                "zh": "知道 zhīdào：明白、了解。"
+              }
+            },
+            {
+              "id": "it-mock-15",
+              "version": 1,
+              "type": "match",
+              "payload": {
+                "layout": "pool",
+                "questions": [
+                  {
+                    "id": "q1",
+                    "text": "你想喝什么？"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "这儿的菜怎么样？"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "一共多少钱？"
+                  }
+                ],
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "给我一杯热茶吧。"
+                  },
+                  {
+                    "id": "B",
+                    "text": "很好吃，就是有点儿贵。"
+                  },
+                  {
+                    "id": "C",
+                    "text": "五十八块。"
+                  },
+                  {
+                    "id": "D",
+                    "text": "我明天去机场。"
+                  }
+                ]
+              },
+              "primaryPointId": "W-茶",
+              "instruction": {
+                "id": "Pilih jawaban yang cocok untuk tiap pertanyaan",
+                "en": "Choose the matching answer for each question",
+                "zh": "为每个问句选出对应的回答"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "A"
+                    ],
+                    [
+                      "B"
+                    ],
+                    [
+                      "C"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-菜",
+                "W-一共"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-reading",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Pasangkan setiap pertanyaan dengan jawabannya.",
+                "en": "Match each question with its answer.",
+                "zh": "问句和回答一一对应。"
+              }
+            },
+            {
+              "id": "it-mock-16",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "list",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "我坐地铁去学校。"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "我坐地铁学校去。"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "我去学校坐地铁去。"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-坐车-01",
+              "instruction": {
+                "id": "Pilih kalimat yang benar",
+                "en": "Choose the correct sentence",
+                "zh": "选出正确的句子"
+              },
+              "stem": [],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "W-地铁",
+                "W-学校"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-reading",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "坐 + kendaraan + 去 + tempat.",
+                "en": "坐 + transport + 去 + place.",
+                "zh": "坐 + 交通工具 + 去 + 地方。"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p-writing",
+      "part": "writing",
+      "groups": [
+        {
+          "id": "g-writing-1",
+          "items": [
+            {
+              "id": "it-mock-17",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  {
+                    "id": "t4",
+                    "text": "去",
+                    "pinyin": "qù"
+                  },
+                  {
+                    "id": "t5",
+                    "text": "学校",
+                    "pinyin": "xué xiào"
+                  },
+                  {
+                    "id": "t2",
+                    "text": "坐",
+                    "pinyin": "zuò"
+                  },
+                  {
+                    "id": "t1",
+                    "text": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "id": "t3",
+                    "text": "地铁",
+                    "pinyin": "dì tiě"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-坐车-01",
+              "instruction": {
+                "id": "Terjemahkan ke bahasa Mandarin",
+                "en": "Translate into Chinese",
+                "zh": "翻译成中文"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Saya naik MRT ke sekolah.",
+                      "en": "I take the subway to school.",
+                      "zh": "我坐地铁去学校。"
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "t1",
+                      "t2",
+                      "t3",
+                      "t4",
+                      "t5"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-地铁",
+                "W-学校"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-writing",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Kalimat yang benar: Saya naik MRT ke sekolah.",
+                "en": "Correct sentence: I take the subway to school.",
+                "zh": "正确句子：我坐地铁去学校。"
+              }
+            },
+            {
+              "id": "it-mock-18",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  {
+                    "c": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "c": "要",
+                    "pinyin": "yào",
+                    "pointId": "W-要"
+                  },
+                  {
+                    "c": "两",
+                    "pinyin": "liǎng"
+                  },
+                  {
+                    "blank": 0
+                  },
+                  {
+                    "c": "茶",
+                    "pinyin": "chá",
+                    "pointId": "W-茶"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ],
+                "translation": {
+                  "id": "Saya mau dua ___ teh.",
+                  "en": "I want two ___ of tea.",
+                  "zh": "我要两___茶。"
+                },
+                "candidates": [
+                  {
+                    "id": "ge",
+                    "text": "个",
+                    "pinyin": "gè"
+                  },
+                  {
+                    "id": "bei",
+                    "text": "杯",
+                    "pinyin": "bēi"
+                  },
+                  {
+                    "id": "ben",
+                    "text": "本",
+                    "pinyin": "běn"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-量词-01",
+              "instruction": {
+                "id": "Lengkapi kalimatnya",
+                "en": "Complete the sentence",
+                "zh": "把句子补充完整"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "bei"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-茶",
+                "W-杯"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-writing",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Jawaban: 杯 — Saya mau dua ___ teh.",
+                "en": "Answer: 杯 — I want two ___ of tea.",
+                "zh": "填「杯」：我要两杯茶。"
+              }
+            },
+            {
+              "id": "it-mock-19",
+              "version": 1,
+              "type": "char_compose",
+              "payload": {
+                "structure": "left_right",
+                "result": "喝",
+                "target": {
+                  "pinyin": "hē",
+                  "meaning": {
+                    "id": "喝",
+                    "en": "drink",
+                    "zh": "minum"
+                  }
+                },
+                "parts": [
+                  {
+                    "id": "p1",
+                    "text": "氵"
+                  },
+                  {
+                    "id": "p2",
+                    "text": "曷"
+                  },
+                  {
+                    "id": "p3",
+                    "text": "口"
+                  },
+                  {
+                    "id": "p4",
+                    "text": "可"
+                  },
+                  {
+                    "id": "p5",
+                    "text": "亻"
+                  }
+                ]
+              },
+              "primaryPointId": "C-喝",
+              "instruction": {
+                "id": "Gabungkan komponen menjadi karakter ini",
+                "en": "Combine components to form this character",
+                "zh": "用部件拼出这个字"
+              },
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "p3",
+                      "p2"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "C-口"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-writing",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "喝 = 口 + 曷.",
+                "en": "喝 = 口 + 曷.",
+                "zh": "喝 = 口 + 曷。"
+              }
+            },
+            {
+              "id": "it-mock-20",
+              "version": 1,
+              "type": "stroke_trace",
+              "payload": {
+                "char": "口",
+                "pinyin": "kǒu",
+                "meaning": {
+                  "id": "口",
+                  "en": "mouth",
+                  "zh": "mulut"
+                },
+                "showTemplate": true,
+                "strokes": [
+                  {
+                    "name": "竖",
+                    "path": "M28 22V82",
+                    "median": [
+                      [
+                        28,
+                        22
+                      ],
+                      [
+                        28,
+                        52
+                      ],
+                      [
+                        28,
+                        82
+                      ]
+                    ]
+                  },
+                  {
+                    "name": "横折",
+                    "path": "M28 22H76V82",
+                    "median": [
+                      [
+                        28,
+                        22
+                      ],
+                      [
+                        52,
+                        22
+                      ],
+                      [
+                        76,
+                        22
+                      ],
+                      [
+                        76,
+                        52
+                      ],
+                      [
+                        76,
+                        82
+                      ]
+                    ]
+                  },
+                  {
+                    "name": "横",
+                    "path": "M28 82H76",
+                    "median": [
+                      [
+                        28,
+                        82
+                      ],
+                      [
+                        52,
+                        82
+                      ],
+                      [
+                        76,
+                        82
+                      ]
+                    ]
+                  }
+                ]
+              },
+              "primaryPointId": "C-口",
+              "instruction": {
+                "id": "Tulis mengikuti urutan goresan",
+                "en": "Trace following the stroke order",
+                "zh": "按笔顺描写"
+              },
+              "scoring": {
+                "rule": "stroke",
+                "spec": {
+                  "tolerance": {
+                    "start": 16,
+                    "end": 18,
+                    "mean": 9
+                  }
+                }
+              },
+              "pointIds": [
+                "C-吃"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-writing",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Urutan goresan: 竖 → 横折 → 横.",
+                "en": "Stroke order: 竖 → 横折 → 横.",
+                "zh": "笔顺：竖 → 横折 → 横。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

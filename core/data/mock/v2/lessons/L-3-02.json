@@ -1,0 +1,1119 @@
+{
+  "id": "L-3-02",
+  "version": 1,
+  "title": {
+    "id": "Nama saya Ani",
+    "en": "My name is Ani",
+    "zh": "我叫安妮"
+  },
+  "sections": [
+    {
+      "kind": "dialogue",
+      "items": [
+        {
+          "id": "it-3-02-01",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "T-3-自我介绍",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "老",
+                    "pinyin": "lǎo",
+                    "pointId": "W-老师"
+                  },
+                  {
+                    "c": "师",
+                    "pinyin": "shī",
+                    "pointId": "W-老师"
+                  },
+                  {
+                    "c": "姓",
+                    "pinyin": "xìng",
+                    "pointId": "W-姓"
+                  },
+                  {
+                    "c": "王",
+                    "pinyin": "wáng"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": false
+            }
+          },
+          "pointIds": [
+            "W-姓"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Marga guru adalah Lin; marga Ani adalah Wang.",
+            "en": "The teacher's surname is Lin; Ani's is Wang.",
+            "zh": "老师姓林，安妮姓王。"
+          }
+        },
+        {
+          "id": "it-3-02-02",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "list",
+            "options": [
+              {
+                "id": "yinni",
+                "render": "text",
+                "text": "印尼人"
+              },
+              {
+                "id": "zhongguo",
+                "render": "text",
+                "text": "中国人"
+              },
+              {
+                "id": "laoshi",
+                "render": "text",
+                "text": "老师"
+              },
+              {
+                "id": "xuesheng",
+                "render": "text",
+                "text": "学生"
+              }
+            ]
+          },
+          "primaryPointId": "T-3-自我介绍",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "安",
+                    "pinyin": "ān"
+                  },
+                  {
+                    "c": "妮",
+                    "pinyin": "nī"
+                  },
+                  {
+                    "c": "是",
+                    "pinyin": "shì"
+                  },
+                  {
+                    "c": "哪",
+                    "pinyin": "nǎ"
+                  },
+                  {
+                    "c": "国",
+                    "pinyin": "guó"
+                  },
+                  {
+                    "c": "人",
+                    "pinyin": "rén"
+                  },
+                  {
+                    "c": "？"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "yinni"
+            }
+          },
+          "pointIds": [
+            "W-国家"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Ani berkata «我是印尼人».",
+            "en": "Ani says «我是印尼人».",
+            "zh": "安妮说「我是印尼人」。"
+          }
+        }
+      ],
+      "material": {
+        "kind": "dialogue",
+        "lines": [
+          {
+            "speaker": {
+              "id": "老师",
+              "en": "Teacher",
+              "zh": "Guru"
+            },
+            "sentence": {
+              "text": "我姓林，你呢？",
+              "chars": [
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "姓",
+                  "pinyin": "xìng",
+                  "pointId": "W-姓"
+                },
+                {
+                  "c": "林",
+                  "pinyin": "lín"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "你",
+                  "pinyin": "nǐ"
+                },
+                {
+                  "c": "呢",
+                  "pinyin": "ne"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Marga saya Lin, kamu?",
+                "en": "My surname is Lin, and you?",
+                "zh": "我姓林，你呢？"
+              },
+              "audio": {
+                "url": "tts:我姓林，你呢？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "我姓王，我叫王安妮。",
+              "chars": [
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "姓",
+                  "pinyin": "xìng",
+                  "pointId": "W-姓"
+                },
+                {
+                  "c": "王",
+                  "pinyin": "wáng"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "叫",
+                  "pinyin": "jiào",
+                  "pointId": "W-叫"
+                },
+                {
+                  "c": "王",
+                  "pinyin": "wáng"
+                },
+                {
+                  "c": "安",
+                  "pinyin": "ān"
+                },
+                {
+                  "c": "妮",
+                  "pinyin": "nī"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Marga saya Wang, nama saya Wang Ani.",
+                "en": "My surname is Wang, my name is Wang Ani.",
+                "zh": "我姓王，我叫王安妮。"
+              },
+              "audio": {
+                "url": "tts:我姓王，我叫王安妮。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "老师",
+              "en": "Teacher",
+              "zh": "Guru"
+            },
+            "sentence": {
+              "text": "你是哪国人？",
+              "chars": [
+                {
+                  "c": "你",
+                  "pinyin": "nǐ"
+                },
+                {
+                  "c": "是",
+                  "pinyin": "shì"
+                },
+                {
+                  "c": "哪",
+                  "pinyin": "nǎ"
+                },
+                {
+                  "c": "国",
+                  "pinyin": "guó"
+                },
+                {
+                  "c": "人",
+                  "pinyin": "rén"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Kamu orang negara mana?",
+                "en": "Which country are you from?",
+                "zh": "你是哪国人？"
+              },
+              "audio": {
+                "url": "tts:你是哪国人？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "我是印尼人。",
+              "chars": [
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "是",
+                  "pinyin": "shì"
+                },
+                {
+                  "c": "印",
+                  "pinyin": "Yìn"
+                },
+                {
+                  "c": "尼",
+                  "pinyin": "ní"
+                },
+                {
+                  "c": "人",
+                  "pinyin": "rén"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Saya orang Indonesia.",
+                "en": "I am Indonesian.",
+                "zh": "我是印尼人。"
+              },
+              "audio": {
+                "url": "tts:我是印尼人。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "老师",
+              "en": "Teacher",
+              "zh": "Guru"
+            },
+            "sentence": {
+              "text": "很高兴认识你！",
+              "chars": [
+                {
+                  "c": "很",
+                  "pinyin": "hěn"
+                },
+                {
+                  "c": "高",
+                  "pinyin": "gāo",
+                  "pointId": "W-高兴"
+                },
+                {
+                  "c": "兴",
+                  "pinyin": "xìng",
+                  "pointId": "W-高兴"
+                },
+                {
+                  "c": "认",
+                  "pinyin": "rèn",
+                  "pointId": "W-认识"
+                },
+                {
+                  "c": "识",
+                  "pinyin": "shi",
+                  "pointId": "W-认识"
+                },
+                {
+                  "c": "你",
+                  "pinyin": "nǐ"
+                },
+                {
+                  "c": "！"
+                }
+              ],
+              "translation": {
+                "id": "Senang berkenalan denganmu!",
+                "en": "Nice to meet you!",
+                "zh": "很高兴认识你！"
+              },
+              "audio": {
+                "url": "tts:很高兴认识你！"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "words",
+      "items": [
+        {
+          "id": "it-3-02-03",
+          "version": 1,
+          "type": "word_card",
+          "payload": {},
+          "primaryPointId": "W-姓",
+          "instruction": {
+            "id": "Kata baru",
+            "en": "New word",
+            "zh": "新词"
+          },
+          "skill": "reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kata baru: 姓 (xìng) — marga.",
+            "en": "New word: 姓 (xìng) — surname.",
+            "zh": "新词：姓（xìng）家族的名字。"
+          }
+        },
+        {
+          "id": "it-3-02-04",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "kendaraan"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "rumah sakit"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "pelayan"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "bernama"
+              }
+            ]
+          },
+          "primaryPointId": "W-叫",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "叫",
+                    "pinyin": "jiào",
+                    "pointId": "W-叫"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "d"
+            }
+          },
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "叫 jiào = bernama.",
+            "en": "叫 jiào = to be called.",
+            "zh": "叫 jiào：名字是……。"
+          }
+        },
+        {
+          "id": "it-3-02-05",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "地铁",
+                "pinyin": "dìtiě"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "出租车",
+                "pinyin": "chūzūchē"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "杯",
+                "pinyin": "bēi"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "认识",
+                "pinyin": "rènshi"
+              }
+            ]
+          },
+          "primaryPointId": "W-认识",
+          "instruction": {
+            "id": "Pilih kata yang Anda dengar",
+            "en": "Select the word you hear",
+            "zh": "选出你听到的词"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:认识"
+                },
+                "slow": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "d"
+            }
+          },
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "认识 rènshi = kenal.",
+            "en": "认识 rènshi = to know (someone).",
+            "zh": "认识 rènshi：知道并见过。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "grammar",
+      "items": [
+        {
+          "id": "it-3-02-06",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "这",
+                "pinyin": "zhè"
+              },
+              {
+                "c": "是",
+                "pinyin": "shì"
+              },
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "的",
+                "pinyin": "de"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Ini ___ saya.",
+              "en": "This is my ___.",
+              "zh": "这是我的___。"
+            },
+            "candidates": [
+              {
+                "id": "mingzi",
+                "text": "名字",
+                "pinyin": "míng zi"
+              },
+              {
+                "id": "laoshi",
+                "text": "老师",
+                "pinyin": "lǎo shī"
+              },
+              {
+                "id": "xuesheng",
+                "text": "学生",
+                "pinyin": "xué sheng"
+              },
+              {
+                "id": "gongzuo",
+                "text": "工作",
+                "pinyin": "gōng zuò"
+              }
+            ]
+          },
+          "primaryPointId": "G-1-的-01",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "mingzi"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-名字"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 名字 — Ini ___ saya.",
+            "en": "Answer: 名字 — This is my ___.",
+            "zh": "填「名字」：这是我的名字。"
+          }
+        },
+        {
+          "id": "it-3-02-07",
+          "version": 1,
+          "type": "reorder",
+          "payload": {
+            "tokens": [
+              {
+                "id": "t1",
+                "text": "他",
+                "pinyin": "tā"
+              },
+              {
+                "id": "t4",
+                "text": "的",
+                "pinyin": "de"
+              },
+              {
+                "id": "t5",
+                "text": "朋友",
+                "pinyin": "péng you"
+              },
+              {
+                "id": "t3",
+                "text": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "id": "t2",
+                "text": "是",
+                "pinyin": "shì"
+              }
+            ]
+          },
+          "primaryPointId": "G-1-的-01",
+          "instruction": {
+            "id": "Terjemahkan ke bahasa Mandarin",
+            "en": "Translate into Chinese",
+            "zh": "翻译成中文"
+          },
+          "stem": [
+            {
+              "type": "text",
+              "data": {
+                "text": {
+                  "id": "Dia teman saya.",
+                  "en": "He is my friend.",
+                  "zh": "他是我的朋友。"
+                },
+                "bubble": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t4",
+                  "t5"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-朋友"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kalimat yang benar: Dia teman saya.",
+            "en": "Correct sentence: He is my friend.",
+            "zh": "正确句子：他是我的朋友。"
+          }
+        }
+      ],
+      "grammarPointId": "G-1-的-01"
+    },
+    {
+      "kind": "practice",
+      "items": [
+        {
+          "id": "it-3-02-08",
+          "version": 1,
+          "type": "match",
+          "payload": {
+            "layout": "pairs",
+            "left": [
+              {
+                "id": "l1",
+                "text": "姓",
+                "pinyin": "xìng",
+                "key": "l1"
+              },
+              {
+                "id": "l2",
+                "text": "叫",
+                "pinyin": "jiào",
+                "key": "l2"
+              },
+              {
+                "id": "l3",
+                "text": "认识",
+                "pinyin": "rènshi",
+                "key": "l3"
+              },
+              {
+                "id": "l4",
+                "text": "高兴",
+                "pinyin": "gāoxìng",
+                "key": "l4"
+              }
+            ],
+            "right": [
+              {
+                "id": "r4",
+                "text": "senang",
+                "key": "l4"
+              },
+              {
+                "id": "r2",
+                "text": "bernama",
+                "key": "l2"
+              },
+              {
+                "id": "r3",
+                "text": "kenal",
+                "key": "l3"
+              },
+              {
+                "id": "r1",
+                "text": "marga",
+                "key": "l1"
+              }
+            ]
+          },
+          "primaryPointId": "W-姓",
+          "instruction": {
+            "id": "Ketuk pasangan yang cocok",
+            "en": "Tap the matching pairs",
+            "zh": "点击配对"
+          },
+          "scoring": {
+            "rule": "set",
+            "spec": {
+              "answer": [
+                [
+                  "l1",
+                  "r1"
+                ],
+                [
+                  "l2",
+                  "r2"
+                ],
+                [
+                  "l3",
+                  "r3"
+                ],
+                [
+                  "l4",
+                  "r4"
+                ]
+              ],
+              "mode": "all_or_nothing"
+            }
+          },
+          "pointIds": [
+            "W-叫",
+            "W-认识",
+            "W-高兴"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "姓 = marga; 叫 = bernama; 认识 = kenal; 高兴 = senang",
+            "en": "姓 = surname; 叫 = to be called; 认识 = to know (someone); 高兴 = happy",
+            "zh": "姓 = 家族的名字；叫 = 名字是……；认识 = 知道并见过；高兴 = 心里很快乐"
+          }
+        },
+        {
+          "id": "it-3-02-09",
+          "version": 1,
+          "type": "char_compose",
+          "payload": {
+            "structure": "left_right",
+            "result": "叫",
+            "target": {
+              "pinyin": "jiào",
+              "meaning": {
+                "id": "叫",
+                "en": "to be called",
+                "zh": "bernama"
+              }
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "text": "口"
+              },
+              {
+                "id": "p2",
+                "text": "丩"
+              },
+              {
+                "id": "p3",
+                "text": "氵"
+              },
+              {
+                "id": "p4",
+                "text": "可"
+              },
+              {
+                "id": "p5",
+                "text": "亻"
+              }
+            ]
+          },
+          "primaryPointId": "C-叫",
+          "instruction": {
+            "id": "Gabungkan komponen menjadi karakter ini",
+            "en": "Combine components to form this character",
+            "zh": "用部件拼出这个字"
+          },
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "p1",
+                  "p2"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-叫"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "叫 = 口 + 丩.",
+            "en": "叫 = 口 + 丩.",
+            "zh": "叫 = 口 + 丩。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "items": [
+        {
+          "id": "it-3-02-10",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "list",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "你是学生吗？"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "吗你是学生？"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "你是学生？吗"
+              }
+            ]
+          },
+          "primaryPointId": "G-1-吗-01",
+          "instruction": {
+            "id": "Pilih kalimat yang benar",
+            "en": "Choose the correct sentence",
+            "zh": "选出正确的句子"
+          },
+          "stem": [],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "a"
+            }
+          },
+          "pointIds": [
+            "W-学生"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "「吗」 di akhir kalimat: 你是学生吗?",
+            "en": "「吗」 goes at the end: 你是学生吗?",
+            "zh": "「吗」放在句末：你是学生吗？"
+          }
+        },
+        {
+          "id": "it-3-02-11",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "W-名字",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:我叫大明。"
+                }
+              }
+            },
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "c": "叫",
+                    "pinyin": "jiào",
+                    "pointId": "W-叫"
+                  },
+                  {
+                    "c": "安",
+                    "pinyin": "ān"
+                  },
+                  {
+                    "c": "妮",
+                    "pinyin": "nī"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": false
+            }
+          },
+          "pointIds": [
+            "W-叫"
+          ],
+          "skill": "listening",
+          "qtypeId": "Q-3-listening",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Audionya «我叫大明».",
+            "en": "The audio is «我叫大明».",
+            "zh": "录音是「我叫大明」。"
+          },
+          "skippable": "listening"
+        },
+        {
+          "id": "it-3-02-12",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "的",
+                "pinyin": "de"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "叫",
+                "pinyin": "jiào",
+                "pointId": "W-叫"
+              },
+              {
+                "c": "安",
+                "pinyin": "ān"
+              },
+              {
+                "c": "妮",
+                "pinyin": "nī"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "___ saya Ani.",
+              "en": "My ___ is Ani.",
+              "zh": "我的___叫安妮。"
+            },
+            "candidates": [
+              {
+                "id": "mingzi",
+                "text": "名字",
+                "pinyin": "míng zi"
+              },
+              {
+                "id": "laoshi",
+                "text": "老师",
+                "pinyin": "lǎo shī"
+              },
+              {
+                "id": "xuesheng",
+                "text": "学生",
+                "pinyin": "xué sheng"
+              },
+              {
+                "id": "gongzuo",
+                "text": "工作",
+                "pinyin": "gōng zuò"
+              }
+            ]
+          },
+          "primaryPointId": "W-名字",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "mingzi"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "G-1-的-01"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 名字 — ___ saya Ani.",
+            "en": "Answer: 名字 — My ___ is Ani.",
+            "zh": "填「名字」：我的名字叫安妮。"
+          }
+        }
+      ]
+    }
+  ]
+}

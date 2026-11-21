@@ -1,0 +1,1152 @@
+{
+  "id": "L-3-08",
+  "version": 1,
+  "title": {
+    "id": "Naik kereta bawah tanah",
+    "en": "Taking the subway",
+    "zh": "坐地铁"
+  },
+  "sections": [
+    {
+      "kind": "dialogue",
+      "items": [
+        {
+          "id": "it-3-08-01",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "T-3-出行",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "大",
+                    "pinyin": "dà"
+                  },
+                  {
+                    "c": "明",
+                    "pinyin": "míng"
+                  },
+                  {
+                    "c": "坐",
+                    "pinyin": "zuò",
+                    "pointId": "W-坐"
+                  },
+                  {
+                    "c": "地",
+                    "pinyin": "dì",
+                    "pointId": "W-地铁"
+                  },
+                  {
+                    "c": "铁",
+                    "pinyin": "tiě",
+                    "pointId": "W-地铁"
+                  },
+                  {
+                    "c": "上",
+                    "pinyin": "shàng"
+                  },
+                  {
+                    "c": "班",
+                    "pinyin": "bān"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": false
+            }
+          },
+          "pointIds": [
+            "W-地铁"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Daming naik kereta, bukan MRT.",
+            "en": "Daming takes the train, not the subway.",
+            "zh": "大明坐火车上班，不坐地铁。"
+          }
+        },
+        {
+          "id": "it-3-08-02",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "list",
+            "options": [
+              {
+                "id": "kuaibu",
+                "render": "text",
+                "text": "很快，也不贵"
+              },
+              {
+                "id": "manman",
+                "render": "text",
+                "text": "很慢，很贵"
+              },
+              {
+                "id": "kuaigui",
+                "render": "text",
+                "text": "很快，很贵"
+              },
+              {
+                "id": "manbu",
+                "render": "text",
+                "text": "很慢，也不贵"
+              }
+            ]
+          },
+          "primaryPointId": "T-3-出行",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "火",
+                    "pinyin": "huǒ",
+                    "pointId": "W-火车"
+                  },
+                  {
+                    "c": "车",
+                    "pinyin": "chē",
+                    "pointId": "W-火车"
+                  },
+                  {
+                    "c": "怎",
+                    "pinyin": "zěn"
+                  },
+                  {
+                    "c": "么",
+                    "pinyin": "me"
+                  },
+                  {
+                    "c": "样",
+                    "pinyin": "yàng"
+                  },
+                  {
+                    "c": "？"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "kuaibu"
+            }
+          },
+          "pointIds": [
+            "W-火车"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Daming berkata «很快，也不贵» (cepat dan tidak mahal).",
+            "en": "Daming says «很快，也不贵».",
+            "zh": "大明说「很快，也不贵」。"
+          }
+        }
+      ],
+      "material": {
+        "kind": "dialogue",
+        "lines": [
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "你坐地铁上班吗？",
+              "chars": [
+                {
+                  "c": "你",
+                  "pinyin": "nǐ"
+                },
+                {
+                  "c": "坐",
+                  "pinyin": "zuò",
+                  "pointId": "W-坐"
+                },
+                {
+                  "c": "地",
+                  "pinyin": "dì",
+                  "pointId": "W-地铁"
+                },
+                {
+                  "c": "铁",
+                  "pinyin": "tiě",
+                  "pointId": "W-地铁"
+                },
+                {
+                  "c": "上",
+                  "pinyin": "shàng"
+                },
+                {
+                  "c": "班",
+                  "pinyin": "bān"
+                },
+                {
+                  "c": "吗",
+                  "pinyin": "ma"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Apakah kamu naik MRT ke kantor?",
+                "en": "Do you take the subway to work?",
+                "zh": "你坐地铁上班吗？"
+              },
+              "audio": {
+                "url": "tts:你坐地铁上班吗？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "大明",
+              "en": "Daming",
+              "zh": "Daming"
+            },
+            "sentence": {
+              "text": "不坐，我坐火车。",
+              "chars": [
+                {
+                  "c": "不",
+                  "pinyin": "bù"
+                },
+                {
+                  "c": "坐",
+                  "pinyin": "zuò",
+                  "pointId": "W-坐"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "坐",
+                  "pinyin": "zuò",
+                  "pointId": "W-坐"
+                },
+                {
+                  "c": "火",
+                  "pinyin": "huǒ",
+                  "pointId": "W-火车"
+                },
+                {
+                  "c": "车",
+                  "pinyin": "chē",
+                  "pointId": "W-火车"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Tidak, saya naik kereta.",
+                "en": "No, I take the train.",
+                "zh": "不坐，我坐火车。"
+              },
+              "audio": {
+                "url": "tts:不坐，我坐火车。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "火车快吗？",
+              "chars": [
+                {
+                  "c": "火",
+                  "pinyin": "huǒ",
+                  "pointId": "W-火车"
+                },
+                {
+                  "c": "车",
+                  "pinyin": "chē",
+                  "pointId": "W-火车"
+                },
+                {
+                  "c": "快",
+                  "pinyin": "kuài"
+                },
+                {
+                  "c": "吗",
+                  "pinyin": "ma"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Apakah keretanya cepat?",
+                "en": "Is the train fast?",
+                "zh": "火车快吗？"
+              },
+              "audio": {
+                "url": "tts:火车快吗？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "大明",
+              "en": "Daming",
+              "zh": "Daming"
+            },
+            "sentence": {
+              "text": "很快，也不贵。",
+              "chars": [
+                {
+                  "c": "很",
+                  "pinyin": "hěn"
+                },
+                {
+                  "c": "快",
+                  "pinyin": "kuài"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "也",
+                  "pinyin": "yě"
+                },
+                {
+                  "c": "不",
+                  "pinyin": "bù"
+                },
+                {
+                  "c": "贵",
+                  "pinyin": "guì",
+                  "pointId": "W-贵"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Cepat, dan juga tidak mahal.",
+                "en": "It is fast, and not expensive.",
+                "zh": "很快，也不贵。"
+              },
+              "audio": {
+                "url": "tts:很快，也不贵。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "那我也坐火车。",
+              "chars": [
+                {
+                  "c": "那",
+                  "pinyin": "nà"
+                },
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "也",
+                  "pinyin": "yě"
+                },
+                {
+                  "c": "坐",
+                  "pinyin": "zuò",
+                  "pointId": "W-坐"
+                },
+                {
+                  "c": "火",
+                  "pinyin": "huǒ",
+                  "pointId": "W-火车"
+                },
+                {
+                  "c": "车",
+                  "pinyin": "chē",
+                  "pointId": "W-火车"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Kalau begitu saya juga naik kereta.",
+                "en": "Then I will take the train too.",
+                "zh": "那我也坐火车。"
+              },
+              "audio": {
+                "url": "tts:那我也坐火车。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "words",
+      "items": [
+        {
+          "id": "it-3-08-03",
+          "version": 1,
+          "type": "word_card",
+          "payload": {},
+          "primaryPointId": "W-地铁",
+          "instruction": {
+            "id": "Kata baru",
+            "en": "New word",
+            "zh": "新词"
+          },
+          "skill": "reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kata baru: 地铁 (dìtiě) — kereta bawah tanah.",
+            "en": "New word: 地铁 (dìtiě) — subway.",
+            "zh": "新词：地铁（dìtiě）在城市地下开的车。"
+          }
+        },
+        {
+          "id": "it-3-08-04",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "mangkuk (kata penggolong)"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "tiket"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "teman"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "kereta"
+              }
+            ]
+          },
+          "primaryPointId": "W-火车",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "火",
+                    "pinyin": "huǒ",
+                    "pointId": "W-火车"
+                  },
+                  {
+                    "c": "车",
+                    "pinyin": "chē",
+                    "pointId": "W-火车"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "d"
+            }
+          },
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "火车 huǒchē = kereta.",
+            "en": "火车 huǒchē = train.",
+            "zh": "火车 huǒchē：在铁路上开的车。"
+          }
+        },
+        {
+          "id": "it-3-08-05",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "工作",
+                "pinyin": "gōngzuò"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "走",
+                "pinyin": "zǒu"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "银行",
+                "pinyin": "yínháng"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "菜单",
+                "pinyin": "càidān"
+              }
+            ]
+          },
+          "primaryPointId": "W-走",
+          "instruction": {
+            "id": "Pilih kata yang Anda dengar",
+            "en": "Select the word you hear",
+            "zh": "选出你听到的词"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:走"
+                },
+                "slow": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "b"
+            }
+          },
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "走 zǒu = berjalan.",
+            "en": "走 zǒu = walk.",
+            "zh": "走 zǒu：用脚走。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "grammar",
+      "items": [
+        {
+          "id": "it-3-08-06",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "坐",
+                "pinyin": "zuò",
+                "pointId": "W-坐"
+              },
+              {
+                "c": "地",
+                "pinyin": "dì",
+                "pointId": "W-地铁"
+              },
+              {
+                "c": "铁",
+                "pinyin": "tiě",
+                "pointId": "W-地铁"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "学",
+                "pinyin": "xué",
+                "pointId": "W-学校"
+              },
+              {
+                "c": "校",
+                "pinyin": "xiào",
+                "pointId": "W-学校"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya naik MRT ___ sekolah.",
+              "en": "I take the subway ___ school.",
+              "zh": "我坐地铁___学校。"
+            },
+            "candidates": [
+              {
+                "id": "qu",
+                "text": "去",
+                "pinyin": "qù"
+              },
+              {
+                "id": "lai",
+                "text": "来",
+                "pinyin": "lái"
+              },
+              {
+                "id": "zai",
+                "text": "在",
+                "pinyin": "zài"
+              },
+              {
+                "id": "you",
+                "text": "有",
+                "pinyin": "yǒu"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-坐车-01",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "qu"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-地铁",
+            "W-学校"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 去 — Saya naik MRT ___ sekolah.",
+            "en": "Answer: 去 — I take the subway ___ school.",
+            "zh": "填「去」：我坐地铁去学校。"
+          }
+        },
+        {
+          "id": "it-3-08-07",
+          "version": 1,
+          "type": "reorder",
+          "payload": {
+            "tokens": [
+              {
+                "id": "t2",
+                "text": "坐",
+                "pinyin": "zuò"
+              },
+              {
+                "id": "t1",
+                "text": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "id": "t4",
+                "text": "去",
+                "pinyin": "qù"
+              },
+              {
+                "id": "t5",
+                "text": "学校",
+                "pinyin": "xué xiào"
+              },
+              {
+                "id": "t3",
+                "text": "地铁",
+                "pinyin": "dì tiě"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-坐车-01",
+          "instruction": {
+            "id": "Terjemahkan ke bahasa Mandarin",
+            "en": "Translate into Chinese",
+            "zh": "翻译成中文"
+          },
+          "stem": [
+            {
+              "type": "text",
+              "data": {
+                "text": {
+                  "id": "Saya naik MRT ke sekolah.",
+                  "en": "I take the subway to school.",
+                  "zh": "我坐地铁去学校。"
+                },
+                "bubble": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t4",
+                  "t5"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-地铁",
+            "W-学校"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kalimat yang benar: Saya naik MRT ke sekolah.",
+            "en": "Correct sentence: I take the subway to school.",
+            "zh": "正确句子：我坐地铁去学校。"
+          }
+        }
+      ],
+      "grammarPointId": "G-3-坐车-01"
+    },
+    {
+      "kind": "practice",
+      "items": [
+        {
+          "id": "it-3-08-08",
+          "version": 1,
+          "type": "multi_choice",
+          "payload": {
+            "columns": 3,
+            "options": [
+              {
+                "id": "ditie",
+                "render": "text",
+                "text": "地铁",
+                "pinyin": "dì tiě"
+              },
+              {
+                "id": "huoche",
+                "render": "text",
+                "text": "火车",
+                "pinyin": "huǒ chē"
+              },
+              {
+                "id": "chuzuche",
+                "render": "text",
+                "text": "出租车",
+                "pinyin": "chū zū chē"
+              },
+              {
+                "id": "xuexiao",
+                "render": "text",
+                "text": "学校",
+                "pinyin": "xué xiào"
+              }
+            ]
+          },
+          "primaryPointId": "W-坐",
+          "instruction": {
+            "id": "Mana yang bisa mengikuti 坐?",
+            "en": "Which can follow 坐?",
+            "zh": "哪些可以说「坐」？"
+          },
+          "stem": [],
+          "scoring": {
+            "rule": "set",
+            "spec": {
+              "answer": [
+                "ditie",
+                "huoche",
+                "chuzuche"
+              ],
+              "mode": "all_or_nothing"
+            }
+          },
+          "pointIds": [
+            "W-地铁",
+            "W-火车",
+            "W-出租车"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "坐地铁, 坐火车, 坐出租车; 学校 tempat, bukan kendaraan.",
+            "en": "坐地铁, 坐火车, 坐出租车; 学校 is a place, not a vehicle.",
+            "zh": "坐地铁、坐火车、坐出租车；学校是地方，不是交通工具。"
+          }
+        },
+        {
+          "id": "it-3-08-09",
+          "version": 1,
+          "type": "record",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "坐",
+                "pinyin": "zuò",
+                "pointId": "W-坐"
+              },
+              {
+                "c": "地",
+                "pinyin": "dì",
+                "pointId": "W-地铁"
+              },
+              {
+                "c": "铁",
+                "pinyin": "tiě",
+                "pointId": "W-地铁"
+              },
+              {
+                "c": "去",
+                "pinyin": "qù"
+              },
+              {
+                "c": "学",
+                "pinyin": "xué",
+                "pointId": "W-学校"
+              },
+              {
+                "c": "校",
+                "pinyin": "xiào",
+                "pointId": "W-学校"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya naik MRT ke sekolah.",
+              "en": "I take the subway to school.",
+              "zh": "我坐地铁去学校。"
+            },
+            "audio": {
+              "url": "tts:我坐地铁去学校。"
+            }
+          },
+          "primaryPointId": "W-地铁",
+          "instruction": {
+            "id": "Ucapkan kalimat ini",
+            "en": "Say this sentence",
+            "zh": "读出这句话"
+          },
+          "scoring": {
+            "rule": "remote",
+            "spec": {
+              "task": "read_aloud"
+            }
+          },
+          "pointIds": [
+            "W-学校"
+          ],
+          "skill": "speaking",
+          "difficulty": 0.4,
+          "skippable": "speaking",
+          "explanation": {
+            "id": "Baca: 我坐地铁去学校。",
+            "en": "Read aloud: 我坐地铁去学校。",
+            "zh": "读一读：我坐地铁去学校。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "items": [
+        {
+          "id": "it-3-08-10",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "t1",
+                "render": "tone",
+                "tone": 1,
+                "label": "chē"
+              },
+              {
+                "id": "t2",
+                "render": "tone",
+                "tone": 2,
+                "label": "ché"
+              },
+              {
+                "id": "t3",
+                "render": "tone",
+                "tone": 3,
+                "label": "chě"
+              },
+              {
+                "id": "t4",
+                "render": "tone",
+                "tone": 4,
+                "label": "chè"
+              }
+            ]
+          },
+          "primaryPointId": "W-车",
+          "instruction": {
+            "id": "Dengarkan, lalu pilih nadanya",
+            "en": "Listen, then choose the tone",
+            "zh": "听一听，选出声调"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:车"
+                }
+              }
+            },
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "车",
+                    "pinyin": "chē",
+                    "pointId": "W-车"
+                  }
+                ],
+                "size": "large",
+                "hidePinyinTone": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "t1"
+            }
+          },
+          "pointIds": [
+            "C-车"
+          ],
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "车 dibaca chē, nada ke-1.",
+            "en": "车 is chē, the first tone.",
+            "zh": "「车」读 chē，第一声。"
+          }
+        },
+        {
+          "id": "it-3-08-11",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "naik (kendaraan)"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "berjalan"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "tiba"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "membeli"
+              }
+            ]
+          },
+          "primaryPointId": "W-走",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "走",
+                    "pinyin": "zǒu",
+                    "pointId": "W-走"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "b"
+            }
+          },
+          "pointIds": [
+            "W-地铁"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "走 zǒu = berjalan.",
+            "en": "走 zǒu = walk.",
+            "zh": "走 zǒu：用脚走。"
+          }
+        },
+        {
+          "id": "it-3-08-12",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "机",
+                "pinyin": "jī",
+                "pointId": "W-机场"
+              },
+              {
+                "c": "场",
+                "pinyin": "chǎng",
+                "pointId": "W-机场"
+              },
+              {
+                "c": "很",
+                "pinyin": "hěn"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Bandaranya sangat ___.",
+              "en": "The airport is very ___.",
+              "zh": "机场很___。"
+            },
+            "candidates": [
+              {
+                "id": "yuan",
+                "text": "远",
+                "pinyin": "yuǎn"
+              },
+              {
+                "id": "jin",
+                "text": "近",
+                "pinyin": "jìn"
+              },
+              {
+                "id": "gui",
+                "text": "贵",
+                "pinyin": "guì"
+              },
+              {
+                "id": "la",
+                "text": "辣",
+                "pinyin": "là"
+              }
+            ]
+          },
+          "primaryPointId": "W-远",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "yuan"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-机场"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 远 — Bandaranya sangat ___.",
+            "en": "Answer: 远 — The airport is very ___.",
+            "zh": "填「远」：机场很远。"
+          }
+        }
+      ]
+    }
+  ]
+}

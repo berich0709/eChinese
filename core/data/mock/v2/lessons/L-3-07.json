@@ -1,0 +1,1202 @@
+{
+  "id": "L-3-07",
+  "version": 1,
+  "title": {
+    "id": "Pergi ke bandara",
+    "en": "Going to the airport",
+    "zh": "去机场"
+  },
+  "sections": [
+    {
+      "kind": "dialogue",
+      "items": [
+        {
+          "id": "it-3-07-01",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "T-3-出行",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "安",
+                    "pinyin": "ān"
+                  },
+                  {
+                    "c": "妮",
+                    "pinyin": "nī"
+                  },
+                  {
+                    "c": "坐",
+                    "pinyin": "zuò",
+                    "pointId": "W-坐"
+                  },
+                  {
+                    "c": "出",
+                    "pinyin": "chū",
+                    "pointId": "W-出租车"
+                  },
+                  {
+                    "c": "租",
+                    "pinyin": "zū",
+                    "pointId": "W-出租车"
+                  },
+                  {
+                    "c": "车",
+                    "pinyin": "chē",
+                    "pointId": "W-出租车"
+                  },
+                  {
+                    "c": "去",
+                    "pinyin": "qù"
+                  },
+                  {
+                    "c": "机",
+                    "pinyin": "jī",
+                    "pointId": "W-机场"
+                  },
+                  {
+                    "c": "场",
+                    "pinyin": "chǎng",
+                    "pointId": "W-机场"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": true
+            }
+          },
+          "pointIds": [
+            "W-出租车",
+            "W-机场"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Ani berkata «我坐出租车去».",
+            "en": "Ani says «我坐出租车去».",
+            "zh": "安妮说「我坐出租车去」。"
+          }
+        },
+        {
+          "id": "it-3-07-02",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "list",
+            "options": [
+              {
+                "id": "da",
+                "render": "text",
+                "text": "很大"
+              },
+              {
+                "id": "xiao",
+                "render": "text",
+                "text": "很小"
+              },
+              {
+                "id": "jin",
+                "render": "text",
+                "text": "很近"
+              },
+              {
+                "id": "gui",
+                "render": "text",
+                "text": "很贵"
+              }
+            ]
+          },
+          "primaryPointId": "T-3-出行",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "机",
+                    "pinyin": "jī",
+                    "pointId": "W-机场"
+                  },
+                  {
+                    "c": "场",
+                    "pinyin": "chǎng",
+                    "pointId": "W-机场"
+                  },
+                  {
+                    "c": "怎",
+                    "pinyin": "zěn"
+                  },
+                  {
+                    "c": "么",
+                    "pinyin": "me"
+                  },
+                  {
+                    "c": "样",
+                    "pinyin": "yàng"
+                  },
+                  {
+                    "c": "？"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "da"
+            }
+          },
+          "pointIds": [
+            "W-机场"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Daming berkata «机场很大» (bandaranya besar).",
+            "en": "Daming says «机场很大».",
+            "zh": "大明说「机场很大」。"
+          }
+        }
+      ],
+      "material": {
+        "kind": "dialogue",
+        "lines": [
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "明天我去机场。",
+              "chars": [
+                {
+                  "c": "明",
+                  "pinyin": "míng"
+                },
+                {
+                  "c": "天",
+                  "pinyin": "tiān"
+                },
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "去",
+                  "pinyin": "qù"
+                },
+                {
+                  "c": "机",
+                  "pinyin": "jī",
+                  "pointId": "W-机场"
+                },
+                {
+                  "c": "场",
+                  "pinyin": "chǎng",
+                  "pointId": "W-机场"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Besok saya pergi ke bandara.",
+                "en": "Tomorrow I am going to the airport.",
+                "zh": "明天我去机场。"
+              },
+              "audio": {
+                "url": "tts:明天我去机场。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "大明",
+              "en": "Daming",
+              "zh": "Daming"
+            },
+            "sentence": {
+              "text": "你怎么去机场？",
+              "chars": [
+                {
+                  "c": "你",
+                  "pinyin": "nǐ"
+                },
+                {
+                  "c": "怎",
+                  "pinyin": "zěn"
+                },
+                {
+                  "c": "么",
+                  "pinyin": "me"
+                },
+                {
+                  "c": "去",
+                  "pinyin": "qù"
+                },
+                {
+                  "c": "机",
+                  "pinyin": "jī",
+                  "pointId": "W-机场"
+                },
+                {
+                  "c": "场",
+                  "pinyin": "chǎng",
+                  "pointId": "W-机场"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Bagaimana kamu pergi ke bandara?",
+                "en": "How are you going to the airport?",
+                "zh": "你怎么去机场？"
+              },
+              "audio": {
+                "url": "tts:你怎么去机场？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "我坐出租车去。",
+              "chars": [
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "坐",
+                  "pinyin": "zuò",
+                  "pointId": "W-坐"
+                },
+                {
+                  "c": "出",
+                  "pinyin": "chū",
+                  "pointId": "W-出租车"
+                },
+                {
+                  "c": "租",
+                  "pinyin": "zū",
+                  "pointId": "W-出租车"
+                },
+                {
+                  "c": "车",
+                  "pinyin": "chē",
+                  "pointId": "W-出租车"
+                },
+                {
+                  "c": "去",
+                  "pinyin": "qù"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Saya naik taksi.",
+                "en": "I am taking a taxi.",
+                "zh": "我坐出租车去。"
+              },
+              "audio": {
+                "url": "tts:我坐出租车去。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "大明",
+              "en": "Daming",
+              "zh": "Daming"
+            },
+            "sentence": {
+              "text": "机场很大，出租车很快。",
+              "chars": [
+                {
+                  "c": "机",
+                  "pinyin": "jī",
+                  "pointId": "W-机场"
+                },
+                {
+                  "c": "场",
+                  "pinyin": "chǎng",
+                  "pointId": "W-机场"
+                },
+                {
+                  "c": "很",
+                  "pinyin": "hěn"
+                },
+                {
+                  "c": "大",
+                  "pinyin": "dà"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "出",
+                  "pinyin": "chū",
+                  "pointId": "W-出租车"
+                },
+                {
+                  "c": "租",
+                  "pinyin": "zū",
+                  "pointId": "W-出租车"
+                },
+                {
+                  "c": "车",
+                  "pinyin": "chē",
+                  "pointId": "W-出租车"
+                },
+                {
+                  "c": "很",
+                  "pinyin": "hěn"
+                },
+                {
+                  "c": "快",
+                  "pinyin": "kuài"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Bandaranya besar, taksinya cepat.",
+                "en": "The airport is big, the taxi is fast.",
+                "zh": "机场很大，出租车很快。"
+              },
+              "audio": {
+                "url": "tts:机场很大，出租车很快。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "好的，谢谢！",
+              "chars": [
+                {
+                  "c": "好",
+                  "pinyin": "hǎo"
+                },
+                {
+                  "c": "的",
+                  "pinyin": "de"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "谢",
+                  "pinyin": "xiè",
+                  "pointId": "W-谢谢"
+                },
+                {
+                  "c": "谢",
+                  "pinyin": "xie",
+                  "pointId": "W-谢谢"
+                },
+                {
+                  "c": "！"
+                }
+              ],
+              "translation": {
+                "id": "Baik, terima kasih!",
+                "en": "Okay, thank you!",
+                "zh": "好的，谢谢！"
+              },
+              "audio": {
+                "url": "tts:好的，谢谢！"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "words",
+      "items": [
+        {
+          "id": "it-3-07-03",
+          "version": 1,
+          "type": "word_card",
+          "payload": {},
+          "primaryPointId": "W-机场",
+          "instruction": {
+            "id": "Kata baru",
+            "en": "New word",
+            "zh": "新词"
+          },
+          "skill": "reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kata baru: 机场 (jīchǎng) — bandara.",
+            "en": "New word: 机场 (jīchǎng) — airport.",
+            "zh": "新词：机场（jīchǎng）飞机起飞和降落的地方。"
+          }
+        },
+        {
+          "id": "it-3-07-04",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "nasi"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "taksi"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "ingin"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "mi"
+              }
+            ]
+          },
+          "primaryPointId": "W-出租车",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "出",
+                    "pinyin": "chū",
+                    "pointId": "W-出租车"
+                  },
+                  {
+                    "c": "租",
+                    "pinyin": "zū",
+                    "pointId": "W-出租车"
+                  },
+                  {
+                    "c": "车",
+                    "pinyin": "chē",
+                    "pointId": "W-出租车"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "b"
+            }
+          },
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "出租车 chūzūchē = taksi.",
+            "en": "出租车 chūzūchē = taxi.",
+            "zh": "出租车 chūzūchē：可以坐的汽车。"
+          }
+        },
+        {
+          "id": "it-3-07-05",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "坐",
+                "pinyin": "zuò"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "姓",
+                "pinyin": "xìng"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "要",
+                "pinyin": "yào"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "谢谢",
+                "pinyin": "xièxie"
+              }
+            ]
+          },
+          "primaryPointId": "W-坐",
+          "instruction": {
+            "id": "Pilih kata yang Anda dengar",
+            "en": "Select the word you hear",
+            "zh": "选出你听到的词"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:坐"
+                },
+                "slow": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "a"
+            }
+          },
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "坐 zuò = naik (kendaraan).",
+            "en": "坐 zuò = to take (transport).",
+            "zh": "坐 zuò：乘坐交通工具。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "grammar",
+      "items": [
+        {
+          "id": "it-3-07-06",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "坐",
+                "pinyin": "zuò",
+                "pointId": "W-坐"
+              },
+              {
+                "c": "出",
+                "pinyin": "chū",
+                "pointId": "W-出租车"
+              },
+              {
+                "c": "租",
+                "pinyin": "zū",
+                "pointId": "W-出租车"
+              },
+              {
+                "c": "车",
+                "pinyin": "chē",
+                "pointId": "W-出租车"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "机",
+                "pinyin": "jī",
+                "pointId": "W-机场"
+              },
+              {
+                "c": "场",
+                "pinyin": "chǎng",
+                "pointId": "W-机场"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya naik taksi ___ bandara.",
+              "en": "I take a taxi ___ the airport.",
+              "zh": "我坐出租车___机场。"
+            },
+            "candidates": [
+              {
+                "id": "qu",
+                "text": "去",
+                "pinyin": "qù"
+              },
+              {
+                "id": "lai",
+                "text": "来",
+                "pinyin": "lái"
+              },
+              {
+                "id": "zai",
+                "text": "在",
+                "pinyin": "zài"
+              },
+              {
+                "id": "shi",
+                "text": "是",
+                "pinyin": "shì"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-坐车-01",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "qu"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-出租车",
+            "W-机场"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 去 — Saya naik taksi ___ bandara.",
+            "en": "Answer: 去 — I take a taxi ___ the airport.",
+            "zh": "填「去」：我坐出租车去机场。"
+          }
+        },
+        {
+          "id": "it-3-07-07",
+          "version": 1,
+          "type": "reorder",
+          "payload": {
+            "tokens": [
+              {
+                "id": "t3",
+                "text": "出租车",
+                "pinyin": "chū zū chē"
+              },
+              {
+                "id": "t1",
+                "text": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "id": "t4",
+                "text": "去",
+                "pinyin": "qù"
+              },
+              {
+                "id": "t2",
+                "text": "坐",
+                "pinyin": "zuò"
+              },
+              {
+                "id": "t5",
+                "text": "机场",
+                "pinyin": "jī chǎng"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-坐车-01",
+          "instruction": {
+            "id": "Terjemahkan ke bahasa Mandarin",
+            "en": "Translate into Chinese",
+            "zh": "翻译成中文"
+          },
+          "stem": [
+            {
+              "type": "text",
+              "data": {
+                "text": {
+                  "id": "Saya naik taksi ke bandara.",
+                  "en": "I take a taxi to the airport.",
+                  "zh": "我坐出租车去机场。"
+                },
+                "bubble": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t4",
+                  "t5"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-机场"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kalimat yang benar: Saya naik taksi ke bandara.",
+            "en": "Correct sentence: I take a taxi to the airport.",
+            "zh": "正确句子：我坐出租车去机场。"
+          }
+        }
+      ],
+      "grammarPointId": "G-3-坐车-01"
+    },
+    {
+      "kind": "practice",
+      "items": [
+        {
+          "id": "it-3-07-08",
+          "version": 1,
+          "type": "multi_choice",
+          "payload": {
+            "columns": 3,
+            "options": [
+              {
+                "id": "chuzuche",
+                "render": "text",
+                "text": "出租车",
+                "pinyin": "chū zū chē"
+              },
+              {
+                "id": "feiji",
+                "render": "text",
+                "text": "飞机",
+                "pinyin": "fēi jī"
+              },
+              {
+                "id": "jichang",
+                "render": "text",
+                "text": "机场",
+                "pinyin": "jī chǎng"
+              },
+              {
+                "id": "piao",
+                "render": "text",
+                "text": "票",
+                "pinyin": "piào"
+              }
+            ]
+          },
+          "primaryPointId": "W-飞机",
+          "instruction": {
+            "id": "Mana yang kendaraan?",
+            "en": "Which are vehicles?",
+            "zh": "哪些是交通工具？"
+          },
+          "stem": [],
+          "scoring": {
+            "rule": "set",
+            "spec": {
+              "answer": [
+                "chuzuche",
+                "feiji"
+              ],
+              "mode": "all_or_nothing"
+            }
+          },
+          "pointIds": [
+            "W-出租车"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "出租车 dan 飞机 adalah kendaraan; 机场 tempat dan 票 tiket.",
+            "en": "出租车 and 飞机 are vehicles; 机场 is a place and 票 is a ticket.",
+            "zh": "出租车、飞机是交通工具；机场是地方，票是买东西用的凭证。"
+          }
+        },
+        {
+          "id": "it-3-07-09",
+          "version": 1,
+          "type": "record",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "坐",
+                "pinyin": "zuò",
+                "pointId": "W-坐"
+              },
+              {
+                "c": "出",
+                "pinyin": "chū",
+                "pointId": "W-出租车"
+              },
+              {
+                "c": "租",
+                "pinyin": "zū",
+                "pointId": "W-出租车"
+              },
+              {
+                "c": "车",
+                "pinyin": "chē",
+                "pointId": "W-出租车"
+              },
+              {
+                "c": "去",
+                "pinyin": "qù"
+              },
+              {
+                "c": "机",
+                "pinyin": "jī",
+                "pointId": "W-机场"
+              },
+              {
+                "c": "场",
+                "pinyin": "chǎng",
+                "pointId": "W-机场"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya naik taksi ke bandara.",
+              "en": "I take a taxi to the airport.",
+              "zh": "我坐出租车去机场。"
+            },
+            "audio": {
+              "url": "tts:我坐出租车去机场。"
+            }
+          },
+          "primaryPointId": "W-出租车",
+          "instruction": {
+            "id": "Ucapkan kalimat ini",
+            "en": "Say this sentence",
+            "zh": "读出这句话"
+          },
+          "scoring": {
+            "rule": "remote",
+            "spec": {
+              "task": "read_aloud"
+            }
+          },
+          "pointIds": [
+            "W-机场"
+          ],
+          "skill": "speaking",
+          "difficulty": 0.4,
+          "skippable": "speaking",
+          "explanation": {
+            "id": "Baca: 我坐出租车去机场。",
+            "en": "Read aloud: 我坐出租车去机场。",
+            "zh": "读一读：我坐出租车去机场。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "items": [
+        {
+          "id": "it-3-07-10",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "W-飞机",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:我坐飞机去北京。"
+                }
+              }
+            },
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "c": "坐",
+                    "pinyin": "zuò",
+                    "pointId": "W-坐"
+                  },
+                  {
+                    "c": "火",
+                    "pinyin": "huǒ",
+                    "pointId": "W-火车"
+                  },
+                  {
+                    "c": "车",
+                    "pinyin": "chē",
+                    "pointId": "W-火车"
+                  },
+                  {
+                    "c": "去",
+                    "pinyin": "qù"
+                  },
+                  {
+                    "c": "北",
+                    "pinyin": "Běi"
+                  },
+                  {
+                    "c": "京",
+                    "pinyin": "jīng"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": false
+            }
+          },
+          "pointIds": [
+            "W-火车"
+          ],
+          "skill": "listening",
+          "qtypeId": "Q-3-listening",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Audionya «我坐飞机去北京» (naik pesawat).",
+            "en": "The audio says «我坐飞机去北京».",
+            "zh": "录音是「我坐飞机去北京」。"
+          },
+          "skippable": "listening"
+        },
+        {
+          "id": "it-3-07-11",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "berjalan"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "naik (kendaraan)"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "tiba"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "membeli"
+              }
+            ]
+          },
+          "primaryPointId": "W-到",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "到",
+                    "pinyin": "dào",
+                    "pointId": "W-到"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "c"
+            }
+          },
+          "pointIds": [
+            "W-机场"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "到 dào = tiba.",
+            "en": "到 dào = arrive.",
+            "zh": "到 dào：来到某个地方。"
+          }
+        },
+        {
+          "id": "it-3-07-12",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "你",
+                "pinyin": "nǐ"
+              },
+              {
+                "c": "坐",
+                "pinyin": "zuò",
+                "pointId": "W-坐"
+              },
+              {
+                "c": "什",
+                "pinyin": "shén"
+              },
+              {
+                "c": "么",
+                "pinyin": "me"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "机",
+                "pinyin": "jī",
+                "pointId": "W-机场"
+              },
+              {
+                "c": "场",
+                "pinyin": "chǎng",
+                "pointId": "W-机场"
+              },
+              {
+                "c": "？"
+              }
+            ],
+            "translation": {
+              "id": "Kamu naik apa ___ bandara?",
+              "en": "What do you take ___ the airport?",
+              "zh": "你坐什么___机场？"
+            },
+            "candidates": [
+              {
+                "id": "qu",
+                "text": "去",
+                "pinyin": "qù"
+              },
+              {
+                "id": "dao",
+                "text": "到",
+                "pinyin": "dào"
+              },
+              {
+                "id": "zai",
+                "text": "在",
+                "pinyin": "zài"
+              },
+              {
+                "id": "zuo",
+                "text": "坐",
+                "pinyin": "zuò"
+              }
+            ]
+          },
+          "primaryPointId": "W-机场",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "qu"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "G-3-坐车-01"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 去 — Kamu naik apa ___ bandara?",
+            "en": "Answer: 去 — What do you take ___ the airport?",
+            "zh": "填「去」：你坐什么去机场？"
+          }
+        }
+      ]
+    }
+  ]
+}

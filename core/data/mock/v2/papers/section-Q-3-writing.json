@@ -1,0 +1,435 @@
+{
+  "id": "section-Q-3-writing",
+  "version": 1,
+  "kind": "section",
+  "level": 3,
+  "title": {
+    "id": "Latihan menulis · HSK 3",
+    "en": "Writing practice · HSK 3",
+    "zh": "书写练习 · HSK 3"
+  },
+  "timing": "untimed",
+  "navigation": "free",
+  "parts": [
+    {
+      "id": "p-writing",
+      "part": "writing",
+      "groups": [
+        {
+          "id": "g-writing-1",
+          "items": [
+            {
+              "id": "it-sec-wri-01",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  {
+                    "id": "t1",
+                    "text": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "id": "t4",
+                    "text": "一杯",
+                    "pinyin": "yì bēi"
+                  },
+                  {
+                    "id": "t5",
+                    "text": "茶",
+                    "pinyin": "chá"
+                  },
+                  {
+                    "id": "t3",
+                    "text": "喝",
+                    "pinyin": "hē"
+                  },
+                  {
+                    "id": "t2",
+                    "text": "想",
+                    "pinyin": "xiǎng"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-量词-01",
+              "instruction": {
+                "id": "Terjemahkan ke bahasa Mandarin",
+                "en": "Translate into Chinese",
+                "zh": "翻译成中文"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Saya ingin minum segelas teh.",
+                      "en": "I want to drink a cup of tea.",
+                      "zh": "我想喝一杯茶。"
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "t1",
+                      "t2",
+                      "t3",
+                      "t4",
+                      "t5"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-想",
+                "W-杯"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-writing",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Kalimat yang benar: Saya ingin minum segelas teh.",
+                "en": "Correct sentence: I want to drink a cup of tea.",
+                "zh": "正确句子：我想喝一杯茶。"
+              }
+            },
+            {
+              "id": "it-sec-wri-02",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  {
+                    "c": "一",
+                    "pinyin": "yí",
+                    "pointId": "W-一共"
+                  },
+                  {
+                    "c": "共",
+                    "pinyin": "gòng",
+                    "pointId": "W-一共"
+                  },
+                  {
+                    "blank": 0
+                  },
+                  {
+                    "c": "钱",
+                    "pinyin": "qián",
+                    "pointId": "W-钱"
+                  },
+                  {
+                    "c": "？"
+                  }
+                ],
+                "translation": {
+                  "id": "___ uangnya seluruhnya?",
+                  "en": "___ money in total?",
+                  "zh": "一共___钱？"
+                },
+                "candidates": [
+                  {
+                    "id": "duoshao",
+                    "text": "多少",
+                    "pinyin": "duō shao"
+                  },
+                  {
+                    "id": "shenme",
+                    "text": "什么",
+                    "pinyin": "shén me"
+                  },
+                  {
+                    "id": "zenme",
+                    "text": "怎么",
+                    "pinyin": "zěn me"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-多少-01",
+              "instruction": {
+                "id": "Lengkapi kalimatnya",
+                "en": "Complete the sentence",
+                "zh": "把句子补充完整"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "duoshao"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-钱"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-writing",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Jawaban: 多少 — ___ uangnya seluruhnya?",
+                "en": "Answer: 多少 — ___ money in total?",
+                "zh": "填「多少」：一共多少钱？"
+              }
+            },
+            {
+              "id": "it-sec-wri-03",
+              "version": 1,
+              "type": "char_compose",
+              "payload": {
+                "structure": "left_right",
+                "result": "钱",
+                "target": {
+                  "pinyin": "qián",
+                  "meaning": {
+                    "id": "钱",
+                    "en": "money",
+                    "zh": "uang"
+                  }
+                },
+                "parts": [
+                  {
+                    "id": "p1",
+                    "text": "钅"
+                  },
+                  {
+                    "id": "p2",
+                    "text": "戋"
+                  },
+                  {
+                    "id": "p3",
+                    "text": "口"
+                  },
+                  {
+                    "id": "p4",
+                    "text": "可"
+                  },
+                  {
+                    "id": "p5",
+                    "text": "木"
+                  }
+                ]
+              },
+              "primaryPointId": "C-钱",
+              "instruction": {
+                "id": "Gabungkan komponen menjadi karakter ini",
+                "en": "Combine components to form this character",
+                "zh": "用部件拼出这个字"
+              },
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "p1",
+                      "p2"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-钱"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-writing",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "钱 = 钅 + 戋.",
+                "en": "钱 = 钅 + 戋.",
+                "zh": "钱 = 钅 + 戋。"
+              }
+            },
+            {
+              "id": "it-sec-wri-04",
+              "version": 1,
+              "type": "stroke_trace",
+              "payload": {
+                "char": "口",
+                "pinyin": "kǒu",
+                "meaning": {
+                  "id": "口",
+                  "en": "mouth",
+                  "zh": "mulut"
+                },
+                "showTemplate": true,
+                "strokes": [
+                  {
+                    "name": "竖",
+                    "path": "M28 22V82",
+                    "median": [
+                      [
+                        28,
+                        22
+                      ],
+                      [
+                        28,
+                        52
+                      ],
+                      [
+                        28,
+                        82
+                      ]
+                    ]
+                  },
+                  {
+                    "name": "横折",
+                    "path": "M28 22H76V82",
+                    "median": [
+                      [
+                        28,
+                        22
+                      ],
+                      [
+                        52,
+                        22
+                      ],
+                      [
+                        76,
+                        22
+                      ],
+                      [
+                        76,
+                        52
+                      ],
+                      [
+                        76,
+                        82
+                      ]
+                    ]
+                  },
+                  {
+                    "name": "横",
+                    "path": "M28 82H76",
+                    "median": [
+                      [
+                        28,
+                        82
+                      ],
+                      [
+                        52,
+                        82
+                      ],
+                      [
+                        76,
+                        82
+                      ]
+                    ]
+                  }
+                ]
+              },
+              "primaryPointId": "C-口",
+              "instruction": {
+                "id": "Tulis mengikuti urutan goresan",
+                "en": "Trace following the stroke order",
+                "zh": "按笔顺描写"
+              },
+              "scoring": {
+                "rule": "stroke",
+                "spec": {
+                  "tolerance": {
+                    "start": 16,
+                    "end": 18,
+                    "mean": 9
+                  }
+                }
+              },
+              "pointIds": [
+                "C-喝"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-writing",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Urutan goresan: 竖 → 横折 → 横.",
+                "en": "Stroke order: 竖 → 横折 → 横.",
+                "zh": "笔顺：竖 → 横折 → 横。"
+              }
+            },
+            {
+              "id": "it-sec-wri-05",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  {
+                    "id": "t2",
+                    "text": "坐",
+                    "pinyin": "zuò"
+                  },
+                  {
+                    "id": "t5",
+                    "text": "机场",
+                    "pinyin": "jī chǎng"
+                  },
+                  {
+                    "id": "t4",
+                    "text": "去",
+                    "pinyin": "qù"
+                  },
+                  {
+                    "id": "t1",
+                    "text": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "id": "t3",
+                    "text": "出租车",
+                    "pinyin": "chū zū chē"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-坐车-01",
+              "instruction": {
+                "id": "Terjemahkan ke bahasa Mandarin",
+                "en": "Translate into Chinese",
+                "zh": "翻译成中文"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Saya naik taksi ke bandara.",
+                      "en": "I take a taxi to the airport.",
+                      "zh": "我坐出租车去机场。"
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "t1",
+                      "t2",
+                      "t3",
+                      "t4",
+                      "t5"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-机场"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-writing",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Kalimat yang benar: Saya naik taksi ke bandara.",
+                "en": "Correct sentence: I take a taxi to the airport.",
+                "zh": "正确句子：我坐出租车去机场。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

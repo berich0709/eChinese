@@ -1,0 +1,1172 @@
+{
+  "id": "L-3-03",
+  "version": 1,
+  "title": {
+    "id": "Apakah kamu bisa bahasa Mandarin?",
+    "en": "Can you speak Chinese?",
+    "zh": "你会说汉语吗"
+  },
+  "sections": [
+    {
+      "kind": "dialogue",
+      "items": [
+        {
+          "id": "it-3-03-01",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "T-3-自我介绍",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "安",
+                    "pinyin": "ān"
+                  },
+                  {
+                    "c": "妮",
+                    "pinyin": "nī"
+                  },
+                  {
+                    "c": "会",
+                    "pinyin": "huì",
+                    "pointId": "W-会"
+                  },
+                  {
+                    "c": "说",
+                    "pinyin": "shuō",
+                    "pointId": "W-说"
+                  },
+                  {
+                    "c": "一",
+                    "pinyin": "yì",
+                    "pointId": "W-一点"
+                  },
+                  {
+                    "c": "点",
+                    "pinyin": "diǎn",
+                    "pointId": "W-一点"
+                  },
+                  {
+                    "c": "汉",
+                    "pinyin": "Hàn",
+                    "pointId": "W-汉语"
+                  },
+                  {
+                    "c": "语",
+                    "pinyin": "yǔ",
+                    "pointId": "W-汉语"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": true
+            }
+          },
+          "pointIds": [
+            "W-汉语",
+            "W-会"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Ani berkata «我会说一点汉语».",
+            "en": "Ani says «我会说一点汉语».",
+            "zh": "安妮说「我会说一点汉语」。"
+          }
+        },
+        {
+          "id": "it-3-03-02",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "list",
+            "options": [
+              {
+                "id": "hao",
+                "render": "text",
+                "text": "很好"
+              },
+              {
+                "id": "buhao",
+                "render": "text",
+                "text": "不好"
+              },
+              {
+                "id": "buzhidao",
+                "render": "text",
+                "text": "不知道"
+              },
+              {
+                "id": "gui",
+                "render": "text",
+                "text": "很贵"
+              }
+            ]
+          },
+          "primaryPointId": "T-3-自我介绍",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "安",
+                    "pinyin": "ān"
+                  },
+                  {
+                    "c": "妮",
+                    "pinyin": "nī"
+                  },
+                  {
+                    "c": "的",
+                    "pinyin": "de"
+                  },
+                  {
+                    "c": "汉",
+                    "pinyin": "Hàn",
+                    "pointId": "W-汉语"
+                  },
+                  {
+                    "c": "语",
+                    "pinyin": "yǔ",
+                    "pointId": "W-汉语"
+                  },
+                  {
+                    "c": "怎",
+                    "pinyin": "zěn"
+                  },
+                  {
+                    "c": "么",
+                    "pinyin": "me"
+                  },
+                  {
+                    "c": "样",
+                    "pinyin": "yàng"
+                  },
+                  {
+                    "c": "？"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "hao"
+            }
+          },
+          "pointIds": [
+            "W-汉语"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Daming berkata «你的汉语很好».",
+            "en": "Daming says «你的汉语很好».",
+            "zh": "大明说「你的汉语很好」。"
+          }
+        }
+      ],
+      "material": {
+        "kind": "dialogue",
+        "lines": [
+          {
+            "speaker": {
+              "id": "大明",
+              "en": "Daming",
+              "zh": "Daming"
+            },
+            "sentence": {
+              "text": "你会说汉语吗？",
+              "chars": [
+                {
+                  "c": "你",
+                  "pinyin": "nǐ"
+                },
+                {
+                  "c": "会",
+                  "pinyin": "huì",
+                  "pointId": "W-会"
+                },
+                {
+                  "c": "说",
+                  "pinyin": "shuō",
+                  "pointId": "W-说"
+                },
+                {
+                  "c": "汉",
+                  "pinyin": "Hàn",
+                  "pointId": "W-汉语"
+                },
+                {
+                  "c": "语",
+                  "pinyin": "yǔ",
+                  "pointId": "W-汉语"
+                },
+                {
+                  "c": "吗",
+                  "pinyin": "ma"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Apakah kamu bisa bahasa Mandarin?",
+                "en": "Can you speak Chinese?",
+                "zh": "你会说汉语吗？"
+              },
+              "audio": {
+                "url": "tts:你会说汉语吗？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "我会说一点汉语。",
+              "chars": [
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "会",
+                  "pinyin": "huì",
+                  "pointId": "W-会"
+                },
+                {
+                  "c": "说",
+                  "pinyin": "shuō",
+                  "pointId": "W-说"
+                },
+                {
+                  "c": "一",
+                  "pinyin": "yì",
+                  "pointId": "W-一点"
+                },
+                {
+                  "c": "点",
+                  "pinyin": "diǎn",
+                  "pointId": "W-一点"
+                },
+                {
+                  "c": "汉",
+                  "pinyin": "Hàn",
+                  "pointId": "W-汉语"
+                },
+                {
+                  "c": "语",
+                  "pinyin": "yǔ",
+                  "pointId": "W-汉语"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Saya bisa sedikit bahasa Mandarin.",
+                "en": "I can speak a little Chinese.",
+                "zh": "我会说一点汉语。"
+              },
+              "audio": {
+                "url": "tts:我会说一点汉语。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "大明",
+              "en": "Daming",
+              "zh": "Daming"
+            },
+            "sentence": {
+              "text": "你的汉语很好！",
+              "chars": [
+                {
+                  "c": "你",
+                  "pinyin": "nǐ"
+                },
+                {
+                  "c": "的",
+                  "pinyin": "de"
+                },
+                {
+                  "c": "汉",
+                  "pinyin": "Hàn",
+                  "pointId": "W-汉语"
+                },
+                {
+                  "c": "语",
+                  "pinyin": "yǔ",
+                  "pointId": "W-汉语"
+                },
+                {
+                  "c": "很",
+                  "pinyin": "hěn"
+                },
+                {
+                  "c": "好",
+                  "pinyin": "hǎo"
+                },
+                {
+                  "c": "！"
+                }
+              ],
+              "translation": {
+                "id": "Bahasa Mandarinmu bagus!",
+                "en": "Your Chinese is good!",
+                "zh": "你的汉语很好！"
+              },
+              "audio": {
+                "url": "tts:你的汉语很好！"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "谢谢！我学习汉语。",
+              "chars": [
+                {
+                  "c": "谢",
+                  "pinyin": "xiè",
+                  "pointId": "W-谢谢"
+                },
+                {
+                  "c": "谢",
+                  "pinyin": "xie",
+                  "pointId": "W-谢谢"
+                },
+                {
+                  "c": "！"
+                },
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "学",
+                  "pinyin": "xué"
+                },
+                {
+                  "c": "习",
+                  "pinyin": "xí"
+                },
+                {
+                  "c": "汉",
+                  "pinyin": "Hàn",
+                  "pointId": "W-汉语"
+                },
+                {
+                  "c": "语",
+                  "pinyin": "yǔ",
+                  "pointId": "W-汉语"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Terima kasih! Saya belajar bahasa Mandarin.",
+                "en": "Thank you! I study Chinese.",
+                "zh": "谢谢！我学习汉语。"
+              },
+              "audio": {
+                "url": "tts:谢谢！我学习汉语。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "大明",
+              "en": "Daming",
+              "zh": "Daming"
+            },
+            "sentence": {
+              "text": "再见！",
+              "chars": [
+                {
+                  "c": "再",
+                  "pinyin": "zài",
+                  "pointId": "W-再见"
+                },
+                {
+                  "c": "见",
+                  "pinyin": "jiàn",
+                  "pointId": "W-再见"
+                },
+                {
+                  "c": "！"
+                }
+              ],
+              "translation": {
+                "id": "Sampai jumpa!",
+                "en": "Goodbye!",
+                "zh": "再见！"
+              },
+              "audio": {
+                "url": "tts:再见！"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "words",
+      "items": [
+        {
+          "id": "it-3-03-03",
+          "version": 1,
+          "type": "word_card",
+          "payload": {},
+          "primaryPointId": "W-国家",
+          "instruction": {
+            "id": "Kata baru",
+            "en": "New word",
+            "zh": "新词"
+          },
+          "skill": "reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kata baru: 国家 (guójiā) — negara.",
+            "en": "New word: 国家 (guójiā) — country.",
+            "zh": "新词：国家（guójiā）中国、印尼这样的地方。"
+          }
+        },
+        {
+          "id": "it-3-03-04",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "bandara"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "silakan"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "kendaraan"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "Tiongkok"
+              }
+            ]
+          },
+          "primaryPointId": "W-中国",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "中",
+                    "pinyin": "Zhōng",
+                    "pointId": "W-中国"
+                  },
+                  {
+                    "c": "国",
+                    "pinyin": "guó",
+                    "pointId": "W-中国"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "d"
+            }
+          },
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "中国 Zhōngguó = Tiongkok.",
+            "en": "中国 Zhōngguó = China.",
+            "zh": "中国 Zhōngguó：亚洲东部的国家。"
+          }
+        },
+        {
+          "id": "it-3-03-05",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "汉语",
+                "pinyin": "Hànyǔ"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "点菜",
+                "pinyin": "diǎncài"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "茶",
+                "pinyin": "chá"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "好吃",
+                "pinyin": "hǎochī"
+              }
+            ]
+          },
+          "primaryPointId": "W-汉语",
+          "instruction": {
+            "id": "Pilih kata yang Anda dengar",
+            "en": "Select the word you hear",
+            "zh": "选出你听到的词"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:汉语"
+                },
+                "slow": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "a"
+            }
+          },
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "汉语 Hànyǔ = bahasa Mandarin.",
+            "en": "汉语 Hànyǔ = Chinese.",
+            "zh": "汉语 Hànyǔ：中国的语言。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "grammar",
+      "items": [
+        {
+          "id": "it-3-03-06",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "说",
+                "pinyin": "shuō",
+                "pointId": "W-说"
+              },
+              {
+                "c": "汉",
+                "pinyin": "Hàn",
+                "pointId": "W-汉语"
+              },
+              {
+                "c": "语",
+                "pinyin": "yǔ",
+                "pointId": "W-汉语"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya ___ berbicara bahasa Mandarin.",
+              "en": "I ___ speak Chinese.",
+              "zh": "我___说汉语。"
+            },
+            "candidates": [
+              {
+                "id": "hui",
+                "text": "会",
+                "pinyin": "huì"
+              },
+              {
+                "id": "shi",
+                "text": "是",
+                "pinyin": "shì"
+              },
+              {
+                "id": "you",
+                "text": "有",
+                "pinyin": "yǒu"
+              },
+              {
+                "id": "jiao",
+                "text": "叫",
+                "pinyin": "jiào"
+              }
+            ]
+          },
+          "primaryPointId": "G-2-会-01",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "hui"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-说",
+            "W-汉语"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 会 — Saya ___ berbicara bahasa Mandarin.",
+            "en": "Answer: 会 — I ___ speak Chinese.",
+            "zh": "填「会」：我会说汉语。"
+          }
+        },
+        {
+          "id": "it-3-03-07",
+          "version": 1,
+          "type": "reorder",
+          "payload": {
+            "tokens": [
+              {
+                "id": "t1",
+                "text": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "id": "t3",
+                "text": "说",
+                "pinyin": "shuō"
+              },
+              {
+                "id": "t5",
+                "text": "汉语",
+                "pinyin": "Hàn yǔ"
+              },
+              {
+                "id": "t4",
+                "text": "一点",
+                "pinyin": "yì diǎn"
+              },
+              {
+                "id": "t2",
+                "text": "会",
+                "pinyin": "huì"
+              }
+            ]
+          },
+          "primaryPointId": "G-2-会-01",
+          "instruction": {
+            "id": "Terjemahkan ke bahasa Mandarin",
+            "en": "Translate into Chinese",
+            "zh": "翻译成中文"
+          },
+          "stem": [
+            {
+              "type": "text",
+              "data": {
+                "text": {
+                  "id": "Saya bisa sedikit bahasa Mandarin.",
+                  "en": "I can speak a little Chinese.",
+                  "zh": "我会说一点汉语。"
+                },
+                "bubble": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t4",
+                  "t5"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-说",
+            "W-一点"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kalimat yang benar: Saya bisa sedikit bahasa Mandarin.",
+            "en": "Correct sentence: I can speak a little Chinese.",
+            "zh": "正确句子：我会说一点汉语。"
+          }
+        }
+      ],
+      "grammarPointId": "G-2-会-01"
+    },
+    {
+      "kind": "practice",
+      "items": [
+        {
+          "id": "it-3-03-08",
+          "version": 1,
+          "type": "multi_choice",
+          "payload": {
+            "columns": 3,
+            "options": [
+              {
+                "id": "hanyu",
+                "render": "text",
+                "text": "汉语",
+                "pinyin": "Hàn yǔ"
+              },
+              {
+                "id": "yingyu",
+                "render": "text",
+                "text": "英语",
+                "pinyin": "Yīng yǔ"
+              },
+              {
+                "id": "mingzi",
+                "render": "text",
+                "text": "名字",
+                "pinyin": "míng zi"
+              },
+              {
+                "id": "guojia",
+                "render": "text",
+                "text": "国家",
+                "pinyin": "guó jiā"
+              }
+            ]
+          },
+          "primaryPointId": "W-说",
+          "instruction": {
+            "id": "Mana yang bisa mengikuti 说?",
+            "en": "Which can follow 说?",
+            "zh": "哪些可以放在「说」后面？"
+          },
+          "stem": [],
+          "scoring": {
+            "rule": "set",
+            "spec": {
+              "answer": [
+                "hanyu",
+                "yingyu"
+              ],
+              "mode": "all_or_nothing"
+            }
+          },
+          "pointIds": [
+            "W-汉语"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "说汉语, 说英语; 名字 dan 国家 bukan bahasa.",
+            "en": "说汉语 and 说英语; 名字 and 国家 are not languages.",
+            "zh": "说汉语、说英语；名字和国家不是语言。"
+          }
+        },
+        {
+          "id": "it-3-03-09",
+          "version": 1,
+          "type": "record",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "会",
+                "pinyin": "huì",
+                "pointId": "W-会"
+              },
+              {
+                "c": "说",
+                "pinyin": "shuō",
+                "pointId": "W-说"
+              },
+              {
+                "c": "一",
+                "pinyin": "yì",
+                "pointId": "W-一点"
+              },
+              {
+                "c": "点",
+                "pinyin": "diǎn",
+                "pointId": "W-一点"
+              },
+              {
+                "c": "汉",
+                "pinyin": "Hàn",
+                "pointId": "W-汉语"
+              },
+              {
+                "c": "语",
+                "pinyin": "yǔ",
+                "pointId": "W-汉语"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya bisa sedikit bahasa Mandarin.",
+              "en": "I can speak a little Chinese.",
+              "zh": "我会说一点汉语。"
+            },
+            "audio": {
+              "url": "tts:我会说一点汉语。"
+            }
+          },
+          "primaryPointId": "W-汉语",
+          "instruction": {
+            "id": "Ucapkan kalimat ini",
+            "en": "Say this sentence",
+            "zh": "读出这句话"
+          },
+          "scoring": {
+            "rule": "remote",
+            "spec": {
+              "task": "read_aloud"
+            }
+          },
+          "pointIds": [
+            "W-会",
+            "W-说"
+          ],
+          "skill": "speaking",
+          "difficulty": 0.4,
+          "skippable": "speaking",
+          "explanation": {
+            "id": "Baca: 我会说一点汉语。",
+            "en": "Read aloud: 我会说一点汉语。",
+            "zh": "读一读：我会说一点汉语。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "items": [
+        {
+          "id": "it-3-03-10",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "t1",
+                "render": "tone",
+                "tone": 1,
+                "label": "huī"
+              },
+              {
+                "id": "t2",
+                "render": "tone",
+                "tone": 2,
+                "label": "huí"
+              },
+              {
+                "id": "t3",
+                "render": "tone",
+                "tone": 3,
+                "label": "huǐ"
+              },
+              {
+                "id": "t4",
+                "render": "tone",
+                "tone": 4,
+                "label": "huì"
+              }
+            ]
+          },
+          "primaryPointId": "W-会",
+          "instruction": {
+            "id": "Dengarkan, lalu pilih nadanya",
+            "en": "Listen, then choose the tone",
+            "zh": "听一听，选出声调"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:会"
+                }
+              }
+            },
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "会",
+                    "pinyin": "huì",
+                    "pointId": "W-会"
+                  }
+                ],
+                "size": "large",
+                "hidePinyinTone": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "t4"
+            }
+          },
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "会 dibaca huì, nada ke-4.",
+            "en": "会 is huì, the fourth tone.",
+            "zh": "「会」读 huì，第四声。"
+          }
+        },
+        {
+          "id": "it-3-03-11",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "W-会",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:我会说汉语。"
+                }
+              }
+            },
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "c": "不",
+                    "pinyin": "bù"
+                  },
+                  {
+                    "c": "会",
+                    "pinyin": "huì",
+                    "pointId": "W-会"
+                  },
+                  {
+                    "c": "说",
+                    "pinyin": "shuō",
+                    "pointId": "W-说"
+                  },
+                  {
+                    "c": "汉",
+                    "pinyin": "Hàn",
+                    "pointId": "W-汉语"
+                  },
+                  {
+                    "c": "语",
+                    "pinyin": "yǔ",
+                    "pointId": "W-汉语"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": false
+            }
+          },
+          "pointIds": [
+            "W-汉语"
+          ],
+          "skill": "listening",
+          "qtypeId": "Q-3-listening",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Audionya «我会说汉语» tanpa 不.",
+            "en": "The audio says «我会说汉语» without 不.",
+            "zh": "录音是「我会说汉语」，没有「不」。"
+          },
+          "skippable": "listening"
+        },
+        {
+          "id": "it-3-03-12",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "你",
+                "pinyin": "nǐ"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "哪",
+                "pinyin": "nǎ"
+              },
+              {
+                "c": "国",
+                "pinyin": "guó"
+              },
+              {
+                "c": "人",
+                "pinyin": "rén"
+              },
+              {
+                "c": "？"
+              }
+            ],
+            "translation": {
+              "id": "Kamu ___ orang negara mana?",
+              "en": "___ you from which country?",
+              "zh": "你___哪国人？"
+            },
+            "candidates": [
+              {
+                "id": "shi",
+                "text": "是",
+                "pinyin": "shì"
+              },
+              {
+                "id": "hui",
+                "text": "会",
+                "pinyin": "huì"
+              },
+              {
+                "id": "shuo",
+                "text": "说",
+                "pinyin": "shuō"
+              },
+              {
+                "id": "you",
+                "text": "有",
+                "pinyin": "yǒu"
+              }
+            ]
+          },
+          "primaryPointId": "W-国家",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "shi"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "G-1-是字句-01"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 是 — Kamu ___ orang negara mana?",
+            "en": "Answer: 是 — ___ you from which country?",
+            "zh": "填「是」：你是哪国人？"
+          }
+        }
+      ]
+    }
+  ]
+}

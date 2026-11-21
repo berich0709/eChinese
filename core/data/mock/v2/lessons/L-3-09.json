@@ -1,0 +1,1140 @@
+{
+  "id": "L-3-09",
+  "version": 1,
+  "title": {
+    "id": "Di bank",
+    "en": "At the bank",
+    "zh": "在银行"
+  },
+  "sections": [
+    {
+      "kind": "dialogue",
+      "items": [
+        {
+          "id": "it-3-09-01",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "T-3-出行",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "银",
+                    "pinyin": "yín",
+                    "pointId": "W-银行"
+                  },
+                  {
+                    "c": "行",
+                    "pinyin": "háng",
+                    "pointId": "W-银行"
+                  },
+                  {
+                    "c": "在",
+                    "pinyin": "zài"
+                  },
+                  {
+                    "c": "医",
+                    "pinyin": "yī",
+                    "pointId": "W-医院"
+                  },
+                  {
+                    "c": "院",
+                    "pinyin": "yuàn",
+                    "pointId": "W-医院"
+                  },
+                  {
+                    "c": "旁",
+                    "pinyin": "páng"
+                  },
+                  {
+                    "c": "边",
+                    "pinyin": "biān"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": true
+            }
+          },
+          "pointIds": [
+            "W-银行",
+            "W-医院"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Orang lewat berkata «银行在医院旁边».",
+            "en": "The passer-by says «银行在医院旁边».",
+            "zh": "路人说「银行在医院旁边」。"
+          }
+        },
+        {
+          "id": "it-3-09-02",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "list",
+            "options": [
+              {
+                "id": "buyuan",
+                "render": "text",
+                "text": "不远，走五分钟"
+              },
+              {
+                "id": "henyuan",
+                "render": "text",
+                "text": "很远，坐出租车"
+              },
+              {
+                "id": "huoche",
+                "render": "text",
+                "text": "不远，坐火车"
+              },
+              {
+                "id": "buzhidao",
+                "render": "text",
+                "text": "不知道"
+              }
+            ]
+          },
+          "primaryPointId": "T-3-出行",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "银",
+                    "pinyin": "yín",
+                    "pointId": "W-银行"
+                  },
+                  {
+                    "c": "行",
+                    "pinyin": "háng",
+                    "pointId": "W-银行"
+                  },
+                  {
+                    "c": "远",
+                    "pinyin": "yuǎn",
+                    "pointId": "W-远"
+                  },
+                  {
+                    "c": "吗",
+                    "pinyin": "ma"
+                  },
+                  {
+                    "c": "？"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "buyuan"
+            }
+          },
+          "pointIds": [
+            "W-走"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Orang lewat berkata «不远，走五分钟» (dekat, lima menit jalan).",
+            "en": "The passer-by says «不远，走五分钟».",
+            "zh": "路人说「不远，走五分钟」。"
+          }
+        }
+      ],
+      "material": {
+        "kind": "dialogue",
+        "lines": [
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "请问，银行在哪儿？",
+              "chars": [
+                {
+                  "c": "请",
+                  "pinyin": "qǐng"
+                },
+                {
+                  "c": "问",
+                  "pinyin": "wèn"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "银",
+                  "pinyin": "yín",
+                  "pointId": "W-银行"
+                },
+                {
+                  "c": "行",
+                  "pinyin": "háng",
+                  "pointId": "W-银行"
+                },
+                {
+                  "c": "在",
+                  "pinyin": "zài"
+                },
+                {
+                  "c": "哪",
+                  "pinyin": "nǎr"
+                },
+                {
+                  "c": "儿"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Permisi, di mana banknya?",
+                "en": "Excuse me, where is the bank?",
+                "zh": "请问，银行在哪儿？"
+              },
+              "audio": {
+                "url": "tts:请问，银行在哪儿？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "路人",
+              "en": "Passer-by",
+              "zh": "Orang lewat"
+            },
+            "sentence": {
+              "text": "银行在医院旁边。",
+              "chars": [
+                {
+                  "c": "银",
+                  "pinyin": "yín",
+                  "pointId": "W-银行"
+                },
+                {
+                  "c": "行",
+                  "pinyin": "háng",
+                  "pointId": "W-银行"
+                },
+                {
+                  "c": "在",
+                  "pinyin": "zài"
+                },
+                {
+                  "c": "医",
+                  "pinyin": "yī",
+                  "pointId": "W-医院"
+                },
+                {
+                  "c": "院",
+                  "pinyin": "yuàn",
+                  "pointId": "W-医院"
+                },
+                {
+                  "c": "旁",
+                  "pinyin": "páng"
+                },
+                {
+                  "c": "边",
+                  "pinyin": "biān"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Banknya di samping rumah sakit.",
+                "en": "The bank is next to the hospital.",
+                "zh": "银行在医院旁边。"
+              },
+              "audio": {
+                "url": "tts:银行在医院旁边。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "远吗？",
+              "chars": [
+                {
+                  "c": "远",
+                  "pinyin": "yuǎn",
+                  "pointId": "W-远"
+                },
+                {
+                  "c": "吗",
+                  "pinyin": "ma"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Apakah jauh?",
+                "en": "Is it far?",
+                "zh": "远吗？"
+              },
+              "audio": {
+                "url": "tts:远吗？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "路人",
+              "en": "Passer-by",
+              "zh": "Orang lewat"
+            },
+            "sentence": {
+              "text": "不远，走五分钟。",
+              "chars": [
+                {
+                  "c": "不",
+                  "pinyin": "bù"
+                },
+                {
+                  "c": "远",
+                  "pinyin": "yuǎn",
+                  "pointId": "W-远"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "走",
+                  "pinyin": "zǒu",
+                  "pointId": "W-走"
+                },
+                {
+                  "c": "五",
+                  "pinyin": "wǔ"
+                },
+                {
+                  "c": "分",
+                  "pinyin": "fēn"
+                },
+                {
+                  "c": "钟",
+                  "pinyin": "zhōng"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Tidak jauh, jalan lima menit.",
+                "en": "Not far, five minutes on foot.",
+                "zh": "不远，走五分钟。"
+              },
+              "audio": {
+                "url": "tts:不远，走五分钟。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "安妮",
+              "en": "Ani",
+              "zh": "Ani"
+            },
+            "sentence": {
+              "text": "谢谢！",
+              "chars": [
+                {
+                  "c": "谢",
+                  "pinyin": "xiè",
+                  "pointId": "W-谢谢"
+                },
+                {
+                  "c": "谢",
+                  "pinyin": "xie",
+                  "pointId": "W-谢谢"
+                },
+                {
+                  "c": "！"
+                }
+              ],
+              "translation": {
+                "id": "Terima kasih!",
+                "en": "Thank you!",
+                "zh": "谢谢！"
+              },
+              "audio": {
+                "url": "tts:谢谢！"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "words",
+      "items": [
+        {
+          "id": "it-3-09-03",
+          "version": 1,
+          "type": "word_card",
+          "payload": {},
+          "primaryPointId": "W-银行",
+          "instruction": {
+            "id": "Kata baru",
+            "en": "New word",
+            "zh": "新词"
+          },
+          "skill": "reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kata baru: 银行 (yínháng) — bank.",
+            "en": "New word: 银行 (yínháng) — bank.",
+            "zh": "新词：银行（yínháng）存钱取钱的地方。"
+          }
+        },
+        {
+          "id": "it-3-09-04",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "marga"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "guru"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "rumah sakit"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "air"
+              }
+            ]
+          },
+          "primaryPointId": "W-医院",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "医",
+                    "pinyin": "yī",
+                    "pointId": "W-医院"
+                  },
+                  {
+                    "c": "院",
+                    "pinyin": "yuàn",
+                    "pointId": "W-医院"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "c"
+            }
+          },
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "医院 yīyuàn = rumah sakit.",
+            "en": "医院 yīyuàn = hospital.",
+            "zh": "医院 yīyuàn：看病的地方。"
+          }
+        },
+        {
+          "id": "it-3-09-05",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "认识",
+                "pinyin": "rènshi"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "便宜",
+                "pinyin": "piányi"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "学校",
+                "pinyin": "xuéxiào"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "地铁",
+                "pinyin": "dìtiě"
+              }
+            ]
+          },
+          "primaryPointId": "W-学校",
+          "instruction": {
+            "id": "Pilih kata yang Anda dengar",
+            "en": "Select the word you hear",
+            "zh": "选出你听到的词"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:学校"
+                },
+                "slow": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "c"
+            }
+          },
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "学校 xuéxiào = sekolah.",
+            "en": "学校 xuéxiào = school.",
+            "zh": "学校 xuéxiào：学习的地方。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "grammar",
+      "items": [
+        {
+          "id": "it-3-09-06",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "学",
+                "pinyin": "xué"
+              },
+              {
+                "c": "习",
+                "pinyin": "xí"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "时",
+                "pinyin": "shí"
+              },
+              {
+                "c": "候",
+                "pinyin": "hou"
+              },
+              {
+                "c": "不",
+                "pinyin": "bù"
+              },
+              {
+                "c": "说",
+                "pinyin": "shuō"
+              },
+              {
+                "c": "话",
+                "pinyin": "huà"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "___ belajar, saya tidak berbicara.",
+              "en": "___ studying, I do not talk.",
+              "zh": "我学习___时候不说话。"
+            },
+            "candidates": [
+              {
+                "id": "de",
+                "text": "的",
+                "pinyin": "de"
+              },
+              {
+                "id": "shi",
+                "text": "是",
+                "pinyin": "shì"
+              },
+              {
+                "id": "zai",
+                "text": "在",
+                "pinyin": "zài"
+              },
+              {
+                "id": "le",
+                "text": "了",
+                "pinyin": "le"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-的时候-01",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "de"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-时间"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 的 — ___ belajar, saya tidak berbicara.",
+            "en": "Answer: 的 — ___ studying, I do not talk.",
+            "zh": "填「的」：我学习的时候不说话。"
+          }
+        },
+        {
+          "id": "it-3-09-07",
+          "version": 1,
+          "type": "reorder",
+          "payload": {
+            "tokens": [
+              {
+                "id": "t3",
+                "text": "的时候",
+                "pinyin": "de shí hou"
+              },
+              {
+                "id": "t4",
+                "text": "不",
+                "pinyin": "bù"
+              },
+              {
+                "id": "t5",
+                "text": "说话",
+                "pinyin": "shuō huà"
+              },
+              {
+                "id": "t1",
+                "text": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "id": "t2",
+                "text": "学习",
+                "pinyin": "xué xí"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-的时候-01",
+          "instruction": {
+            "id": "Terjemahkan ke bahasa Mandarin",
+            "en": "Translate into Chinese",
+            "zh": "翻译成中文"
+          },
+          "stem": [
+            {
+              "type": "text",
+              "data": {
+                "text": {
+                  "id": "Saat belajar, saya tidak berbicara.",
+                  "en": "When I study, I do not talk.",
+                  "zh": "我学习的时候不说话。"
+                },
+                "bubble": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t4",
+                  "t5"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-时间"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kalimat yang benar: Saat belajar, saya tidak berbicara.",
+            "en": "Correct sentence: When I study, I do not talk.",
+            "zh": "正确句子：我学习的时候不说话。"
+          }
+        }
+      ],
+      "grammarPointId": "G-3-的时候-01"
+    },
+    {
+      "kind": "practice",
+      "items": [
+        {
+          "id": "it-3-09-08",
+          "version": 1,
+          "type": "match",
+          "payload": {
+            "layout": "pool",
+            "questions": [
+              {
+                "id": "q1",
+                "text": "银行在哪儿？"
+              },
+              {
+                "id": "q2",
+                "text": "医院远吗？"
+              },
+              {
+                "id": "q3",
+                "text": "你什么时候有时间？"
+              }
+            ],
+            "options": [
+              {
+                "id": "A",
+                "text": "银行在学校旁边。"
+              },
+              {
+                "id": "B",
+                "text": "不远，走五分钟。"
+              },
+              {
+                "id": "C",
+                "text": "明天下午三点。"
+              },
+              {
+                "id": "D",
+                "text": "我坐地铁去。"
+              }
+            ]
+          },
+          "primaryPointId": "W-银行",
+          "instruction": {
+            "id": "Pilih jawaban yang cocok untuk tiap pertanyaan",
+            "en": "Choose the matching answer for each question",
+            "zh": "为每个问句选出对应的回答"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "A"
+                ],
+                [
+                  "B"
+                ],
+                [
+                  "C"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-医院",
+            "W-时间"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Pasangkan setiap pertanyaan dengan jawabannya.",
+            "en": "Match each question with its answer.",
+            "zh": "问句和回答一一对应。"
+          }
+        },
+        {
+          "id": "it-3-09-09",
+          "version": 1,
+          "type": "record",
+          "payload": {
+            "sentence": [
+              {
+                "c": "请",
+                "pinyin": "qǐng"
+              },
+              {
+                "c": "问",
+                "pinyin": "wèn"
+              },
+              {
+                "c": "，"
+              },
+              {
+                "c": "银",
+                "pinyin": "yín",
+                "pointId": "W-银行"
+              },
+              {
+                "c": "行",
+                "pinyin": "háng",
+                "pointId": "W-银行"
+              },
+              {
+                "c": "在",
+                "pinyin": "zài"
+              },
+              {
+                "c": "哪",
+                "pinyin": "nǎr"
+              },
+              {
+                "c": "儿"
+              },
+              {
+                "c": "？"
+              }
+            ],
+            "translation": {
+              "id": "Permisi, di mana banknya?",
+              "en": "Excuse me, where is the bank?",
+              "zh": "请问，银行在哪儿？"
+            },
+            "audio": {
+              "url": "tts:请问，银行在哪儿？"
+            }
+          },
+          "primaryPointId": "W-银行",
+          "instruction": {
+            "id": "Ucapkan kalimat ini",
+            "en": "Say this sentence",
+            "zh": "读出这句话"
+          },
+          "scoring": {
+            "rule": "remote",
+            "spec": {
+              "task": "read_aloud"
+            }
+          },
+          "pointIds": [
+            "W-医院"
+          ],
+          "skill": "speaking",
+          "difficulty": 0.4,
+          "skippable": "speaking",
+          "explanation": {
+            "id": "Baca: 请问，银行在哪儿？",
+            "en": "Read aloud: 请问，银行在哪儿？",
+            "zh": "读一读：请问，银行在哪儿？"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "items": [
+        {
+          "id": "it-3-09-10",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "W-银行",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:银行在医院旁边。"
+                }
+              }
+            },
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "银",
+                    "pinyin": "yín",
+                    "pointId": "W-银行"
+                  },
+                  {
+                    "c": "行",
+                    "pinyin": "háng",
+                    "pointId": "W-银行"
+                  },
+                  {
+                    "c": "在",
+                    "pinyin": "zài"
+                  },
+                  {
+                    "c": "学",
+                    "pinyin": "xué",
+                    "pointId": "W-学校"
+                  },
+                  {
+                    "c": "校",
+                    "pinyin": "xiào",
+                    "pointId": "W-学校"
+                  },
+                  {
+                    "c": "旁",
+                    "pinyin": "páng"
+                  },
+                  {
+                    "c": "边",
+                    "pinyin": "biān"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": false
+            }
+          },
+          "pointIds": [
+            "W-医院"
+          ],
+          "skill": "listening",
+          "qtypeId": "Q-3-listening",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Audionya «银行在医院旁边» (di samping rumah sakit).",
+            "en": "The audio says «银行在医院旁边».",
+            "zh": "录音是「银行在医院旁边」。"
+          },
+          "skippable": "listening"
+        },
+        {
+          "id": "it-3-09-11",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "membeli"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "waktu"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "tahu"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "uang"
+              }
+            ]
+          },
+          "primaryPointId": "W-买",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "买",
+                    "pinyin": "mǎi",
+                    "pointId": "W-买"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "a"
+            }
+          },
+          "pointIds": [
+            "W-钱"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "买 mǎi = membeli.",
+            "en": "买 mǎi = buy.",
+            "zh": "买 mǎi：用钱换东西。"
+          }
+        },
+        {
+          "id": "it-3-09-12",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "你",
+                "pinyin": "nǐ"
+              },
+              {
+                "c": "有",
+                "pinyin": "yǒu"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "吗",
+                "pinyin": "ma"
+              },
+              {
+                "c": "？"
+              }
+            ],
+            "translation": {
+              "id": "Apakah kamu punya ___?",
+              "en": "Do you have ___?",
+              "zh": "你有___吗？"
+            },
+            "candidates": [
+              {
+                "id": "shijian",
+                "text": "时间",
+                "pinyin": "shí jiān"
+              },
+              {
+                "id": "qian",
+                "text": "钱",
+                "pinyin": "qián"
+              },
+              {
+                "id": "yinhang",
+                "text": "银行",
+                "pinyin": "yín háng"
+              },
+              {
+                "id": "xuexiao",
+                "text": "学校",
+                "pinyin": "xué xiào"
+              }
+            ]
+          },
+          "primaryPointId": "W-时间",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "shijian"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-知道"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 时间 — Apakah kamu punya ___?",
+            "en": "Answer: 时间 — Do you have ___?",
+            "zh": "填「时间」：你有时间吗？"
+          }
+        }
+      ]
+    }
+  ]
+}

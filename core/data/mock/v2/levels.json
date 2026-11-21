@@ -1,0 +1,617 @@
+[
+  {
+    "level": 1,
+    "wordCount": 300,
+    "charCount": 246,
+    "grammarCount": 48,
+    "canDo": {
+      "id": "Dapat bertanya dan menjawab informasi pribadi dasar seperti nama, kebangsaan, waktu, benda, dan cuaca.",
+      "en": "Can ask and answer basic personal information such as name, nationality, time, objects and weather.",
+      "zh": "能问答姓名、国籍、时间、物品、天气等个人基本信息。"
+    },
+    "examStructure": [
+      {
+        "kind": "qtype",
+        "id": "Q-1-listening",
+        "level": 1,
+        "version": 1,
+        "part": "listening",
+        "name": {
+          "id": "Mendengarkan",
+          "en": "Listening",
+          "zh": "听力"
+        },
+        "questionCount": 20,
+        "minutes": 12.0,
+        "examWeight": 0.5
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-1-reading",
+        "level": 1,
+        "version": 1,
+        "part": "reading",
+        "name": {
+          "id": "Membaca",
+          "en": "Reading",
+          "zh": "阅读"
+        },
+        "questionCount": 20,
+        "minutes": 20.0,
+        "examWeight": 0.5
+      }
+    ],
+    "passLine": null,
+    "totalMax": 200
+  },
+  {
+    "level": 2,
+    "wordCount": 500,
+    "charCount": 371,
+    "grammarCount": 129,
+    "canDo": {
+      "id": "Dapat berbicara tentang kehidupan sehari-hari, belanja, berobat, dan jadwal belajar.",
+      "en": "Can talk about daily life, shopping, seeing a doctor and study plans.",
+      "zh": "能谈论日常生活、购物、看病、学习安排等常见话题。"
+    },
+    "examStructure": [
+      {
+        "kind": "qtype",
+        "id": "Q-2-listening",
+        "level": 2,
+        "version": 1,
+        "part": "listening",
+        "name": {
+          "id": "Mendengarkan",
+          "en": "Listening",
+          "zh": "听力"
+        },
+        "questionCount": 25,
+        "minutes": 17.0,
+        "examWeight": 0.4167
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-2-reading",
+        "level": 2,
+        "version": 1,
+        "part": "reading",
+        "name": {
+          "id": "Membaca",
+          "en": "Reading",
+          "zh": "阅读"
+        },
+        "questionCount": 25,
+        "minutes": 25.0,
+        "examWeight": 0.4167
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-2-writing",
+        "level": 2,
+        "version": 1,
+        "part": "writing",
+        "name": {
+          "id": "Menulis",
+          "en": "Writing",
+          "zh": "书写"
+        },
+        "questionCount": 10,
+        "minutes": 10.0,
+        "examWeight": 0.1667
+      }
+    ],
+    "passLine": null,
+    "totalMax": 200
+  },
+  {
+    "level": 3,
+    "wordCount": 1000,
+    "charCount": 655,
+    "grammarCount": 210,
+    "canDo": {
+      "id": "Dapat mendeskripsikan orang dan tempat, menjelaskan alasan, serta berkomunikasi di bandara, rumah sakit, dan restoran.",
+      "en": "Can describe people and places, give reasons, and communicate at airports, hospitals and restaurants.",
+      "zh": "能描述人和地方、说明理由，在机场、医院、餐厅等场景沟通。"
+    },
+    "examStructure": [
+      {
+        "kind": "qtype",
+        "id": "Q-3-listening",
+        "level": 3,
+        "version": 1,
+        "part": "listening",
+        "name": {
+          "id": "Mendengarkan",
+          "en": "Listening",
+          "zh": "听力"
+        },
+        "questionCount": 30,
+        "minutes": 23.0,
+        "examWeight": 0.4286
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-3-reading",
+        "level": 3,
+        "version": 1,
+        "part": "reading",
+        "name": {
+          "id": "Membaca",
+          "en": "Reading",
+          "zh": "阅读"
+        },
+        "questionCount": 30,
+        "minutes": 30.0,
+        "examWeight": 0.4286
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-3-writing",
+        "level": 3,
+        "version": 1,
+        "part": "writing",
+        "name": {
+          "id": "Menulis",
+          "en": "Writing",
+          "zh": "书写"
+        },
+        "questionCount": 10,
+        "minutes": 20.0,
+        "examWeight": 0.1429
+      }
+    ],
+    "passLine": null,
+    "totalMax": 300
+  },
+  {
+    "level": 4,
+    "wordCount": 2000,
+    "charCount": 1096,
+    "grammarCount": 286,
+    "canDo": {
+      "id": "Dapat membahas pekerjaan, kehidupan, dan minat; memahami pengumuman dan teks pendek; menulis paragraf sederhana.",
+      "en": "Can discuss work, life and interests, understand notices and short texts, and write short paragraphs.",
+      "zh": "能讨论工作、生活、兴趣，看懂通知和短文，写简单的段落。"
+    },
+    "examStructure": [
+      {
+        "kind": "qtype",
+        "id": "Q-4-listening",
+        "level": 4,
+        "version": 1,
+        "part": "listening",
+        "name": {
+          "id": "Mendengarkan",
+          "en": "Listening",
+          "zh": "听力"
+        },
+        "questionCount": 32,
+        "minutes": 20.0,
+        "examWeight": 0.4571
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-4-reading",
+        "level": 4,
+        "version": 1,
+        "part": "reading",
+        "name": {
+          "id": "Membaca",
+          "en": "Reading",
+          "zh": "阅读"
+        },
+        "questionCount": 32,
+        "minutes": 30.0,
+        "examWeight": 0.4571
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-4-writing",
+        "level": 4,
+        "version": 1,
+        "part": "writing",
+        "name": {
+          "id": "Menulis",
+          "en": "Writing",
+          "zh": "书写"
+        },
+        "questionCount": 6,
+        "minutes": 25.0,
+        "examWeight": 0.0857
+      }
+    ],
+    "passLine": null,
+    "totalMax": 300
+  },
+  {
+    "level": 5,
+    "wordCount": 3600,
+    "charCount": 1527,
+    "grammarCount": 357,
+    "canDo": {
+      "id": "Dapat berdiskusi lebih dalam tentang topik yang dikenal, membaca berita dan artikel, dan menulis teks lebih dari 100 karakter.",
+      "en": "Can discuss familiar topics in depth, read news and articles, and write texts of over 100 characters.",
+      "zh": "能就熟悉话题深入交流，看懂新闻和文章，写 100 字以上的短文。"
+    },
+    "examStructure": [
+      {
+        "kind": "qtype",
+        "id": "Q-5-listening",
+        "level": 5,
+        "version": 1,
+        "part": "listening",
+        "name": {
+          "id": "Mendengarkan",
+          "en": "Listening",
+          "zh": "听力"
+        },
+        "questionCount": 35,
+        "minutes": 25.0,
+        "examWeight": 0.4861
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-5-reading",
+        "level": 5,
+        "version": 1,
+        "part": "reading",
+        "name": {
+          "id": "Membaca",
+          "en": "Reading",
+          "zh": "阅读"
+        },
+        "questionCount": 35,
+        "minutes": 35.0,
+        "examWeight": 0.4861
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-5-writing",
+        "level": 5,
+        "version": 1,
+        "part": "writing",
+        "name": {
+          "id": "Menulis",
+          "en": "Writing",
+          "zh": "书写"
+        },
+        "questionCount": 2,
+        "minutes": 40.0,
+        "examWeight": 0.0278
+      }
+    ],
+    "passLine": null,
+    "totalMax": 300
+  },
+  {
+    "level": 6,
+    "wordCount": 5400,
+    "charCount": 1940,
+    "grammarCount": 424,
+    "canDo": {
+      "id": "Dapat menyampaikan pendapat dengan lancar, membaca teks dan dokumen panjang, dan menulis esai 300 karakter.",
+      "en": "Can express opinions fluently, read longer articles and documents, and write a 300-character essay.",
+      "zh": "能流畅表达观点，看懂较长的文章和文件，写 300 字的议论文。"
+    },
+    "examStructure": [
+      {
+        "kind": "qtype",
+        "id": "Q-6-listening",
+        "level": 6,
+        "version": 1,
+        "part": "listening",
+        "name": {
+          "id": "Mendengarkan",
+          "en": "Listening",
+          "zh": "听力"
+        },
+        "questionCount": 40,
+        "minutes": 30.0,
+        "examWeight": 0.4878
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-6-reading",
+        "level": 6,
+        "version": 1,
+        "part": "reading",
+        "name": {
+          "id": "Membaca",
+          "en": "Reading",
+          "zh": "阅读"
+        },
+        "questionCount": 40,
+        "minutes": 40.0,
+        "examWeight": 0.4878
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-6-writing",
+        "level": 6,
+        "version": 1,
+        "part": "writing",
+        "name": {
+          "id": "Menulis",
+          "en": "Writing",
+          "zh": "书写"
+        },
+        "questionCount": 2,
+        "minutes": 45.0,
+        "examWeight": 0.0244
+      }
+    ],
+    "passLine": null,
+    "totalMax": 300
+  },
+  {
+    "level": 7,
+    "wordCount": 11000,
+    "charCount": 3088,
+    "grammarCount": 572,
+    "canDo": {
+      "id": "Dapat menyelesaikan tugas akademik dan profesional, memahami teks kompleks, dan menulis laporan panjang.",
+      "en": "Can handle academic and professional tasks, understand complex texts and write long reports.",
+      "zh": "能完成学术与专业任务，理解复杂文本，撰写长篇报告。"
+    },
+    "examStructure": [
+      {
+        "kind": "qtype",
+        "id": "Q-7-listening",
+        "level": 7,
+        "version": 1,
+        "part": "listening",
+        "name": {
+          "id": "Mendengarkan",
+          "en": "Listening",
+          "zh": "听力"
+        },
+        "questionCount": 40,
+        "minutes": 40.0,
+        "examWeight": 0.4082
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-7-reading",
+        "level": 7,
+        "version": 1,
+        "part": "reading",
+        "name": {
+          "id": "Membaca",
+          "en": "Reading",
+          "zh": "阅读"
+        },
+        "questionCount": 47,
+        "minutes": 70.0,
+        "examWeight": 0.4796
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-7-writing",
+        "level": 7,
+        "version": 1,
+        "part": "writing",
+        "name": {
+          "id": "Menulis",
+          "en": "Writing",
+          "zh": "书写"
+        },
+        "questionCount": 2,
+        "minutes": 45.0,
+        "examWeight": 0.0204
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-7-translation",
+        "level": 7,
+        "version": 1,
+        "part": "translation",
+        "name": {
+          "id": "Menerjemahkan",
+          "en": "Translation",
+          "zh": "翻译"
+        },
+        "questionCount": 4,
+        "minutes": 25.0,
+        "examWeight": 0.0408
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-7-speaking",
+        "level": 7,
+        "version": 1,
+        "part": "speaking",
+        "name": {
+          "id": "Berbicara",
+          "en": "Speaking",
+          "zh": "口语"
+        },
+        "questionCount": 5,
+        "minutes": 30.0,
+        "examWeight": 0.051
+      }
+    ],
+    "passLine": null,
+    "totalMax": 300
+  },
+  {
+    "level": 8,
+    "wordCount": 11000,
+    "charCount": 3088,
+    "grammarCount": 572,
+    "canDo": {
+      "id": "Dapat menyelesaikan tugas akademik dan profesional, memahami teks kompleks, dan menulis laporan panjang.",
+      "en": "Can handle academic and professional tasks, understand complex texts and write long reports.",
+      "zh": "能完成学术与专业任务，理解复杂文本，撰写长篇报告。"
+    },
+    "examStructure": [
+      {
+        "kind": "qtype",
+        "id": "Q-8-listening",
+        "level": 8,
+        "version": 1,
+        "part": "listening",
+        "name": {
+          "id": "Mendengarkan",
+          "en": "Listening",
+          "zh": "听力"
+        },
+        "questionCount": 40,
+        "minutes": 40.0,
+        "examWeight": 0.4082
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-8-reading",
+        "level": 8,
+        "version": 1,
+        "part": "reading",
+        "name": {
+          "id": "Membaca",
+          "en": "Reading",
+          "zh": "阅读"
+        },
+        "questionCount": 47,
+        "minutes": 70.0,
+        "examWeight": 0.4796
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-8-writing",
+        "level": 8,
+        "version": 1,
+        "part": "writing",
+        "name": {
+          "id": "Menulis",
+          "en": "Writing",
+          "zh": "书写"
+        },
+        "questionCount": 2,
+        "minutes": 45.0,
+        "examWeight": 0.0204
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-8-translation",
+        "level": 8,
+        "version": 1,
+        "part": "translation",
+        "name": {
+          "id": "Menerjemahkan",
+          "en": "Translation",
+          "zh": "翻译"
+        },
+        "questionCount": 4,
+        "minutes": 25.0,
+        "examWeight": 0.0408
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-8-speaking",
+        "level": 8,
+        "version": 1,
+        "part": "speaking",
+        "name": {
+          "id": "Berbicara",
+          "en": "Speaking",
+          "zh": "口语"
+        },
+        "questionCount": 5,
+        "minutes": 30.0,
+        "examWeight": 0.051
+      }
+    ],
+    "passLine": null,
+    "totalMax": 300
+  },
+  {
+    "level": 9,
+    "wordCount": 11000,
+    "charCount": 3088,
+    "grammarCount": 572,
+    "canDo": {
+      "id": "Dapat menyelesaikan tugas akademik dan profesional, memahami teks kompleks, dan menulis laporan panjang.",
+      "en": "Can handle academic and professional tasks, understand complex texts and write long reports.",
+      "zh": "能完成学术与专业任务，理解复杂文本，撰写长篇报告。"
+    },
+    "examStructure": [
+      {
+        "kind": "qtype",
+        "id": "Q-9-listening",
+        "level": 9,
+        "version": 1,
+        "part": "listening",
+        "name": {
+          "id": "Mendengarkan",
+          "en": "Listening",
+          "zh": "听力"
+        },
+        "questionCount": 40,
+        "minutes": 40.0,
+        "examWeight": 0.4082
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-9-reading",
+        "level": 9,
+        "version": 1,
+        "part": "reading",
+        "name": {
+          "id": "Membaca",
+          "en": "Reading",
+          "zh": "阅读"
+        },
+        "questionCount": 47,
+        "minutes": 70.0,
+        "examWeight": 0.4796
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-9-writing",
+        "level": 9,
+        "version": 1,
+        "part": "writing",
+        "name": {
+          "id": "Menulis",
+          "en": "Writing",
+          "zh": "书写"
+        },
+        "questionCount": 2,
+        "minutes": 45.0,
+        "examWeight": 0.0204
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-9-translation",
+        "level": 9,
+        "version": 1,
+        "part": "translation",
+        "name": {
+          "id": "Menerjemahkan",
+          "en": "Translation",
+          "zh": "翻译"
+        },
+        "questionCount": 4,
+        "minutes": 25.0,
+        "examWeight": 0.0408
+      },
+      {
+        "kind": "qtype",
+        "id": "Q-9-speaking",
+        "level": 9,
+        "version": 1,
+        "part": "speaking",
+        "name": {
+          "id": "Berbicara",
+          "en": "Speaking",
+          "zh": "口语"
+        },
+        "questionCount": 5,
+        "minutes": 30.0,
+        "examWeight": 0.051
+      }
+    ],
+    "passLine": null,
+    "totalMax": 300
+  }
+]

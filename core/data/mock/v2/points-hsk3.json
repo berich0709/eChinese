@@ -1,0 +1,9078 @@
+[
+  {
+    "kind": "word",
+    "id": "W-你好",
+    "level": 1,
+    "version": 1,
+    "hanzi": "你好",
+    "pinyin": "nǐhǎo",
+    "meaning": {
+      "id": "halo",
+      "en": "hello",
+      "zh": "问候语，见面时说"
+    },
+    "pos": [
+      {
+        "pos": "短语",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:你好"
+    },
+    "examples": [
+      {
+        "text": "你好，老师！",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ",
+            "pointId": "W-你好"
+          },
+          {
+            "c": "好",
+            "pinyin": "hǎo",
+            "pointId": "W-你好"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "老",
+            "pinyin": "lǎo",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "师",
+            "pinyin": "shī",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "！"
+          }
+        ],
+        "translation": {
+          "id": "Halo, guru!",
+          "en": "Hello, teacher!",
+          "zh": "你好，老师！"
+        },
+        "audio": {
+          "url": "tts:你好，老师！"
+        },
+        "highlight": [
+          "W-你好"
+        ]
+      },
+      {
+        "text": "老师，你好！",
+        "chars": [
+          {
+            "c": "老",
+            "pinyin": "lǎo",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "师",
+            "pinyin": "shī",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "你",
+            "pinyin": "nǐ",
+            "pointId": "W-你好"
+          },
+          {
+            "c": "好",
+            "pinyin": "hǎo",
+            "pointId": "W-你好"
+          },
+          {
+            "c": "！"
+          }
+        ],
+        "translation": {
+          "id": "Guru, halo!",
+          "en": "Hello, teacher!",
+          "zh": "老师，你好！"
+        },
+        "audio": {
+          "url": "tts:老师，你好！"
+        },
+        "highlight": [
+          "W-你好"
+        ]
+      }
+    ],
+    "collocations": [
+      "你好！",
+      "您好！",
+      "你好吗？"
+    ],
+    "charIds": [
+      "C-你",
+      "C-好"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-老师",
+    "level": 1,
+    "version": 1,
+    "hanzi": "老师",
+    "pinyin": "lǎoshī",
+    "meaning": {
+      "id": "guru",
+      "en": "teacher",
+      "zh": "教书的人"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:老师"
+    },
+    "examples": [
+      {
+        "text": "他是我的老师。",
+        "chars": [
+          {
+            "c": "他",
+            "pinyin": "tā"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "老",
+            "pinyin": "lǎo",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "师",
+            "pinyin": "shī",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Dia guru saya.",
+          "en": "He is my teacher.",
+          "zh": "他是我的老师。"
+        },
+        "audio": {
+          "url": "tts:他是我的老师。"
+        },
+        "highlight": [
+          "W-老师"
+        ]
+      },
+      {
+        "text": "老师，请说汉语。",
+        "chars": [
+          {
+            "c": "老",
+            "pinyin": "lǎo",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "师",
+            "pinyin": "shī",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "请",
+            "pinyin": "qǐng",
+            "pointId": "W-请"
+          },
+          {
+            "c": "说",
+            "pinyin": "shuō",
+            "pointId": "W-说"
+          },
+          {
+            "c": "汉",
+            "pinyin": "Hàn",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "语",
+            "pinyin": "yǔ",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Guru, silakan bicara bahasa Mandarin.",
+          "en": "Teacher, please speak Chinese.",
+          "zh": "老师，请说汉语。"
+        },
+        "audio": {
+          "url": "tts:老师，请说汉语。"
+        },
+        "highlight": [
+          "W-老师"
+        ]
+      }
+    ],
+    "collocations": [
+      "汉语老师",
+      "我的老师"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-学生",
+    "level": 1,
+    "version": 1,
+    "hanzi": "学生",
+    "pinyin": "xuésheng",
+    "meaning": {
+      "id": "murid",
+      "en": "student",
+      "zh": "在学校学习的人"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:学生"
+    },
+    "examples": [
+      {
+        "text": "我是学生。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "学",
+            "pinyin": "xué",
+            "pointId": "W-学生"
+          },
+          {
+            "c": "生",
+            "pinyin": "sheng",
+            "pointId": "W-学生"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya murid.",
+          "en": "I am a student.",
+          "zh": "我是学生。"
+        },
+        "audio": {
+          "url": "tts:我是学生。"
+        },
+        "highlight": [
+          "W-学生"
+        ]
+      },
+      {
+        "text": "我是中国学生。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "中",
+            "pinyin": "Zhōng",
+            "pointId": "W-中国"
+          },
+          {
+            "c": "国",
+            "pinyin": "guó",
+            "pointId": "W-中国"
+          },
+          {
+            "c": "学",
+            "pinyin": "xué",
+            "pointId": "W-学生"
+          },
+          {
+            "c": "生",
+            "pinyin": "sheng",
+            "pointId": "W-学生"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya siswa Tiongkok.",
+          "en": "I am a Chinese student.",
+          "zh": "我是中国学生。"
+        },
+        "audio": {
+          "url": "tts:我是中国学生。"
+        },
+        "highlight": [
+          "W-学生"
+        ]
+      }
+    ],
+    "collocations": [
+      "中国学生",
+      "一个学生"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-名字",
+    "level": 1,
+    "version": 1,
+    "hanzi": "名字",
+    "pinyin": "míngzi",
+    "meaning": {
+      "id": "nama",
+      "en": "name",
+      "zh": "人或者东西的称呼"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:名字"
+    },
+    "examples": [
+      {
+        "text": "我的名字叫安妮。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "名",
+            "pinyin": "míng",
+            "pointId": "W-名字"
+          },
+          {
+            "c": "字",
+            "pinyin": "zi",
+            "pointId": "W-名字"
+          },
+          {
+            "c": "叫",
+            "pinyin": "jiào",
+            "pointId": "W-叫"
+          },
+          {
+            "c": "安",
+            "pinyin": "ān"
+          },
+          {
+            "c": "妮",
+            "pinyin": "nī"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Nama saya Ani.",
+          "en": "My name is Ani.",
+          "zh": "我的名字叫安妮。"
+        },
+        "audio": {
+          "url": "tts:我的名字叫安妮。"
+        },
+        "highlight": [
+          "W-名字"
+        ]
+      },
+      {
+        "text": "你叫什么名字？",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "叫",
+            "pinyin": "jiào",
+            "pointId": "W-叫"
+          },
+          {
+            "c": "什",
+            "pinyin": "shén"
+          },
+          {
+            "c": "么",
+            "pinyin": "me"
+          },
+          {
+            "c": "名",
+            "pinyin": "míng",
+            "pointId": "W-名字"
+          },
+          {
+            "c": "字",
+            "pinyin": "zi",
+            "pointId": "W-名字"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Siapa namamu?",
+          "en": "What is your name?",
+          "zh": "你叫什么名字？"
+        },
+        "audio": {
+          "url": "tts:你叫什么名字？"
+        },
+        "highlight": [
+          "W-名字"
+        ]
+      }
+    ],
+    "collocations": [
+      "我的名字",
+      "叫什么名字"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-谢谢",
+    "level": 1,
+    "version": 1,
+    "hanzi": "谢谢",
+    "pinyin": "xièxie",
+    "meaning": {
+      "id": "terima kasih",
+      "en": "thank you",
+      "zh": "表示感谢"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:谢谢"
+    },
+    "examples": [
+      {
+        "text": "谢谢你！",
+        "chars": [
+          {
+            "c": "谢",
+            "pinyin": "xiè",
+            "pointId": "W-谢谢"
+          },
+          {
+            "c": "谢",
+            "pinyin": "xie",
+            "pointId": "W-谢谢"
+          },
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "！"
+          }
+        ],
+        "translation": {
+          "id": "Terima kasih!",
+          "en": "Thank you!",
+          "zh": "谢谢你！"
+        },
+        "audio": {
+          "url": "tts:谢谢你！"
+        },
+        "highlight": [
+          "W-谢谢"
+        ]
+      },
+      {
+        "text": "谢谢老师！",
+        "chars": [
+          {
+            "c": "谢",
+            "pinyin": "xiè",
+            "pointId": "W-谢谢"
+          },
+          {
+            "c": "谢",
+            "pinyin": "xie",
+            "pointId": "W-谢谢"
+          },
+          {
+            "c": "老",
+            "pinyin": "lǎo",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "师",
+            "pinyin": "shī",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "！"
+          }
+        ],
+        "translation": {
+          "id": "Terima kasih, guru!",
+          "en": "Thank you, teacher!",
+          "zh": "谢谢老师！"
+        },
+        "audio": {
+          "url": "tts:谢谢老师！"
+        },
+        "highlight": [
+          "W-谢谢"
+        ]
+      }
+    ],
+    "collocations": [
+      "谢谢你",
+      "谢谢老师"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-再见",
+    "level": 1,
+    "version": 1,
+    "hanzi": "再见",
+    "pinyin": "zàijiàn",
+    "meaning": {
+      "id": "sampai jumpa",
+      "en": "goodbye",
+      "zh": "分别时说的话"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:再见"
+    },
+    "examples": [
+      {
+        "text": "老师，再见！",
+        "chars": [
+          {
+            "c": "老",
+            "pinyin": "lǎo",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "师",
+            "pinyin": "shī",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "再",
+            "pinyin": "zài",
+            "pointId": "W-再见"
+          },
+          {
+            "c": "见",
+            "pinyin": "jiàn",
+            "pointId": "W-再见"
+          },
+          {
+            "c": "！"
+          }
+        ],
+        "translation": {
+          "id": "Guru, sampai jumpa!",
+          "en": "Goodbye, teacher!",
+          "zh": "老师，再见！"
+        },
+        "audio": {
+          "url": "tts:老师，再见！"
+        },
+        "highlight": [
+          "W-再见"
+        ]
+      },
+      {
+        "text": "明天再见！",
+        "chars": [
+          {
+            "c": "明",
+            "pinyin": "míng"
+          },
+          {
+            "c": "天",
+            "pinyin": "tiān"
+          },
+          {
+            "c": "再",
+            "pinyin": "zài",
+            "pointId": "W-再见"
+          },
+          {
+            "c": "见",
+            "pinyin": "jiàn",
+            "pointId": "W-再见"
+          },
+          {
+            "c": "！"
+          }
+        ],
+        "translation": {
+          "id": "Sampai jumpa besok!",
+          "en": "See you tomorrow!",
+          "zh": "明天再见！"
+        },
+        "audio": {
+          "url": "tts:明天再见！"
+        },
+        "highlight": [
+          "W-再见"
+        ]
+      }
+    ],
+    "collocations": [
+      "老师，再见",
+      "明天再见"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-姓",
+    "level": 1,
+    "version": 1,
+    "hanzi": "姓",
+    "pinyin": "xìng",
+    "meaning": {
+      "id": "marga",
+      "en": "surname",
+      "zh": "家族的名字"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      },
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:姓"
+    },
+    "examples": [
+      {
+        "text": "我姓王。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "姓",
+            "pinyin": "xìng",
+            "pointId": "W-姓"
+          },
+          {
+            "c": "王",
+            "pinyin": "wáng"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Marga saya Wang.",
+          "en": "My surname is Wang.",
+          "zh": "我姓王。"
+        },
+        "audio": {
+          "url": "tts:我姓王。"
+        },
+        "highlight": [
+          "W-姓"
+        ]
+      },
+      {
+        "text": "您姓什么？",
+        "chars": [
+          {
+            "c": "您",
+            "pinyin": "nín"
+          },
+          {
+            "c": "姓",
+            "pinyin": "xìng",
+            "pointId": "W-姓"
+          },
+          {
+            "c": "什",
+            "pinyin": "shén"
+          },
+          {
+            "c": "么",
+            "pinyin": "me"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Marga Anda apa?",
+          "en": "What is your surname?",
+          "zh": "您姓什么？"
+        },
+        "audio": {
+          "url": "tts:您姓什么？"
+        },
+        "highlight": [
+          "W-姓"
+        ]
+      }
+    ],
+    "collocations": [
+      "我姓王",
+      "您贵姓"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-叫",
+    "level": 1,
+    "version": 1,
+    "hanzi": "叫",
+    "pinyin": "jiào",
+    "meaning": {
+      "id": "bernama",
+      "en": "to be called",
+      "zh": "名字是……"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:叫"
+    },
+    "examples": [
+      {
+        "text": "我叫安妮。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "叫",
+            "pinyin": "jiào",
+            "pointId": "W-叫"
+          },
+          {
+            "c": "安",
+            "pinyin": "ān"
+          },
+          {
+            "c": "妮",
+            "pinyin": "nī"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Nama saya Ani.",
+          "en": "My name is Ani.",
+          "zh": "我叫安妮。"
+        },
+        "audio": {
+          "url": "tts:我叫安妮。"
+        },
+        "highlight": [
+          "W-叫"
+        ]
+      },
+      {
+        "text": "他叫大明。",
+        "chars": [
+          {
+            "c": "他",
+            "pinyin": "tā"
+          },
+          {
+            "c": "叫",
+            "pinyin": "jiào",
+            "pointId": "W-叫"
+          },
+          {
+            "c": "大",
+            "pinyin": "dà"
+          },
+          {
+            "c": "明",
+            "pinyin": "míng"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Namanya Daming.",
+          "en": "His name is Daming.",
+          "zh": "他叫大明。"
+        },
+        "audio": {
+          "url": "tts:他叫大明。"
+        },
+        "highlight": [
+          "W-叫"
+        ]
+      }
+    ],
+    "collocations": [
+      "我叫安妮",
+      "叫什么"
+    ],
+    "charIds": [
+      "C-叫"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-认识",
+    "level": 1,
+    "version": 1,
+    "hanzi": "认识",
+    "pinyin": "rènshi",
+    "meaning": {
+      "id": "kenal",
+      "en": "to know (someone)",
+      "zh": "知道并见过"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:认识"
+    },
+    "examples": [
+      {
+        "text": "很高兴认识你。",
+        "chars": [
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "高",
+            "pinyin": "gāo",
+            "pointId": "W-高兴"
+          },
+          {
+            "c": "兴",
+            "pinyin": "xìng",
+            "pointId": "W-高兴"
+          },
+          {
+            "c": "认",
+            "pinyin": "rèn",
+            "pointId": "W-认识"
+          },
+          {
+            "c": "识",
+            "pinyin": "shi",
+            "pointId": "W-认识"
+          },
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Senang berkenalan denganmu.",
+          "en": "Nice to meet you.",
+          "zh": "很高兴认识你。"
+        },
+        "audio": {
+          "url": "tts:很高兴认识你。"
+        },
+        "highlight": [
+          "W-认识"
+        ]
+      },
+      {
+        "text": "我认识他。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "认",
+            "pinyin": "rèn",
+            "pointId": "W-认识"
+          },
+          {
+            "c": "识",
+            "pinyin": "shi",
+            "pointId": "W-认识"
+          },
+          {
+            "c": "他",
+            "pinyin": "tā"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya kenal dia.",
+          "en": "I know him.",
+          "zh": "我认识他。"
+        },
+        "audio": {
+          "url": "tts:我认识他。"
+        },
+        "highlight": [
+          "W-认识"
+        ]
+      }
+    ],
+    "collocations": [
+      "认识你",
+      "很高兴认识你"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-高兴",
+    "level": 1,
+    "version": 1,
+    "hanzi": "高兴",
+    "pinyin": "gāoxìng",
+    "meaning": {
+      "id": "senang",
+      "en": "happy",
+      "zh": "心里很快乐"
+    },
+    "pos": [
+      {
+        "pos": "形容词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:高兴"
+    },
+    "examples": [
+      {
+        "text": "今天很高兴。",
+        "chars": [
+          {
+            "c": "今",
+            "pinyin": "jīn"
+          },
+          {
+            "c": "天",
+            "pinyin": "tiān"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "高",
+            "pinyin": "gāo",
+            "pointId": "W-高兴"
+          },
+          {
+            "c": "兴",
+            "pinyin": "xìng",
+            "pointId": "W-高兴"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Hari ini saya senang.",
+          "en": "I am happy today.",
+          "zh": "今天很高兴。"
+        },
+        "audio": {
+          "url": "tts:今天很高兴。"
+        },
+        "highlight": [
+          "W-高兴"
+        ]
+      },
+      {
+        "text": "认识你很高兴。",
+        "chars": [
+          {
+            "c": "认",
+            "pinyin": "rèn",
+            "pointId": "W-认识"
+          },
+          {
+            "c": "识",
+            "pinyin": "shi",
+            "pointId": "W-认识"
+          },
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "高",
+            "pinyin": "gāo",
+            "pointId": "W-高兴"
+          },
+          {
+            "c": "兴",
+            "pinyin": "xìng",
+            "pointId": "W-高兴"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Senang berkenalan denganmu.",
+          "en": "Nice to meet you.",
+          "zh": "认识你很高兴。"
+        },
+        "audio": {
+          "url": "tts:认识你很高兴。"
+        },
+        "highlight": [
+          "W-高兴"
+        ]
+      }
+    ],
+    "collocations": [
+      "很高兴",
+      "不高兴"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-朋友",
+    "level": 1,
+    "version": 1,
+    "hanzi": "朋友",
+    "pinyin": "péngyou",
+    "meaning": {
+      "id": "teman",
+      "en": "friend",
+      "zh": "有交情的人"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:朋友"
+    },
+    "examples": [
+      {
+        "text": "他是我的朋友。",
+        "chars": [
+          {
+            "c": "他",
+            "pinyin": "tā"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "朋",
+            "pinyin": "péng",
+            "pointId": "W-朋友"
+          },
+          {
+            "c": "友",
+            "pinyin": "you",
+            "pointId": "W-朋友"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Dia teman saya.",
+          "en": "He is my friend.",
+          "zh": "他是我的朋友。"
+        },
+        "audio": {
+          "url": "tts:他是我的朋友。"
+        },
+        "highlight": [
+          "W-朋友"
+        ]
+      },
+      {
+        "text": "我们是朋友。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "们",
+            "pinyin": "men"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "朋",
+            "pinyin": "péng",
+            "pointId": "W-朋友"
+          },
+          {
+            "c": "友",
+            "pinyin": "you",
+            "pointId": "W-朋友"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Kami teman.",
+          "en": "We are friends.",
+          "zh": "我们是朋友。"
+        },
+        "audio": {
+          "url": "tts:我们是朋友。"
+        },
+        "highlight": [
+          "W-朋友"
+        ]
+      }
+    ],
+    "collocations": [
+      "我的朋友",
+      "中国朋友"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-工作",
+    "level": 1,
+    "version": 1,
+    "hanzi": "工作",
+    "pinyin": "gōngzuò",
+    "meaning": {
+      "id": "pekerjaan",
+      "en": "job",
+      "zh": "做的事、职业"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      },
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:工作"
+    },
+    "examples": [
+      {
+        "text": "你在哪儿工作？",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "在",
+            "pinyin": "zài"
+          },
+          {
+            "c": "哪",
+            "pinyin": "nǎr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "工",
+            "pinyin": "gōng",
+            "pointId": "W-工作"
+          },
+          {
+            "c": "作",
+            "pinyin": "zuò",
+            "pointId": "W-工作"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Di mana kamu bekerja?",
+          "en": "Where do you work?",
+          "zh": "你在哪儿工作？"
+        },
+        "audio": {
+          "url": "tts:你在哪儿工作？"
+        },
+        "highlight": [
+          "W-工作"
+        ]
+      },
+      {
+        "text": "我喜欢我的工作。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "喜",
+            "pinyin": "xǐ"
+          },
+          {
+            "c": "欢",
+            "pinyin": "huan"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "工",
+            "pinyin": "gōng",
+            "pointId": "W-工作"
+          },
+          {
+            "c": "作",
+            "pinyin": "zuò",
+            "pointId": "W-工作"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya suka pekerjaan saya.",
+          "en": "I like my job.",
+          "zh": "我喜欢我的工作。"
+        },
+        "audio": {
+          "url": "tts:我喜欢我的工作。"
+        },
+        "highlight": [
+          "W-工作"
+        ]
+      }
+    ],
+    "collocations": [
+      "在银行工作",
+      "工作的时间"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-国家",
+    "level": 1,
+    "version": 1,
+    "hanzi": "国家",
+    "pinyin": "guójiā",
+    "meaning": {
+      "id": "negara",
+      "en": "country",
+      "zh": "中国、印尼这样的地方"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:国家"
+    },
+    "examples": [
+      {
+        "text": "你是哪国人？",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "哪",
+            "pinyin": "nǎ"
+          },
+          {
+            "c": "国",
+            "pinyin": "guó"
+          },
+          {
+            "c": "人",
+            "pinyin": "rén"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Kamu orang negara mana?",
+          "en": "Which country are you from?",
+          "zh": "你是哪国人？"
+        },
+        "audio": {
+          "url": "tts:你是哪国人？"
+        },
+        "highlight": [
+          "W-国家"
+        ]
+      },
+      {
+        "text": "中国是一个国家。",
+        "chars": [
+          {
+            "c": "中",
+            "pinyin": "Zhōng",
+            "pointId": "W-中国"
+          },
+          {
+            "c": "国",
+            "pinyin": "guó",
+            "pointId": "W-中国"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "一",
+            "pinyin": "yí"
+          },
+          {
+            "c": "个",
+            "pinyin": "gè"
+          },
+          {
+            "c": "国",
+            "pinyin": "guó",
+            "pointId": "W-国家"
+          },
+          {
+            "c": "家",
+            "pinyin": "jiā",
+            "pointId": "W-国家"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Tiongkok adalah sebuah negara.",
+          "en": "China is a country.",
+          "zh": "中国是一个国家。"
+        },
+        "audio": {
+          "url": "tts:中国是一个国家。"
+        },
+        "highlight": [
+          "W-国家"
+        ]
+      }
+    ],
+    "collocations": [
+      "哪个国家",
+      "我的国家"
+    ],
+    "charIds": [
+      "C-国"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-中国",
+    "level": 1,
+    "version": 1,
+    "hanzi": "中国",
+    "pinyin": "Zhōngguó",
+    "meaning": {
+      "id": "Tiongkok",
+      "en": "China",
+      "zh": "亚洲东部的国家"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:中国"
+    },
+    "examples": [
+      {
+        "text": "我想去中国。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng",
+            "pointId": "W-想"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "中",
+            "pinyin": "Zhōng",
+            "pointId": "W-中国"
+          },
+          {
+            "c": "国",
+            "pinyin": "guó",
+            "pointId": "W-中国"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya ingin ke Tiongkok.",
+          "en": "I want to go to China.",
+          "zh": "我想去中国。"
+        },
+        "audio": {
+          "url": "tts:我想去中国。"
+        },
+        "highlight": [
+          "W-中国"
+        ]
+      },
+      {
+        "text": "中国很大。",
+        "chars": [
+          {
+            "c": "中",
+            "pinyin": "Zhōng",
+            "pointId": "W-中国"
+          },
+          {
+            "c": "国",
+            "pinyin": "guó",
+            "pointId": "W-中国"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "大",
+            "pinyin": "dà"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Tiongkok sangat besar.",
+          "en": "China is big.",
+          "zh": "中国很大。"
+        },
+        "audio": {
+          "url": "tts:中国很大。"
+        },
+        "highlight": [
+          "W-中国"
+        ]
+      }
+    ],
+    "collocations": [
+      "去中国",
+      "中国学生"
+    ],
+    "charIds": [
+      "C-国"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-汉语",
+    "level": 1,
+    "version": 1,
+    "hanzi": "汉语",
+    "pinyin": "Hànyǔ",
+    "meaning": {
+      "id": "bahasa Mandarin",
+      "en": "Chinese",
+      "zh": "中国的语言"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:汉语"
+    },
+    "examples": [
+      {
+        "text": "我学习汉语。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "学",
+            "pinyin": "xué"
+          },
+          {
+            "c": "习",
+            "pinyin": "xí"
+          },
+          {
+            "c": "汉",
+            "pinyin": "Hàn",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "语",
+            "pinyin": "yǔ",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya belajar bahasa Mandarin.",
+          "en": "I study Chinese.",
+          "zh": "我学习汉语。"
+        },
+        "audio": {
+          "url": "tts:我学习汉语。"
+        },
+        "highlight": [
+          "W-汉语"
+        ]
+      },
+      {
+        "text": "汉语不难。",
+        "chars": [
+          {
+            "c": "汉",
+            "pinyin": "Hàn",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "语",
+            "pinyin": "yǔ",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "不",
+            "pinyin": "bù"
+          },
+          {
+            "c": "难",
+            "pinyin": "nán"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Bahasa Mandarin tidak sulit.",
+          "en": "Chinese is not difficult.",
+          "zh": "汉语不难。"
+        },
+        "audio": {
+          "url": "tts:汉语不难。"
+        },
+        "highlight": [
+          "W-汉语"
+        ]
+      }
+    ],
+    "collocations": [
+      "说汉语",
+      "汉语老师"
+    ],
+    "charIds": [
+      "C-语"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-会",
+    "level": 1,
+    "version": 1,
+    "hanzi": "会",
+    "pinyin": "huì",
+    "meaning": {
+      "id": "bisa",
+      "en": "can",
+      "zh": "有能力做"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:会"
+    },
+    "examples": [
+      {
+        "text": "我会说汉语。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "会",
+            "pinyin": "huì",
+            "pointId": "W-会"
+          },
+          {
+            "c": "说",
+            "pinyin": "shuō",
+            "pointId": "W-说"
+          },
+          {
+            "c": "汉",
+            "pinyin": "Hàn",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "语",
+            "pinyin": "yǔ",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya bisa berbahasa Mandarin.",
+          "en": "I can speak Chinese.",
+          "zh": "我会说汉语。"
+        },
+        "audio": {
+          "url": "tts:我会说汉语。"
+        },
+        "highlight": [
+          "W-会"
+        ]
+      },
+      {
+        "text": "我会写汉字。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "会",
+            "pinyin": "huì",
+            "pointId": "W-会"
+          },
+          {
+            "c": "写",
+            "pinyin": "xiě"
+          },
+          {
+            "c": "汉",
+            "pinyin": "hàn"
+          },
+          {
+            "c": "字",
+            "pinyin": "zì"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya bisa menulis huruf Han.",
+          "en": "I can write Chinese characters.",
+          "zh": "我会写汉字。"
+        },
+        "audio": {
+          "url": "tts:我会写汉字。"
+        },
+        "highlight": [
+          "W-会"
+        ]
+      }
+    ],
+    "collocations": [
+      "会说汉语",
+      "不会写"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-说",
+    "level": 1,
+    "version": 1,
+    "hanzi": "说",
+    "pinyin": "shuō",
+    "meaning": {
+      "id": "berbicara",
+      "en": "speak",
+      "zh": "用嘴表达"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:说"
+    },
+    "examples": [
+      {
+        "text": "请说汉语。",
+        "chars": [
+          {
+            "c": "请",
+            "pinyin": "qǐng",
+            "pointId": "W-请"
+          },
+          {
+            "c": "说",
+            "pinyin": "shuō",
+            "pointId": "W-说"
+          },
+          {
+            "c": "汉",
+            "pinyin": "Hàn",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "语",
+            "pinyin": "yǔ",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Silakan bicara bahasa Mandarin.",
+          "en": "Please speak Chinese.",
+          "zh": "请说汉语。"
+        },
+        "audio": {
+          "url": "tts:请说汉语。"
+        },
+        "highlight": [
+          "W-说"
+        ]
+      },
+      {
+        "text": "你说什么？",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "说",
+            "pinyin": "shuō",
+            "pointId": "W-说"
+          },
+          {
+            "c": "什",
+            "pinyin": "shén"
+          },
+          {
+            "c": "么",
+            "pinyin": "me"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Apa yang kamu katakan?",
+          "en": "What did you say?",
+          "zh": "你说什么？"
+        },
+        "audio": {
+          "url": "tts:你说什么？"
+        },
+        "highlight": [
+          "W-说"
+        ]
+      }
+    ],
+    "collocations": [
+      "说汉语",
+      "再说一次"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-一点",
+    "level": 1,
+    "version": 1,
+    "hanzi": "一点",
+    "pinyin": "yìdiǎn",
+    "meaning": {
+      "id": "sedikit",
+      "en": "a little",
+      "zh": "数量很少"
+    },
+    "pos": [
+      {
+        "pos": "数量词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:一点"
+    },
+    "examples": [
+      {
+        "text": "我会说一点汉语。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "会",
+            "pinyin": "huì",
+            "pointId": "W-会"
+          },
+          {
+            "c": "说",
+            "pinyin": "shuō",
+            "pointId": "W-说"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì",
+            "pointId": "W-一点"
+          },
+          {
+            "c": "点",
+            "pinyin": "diǎn",
+            "pointId": "W-一点"
+          },
+          {
+            "c": "汉",
+            "pinyin": "Hàn",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "语",
+            "pinyin": "yǔ",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya bisa sedikit bahasa Mandarin.",
+          "en": "I can speak a little Chinese.",
+          "zh": "我会说一点汉语。"
+        },
+        "audio": {
+          "url": "tts:我会说一点汉语。"
+        },
+        "highlight": [
+          "W-一点"
+        ]
+      },
+      {
+        "text": "我有一点钱。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "有",
+            "pinyin": "yǒu"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì",
+            "pointId": "W-一点"
+          },
+          {
+            "c": "点",
+            "pinyin": "diǎn",
+            "pointId": "W-一点"
+          },
+          {
+            "c": "钱",
+            "pinyin": "qián",
+            "pointId": "W-钱"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya punya sedikit uang.",
+          "en": "I have a little money.",
+          "zh": "我有一点钱。"
+        },
+        "audio": {
+          "url": "tts:我有一点钱。"
+        },
+        "highlight": [
+          "W-一点"
+        ]
+      }
+    ],
+    "collocations": [
+      "一点汉语",
+      "一点钱"
+    ],
+    "charIds": [
+      "C-点"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-菜单",
+    "level": 2,
+    "version": 1,
+    "hanzi": "菜单",
+    "pinyin": "càidān",
+    "meaning": {
+      "id": "menu",
+      "en": "menu",
+      "zh": "饭馆里写菜名的单子"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:菜单"
+    },
+    "examples": [
+      {
+        "text": "服务员，请给我菜单。",
+        "chars": [
+          {
+            "c": "服",
+            "pinyin": "fú",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "务",
+            "pinyin": "wù",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "员",
+            "pinyin": "yuán",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "请",
+            "pinyin": "qǐng",
+            "pointId": "W-请"
+          },
+          {
+            "c": "给",
+            "pinyin": "gěi",
+            "pointId": "W-给"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-菜单"
+          },
+          {
+            "c": "单",
+            "pinyin": "dān",
+            "pointId": "W-菜单"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Pelayan, tolong beri saya menu.",
+          "en": "Waiter, the menu please.",
+          "zh": "服务员，请给我菜单。"
+        },
+        "audio": {
+          "url": "tts:服务员，请给我菜单。"
+        },
+        "highlight": [
+          "W-菜单"
+        ]
+      },
+      {
+        "text": "菜单在这儿。",
+        "chars": [
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-菜单"
+          },
+          {
+            "c": "单",
+            "pinyin": "dān",
+            "pointId": "W-菜单"
+          },
+          {
+            "c": "在",
+            "pinyin": "zài"
+          },
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Menunya di sini.",
+          "en": "The menu is here.",
+          "zh": "菜单在这儿。"
+        },
+        "audio": {
+          "url": "tts:菜单在这儿。"
+        },
+        "highlight": [
+          "W-菜单"
+        ]
+      }
+    ],
+    "collocations": [
+      "给我菜单",
+      "看菜单"
+    ],
+    "charIds": [
+      "C-菜",
+      "C-单"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-米饭",
+    "level": 2,
+    "version": 1,
+    "hanzi": "米饭",
+    "pinyin": "mǐfàn",
+    "meaning": {
+      "id": "nasi",
+      "en": "rice",
+      "zh": "用米做的主食"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:米饭"
+    },
+    "examples": [
+      {
+        "text": "我要一碗米饭。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "要",
+            "pinyin": "yào",
+            "pointId": "W-要"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "碗",
+            "pinyin": "wǎn"
+          },
+          {
+            "c": "米",
+            "pinyin": "mǐ",
+            "pointId": "W-米饭"
+          },
+          {
+            "c": "饭",
+            "pinyin": "fàn",
+            "pointId": "W-米饭"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya mau semangkuk nasi.",
+          "en": "I want a bowl of rice.",
+          "zh": "我要一碗米饭。"
+        },
+        "audio": {
+          "url": "tts:我要一碗米饭。"
+        },
+        "highlight": [
+          "W-米饭"
+        ]
+      },
+      {
+        "text": "米饭很好吃。",
+        "chars": [
+          {
+            "c": "米",
+            "pinyin": "mǐ",
+            "pointId": "W-米饭"
+          },
+          {
+            "c": "饭",
+            "pinyin": "fàn",
+            "pointId": "W-米饭"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "好",
+            "pinyin": "hǎo"
+          },
+          {
+            "c": "吃",
+            "pinyin": "chī"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Nasinya enak.",
+          "en": "The rice is tasty.",
+          "zh": "米饭很好吃。"
+        },
+        "audio": {
+          "url": "tts:米饭很好吃。"
+        },
+        "highlight": [
+          "W-米饭"
+        ]
+      }
+    ],
+    "collocations": [
+      "一碗米饭",
+      "吃米饭"
+    ],
+    "charIds": [
+      "C-饭"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-面条",
+    "level": 2,
+    "version": 1,
+    "hanzi": "面条",
+    "pinyin": "miàntiáo",
+    "meaning": {
+      "id": "mi",
+      "en": "noodles",
+      "zh": "用面粉做的长条形食物"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:面条"
+    },
+    "examples": [
+      {
+        "text": "我想吃面条。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng",
+            "pointId": "W-想"
+          },
+          {
+            "c": "吃",
+            "pinyin": "chī"
+          },
+          {
+            "c": "面",
+            "pinyin": "miàn",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "条",
+            "pinyin": "tiáo",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya mau makan mi.",
+          "en": "I want to eat noodles.",
+          "zh": "我想吃面条。"
+        },
+        "audio": {
+          "url": "tts:我想吃面条。"
+        },
+        "highlight": [
+          "W-面条"
+        ]
+      },
+      {
+        "text": "我要吃面条。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "要",
+            "pinyin": "yào",
+            "pointId": "W-要"
+          },
+          {
+            "c": "吃",
+            "pinyin": "chī"
+          },
+          {
+            "c": "面",
+            "pinyin": "miàn",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "条",
+            "pinyin": "tiáo",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya mau makan mi.",
+          "en": "I want to eat noodles.",
+          "zh": "我要吃面条。"
+        },
+        "audio": {
+          "url": "tts:我要吃面条。"
+        },
+        "highlight": [
+          "W-面条"
+        ]
+      }
+    ],
+    "collocations": [
+      "一碗面条",
+      "吃面条"
+    ],
+    "charIds": [
+      "C-面"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-杯",
+    "level": 2,
+    "version": 1,
+    "hanzi": "杯",
+    "pinyin": "bēi",
+    "meaning": {
+      "id": "cangkir (kata penggolong)",
+      "en": "cup (measure word)",
+      "zh": "装饮料的容器，也是量词"
+    },
+    "pos": [
+      {
+        "pos": "量词",
+        "level": 2
+      },
+      {
+        "pos": "名词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:杯"
+    },
+    "examples": [
+      {
+        "text": "我想喝一杯茶。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng",
+            "pointId": "W-想"
+          },
+          {
+            "c": "喝",
+            "pinyin": "hē"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "杯",
+            "pinyin": "bēi"
+          },
+          {
+            "c": "茶",
+            "pinyin": "chá",
+            "pointId": "W-茶"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya mau minum secangkir teh.",
+          "en": "I want to drink a cup of tea.",
+          "zh": "我想喝一杯茶。"
+        },
+        "audio": {
+          "url": "tts:我想喝一杯茶。"
+        },
+        "highlight": [
+          "W-杯"
+        ]
+      },
+      {
+        "text": "我要一杯水。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "要",
+            "pinyin": "yào",
+            "pointId": "W-要"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "杯",
+            "pinyin": "bēi"
+          },
+          {
+            "c": "水",
+            "pinyin": "shuǐ",
+            "pointId": "W-水"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya mau segelas air.",
+          "en": "I want a glass of water.",
+          "zh": "我要一杯水。"
+        },
+        "audio": {
+          "url": "tts:我要一杯水。"
+        },
+        "highlight": [
+          "W-杯"
+        ]
+      }
+    ],
+    "collocations": [
+      "一杯茶",
+      "一杯咖啡"
+    ],
+    "charIds": [
+      "C-杯"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-碗",
+    "level": 2,
+    "version": 1,
+    "hanzi": "碗",
+    "pinyin": "wǎn",
+    "meaning": {
+      "id": "mangkuk (kata penggolong)",
+      "en": "bowl (measure word)",
+      "zh": "装饭菜的容器，也是量词"
+    },
+    "pos": [
+      {
+        "pos": "量词",
+        "level": 2
+      },
+      {
+        "pos": "名词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:碗"
+    },
+    "examples": [
+      {
+        "text": "我要一碗面条。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "要",
+            "pinyin": "yào",
+            "pointId": "W-要"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "碗",
+            "pinyin": "wǎn"
+          },
+          {
+            "c": "面",
+            "pinyin": "miàn",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "条",
+            "pinyin": "tiáo",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya mau semangkuk mi.",
+          "en": "I want a bowl of noodles.",
+          "zh": "我要一碗面条。"
+        },
+        "audio": {
+          "url": "tts:我要一碗面条。"
+        },
+        "highlight": [
+          "W-碗"
+        ]
+      },
+      {
+        "text": "碗在这儿。",
+        "chars": [
+          {
+            "c": "碗",
+            "pinyin": "wǎn",
+            "pointId": "W-碗"
+          },
+          {
+            "c": "在",
+            "pinyin": "zài"
+          },
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Mangkuknya di sini.",
+          "en": "The bowl is here.",
+          "zh": "碗在这儿。"
+        },
+        "audio": {
+          "url": "tts:碗在这儿。"
+        },
+        "highlight": [
+          "W-碗"
+        ]
+      }
+    ],
+    "collocations": [
+      "一碗米饭",
+      "两碗面条"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-服务员",
+    "level": 1,
+    "version": 1,
+    "hanzi": "服务员",
+    "pinyin": "fúwùyuán",
+    "meaning": {
+      "id": "pelayan",
+      "en": "waiter",
+      "zh": "饭馆里为客人服务的人"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:服务员"
+    },
+    "examples": [
+      {
+        "text": "服务员，请给我菜单。",
+        "chars": [
+          {
+            "c": "服",
+            "pinyin": "fú",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "务",
+            "pinyin": "wù",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "员",
+            "pinyin": "yuán",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "请",
+            "pinyin": "qǐng",
+            "pointId": "W-请"
+          },
+          {
+            "c": "给",
+            "pinyin": "gěi",
+            "pointId": "W-给"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-菜单"
+          },
+          {
+            "c": "单",
+            "pinyin": "dān",
+            "pointId": "W-菜单"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Pelayan, tolong beri saya menu.",
+          "en": "Waiter, the menu please.",
+          "zh": "服务员，请给我菜单。"
+        },
+        "audio": {
+          "url": "tts:服务员，请给我菜单。"
+        },
+        "highlight": [
+          "W-服务员"
+        ]
+      },
+      {
+        "text": "服务员，您好！",
+        "chars": [
+          {
+            "c": "服",
+            "pinyin": "fú",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "务",
+            "pinyin": "wù",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "员",
+            "pinyin": "yuán",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "您",
+            "pinyin": "nín"
+          },
+          {
+            "c": "好",
+            "pinyin": "hǎo"
+          },
+          {
+            "c": "！"
+          }
+        ],
+        "translation": {
+          "id": "Pelayan, halo!",
+          "en": "Waiter, hello!",
+          "zh": "服务员，您好！"
+        },
+        "audio": {
+          "url": "tts:服务员，您好！"
+        },
+        "highlight": [
+          "W-服务员"
+        ]
+      }
+    ],
+    "collocations": [
+      "叫服务员",
+      "服务员，结账"
+    ],
+    "charIds": [
+      "C-员"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-想",
+    "level": 1,
+    "version": 1,
+    "hanzi": "想",
+    "pinyin": "xiǎng",
+    "meaning": {
+      "id": "ingin",
+      "en": "want",
+      "zh": "希望做某事"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:想"
+    },
+    "examples": [
+      {
+        "text": "我想喝一杯茶。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng",
+            "pointId": "W-想"
+          },
+          {
+            "c": "喝",
+            "pinyin": "hē"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "杯",
+            "pinyin": "bēi"
+          },
+          {
+            "c": "茶",
+            "pinyin": "chá",
+            "pointId": "W-茶"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya ingin minum segelas teh.",
+          "en": "I want to drink a cup of tea.",
+          "zh": "我想喝一杯茶。"
+        },
+        "audio": {
+          "url": "tts:我想喝一杯茶。"
+        },
+        "highlight": [
+          "W-想"
+        ]
+      },
+      {
+        "text": "我想回家。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng",
+            "pointId": "W-想"
+          },
+          {
+            "c": "回",
+            "pinyin": "huí"
+          },
+          {
+            "c": "家",
+            "pinyin": "jiā"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya ingin pulang.",
+          "en": "I want to go home.",
+          "zh": "我想回家。"
+        },
+        "audio": {
+          "url": "tts:我想回家。"
+        },
+        "highlight": [
+          "W-想"
+        ]
+      }
+    ],
+    "collocations": [
+      "想喝",
+      "想去中国"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-要",
+    "level": 1,
+    "version": 1,
+    "hanzi": "要",
+    "pinyin": "yào",
+    "meaning": {
+      "id": "mau",
+      "en": "want",
+      "zh": "希望得到"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:要"
+    },
+    "examples": [
+      {
+        "text": "我要一碗面条。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "要",
+            "pinyin": "yào",
+            "pointId": "W-要"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "碗",
+            "pinyin": "wǎn"
+          },
+          {
+            "c": "面",
+            "pinyin": "miàn",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "条",
+            "pinyin": "tiáo",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya mau semangkuk mi.",
+          "en": "I want a bowl of noodles.",
+          "zh": "我要一碗面条。"
+        },
+        "audio": {
+          "url": "tts:我要一碗面条。"
+        },
+        "highlight": [
+          "W-要"
+        ]
+      },
+      {
+        "text": "你要什么？",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "要",
+            "pinyin": "yào",
+            "pointId": "W-要"
+          },
+          {
+            "c": "什",
+            "pinyin": "shén"
+          },
+          {
+            "c": "么",
+            "pinyin": "me"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Kamu mau apa?",
+          "en": "What do you want?",
+          "zh": "你要什么？"
+        },
+        "audio": {
+          "url": "tts:你要什么？"
+        },
+        "highlight": [
+          "W-要"
+        ]
+      }
+    ],
+    "collocations": [
+      "我要茶",
+      "不要辣的"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-一共",
+    "level": 2,
+    "version": 1,
+    "hanzi": "一共",
+    "pinyin": "yígòng",
+    "meaning": {
+      "id": "seluruhnya",
+      "en": "in total",
+      "zh": "加起来的总数"
+    },
+    "pos": [
+      {
+        "pos": "副词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:一共"
+    },
+    "examples": [
+      {
+        "text": "一共多少钱？",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yí",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "共",
+            "pinyin": "gòng",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "多",
+            "pinyin": "duō",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "少",
+            "pinyin": "shao",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "钱",
+            "pinyin": "qián",
+            "pointId": "W-钱"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Seluruhnya berapa?",
+          "en": "How much is it in total?",
+          "zh": "一共多少钱？"
+        },
+        "audio": {
+          "url": "tts:一共多少钱？"
+        },
+        "highlight": [
+          "W-一共"
+        ]
+      },
+      {
+        "text": "一共五个人。",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yí",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "共",
+            "pinyin": "gòng",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "五",
+            "pinyin": "wǔ"
+          },
+          {
+            "c": "个",
+            "pinyin": "gè"
+          },
+          {
+            "c": "人",
+            "pinyin": "rén"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Seluruhnya lima orang.",
+          "en": "Five people in total.",
+          "zh": "一共五个人。"
+        },
+        "audio": {
+          "url": "tts:一共五个人。"
+        },
+        "highlight": [
+          "W-一共"
+        ]
+      }
+    ],
+    "collocations": [
+      "一共多少钱",
+      "一共五十八块"
+    ],
+    "charIds": [
+      "C-共"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-菜",
+    "level": 1,
+    "version": 1,
+    "hanzi": "菜",
+    "pinyin": "cài",
+    "meaning": {
+      "id": "masakan",
+      "en": "dish",
+      "zh": "做好的食物"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:菜"
+    },
+    "examples": [
+      {
+        "text": "这儿的菜很好吃。",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-菜"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "好",
+            "pinyin": "hǎo"
+          },
+          {
+            "c": "吃",
+            "pinyin": "chī"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Masakan di sini enak.",
+          "en": "The food here is tasty.",
+          "zh": "这儿的菜很好吃。"
+        },
+        "audio": {
+          "url": "tts:这儿的菜很好吃。"
+        },
+        "highlight": [
+          "W-菜"
+        ]
+      },
+      {
+        "text": "这个菜很好吃。",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhè"
+          },
+          {
+            "c": "个",
+            "pinyin": "ge"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-菜"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "好",
+            "pinyin": "hǎo"
+          },
+          {
+            "c": "吃",
+            "pinyin": "chī"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Masakan ini enak.",
+          "en": "This dish is tasty.",
+          "zh": "这个菜很好吃。"
+        },
+        "audio": {
+          "url": "tts:这个菜很好吃。"
+        },
+        "highlight": [
+          "W-菜"
+        ]
+      }
+    ],
+    "collocations": [
+      "点菜",
+      "一个菜"
+    ],
+    "charIds": [
+      "C-菜"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-好吃",
+    "level": 2,
+    "version": 1,
+    "hanzi": "好吃",
+    "pinyin": "hǎochī",
+    "meaning": {
+      "id": "enak",
+      "en": "tasty",
+      "zh": "味道好"
+    },
+    "pos": [
+      {
+        "pos": "形容词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:好吃"
+    },
+    "examples": [
+      {
+        "text": "面条很好吃。",
+        "chars": [
+          {
+            "c": "面",
+            "pinyin": "miàn",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "条",
+            "pinyin": "tiáo",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "好",
+            "pinyin": "hǎo"
+          },
+          {
+            "c": "吃",
+            "pinyin": "chī"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Minya enak.",
+          "en": "The noodles are tasty.",
+          "zh": "面条很好吃。"
+        },
+        "audio": {
+          "url": "tts:面条很好吃。"
+        },
+        "highlight": [
+          "W-好吃"
+        ]
+      },
+      {
+        "text": "这儿的米饭很好吃。",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "米",
+            "pinyin": "mǐ",
+            "pointId": "W-米饭"
+          },
+          {
+            "c": "饭",
+            "pinyin": "fàn",
+            "pointId": "W-米饭"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "好",
+            "pinyin": "hǎo"
+          },
+          {
+            "c": "吃",
+            "pinyin": "chī"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Nasi di sini enak.",
+          "en": "The rice here is tasty.",
+          "zh": "这儿的米饭很好吃。"
+        },
+        "audio": {
+          "url": "tts:这儿的米饭很好吃。"
+        },
+        "highlight": [
+          "W-好吃"
+        ]
+      }
+    ],
+    "collocations": [
+      "很好吃",
+      "不好吃"
+    ],
+    "charIds": [
+      "C-好",
+      "C-吃"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-辣",
+    "level": 3,
+    "version": 1,
+    "hanzi": "辣",
+    "pinyin": "là",
+    "meaning": {
+      "id": "pedas",
+      "en": "spicy",
+      "zh": "像辣椒的味道"
+    },
+    "pos": [
+      {
+        "pos": "形容词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:辣"
+    },
+    "examples": [
+      {
+        "text": "这个菜很辣。",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhè"
+          },
+          {
+            "c": "个",
+            "pinyin": "ge"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-菜"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "辣",
+            "pinyin": "là",
+            "pointId": "W-辣"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Masakan ini sangat pedas.",
+          "en": "This dish is very spicy.",
+          "zh": "这个菜很辣。"
+        },
+        "audio": {
+          "url": "tts:这个菜很辣。"
+        },
+        "highlight": [
+          "W-辣"
+        ]
+      },
+      {
+        "text": "我不吃辣的。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "不",
+            "pinyin": "bù"
+          },
+          {
+            "c": "吃",
+            "pinyin": "chī"
+          },
+          {
+            "c": "辣",
+            "pinyin": "là",
+            "pointId": "W-辣"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya tidak makan yang pedas.",
+          "en": "I don't eat spicy food.",
+          "zh": "我不吃辣的。"
+        },
+        "audio": {
+          "url": "tts:我不吃辣的。"
+        },
+        "highlight": [
+          "W-辣"
+        ]
+      }
+    ],
+    "collocations": [
+      "很辣",
+      "不要辣的"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-点菜",
+    "level": 2,
+    "version": 1,
+    "hanzi": "点菜",
+    "pinyin": "diǎncài",
+    "meaning": {
+      "id": "memesan makanan",
+      "en": "to order food",
+      "zh": "选要吃的菜"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:点菜"
+    },
+    "examples": [
+      {
+        "text": "我们点菜吧。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "们",
+            "pinyin": "men"
+          },
+          {
+            "c": "点",
+            "pinyin": "diǎn",
+            "pointId": "W-点菜"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-点菜"
+          },
+          {
+            "c": "吧",
+            "pinyin": "ba"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Ayo kita pesan makanan.",
+          "en": "Let's order food.",
+          "zh": "我们点菜吧。"
+        },
+        "audio": {
+          "url": "tts:我们点菜吧。"
+        },
+        "highlight": [
+          "W-点菜"
+        ]
+      },
+      {
+        "text": "服务员，我们点菜。",
+        "chars": [
+          {
+            "c": "服",
+            "pinyin": "fú",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "务",
+            "pinyin": "wù",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "员",
+            "pinyin": "yuán",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "们",
+            "pinyin": "men"
+          },
+          {
+            "c": "点",
+            "pinyin": "diǎn",
+            "pointId": "W-点菜"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-点菜"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Pelayan, kami mau pesan.",
+          "en": "Waiter, we would like to order.",
+          "zh": "服务员，我们点菜。"
+        },
+        "audio": {
+          "url": "tts:服务员，我们点菜。"
+        },
+        "highlight": [
+          "W-点菜"
+        ]
+      }
+    ],
+    "collocations": [
+      "点菜吧",
+      "先点菜"
+    ],
+    "charIds": [
+      "C-点",
+      "C-菜"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-茶",
+    "level": 1,
+    "version": 1,
+    "hanzi": "茶",
+    "pinyin": "chá",
+    "meaning": {
+      "id": "teh",
+      "en": "tea",
+      "zh": "用茶叶泡的饮料"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:茶"
+    },
+    "examples": [
+      {
+        "text": "请给我一杯茶。",
+        "chars": [
+          {
+            "c": "请",
+            "pinyin": "qǐng",
+            "pointId": "W-请"
+          },
+          {
+            "c": "给",
+            "pinyin": "gěi",
+            "pointId": "W-给"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "杯",
+            "pinyin": "bēi"
+          },
+          {
+            "c": "茶",
+            "pinyin": "chá",
+            "pointId": "W-茶"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Tolong beri saya secangkir teh.",
+          "en": "Please give me a cup of tea.",
+          "zh": "请给我一杯茶。"
+        },
+        "audio": {
+          "url": "tts:请给我一杯茶。"
+        },
+        "highlight": [
+          "W-茶"
+        ]
+      },
+      {
+        "text": "这儿的茶很好。",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "茶",
+            "pinyin": "chá",
+            "pointId": "W-茶"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "好",
+            "pinyin": "hǎo"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Teh di sini enak.",
+          "en": "The tea here is good.",
+          "zh": "这儿的茶很好。"
+        },
+        "audio": {
+          "url": "tts:这儿的茶很好。"
+        },
+        "highlight": [
+          "W-茶"
+        ]
+      }
+    ],
+    "collocations": [
+      "一杯茶",
+      "喝茶"
+    ],
+    "charIds": [
+      "C-茶"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-水",
+    "level": 1,
+    "version": 1,
+    "hanzi": "水",
+    "pinyin": "shuǐ",
+    "meaning": {
+      "id": "air",
+      "en": "water",
+      "zh": "喝的清水"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:水"
+    },
+    "examples": [
+      {
+        "text": "我想喝水。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng",
+            "pointId": "W-想"
+          },
+          {
+            "c": "喝",
+            "pinyin": "hē"
+          },
+          {
+            "c": "水",
+            "pinyin": "shuǐ",
+            "pointId": "W-水"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya ingin minum air.",
+          "en": "I want to drink water.",
+          "zh": "我想喝水。"
+        },
+        "audio": {
+          "url": "tts:我想喝水。"
+        },
+        "highlight": [
+          "W-水"
+        ]
+      },
+      {
+        "text": "请给我水。",
+        "chars": [
+          {
+            "c": "请",
+            "pinyin": "qǐng",
+            "pointId": "W-请"
+          },
+          {
+            "c": "给",
+            "pinyin": "gěi",
+            "pointId": "W-给"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "水",
+            "pinyin": "shuǐ",
+            "pointId": "W-水"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Tolong beri saya air.",
+          "en": "Please give me water.",
+          "zh": "请给我水。"
+        },
+        "audio": {
+          "url": "tts:请给我水。"
+        },
+        "highlight": [
+          "W-水"
+        ]
+      }
+    ],
+    "collocations": [
+      "一杯水",
+      "喝水"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-咖啡",
+    "level": 2,
+    "version": 1,
+    "hanzi": "咖啡",
+    "pinyin": "kāfēi",
+    "meaning": {
+      "id": "kopi",
+      "en": "coffee",
+      "zh": "深色的饮料"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:咖啡"
+    },
+    "examples": [
+      {
+        "text": "我要一杯咖啡。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "要",
+            "pinyin": "yào",
+            "pointId": "W-要"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "杯",
+            "pinyin": "bēi"
+          },
+          {
+            "c": "咖",
+            "pinyin": "kā",
+            "pointId": "W-咖啡"
+          },
+          {
+            "c": "啡",
+            "pinyin": "fēi",
+            "pointId": "W-咖啡"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya mau secangkir kopi.",
+          "en": "I want a cup of coffee.",
+          "zh": "我要一杯咖啡。"
+        },
+        "audio": {
+          "url": "tts:我要一杯咖啡。"
+        },
+        "highlight": [
+          "W-咖啡"
+        ]
+      },
+      {
+        "text": "我喝咖啡。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "喝",
+            "pinyin": "hē"
+          },
+          {
+            "c": "咖",
+            "pinyin": "kā",
+            "pointId": "W-咖啡"
+          },
+          {
+            "c": "啡",
+            "pinyin": "fēi",
+            "pointId": "W-咖啡"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya minum kopi.",
+          "en": "I drink coffee.",
+          "zh": "我喝咖啡。"
+        },
+        "audio": {
+          "url": "tts:我喝咖啡。"
+        },
+        "highlight": [
+          "W-咖啡"
+        ]
+      }
+    ],
+    "collocations": [
+      "一杯咖啡",
+      "喝咖啡"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-请",
+    "level": 1,
+    "version": 1,
+    "hanzi": "请",
+    "pinyin": "qǐng",
+    "meaning": {
+      "id": "silakan",
+      "en": "please",
+      "zh": "礼貌地请求"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:请"
+    },
+    "examples": [
+      {
+        "text": "请给我菜单。",
+        "chars": [
+          {
+            "c": "请",
+            "pinyin": "qǐng",
+            "pointId": "W-请"
+          },
+          {
+            "c": "给",
+            "pinyin": "gěi",
+            "pointId": "W-给"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-菜单"
+          },
+          {
+            "c": "单",
+            "pinyin": "dān",
+            "pointId": "W-菜单"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Tolong beri saya menu.",
+          "en": "Please give me the menu.",
+          "zh": "请给我菜单。"
+        },
+        "audio": {
+          "url": "tts:请给我菜单。"
+        },
+        "highlight": [
+          "W-请"
+        ]
+      },
+      {
+        "text": "请进。",
+        "chars": [
+          {
+            "c": "请",
+            "pinyin": "qǐng",
+            "pointId": "W-请"
+          },
+          {
+            "c": "进",
+            "pinyin": "jìn"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Silakan masuk.",
+          "en": "Please come in.",
+          "zh": "请进。"
+        },
+        "audio": {
+          "url": "tts:请进。"
+        },
+        "highlight": [
+          "W-请"
+        ]
+      }
+    ],
+    "collocations": [
+      "请进",
+      "请坐",
+      "请给我"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-给",
+    "level": 1,
+    "version": 1,
+    "hanzi": "给",
+    "pinyin": "gěi",
+    "meaning": {
+      "id": "memberi",
+      "en": "give",
+      "zh": "把东西交给别人"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:给"
+    },
+    "examples": [
+      {
+        "text": "请给我一杯茶。",
+        "chars": [
+          {
+            "c": "请",
+            "pinyin": "qǐng",
+            "pointId": "W-请"
+          },
+          {
+            "c": "给",
+            "pinyin": "gěi",
+            "pointId": "W-给"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "杯",
+            "pinyin": "bēi"
+          },
+          {
+            "c": "茶",
+            "pinyin": "chá",
+            "pointId": "W-茶"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Tolong beri saya secangkir teh.",
+          "en": "Please give me a cup of tea.",
+          "zh": "请给我一杯茶。"
+        },
+        "audio": {
+          "url": "tts:请给我一杯茶。"
+        },
+        "highlight": [
+          "W-给"
+        ]
+      },
+      {
+        "text": "给你。",
+        "chars": [
+          {
+            "c": "给",
+            "pinyin": "gěi",
+            "pointId": "W-给"
+          },
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Ini untukmu.",
+          "en": "Here you are.",
+          "zh": "给你。"
+        },
+        "audio": {
+          "url": "tts:给你。"
+        },
+        "highlight": [
+          "W-给"
+        ]
+      }
+    ],
+    "collocations": [
+      "给我",
+      "给你"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-钱",
+    "level": 2,
+    "version": 1,
+    "hanzi": "钱",
+    "pinyin": "qián",
+    "meaning": {
+      "id": "uang",
+      "en": "money",
+      "zh": "买东西用的钱"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:钱"
+    },
+    "examples": [
+      {
+        "text": "一共多少钱？",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yí",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "共",
+            "pinyin": "gòng",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "多",
+            "pinyin": "duō",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "少",
+            "pinyin": "shao",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "钱",
+            "pinyin": "qián",
+            "pointId": "W-钱"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Seluruhnya berapa uangnya?",
+          "en": "How much money in total?",
+          "zh": "一共多少钱？"
+        },
+        "audio": {
+          "url": "tts:一共多少钱？"
+        },
+        "highlight": [
+          "W-钱"
+        ]
+      },
+      {
+        "text": "我没有钱。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "没",
+            "pinyin": "méi"
+          },
+          {
+            "c": "有",
+            "pinyin": "yǒu"
+          },
+          {
+            "c": "钱",
+            "pinyin": "qián",
+            "pointId": "W-钱"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya tidak punya uang.",
+          "en": "I have no money.",
+          "zh": "我没有钱。"
+        },
+        "audio": {
+          "url": "tts:我没有钱。"
+        },
+        "highlight": [
+          "W-钱"
+        ]
+      }
+    ],
+    "collocations": [
+      "多少钱",
+      "给你钱"
+    ],
+    "charIds": [
+      "C-钱"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-块",
+    "level": 2,
+    "version": 1,
+    "hanzi": "块",
+    "pinyin": "kuài",
+    "meaning": {
+      "id": "yuan (satuan uang)",
+      "en": "yuan (unit of money)",
+      "zh": "中国钱的单位"
+    },
+    "pos": [
+      {
+        "pos": "量词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:块"
+    },
+    "examples": [
+      {
+        "text": "一共三十五块。",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yí",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "共",
+            "pinyin": "gòng",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "三",
+            "pinyin": "sān"
+          },
+          {
+            "c": "十",
+            "pinyin": "shí"
+          },
+          {
+            "c": "五",
+            "pinyin": "wǔ"
+          },
+          {
+            "c": "块",
+            "pinyin": "kuài",
+            "pointId": "W-块"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Seluruhnya tiga puluh lima yuan.",
+          "en": "Thirty-five yuan in total.",
+          "zh": "一共三十五块。"
+        },
+        "audio": {
+          "url": "tts:一共三十五块。"
+        },
+        "highlight": [
+          "W-块"
+        ]
+      },
+      {
+        "text": "五块钱。",
+        "chars": [
+          {
+            "c": "五",
+            "pinyin": "wǔ"
+          },
+          {
+            "c": "块",
+            "pinyin": "kuài",
+            "pointId": "W-块"
+          },
+          {
+            "c": "钱",
+            "pinyin": "qián",
+            "pointId": "W-钱"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Lima yuan.",
+          "en": "Five yuan.",
+          "zh": "五块钱。"
+        },
+        "audio": {
+          "url": "tts:五块钱。"
+        },
+        "highlight": [
+          "W-块"
+        ]
+      }
+    ],
+    "collocations": [
+      "三十五块",
+      "五块钱"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-多少",
+    "level": 2,
+    "version": 1,
+    "hanzi": "多少",
+    "pinyin": "duōshao",
+    "meaning": {
+      "id": "berapa",
+      "en": "how much",
+      "zh": "问数量"
+    },
+    "pos": [
+      {
+        "pos": "代词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:多少"
+    },
+    "examples": [
+      {
+        "text": "一共多少钱？",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yí",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "共",
+            "pinyin": "gòng",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "多",
+            "pinyin": "duō",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "少",
+            "pinyin": "shao",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "钱",
+            "pinyin": "qián",
+            "pointId": "W-钱"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Seluruhnya berapa?",
+          "en": "How much in total?",
+          "zh": "一共多少钱？"
+        },
+        "audio": {
+          "url": "tts:一共多少钱？"
+        },
+        "highlight": [
+          "W-多少"
+        ]
+      },
+      {
+        "text": "你有多少钱？",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "有",
+            "pinyin": "yǒu"
+          },
+          {
+            "c": "多",
+            "pinyin": "duō",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "少",
+            "pinyin": "shao",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "钱",
+            "pinyin": "qián",
+            "pointId": "W-钱"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Berapa banyak uangmu?",
+          "en": "How much money do you have?",
+          "zh": "你有多少钱？"
+        },
+        "audio": {
+          "url": "tts:你有多少钱？"
+        },
+        "highlight": [
+          "W-多少"
+        ]
+      }
+    ],
+    "collocations": [
+      "多少钱",
+      "多少人"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-结账",
+    "level": 3,
+    "version": 1,
+    "hanzi": "结账",
+    "pinyin": "jiézhàng",
+    "meaning": {
+      "id": "membayar",
+      "en": "to pay the bill",
+      "zh": "吃完饭付钱"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:结账"
+    },
+    "examples": [
+      {
+        "text": "服务员，结账。",
+        "chars": [
+          {
+            "c": "服",
+            "pinyin": "fú",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "务",
+            "pinyin": "wù",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "员",
+            "pinyin": "yuán",
+            "pointId": "W-服务员"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "结",
+            "pinyin": "jié",
+            "pointId": "W-结账"
+          },
+          {
+            "c": "账",
+            "pinyin": "zhàng",
+            "pointId": "W-结账"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Pelayan, saya mau bayar.",
+          "en": "Waiter, the bill please.",
+          "zh": "服务员，结账。"
+        },
+        "audio": {
+          "url": "tts:服务员，结账。"
+        },
+        "highlight": [
+          "W-结账"
+        ]
+      },
+      {
+        "text": "我们结账。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "们",
+            "pinyin": "men"
+          },
+          {
+            "c": "结",
+            "pinyin": "jié",
+            "pointId": "W-结账"
+          },
+          {
+            "c": "账",
+            "pinyin": "zhàng",
+            "pointId": "W-结账"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Kami mau bayar.",
+          "en": "We would like the bill.",
+          "zh": "我们结账。"
+        },
+        "audio": {
+          "url": "tts:我们结账。"
+        },
+        "highlight": [
+          "W-结账"
+        ]
+      }
+    ],
+    "collocations": [
+      "服务员，结账",
+      "先结账"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-便宜",
+    "level": 3,
+    "version": 1,
+    "hanzi": "便宜",
+    "pinyin": "piányi",
+    "meaning": {
+      "id": "murah",
+      "en": "cheap",
+      "zh": "价钱低"
+    },
+    "pos": [
+      {
+        "pos": "形容词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:便宜"
+    },
+    "examples": [
+      {
+        "text": "这个菜很便宜。",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhè"
+          },
+          {
+            "c": "个",
+            "pinyin": "ge"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-菜"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "便",
+            "pinyin": "pián",
+            "pointId": "W-便宜"
+          },
+          {
+            "c": "宜",
+            "pinyin": "yi",
+            "pointId": "W-便宜"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Masakan ini murah.",
+          "en": "This dish is cheap.",
+          "zh": "这个菜很便宜。"
+        },
+        "audio": {
+          "url": "tts:这个菜很便宜。"
+        },
+        "highlight": [
+          "W-便宜"
+        ]
+      },
+      {
+        "text": "这儿的水很便宜。",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "水",
+            "pinyin": "shuǐ",
+            "pointId": "W-水"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "便",
+            "pinyin": "pián",
+            "pointId": "W-便宜"
+          },
+          {
+            "c": "宜",
+            "pinyin": "yi",
+            "pointId": "W-便宜"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Air di sini murah.",
+          "en": "The water here is cheap.",
+          "zh": "这儿的水很便宜。"
+        },
+        "audio": {
+          "url": "tts:这儿的水很便宜。"
+        },
+        "highlight": [
+          "W-便宜"
+        ]
+      }
+    ],
+    "collocations": [
+      "很便宜",
+      "便宜一点儿"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-贵",
+    "level": 3,
+    "version": 1,
+    "hanzi": "贵",
+    "pinyin": "guì",
+    "meaning": {
+      "id": "mahal",
+      "en": "expensive",
+      "zh": "价钱高"
+    },
+    "pos": [
+      {
+        "pos": "形容词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:贵"
+    },
+    "examples": [
+      {
+        "text": "这儿的菜有点儿贵。",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-菜"
+          },
+          {
+            "c": "有",
+            "pinyin": "yǒu"
+          },
+          {
+            "c": "点",
+            "pinyin": "diǎnr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "贵",
+            "pinyin": "guì",
+            "pointId": "W-贵"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Masakan di sini agak mahal.",
+          "en": "The food here is a bit expensive.",
+          "zh": "这儿的菜有点儿贵。"
+        },
+        "audio": {
+          "url": "tts:这儿的菜有点儿贵。"
+        },
+        "highlight": [
+          "W-贵"
+        ]
+      },
+      {
+        "text": "咖啡很贵。",
+        "chars": [
+          {
+            "c": "咖",
+            "pinyin": "kā",
+            "pointId": "W-咖啡"
+          },
+          {
+            "c": "啡",
+            "pinyin": "fēi",
+            "pointId": "W-咖啡"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "贵",
+            "pinyin": "guì",
+            "pointId": "W-贵"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Kopinya mahal.",
+          "en": "The coffee is expensive.",
+          "zh": "咖啡很贵。"
+        },
+        "audio": {
+          "url": "tts:咖啡很贵。"
+        },
+        "highlight": [
+          "W-贵"
+        ]
+      }
+    ],
+    "collocations": [
+      "很贵",
+      "有点儿贵"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-机场",
+    "level": 2,
+    "version": 1,
+    "hanzi": "机场",
+    "pinyin": "jīchǎng",
+    "meaning": {
+      "id": "bandara",
+      "en": "airport",
+      "zh": "飞机起飞和降落的地方"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:机场"
+    },
+    "examples": [
+      {
+        "text": "我去机场。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "机",
+            "pinyin": "jī",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "场",
+            "pinyin": "chǎng",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya pergi ke bandara.",
+          "en": "I am going to the airport.",
+          "zh": "我去机场。"
+        },
+        "audio": {
+          "url": "tts:我去机场。"
+        },
+        "highlight": [
+          "W-机场"
+        ]
+      },
+      {
+        "text": "机场在这儿。",
+        "chars": [
+          {
+            "c": "机",
+            "pinyin": "jī",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "场",
+            "pinyin": "chǎng",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "在",
+            "pinyin": "zài"
+          },
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Bandaranya di sini.",
+          "en": "The airport is here.",
+          "zh": "机场在这儿。"
+        },
+        "audio": {
+          "url": "tts:机场在这儿。"
+        },
+        "highlight": [
+          "W-机场"
+        ]
+      }
+    ],
+    "collocations": [
+      "去机场",
+      "在机场"
+    ],
+    "charIds": [
+      "C-机"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-出租车",
+    "level": 3,
+    "version": 1,
+    "hanzi": "出租车",
+    "pinyin": "chūzūchē",
+    "meaning": {
+      "id": "taksi",
+      "en": "taxi",
+      "zh": "可以坐的汽车"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:出租车"
+    },
+    "examples": [
+      {
+        "text": "我坐出租车去机场。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "坐",
+            "pinyin": "zuò",
+            "pointId": "W-坐"
+          },
+          {
+            "c": "出",
+            "pinyin": "chū",
+            "pointId": "W-出租车"
+          },
+          {
+            "c": "租",
+            "pinyin": "zū",
+            "pointId": "W-出租车"
+          },
+          {
+            "c": "车",
+            "pinyin": "chē",
+            "pointId": "W-出租车"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "机",
+            "pinyin": "jī",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "场",
+            "pinyin": "chǎng",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya naik taksi ke bandara.",
+          "en": "I take a taxi to the airport.",
+          "zh": "我坐出租车去机场。"
+        },
+        "audio": {
+          "url": "tts:我坐出租车去机场。"
+        },
+        "highlight": [
+          "W-出租车"
+        ]
+      },
+      {
+        "text": "这儿有出租车。",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "有",
+            "pinyin": "yǒu"
+          },
+          {
+            "c": "出",
+            "pinyin": "chū",
+            "pointId": "W-出租车"
+          },
+          {
+            "c": "租",
+            "pinyin": "zū",
+            "pointId": "W-出租车"
+          },
+          {
+            "c": "车",
+            "pinyin": "chē",
+            "pointId": "W-出租车"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Di sini ada taksi.",
+          "en": "There are taxis here.",
+          "zh": "这儿有出租车。"
+        },
+        "audio": {
+          "url": "tts:这儿有出租车。"
+        },
+        "highlight": [
+          "W-出租车"
+        ]
+      }
+    ],
+    "collocations": [
+      "坐出租车",
+      "出租车很快"
+    ],
+    "charIds": [
+      "C-车"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-坐",
+    "level": 1,
+    "version": 1,
+    "hanzi": "坐",
+    "pinyin": "zuò",
+    "meaning": {
+      "id": "naik (kendaraan)",
+      "en": "to take (transport)",
+      "zh": "乘坐交通工具"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:坐"
+    },
+    "examples": [
+      {
+        "text": "我坐地铁去学校。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "坐",
+            "pinyin": "zuò",
+            "pointId": "W-坐"
+          },
+          {
+            "c": "地",
+            "pinyin": "dì",
+            "pointId": "W-地铁"
+          },
+          {
+            "c": "铁",
+            "pinyin": "tiě",
+            "pointId": "W-地铁"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "学",
+            "pinyin": "xué",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "校",
+            "pinyin": "xiào",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya naik MRT ke sekolah.",
+          "en": "I take the subway to school.",
+          "zh": "我坐地铁去学校。"
+        },
+        "audio": {
+          "url": "tts:我坐地铁去学校。"
+        },
+        "highlight": [
+          "W-坐"
+        ]
+      },
+      {
+        "text": "请坐。",
+        "chars": [
+          {
+            "c": "请",
+            "pinyin": "qǐng",
+            "pointId": "W-请"
+          },
+          {
+            "c": "坐",
+            "pinyin": "zuò",
+            "pointId": "W-坐"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Silakan duduk.",
+          "en": "Please sit down.",
+          "zh": "请坐。"
+        },
+        "audio": {
+          "url": "tts:请坐。"
+        },
+        "highlight": [
+          "W-坐"
+        ]
+      }
+    ],
+    "collocations": [
+      "坐地铁",
+      "坐出租车"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-到",
+    "level": 2,
+    "version": 1,
+    "hanzi": "到",
+    "pinyin": "dào",
+    "meaning": {
+      "id": "tiba",
+      "en": "arrive",
+      "zh": "来到某个地方"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:到"
+    },
+    "examples": [
+      {
+        "text": "我到了机场。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "到",
+            "pinyin": "dào",
+            "pointId": "W-到"
+          },
+          {
+            "c": "了",
+            "pinyin": "le"
+          },
+          {
+            "c": "机",
+            "pinyin": "jī",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "场",
+            "pinyin": "chǎng",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya sudah tiba di bandara.",
+          "en": "I have arrived at the airport.",
+          "zh": "我到了机场。"
+        },
+        "audio": {
+          "url": "tts:我到了机场。"
+        },
+        "highlight": [
+          "W-到"
+        ]
+      },
+      {
+        "text": "我到学校了。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "到",
+            "pinyin": "dào",
+            "pointId": "W-到"
+          },
+          {
+            "c": "学",
+            "pinyin": "xué",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "校",
+            "pinyin": "xiào",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "了",
+            "pinyin": "le"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya sudah sampai di sekolah.",
+          "en": "I have arrived at school.",
+          "zh": "我到学校了。"
+        },
+        "audio": {
+          "url": "tts:我到学校了。"
+        },
+        "highlight": [
+          "W-到"
+        ]
+      }
+    ],
+    "collocations": [
+      "到了",
+      "到机场"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-飞机",
+    "level": 2,
+    "version": 1,
+    "hanzi": "飞机",
+    "pinyin": "fēijī",
+    "meaning": {
+      "id": "pesawat",
+      "en": "airplane",
+      "zh": "在天上飞的交通工具"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:飞机"
+    },
+    "examples": [
+      {
+        "text": "飞机到了。",
+        "chars": [
+          {
+            "c": "飞",
+            "pinyin": "fēi",
+            "pointId": "W-飞机"
+          },
+          {
+            "c": "机",
+            "pinyin": "jī",
+            "pointId": "W-飞机"
+          },
+          {
+            "c": "到",
+            "pinyin": "dào",
+            "pointId": "W-到"
+          },
+          {
+            "c": "了",
+            "pinyin": "le"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Pesawatnya sudah tiba.",
+          "en": "The plane has arrived.",
+          "zh": "飞机到了。"
+        },
+        "audio": {
+          "url": "tts:飞机到了。"
+        },
+        "highlight": [
+          "W-飞机"
+        ]
+      },
+      {
+        "text": "飞机很快。",
+        "chars": [
+          {
+            "c": "飞",
+            "pinyin": "fēi",
+            "pointId": "W-飞机"
+          },
+          {
+            "c": "机",
+            "pinyin": "jī",
+            "pointId": "W-飞机"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "快",
+            "pinyin": "kuài"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Pesawat cepat.",
+          "en": "Planes are fast.",
+          "zh": "飞机很快。"
+        },
+        "audio": {
+          "url": "tts:飞机很快。"
+        },
+        "highlight": [
+          "W-飞机"
+        ]
+      }
+    ],
+    "collocations": [
+      "坐飞机",
+      "飞机票"
+    ],
+    "charIds": [
+      "C-机"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-票",
+    "level": 3,
+    "version": 1,
+    "hanzi": "票",
+    "pinyin": "piào",
+    "meaning": {
+      "id": "tiket",
+      "en": "ticket",
+      "zh": "上车、看演出的凭证"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:票"
+    },
+    "examples": [
+      {
+        "text": "我买一张票。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "买",
+            "pinyin": "mǎi",
+            "pointId": "W-买"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "张",
+            "pinyin": "zhāng"
+          },
+          {
+            "c": "票",
+            "pinyin": "piào",
+            "pointId": "W-票"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya membeli satu tiket.",
+          "en": "I buy one ticket.",
+          "zh": "我买一张票。"
+        },
+        "audio": {
+          "url": "tts:我买一张票。"
+        },
+        "highlight": [
+          "W-票"
+        ]
+      },
+      {
+        "text": "我要买票。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "要",
+            "pinyin": "yào",
+            "pointId": "W-要"
+          },
+          {
+            "c": "买",
+            "pinyin": "mǎi",
+            "pointId": "W-买"
+          },
+          {
+            "c": "票",
+            "pinyin": "piào",
+            "pointId": "W-票"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya mau beli tiket.",
+          "en": "I want to buy a ticket.",
+          "zh": "我要买票。"
+        },
+        "audio": {
+          "url": "tts:我要买票。"
+        },
+        "highlight": [
+          "W-票"
+        ]
+      }
+    ],
+    "collocations": [
+      "买票",
+      "一张票"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-地铁",
+    "level": 3,
+    "version": 1,
+    "hanzi": "地铁",
+    "pinyin": "dìtiě",
+    "meaning": {
+      "id": "kereta bawah tanah",
+      "en": "subway",
+      "zh": "在城市地下开的车"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:地铁"
+    },
+    "examples": [
+      {
+        "text": "我坐地铁去机场。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "坐",
+            "pinyin": "zuò",
+            "pointId": "W-坐"
+          },
+          {
+            "c": "地",
+            "pinyin": "dì",
+            "pointId": "W-地铁"
+          },
+          {
+            "c": "铁",
+            "pinyin": "tiě",
+            "pointId": "W-地铁"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "机",
+            "pinyin": "jī",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "场",
+            "pinyin": "chǎng",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya naik MRT ke bandara.",
+          "en": "I take the subway to the airport.",
+          "zh": "我坐地铁去机场。"
+        },
+        "audio": {
+          "url": "tts:我坐地铁去机场。"
+        },
+        "highlight": [
+          "W-地铁"
+        ]
+      },
+      {
+        "text": "地铁很快。",
+        "chars": [
+          {
+            "c": "地",
+            "pinyin": "dì",
+            "pointId": "W-地铁"
+          },
+          {
+            "c": "铁",
+            "pinyin": "tiě",
+            "pointId": "W-地铁"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "快",
+            "pinyin": "kuài"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "MRT cepat.",
+          "en": "The subway is fast.",
+          "zh": "地铁很快。"
+        },
+        "audio": {
+          "url": "tts:地铁很快。"
+        },
+        "highlight": [
+          "W-地铁"
+        ]
+      }
+    ],
+    "collocations": [
+      "坐地铁",
+      "地铁站"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-火车",
+    "level": 2,
+    "version": 1,
+    "hanzi": "火车",
+    "pinyin": "huǒchē",
+    "meaning": {
+      "id": "kereta",
+      "en": "train",
+      "zh": "在铁路上开的车"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:火车"
+    },
+    "examples": [
+      {
+        "text": "火车很快。",
+        "chars": [
+          {
+            "c": "火",
+            "pinyin": "huǒ",
+            "pointId": "W-火车"
+          },
+          {
+            "c": "车",
+            "pinyin": "chē",
+            "pointId": "W-火车"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "快",
+            "pinyin": "kuài"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Keretanya sangat cepat.",
+          "en": "The train is fast.",
+          "zh": "火车很快。"
+        },
+        "audio": {
+          "url": "tts:火车很快。"
+        },
+        "highlight": [
+          "W-火车"
+        ]
+      },
+      {
+        "text": "我坐火车上班。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "坐",
+            "pinyin": "zuò",
+            "pointId": "W-坐"
+          },
+          {
+            "c": "火",
+            "pinyin": "huǒ",
+            "pointId": "W-火车"
+          },
+          {
+            "c": "车",
+            "pinyin": "chē",
+            "pointId": "W-火车"
+          },
+          {
+            "c": "上",
+            "pinyin": "shàng"
+          },
+          {
+            "c": "班",
+            "pinyin": "bān"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya naik kereta ke kantor.",
+          "en": "I take the train to work.",
+          "zh": "我坐火车上班。"
+        },
+        "audio": {
+          "url": "tts:我坐火车上班。"
+        },
+        "highlight": [
+          "W-火车"
+        ]
+      }
+    ],
+    "collocations": [
+      "坐火车",
+      "火车站"
+    ],
+    "charIds": [
+      "C-车"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-走",
+    "level": 1,
+    "version": 1,
+    "hanzi": "走",
+    "pinyin": "zǒu",
+    "meaning": {
+      "id": "berjalan",
+      "en": "walk",
+      "zh": "用脚走"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:走"
+    },
+    "examples": [
+      {
+        "text": "我走到地铁站。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "走",
+            "pinyin": "zǒu",
+            "pointId": "W-走"
+          },
+          {
+            "c": "到",
+            "pinyin": "dào",
+            "pointId": "W-到"
+          },
+          {
+            "c": "地",
+            "pinyin": "dì"
+          },
+          {
+            "c": "铁",
+            "pinyin": "tiě"
+          },
+          {
+            "c": "站",
+            "pinyin": "zhàn"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya berjalan ke stasiun MRT.",
+          "en": "I walk to the subway station.",
+          "zh": "我走到地铁站。"
+        },
+        "audio": {
+          "url": "tts:我走到地铁站。"
+        },
+        "highlight": [
+          "W-走"
+        ]
+      },
+      {
+        "text": "我们走吧。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "们",
+            "pinyin": "men"
+          },
+          {
+            "c": "走",
+            "pinyin": "zǒu",
+            "pointId": "W-走"
+          },
+          {
+            "c": "吧",
+            "pinyin": "ba"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Ayo kita pergi.",
+          "en": "Let's go.",
+          "zh": "我们走吧。"
+        },
+        "audio": {
+          "url": "tts:我们走吧。"
+        },
+        "highlight": [
+          "W-走"
+        ]
+      }
+    ],
+    "collocations": [
+      "走路",
+      "走吧"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-远",
+    "level": 3,
+    "version": 1,
+    "hanzi": "远",
+    "pinyin": "yuǎn",
+    "meaning": {
+      "id": "jauh",
+      "en": "far",
+      "zh": "距离大"
+    },
+    "pos": [
+      {
+        "pos": "形容词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:远"
+    },
+    "examples": [
+      {
+        "text": "机场很远。",
+        "chars": [
+          {
+            "c": "机",
+            "pinyin": "jī",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "场",
+            "pinyin": "chǎng",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "远",
+            "pinyin": "yuǎn",
+            "pointId": "W-远"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Bandaranya jauh.",
+          "en": "The airport is far.",
+          "zh": "机场很远。"
+        },
+        "audio": {
+          "url": "tts:机场很远。"
+        },
+        "highlight": [
+          "W-远"
+        ]
+      },
+      {
+        "text": "机场远吗？",
+        "chars": [
+          {
+            "c": "机",
+            "pinyin": "jī",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "场",
+            "pinyin": "chǎng",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "远",
+            "pinyin": "yuǎn",
+            "pointId": "W-远"
+          },
+          {
+            "c": "吗",
+            "pinyin": "ma"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Apakah bandaranya jauh?",
+          "en": "Is the airport far?",
+          "zh": "机场远吗？"
+        },
+        "audio": {
+          "url": "tts:机场远吗？"
+        },
+        "highlight": [
+          "W-远"
+        ]
+      }
+    ],
+    "collocations": [
+      "很远",
+      "不远"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-近",
+    "level": 3,
+    "version": 1,
+    "hanzi": "近",
+    "pinyin": "jìn",
+    "meaning": {
+      "id": "dekat",
+      "en": "near",
+      "zh": "距离小"
+    },
+    "pos": [
+      {
+        "pos": "形容词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:近"
+    },
+    "examples": [
+      {
+        "text": "学校很近。",
+        "chars": [
+          {
+            "c": "学",
+            "pinyin": "xué",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "校",
+            "pinyin": "xiào",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "近",
+            "pinyin": "jìn",
+            "pointId": "W-近"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Sekolahnya dekat.",
+          "en": "The school is near.",
+          "zh": "学校很近。"
+        },
+        "audio": {
+          "url": "tts:学校很近。"
+        },
+        "highlight": [
+          "W-近"
+        ]
+      },
+      {
+        "text": "银行很近。",
+        "chars": [
+          {
+            "c": "银",
+            "pinyin": "yín",
+            "pointId": "W-银行"
+          },
+          {
+            "c": "行",
+            "pinyin": "háng",
+            "pointId": "W-银行"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "近",
+            "pinyin": "jìn",
+            "pointId": "W-近"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Banknya dekat.",
+          "en": "The bank is near.",
+          "zh": "银行很近。"
+        },
+        "audio": {
+          "url": "tts:银行很近。"
+        },
+        "highlight": [
+          "W-近"
+        ]
+      }
+    ],
+    "collocations": [
+      "很近",
+      "学校很近"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-车",
+    "level": 2,
+    "version": 1,
+    "hanzi": "车",
+    "pinyin": "chē",
+    "meaning": {
+      "id": "kendaraan",
+      "en": "vehicle",
+      "zh": "路上跑的车"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 2
+      }
+    ],
+    "audio": {
+      "url": "tts:车"
+    },
+    "examples": [
+      {
+        "text": "这儿有很多车。",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "有",
+            "pinyin": "yǒu"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "多",
+            "pinyin": "duō"
+          },
+          {
+            "c": "车",
+            "pinyin": "chē",
+            "pointId": "W-车"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Di sini banyak kendaraan.",
+          "en": "There are many vehicles here.",
+          "zh": "这儿有很多车。"
+        },
+        "audio": {
+          "url": "tts:这儿有很多车。"
+        },
+        "highlight": [
+          "W-车"
+        ]
+      },
+      {
+        "text": "我买车。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "买",
+            "pinyin": "mǎi",
+            "pointId": "W-买"
+          },
+          {
+            "c": "车",
+            "pinyin": "chē",
+            "pointId": "W-车"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya membeli mobil.",
+          "en": "I buy a car.",
+          "zh": "我买车。"
+        },
+        "audio": {
+          "url": "tts:我买车。"
+        },
+        "highlight": [
+          "W-车"
+        ]
+      }
+    ],
+    "collocations": [
+      "坐车",
+      "很多车"
+    ],
+    "charIds": [
+      "C-车"
+    ]
+  },
+  {
+    "kind": "word",
+    "id": "W-银行",
+    "level": 3,
+    "version": 1,
+    "hanzi": "银行",
+    "pinyin": "yínháng",
+    "meaning": {
+      "id": "bank",
+      "en": "bank",
+      "zh": "存钱取钱的地方"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:银行"
+    },
+    "examples": [
+      {
+        "text": "银行在学校旁边。",
+        "chars": [
+          {
+            "c": "银",
+            "pinyin": "yín",
+            "pointId": "W-银行"
+          },
+          {
+            "c": "行",
+            "pinyin": "háng",
+            "pointId": "W-银行"
+          },
+          {
+            "c": "在",
+            "pinyin": "zài"
+          },
+          {
+            "c": "学",
+            "pinyin": "xué",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "校",
+            "pinyin": "xiào",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "旁",
+            "pinyin": "páng"
+          },
+          {
+            "c": "边",
+            "pinyin": "biān"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Banknya di samping sekolah.",
+          "en": "The bank is next to the school.",
+          "zh": "银行在学校旁边。"
+        },
+        "audio": {
+          "url": "tts:银行在学校旁边。"
+        },
+        "highlight": [
+          "W-银行"
+        ]
+      },
+      {
+        "text": "我去银行。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "银",
+            "pinyin": "yín",
+            "pointId": "W-银行"
+          },
+          {
+            "c": "行",
+            "pinyin": "háng",
+            "pointId": "W-银行"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya pergi ke bank.",
+          "en": "I am going to the bank.",
+          "zh": "我去银行。"
+        },
+        "audio": {
+          "url": "tts:我去银行。"
+        },
+        "highlight": [
+          "W-银行"
+        ]
+      }
+    ],
+    "collocations": [
+      "在银行",
+      "银行在哪儿"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-医院",
+    "level": 3,
+    "version": 1,
+    "hanzi": "医院",
+    "pinyin": "yīyuàn",
+    "meaning": {
+      "id": "rumah sakit",
+      "en": "hospital",
+      "zh": "看病的地方"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:医院"
+    },
+    "examples": [
+      {
+        "text": "医院在银行对面。",
+        "chars": [
+          {
+            "c": "医",
+            "pinyin": "yī",
+            "pointId": "W-医院"
+          },
+          {
+            "c": "院",
+            "pinyin": "yuàn",
+            "pointId": "W-医院"
+          },
+          {
+            "c": "在",
+            "pinyin": "zài"
+          },
+          {
+            "c": "银",
+            "pinyin": "yín",
+            "pointId": "W-银行"
+          },
+          {
+            "c": "行",
+            "pinyin": "háng",
+            "pointId": "W-银行"
+          },
+          {
+            "c": "对",
+            "pinyin": "duì"
+          },
+          {
+            "c": "面",
+            "pinyin": "miàn"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Rumah sakitnya di seberang bank.",
+          "en": "The hospital is opposite the bank.",
+          "zh": "医院在银行对面。"
+        },
+        "audio": {
+          "url": "tts:医院在银行对面。"
+        },
+        "highlight": [
+          "W-医院"
+        ]
+      },
+      {
+        "text": "医院在这儿。",
+        "chars": [
+          {
+            "c": "医",
+            "pinyin": "yī",
+            "pointId": "W-医院"
+          },
+          {
+            "c": "院",
+            "pinyin": "yuàn",
+            "pointId": "W-医院"
+          },
+          {
+            "c": "在",
+            "pinyin": "zài"
+          },
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Rumah sakitnya di sini.",
+          "en": "The hospital is here.",
+          "zh": "医院在这儿。"
+        },
+        "audio": {
+          "url": "tts:医院在这儿。"
+        },
+        "highlight": [
+          "W-医院"
+        ]
+      }
+    ],
+    "collocations": [
+      "去医院",
+      "在医院旁边"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-学校",
+    "level": 1,
+    "version": 1,
+    "hanzi": "学校",
+    "pinyin": "xuéxiào",
+    "meaning": {
+      "id": "sekolah",
+      "en": "school",
+      "zh": "学习的地方"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:学校"
+    },
+    "examples": [
+      {
+        "text": "学校很近。",
+        "chars": [
+          {
+            "c": "学",
+            "pinyin": "xué",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "校",
+            "pinyin": "xiào",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "很",
+            "pinyin": "hěn"
+          },
+          {
+            "c": "近",
+            "pinyin": "jìn",
+            "pointId": "W-近"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Sekolahnya dekat.",
+          "en": "The school is near.",
+          "zh": "学校很近。"
+        },
+        "audio": {
+          "url": "tts:学校很近。"
+        },
+        "highlight": [
+          "W-学校"
+        ]
+      },
+      {
+        "text": "我去学校。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "学",
+            "pinyin": "xué",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "校",
+            "pinyin": "xiào",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya pergi ke sekolah.",
+          "en": "I go to school.",
+          "zh": "我去学校。"
+        },
+        "audio": {
+          "url": "tts:我去学校。"
+        },
+        "highlight": [
+          "W-学校"
+        ]
+      }
+    ],
+    "collocations": [
+      "去学校",
+      "在学校"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-时间",
+    "level": 3,
+    "version": 1,
+    "hanzi": "时间",
+    "pinyin": "shíjiān",
+    "meaning": {
+      "id": "waktu",
+      "en": "time",
+      "zh": "几点、有没有空"
+    },
+    "pos": [
+      {
+        "pos": "名词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:时间"
+    },
+    "examples": [
+      {
+        "text": "你什么时候有时间？",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "什",
+            "pinyin": "shén"
+          },
+          {
+            "c": "么",
+            "pinyin": "me"
+          },
+          {
+            "c": "时",
+            "pinyin": "shí"
+          },
+          {
+            "c": "候",
+            "pinyin": "hou"
+          },
+          {
+            "c": "有",
+            "pinyin": "yǒu"
+          },
+          {
+            "c": "时",
+            "pinyin": "shí",
+            "pointId": "W-时间"
+          },
+          {
+            "c": "间",
+            "pinyin": "jiān",
+            "pointId": "W-时间"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Kapan kamu punya waktu?",
+          "en": "When do you have time?",
+          "zh": "你什么时候有时间？"
+        },
+        "audio": {
+          "url": "tts:你什么时候有时间？"
+        },
+        "highlight": [
+          "W-时间"
+        ]
+      },
+      {
+        "text": "时间不多了。",
+        "chars": [
+          {
+            "c": "时",
+            "pinyin": "shí",
+            "pointId": "W-时间"
+          },
+          {
+            "c": "间",
+            "pinyin": "jiān",
+            "pointId": "W-时间"
+          },
+          {
+            "c": "不",
+            "pinyin": "bù"
+          },
+          {
+            "c": "多",
+            "pinyin": "duō"
+          },
+          {
+            "c": "了",
+            "pinyin": "le"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Waktunya tidak banyak lagi.",
+          "en": "There is not much time left.",
+          "zh": "时间不多了。"
+        },
+        "audio": {
+          "url": "tts:时间不多了。"
+        },
+        "highlight": [
+          "W-时间"
+        ]
+      }
+    ],
+    "collocations": [
+      "有时间",
+      "什么时候有时间"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-买",
+    "level": 1,
+    "version": 1,
+    "hanzi": "买",
+    "pinyin": "mǎi",
+    "meaning": {
+      "id": "membeli",
+      "en": "buy",
+      "zh": "用钱换东西"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 1
+      }
+    ],
+    "audio": {
+      "url": "tts:买"
+    },
+    "examples": [
+      {
+        "text": "我想买一张票。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng",
+            "pointId": "W-想"
+          },
+          {
+            "c": "买",
+            "pinyin": "mǎi",
+            "pointId": "W-买"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "张",
+            "pinyin": "zhāng"
+          },
+          {
+            "c": "票",
+            "pinyin": "piào",
+            "pointId": "W-票"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya ingin membeli satu tiket.",
+          "en": "I want to buy one ticket.",
+          "zh": "我想买一张票。"
+        },
+        "audio": {
+          "url": "tts:我想买一张票。"
+        },
+        "highlight": [
+          "W-买"
+        ]
+      },
+      {
+        "text": "我买咖啡。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "买",
+            "pinyin": "mǎi",
+            "pointId": "W-买"
+          },
+          {
+            "c": "咖",
+            "pinyin": "kā",
+            "pointId": "W-咖啡"
+          },
+          {
+            "c": "啡",
+            "pinyin": "fēi",
+            "pointId": "W-咖啡"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya membeli kopi.",
+          "en": "I buy coffee.",
+          "zh": "我买咖啡。"
+        },
+        "audio": {
+          "url": "tts:我买咖啡。"
+        },
+        "highlight": [
+          "W-买"
+        ]
+      }
+    ],
+    "collocations": [
+      "买票",
+      "买咖啡"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "word",
+    "id": "W-知道",
+    "level": 3,
+    "version": 1,
+    "hanzi": "知道",
+    "pinyin": "zhīdào",
+    "meaning": {
+      "id": "tahu",
+      "en": "know",
+      "zh": "明白、了解"
+    },
+    "pos": [
+      {
+        "pos": "动词",
+        "level": 3
+      }
+    ],
+    "audio": {
+      "url": "tts:知道"
+    },
+    "examples": [
+      {
+        "text": "我知道，谢谢。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "知",
+            "pinyin": "zhī",
+            "pointId": "W-知道"
+          },
+          {
+            "c": "道",
+            "pinyin": "dào",
+            "pointId": "W-知道"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "谢",
+            "pinyin": "xiè",
+            "pointId": "W-谢谢"
+          },
+          {
+            "c": "谢",
+            "pinyin": "xie",
+            "pointId": "W-谢谢"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya tahu, terima kasih.",
+          "en": "I know, thank you.",
+          "zh": "我知道，谢谢。"
+        },
+        "audio": {
+          "url": "tts:我知道，谢谢。"
+        },
+        "highlight": [
+          "W-知道"
+        ]
+      },
+      {
+        "text": "你知道他的名字吗？",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "知",
+            "pinyin": "zhī",
+            "pointId": "W-知道"
+          },
+          {
+            "c": "道",
+            "pinyin": "dào",
+            "pointId": "W-知道"
+          },
+          {
+            "c": "他",
+            "pinyin": "tā"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "名",
+            "pinyin": "míng",
+            "pointId": "W-名字"
+          },
+          {
+            "c": "字",
+            "pinyin": "zi",
+            "pointId": "W-名字"
+          },
+          {
+            "c": "吗",
+            "pinyin": "ma"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Apakah kamu tahu namanya?",
+          "en": "Do you know his name?",
+          "zh": "你知道他的名字吗？"
+        },
+        "audio": {
+          "url": "tts:你知道他的名字吗？"
+        },
+        "highlight": [
+          "W-知道"
+        ]
+      }
+    ],
+    "collocations": [
+      "我知道",
+      "不知道"
+    ],
+    "charIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-你",
+    "level": 1,
+    "version": 1,
+    "char": "你",
+    "pinyin": [
+      "nǐ"
+    ],
+    "readLevel": 1,
+    "writeLevel": 1,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-好",
+    "level": 1,
+    "version": 1,
+    "char": "好",
+    "pinyin": [
+      "hǎo"
+    ],
+    "readLevel": 1,
+    "writeLevel": 1,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-叫",
+    "level": 1,
+    "version": 1,
+    "char": "叫",
+    "pinyin": [
+      "jiào"
+    ],
+    "readLevel": 1,
+    "writeLevel": 1,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-国",
+    "level": 1,
+    "version": 1,
+    "char": "国",
+    "pinyin": [
+      "guó"
+    ],
+    "readLevel": 1,
+    "writeLevel": 2,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-语",
+    "level": 2,
+    "version": 1,
+    "char": "语",
+    "pinyin": [
+      "yǔ"
+    ],
+    "readLevel": 2,
+    "writeLevel": 2,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-口",
+    "level": 1,
+    "version": 1,
+    "char": "口",
+    "pinyin": [
+      "kǒu"
+    ],
+    "readLevel": 1,
+    "writeLevel": 1,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-喝",
+    "level": 2,
+    "version": 1,
+    "char": "喝",
+    "pinyin": [
+      "hē"
+    ],
+    "readLevel": 2,
+    "writeLevel": 3,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-吃",
+    "level": 1,
+    "version": 1,
+    "char": "吃",
+    "pinyin": [
+      "chī"
+    ],
+    "readLevel": 1,
+    "writeLevel": 2,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-茶",
+    "level": 1,
+    "version": 1,
+    "char": "茶",
+    "pinyin": [
+      "chá"
+    ],
+    "readLevel": 1,
+    "writeLevel": 2,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-杯",
+    "level": 2,
+    "version": 1,
+    "char": "杯",
+    "pinyin": [
+      "bēi"
+    ],
+    "readLevel": 2,
+    "writeLevel": 2,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-饭",
+    "level": 1,
+    "version": 1,
+    "char": "饭",
+    "pinyin": [
+      "fàn"
+    ],
+    "readLevel": 1,
+    "writeLevel": 2,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-菜",
+    "level": 2,
+    "version": 1,
+    "char": "菜",
+    "pinyin": [
+      "cài"
+    ],
+    "readLevel": 2,
+    "writeLevel": 2,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-单",
+    "level": 2,
+    "version": 1,
+    "char": "单",
+    "pinyin": [
+      "dān"
+    ],
+    "readLevel": 2,
+    "writeLevel": 3,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-面",
+    "level": 2,
+    "version": 1,
+    "char": "面",
+    "pinyin": [
+      "miàn"
+    ],
+    "readLevel": 2,
+    "writeLevel": 3,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-点",
+    "level": 2,
+    "version": 1,
+    "char": "点",
+    "pinyin": [
+      "diǎn"
+    ],
+    "readLevel": 2,
+    "writeLevel": 2,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-钱",
+    "level": 2,
+    "version": 1,
+    "char": "钱",
+    "pinyin": [
+      "qián"
+    ],
+    "readLevel": 2,
+    "writeLevel": 2,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-共",
+    "level": 3,
+    "version": 1,
+    "char": "共",
+    "pinyin": [
+      "gòng"
+    ],
+    "readLevel": 3,
+    "writeLevel": 3,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-员",
+    "level": 3,
+    "version": 1,
+    "char": "员",
+    "pinyin": [
+      "yuán"
+    ],
+    "readLevel": 3,
+    "writeLevel": 3,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-机",
+    "level": 2,
+    "version": 1,
+    "char": "机",
+    "pinyin": [
+      "jī"
+    ],
+    "readLevel": 2,
+    "writeLevel": 3,
+    "componentIds": []
+  },
+  {
+    "kind": "char",
+    "id": "C-车",
+    "level": 1,
+    "version": 1,
+    "char": "车",
+    "pinyin": [
+      "chē"
+    ],
+    "readLevel": 1,
+    "writeLevel": 2,
+    "componentIds": []
+  },
+  {
+    "kind": "grammar",
+    "id": "G-1-是字句-01",
+    "level": 1,
+    "version": 1,
+    "title": {
+      "id": "Kalimat 是",
+      "en": "The 是 sentence",
+      "zh": "是字句"
+    },
+    "pattern": "A + 是 + B",
+    "explain": {
+      "id": "「是」 menghubungkan subjek dengan identitas atau kategori: 我是学生.",
+      "en": "「是」 links a subject to its identity or category: 我是学生.",
+      "zh": "「是」连接主语和身份、类别：我是学生。"
+    },
+    "localContrast": {
+      "id": "Bahasa Indonesia sering tidak memakai «adalah»: «Saya murid» → 我是学生 (「是」 wajib).",
+      "en": "Indonesian often drops «adalah»: «Saya murid» → 我是学生 (是 is required).",
+      "zh": "印尼语常常不用「adalah」，但汉语的「是」不能省：我是学生。"
+    },
+    "pitfalls": [
+      {
+        "wrong": "我学生。",
+        "right": "我是学生。",
+        "note": {
+          "id": "「是」 tidak boleh dihilangkan.",
+          "en": "「是」 is missing.",
+          "zh": "少了「是」。"
+        },
+        "audience": "id"
+      }
+    ],
+    "examples": [
+      {
+        "text": "我是学生。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "学",
+            "pinyin": "xué",
+            "pointId": "W-学生"
+          },
+          {
+            "c": "生",
+            "pinyin": "sheng",
+            "pointId": "W-学生"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya murid.",
+          "en": "I am a student.",
+          "zh": "我是学生。"
+        },
+        "audio": {
+          "url": "tts:我是学生。"
+        },
+        "highlight": [
+          "G-1-是字句-01"
+        ]
+      },
+      {
+        "text": "他是我的老师。",
+        "chars": [
+          {
+            "c": "他",
+            "pinyin": "tā"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "老",
+            "pinyin": "lǎo",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "师",
+            "pinyin": "shī",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Dia guru saya.",
+          "en": "He is my teacher.",
+          "zh": "他是我的老师。"
+        },
+        "audio": {
+          "url": "tts:他是我的老师。"
+        },
+        "highlight": [
+          "G-1-是字句-01"
+        ]
+      },
+      {
+        "text": "这是我的朋友。",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhè"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "朋",
+            "pinyin": "péng",
+            "pointId": "W-朋友"
+          },
+          {
+            "c": "友",
+            "pinyin": "you",
+            "pointId": "W-朋友"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Ini teman saya.",
+          "en": "This is my friend.",
+          "zh": "这是我的朋友。"
+        },
+        "audio": {
+          "url": "tts:这是我的朋友。"
+        },
+        "highlight": [
+          "G-1-是字句-01"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "grammar",
+    "id": "G-1-的-01",
+    "level": 1,
+    "version": 1,
+    "title": {
+      "id": "的: kepemilikan",
+      "en": "的: possession",
+      "zh": "的：所属关系"
+    },
+    "pattern": "名词 + 的 + 名词",
+    "explain": {
+      "id": "「的」 menandai kepemilikan: 我的名字, 他的朋友.",
+      "en": "「的」 marks possession: 我的名字, 他的朋友.",
+      "zh": "「的」表示所属：我的名字、他的朋友。"
+    },
+    "localContrast": {
+      "id": "Bahasa Indonesia menaruh pemilik di belakang: «nama saya» → 我的名字 (urutan terbalik).",
+      "en": "Indonesian puts the owner after the noun: «nama saya» → 我的名字 (word order is reversed).",
+      "zh": "印尼语说「nama saya」（名字我），汉语说「我的名字」，语序相反。"
+    },
+    "pitfalls": [
+      {
+        "wrong": "我名字。",
+        "right": "我的名字。",
+        "note": {
+          "id": "Kepemilikan memerlukan 「的」.",
+          "en": "Possession needs 「的」.",
+          "zh": "所属关系要用「的」。"
+        },
+        "audience": "id"
+      }
+    ],
+    "examples": [
+      {
+        "text": "他是我的朋友。",
+        "chars": [
+          {
+            "c": "他",
+            "pinyin": "tā"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "朋",
+            "pinyin": "péng",
+            "pointId": "W-朋友"
+          },
+          {
+            "c": "友",
+            "pinyin": "you",
+            "pointId": "W-朋友"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Dia teman saya.",
+          "en": "He is my friend.",
+          "zh": "他是我的朋友。"
+        },
+        "audio": {
+          "url": "tts:他是我的朋友。"
+        },
+        "highlight": [
+          "G-1-的-01"
+        ]
+      },
+      {
+        "text": "我的名字叫安妮。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "名",
+            "pinyin": "míng",
+            "pointId": "W-名字"
+          },
+          {
+            "c": "字",
+            "pinyin": "zi",
+            "pointId": "W-名字"
+          },
+          {
+            "c": "叫",
+            "pinyin": "jiào",
+            "pointId": "W-叫"
+          },
+          {
+            "c": "安",
+            "pinyin": "ān"
+          },
+          {
+            "c": "妮",
+            "pinyin": "nī"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Nama saya Ani.",
+          "en": "My name is Ani.",
+          "zh": "我的名字叫安妮。"
+        },
+        "audio": {
+          "url": "tts:我的名字叫安妮。"
+        },
+        "highlight": [
+          "G-1-的-01"
+        ]
+      },
+      {
+        "text": "老师的名字叫林。",
+        "chars": [
+          {
+            "c": "老",
+            "pinyin": "lǎo",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "师",
+            "pinyin": "shī",
+            "pointId": "W-老师"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "名",
+            "pinyin": "míng",
+            "pointId": "W-名字"
+          },
+          {
+            "c": "字",
+            "pinyin": "zi",
+            "pointId": "W-名字"
+          },
+          {
+            "c": "叫",
+            "pinyin": "jiào",
+            "pointId": "W-叫"
+          },
+          {
+            "c": "林",
+            "pinyin": "lín"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Nama guru itu Lin.",
+          "en": "The teacher's name is Lin.",
+          "zh": "老师的名字叫林。"
+        },
+        "audio": {
+          "url": "tts:老师的名字叫林。"
+        },
+        "highlight": [
+          "G-1-的-01"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "grammar",
+    "id": "G-1-吗-01",
+    "level": 1,
+    "version": 1,
+    "title": {
+      "id": "吗: kalimat tanya",
+      "en": "吗: yes/no questions",
+      "zh": "吗：一般疑问句"
+    },
+    "pattern": "陈述句 + 吗？",
+    "explain": {
+      "id": "Tambahkan 「吗」 di akhir untuk kalimat tanya: 你是学生吗?",
+      "en": "Add 「吗」 at the end to make a yes/no question: 你是学生吗?",
+      "zh": "句末加「吗」构成疑问句：你是学生吗？"
+    },
+    "localContrast": {
+      "id": "Bahasa Indonesia memakai «apakah» atau intonasi: «Kamu murid?» → 你是学生吗?",
+      "en": "Indonesian uses «apakah» or intonation: «Kamu murid?» → 你是学生吗?",
+      "zh": "印尼语用「apakah」或语调提问，汉语在句末加「吗」。"
+    },
+    "pitfalls": [
+      {
+        "wrong": "吗你是学生？",
+        "right": "你是学生吗？",
+        "note": {
+          "id": "「吗」 diletakkan di akhir kalimat.",
+          "en": "「吗」 goes at the end.",
+          "zh": "「吗」要放在句末。"
+        },
+        "audience": "id"
+      }
+    ],
+    "examples": [
+      {
+        "text": "你会说汉语吗？",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "会",
+            "pinyin": "huì",
+            "pointId": "W-会"
+          },
+          {
+            "c": "说",
+            "pinyin": "shuō",
+            "pointId": "W-说"
+          },
+          {
+            "c": "汉",
+            "pinyin": "Hàn",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "语",
+            "pinyin": "yǔ",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "吗",
+            "pinyin": "ma"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Apakah kamu bisa bahasa Mandarin?",
+          "en": "Can you speak Chinese?",
+          "zh": "你会说汉语吗？"
+        },
+        "audio": {
+          "url": "tts:你会说汉语吗？"
+        },
+        "highlight": [
+          "G-1-吗-01"
+        ]
+      },
+      {
+        "text": "这儿的菜好吃吗？",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-菜"
+          },
+          {
+            "c": "好",
+            "pinyin": "hǎo",
+            "pointId": "W-好吃"
+          },
+          {
+            "c": "吃",
+            "pinyin": "chī",
+            "pointId": "W-好吃"
+          },
+          {
+            "c": "吗",
+            "pinyin": "ma"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Apakah masakan di sini enak?",
+          "en": "Is the food here tasty?",
+          "zh": "这儿的菜好吃吗？"
+        },
+        "audio": {
+          "url": "tts:这儿的菜好吃吗？"
+        },
+        "highlight": [
+          "G-1-吗-01"
+        ]
+      },
+      {
+        "text": "你是印尼人吗？",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "是",
+            "pinyin": "shì"
+          },
+          {
+            "c": "印",
+            "pinyin": "Yìn"
+          },
+          {
+            "c": "尼",
+            "pinyin": "ní"
+          },
+          {
+            "c": "人",
+            "pinyin": "rén"
+          },
+          {
+            "c": "吗",
+            "pinyin": "ma"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Apakah kamu orang Indonesia?",
+          "en": "Are you Indonesian?",
+          "zh": "你是印尼人吗？"
+        },
+        "audio": {
+          "url": "tts:你是印尼人吗？"
+        },
+        "highlight": [
+          "G-1-吗-01"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "grammar",
+    "id": "G-2-会-01",
+    "level": 2,
+    "version": 1,
+    "title": {
+      "id": "会: kemampuan",
+      "en": "会: ability",
+      "zh": "会：能力"
+    },
+    "pattern": "会 + 动词",
+    "explain": {
+      "id": "「会」 menyatakan kemampuan yang dipelajari: 我会说汉语.",
+      "en": "「会」 expresses a learned ability: 我会说汉语.",
+      "zh": "「会」表示学会的能力：我会说汉语。"
+    },
+    "localContrast": {
+      "id": "Bahasa Indonesia memakai «bisa» sebelum kata kerja: «Saya bisa berbahasa Mandarin» → 我会说汉语.",
+      "en": "Indonesian uses «bisa» before the verb: «Saya bisa berbahasa Mandarin» → 我会说汉语.",
+      "zh": "印尼语用「bisa」，位置也在动词前：我会说汉语。"
+    },
+    "pitfalls": [
+      {
+        "wrong": "我会汉语说。",
+        "right": "我会说汉语。",
+        "note": {
+          "id": "「会」 langsung diikuti kata kerja.",
+          "en": "「会」 is followed by the verb.",
+          "zh": "「会」后面直接跟动词。"
+        },
+        "audience": "id"
+      }
+    ],
+    "examples": [
+      {
+        "text": "我会说一点汉语。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "会",
+            "pinyin": "huì",
+            "pointId": "W-会"
+          },
+          {
+            "c": "说",
+            "pinyin": "shuō",
+            "pointId": "W-说"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì",
+            "pointId": "W-一点"
+          },
+          {
+            "c": "点",
+            "pinyin": "diǎn",
+            "pointId": "W-一点"
+          },
+          {
+            "c": "汉",
+            "pinyin": "Hàn",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "语",
+            "pinyin": "yǔ",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya bisa sedikit bahasa Mandarin.",
+          "en": "I can speak a little Chinese.",
+          "zh": "我会说一点汉语。"
+        },
+        "audio": {
+          "url": "tts:我会说一点汉语。"
+        },
+        "highlight": [
+          "G-2-会-01"
+        ]
+      },
+      {
+        "text": "你会说汉语吗？",
+        "chars": [
+          {
+            "c": "你",
+            "pinyin": "nǐ"
+          },
+          {
+            "c": "会",
+            "pinyin": "huì",
+            "pointId": "W-会"
+          },
+          {
+            "c": "说",
+            "pinyin": "shuō",
+            "pointId": "W-说"
+          },
+          {
+            "c": "汉",
+            "pinyin": "Hàn",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "语",
+            "pinyin": "yǔ",
+            "pointId": "W-汉语"
+          },
+          {
+            "c": "吗",
+            "pinyin": "ma"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Apakah kamu bisa bahasa Mandarin?",
+          "en": "Can you speak Chinese?",
+          "zh": "你会说汉语吗？"
+        },
+        "audio": {
+          "url": "tts:你会说汉语吗？"
+        },
+        "highlight": [
+          "G-2-会-01"
+        ]
+      },
+      {
+        "text": "他不会写汉字。",
+        "chars": [
+          {
+            "c": "他",
+            "pinyin": "tā"
+          },
+          {
+            "c": "不",
+            "pinyin": "bù"
+          },
+          {
+            "c": "会",
+            "pinyin": "huì",
+            "pointId": "W-会"
+          },
+          {
+            "c": "写",
+            "pinyin": "xiě"
+          },
+          {
+            "c": "汉",
+            "pinyin": "hàn"
+          },
+          {
+            "c": "字",
+            "pinyin": "zì"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Dia tidak bisa menulis huruf Han.",
+          "en": "He cannot write Chinese characters.",
+          "zh": "他不会写汉字。"
+        },
+        "audio": {
+          "url": "tts:他不会写汉字。"
+        },
+        "highlight": [
+          "G-2-会-01"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "grammar",
+    "id": "G-3-量词-01",
+    "level": 3,
+    "version": 1,
+    "title": {
+      "id": "一 + kata penggolong + kata benda",
+      "en": "Number + measure word + noun",
+      "zh": "一 + 量词 + 名词"
+    },
+    "pattern": "数词 + 量词 + 名词",
+    "explain": {
+      "id": "Angka harus diikuti kata penggolong: 一杯茶, 一碗面条.",
+      "en": "A number needs a measure word: 一杯茶, 一碗面条.",
+      "zh": "数词后面要加量词：一杯茶、一碗面条。"
+    },
+    "localContrast": {
+      "id": "Bahasa Indonesia hanya kadang memakai kata penggolong (segelas, semangkuk): «Saya mau teh» → 我要一杯茶 (kata penggolong wajib).",
+      "en": "Indonesian uses classifiers only sometimes (segelas, semangkuk): «Saya mau teh» → 我要一杯茶 (the measure word is required).",
+      "zh": "印尼语有时用量词（segelas、semangkuk），也可以直接说，但汉语数词后必须加量词。"
+    },
+    "pitfalls": [
+      {
+        "wrong": "我要一茶。",
+        "right": "我要一杯茶。",
+        "note": {
+          "id": "Kata penggolong tidak ada setelah angka.",
+          "en": "The measure word is missing.",
+          "zh": "数词后漏了量词。"
+        },
+        "audience": "id"
+      },
+      {
+        "wrong": "我要杯一茶。",
+        "right": "我要一杯茶。",
+        "note": {
+          "id": "Kata penggolong diletakkan setelah angka.",
+          "en": "The measure word follows the number.",
+          "zh": "量词要放在数词后面。"
+        },
+        "audience": "id"
+      }
+    ],
+    "examples": [
+      {
+        "text": "我想喝一杯茶。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng",
+            "pointId": "W-想"
+          },
+          {
+            "c": "喝",
+            "pinyin": "hē"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "杯",
+            "pinyin": "bēi"
+          },
+          {
+            "c": "茶",
+            "pinyin": "chá",
+            "pointId": "W-茶"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya ingin minum segelas teh.",
+          "en": "I want to drink a cup of tea.",
+          "zh": "我想喝一杯茶。"
+        },
+        "audio": {
+          "url": "tts:我想喝一杯茶。"
+        },
+        "highlight": [
+          "G-3-量词-01"
+        ]
+      },
+      {
+        "text": "我要一碗面条。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "要",
+            "pinyin": "yào",
+            "pointId": "W-要"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "碗",
+            "pinyin": "wǎn"
+          },
+          {
+            "c": "面",
+            "pinyin": "miàn",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "条",
+            "pinyin": "tiáo",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya mau semangkuk mi.",
+          "en": "I want a bowl of noodles.",
+          "zh": "我要一碗面条。"
+        },
+        "audio": {
+          "url": "tts:我要一碗面条。"
+        },
+        "highlight": [
+          "G-3-量词-01"
+        ]
+      },
+      {
+        "text": "我要一个菜。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "要",
+            "pinyin": "yào",
+            "pointId": "W-要"
+          },
+          {
+            "c": "一",
+            "pinyin": "yí"
+          },
+          {
+            "c": "个",
+            "pinyin": "gè"
+          },
+          {
+            "c": "菜",
+            "pinyin": "cài",
+            "pointId": "W-菜"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya mau satu lauk.",
+          "en": "I want one dish.",
+          "zh": "我要一个菜。"
+        },
+        "audio": {
+          "url": "tts:我要一个菜。"
+        },
+        "highlight": [
+          "G-3-量词-01"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "grammar",
+    "id": "G-3-想-01",
+    "level": 3,
+    "version": 1,
+    "title": {
+      "id": "想 + kata kerja",
+      "en": "想 + verb: wanting to",
+      "zh": "想 + 动词"
+    },
+    "pattern": "主语 + 想 + 动词 + 名词",
+    "explain": {
+      "id": "「想」 menyatakan keinginan: 我想喝一杯茶.",
+      "en": "「想」 expresses wanting to do something: 我想喝一杯茶.",
+      "zh": "「想」表示意愿：我想喝一杯茶。"
+    },
+    "localContrast": {
+      "id": "Bahasa Indonesia: «Saya ingin minum teh» → 我想喝茶 (想 sebelum kata kerja).",
+      "en": "Indonesian: «Saya ingin minum teh» → 我想喝茶 (想 comes before the verb).",
+      "zh": "印尼语「ingin」在动词前，汉语「想」也在动词前：我想喝茶。"
+    },
+    "pitfalls": [
+      {
+        "wrong": "我想喝茶一杯。",
+        "right": "我想喝一杯茶。",
+        "note": {
+          "id": "Frasa jumlah diletakkan setelah kata kerja.",
+          "en": "The quantity phrase follows the verb.",
+          "zh": "数量短语放在动词后面。"
+        },
+        "audience": "id"
+      }
+    ],
+    "examples": [
+      {
+        "text": "我想喝一杯茶。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng",
+            "pointId": "W-想"
+          },
+          {
+            "c": "喝",
+            "pinyin": "hē"
+          },
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "杯",
+            "pinyin": "bēi"
+          },
+          {
+            "c": "茶",
+            "pinyin": "chá",
+            "pointId": "W-茶"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya ingin minum segelas teh.",
+          "en": "I want to drink a cup of tea.",
+          "zh": "我想喝一杯茶。"
+        },
+        "audio": {
+          "url": "tts:我想喝一杯茶。"
+        },
+        "highlight": [
+          "G-3-想-01"
+        ]
+      },
+      {
+        "text": "我想吃面条。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng",
+            "pointId": "W-想"
+          },
+          {
+            "c": "吃",
+            "pinyin": "chī"
+          },
+          {
+            "c": "面",
+            "pinyin": "miàn",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "条",
+            "pinyin": "tiáo",
+            "pointId": "W-面条"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya ingin makan mi.",
+          "en": "I want to eat noodles.",
+          "zh": "我想吃面条。"
+        },
+        "audio": {
+          "url": "tts:我想吃面条。"
+        },
+        "highlight": [
+          "G-3-想-01"
+        ]
+      },
+      {
+        "text": "他想去中国。",
+        "chars": [
+          {
+            "c": "他",
+            "pinyin": "tā"
+          },
+          {
+            "c": "想",
+            "pinyin": "xiǎng",
+            "pointId": "W-想"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "中",
+            "pinyin": "Zhōng",
+            "pointId": "W-中国"
+          },
+          {
+            "c": "国",
+            "pinyin": "guó",
+            "pointId": "W-中国"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Dia ingin ke Tiongkok.",
+          "en": "He wants to go to China.",
+          "zh": "他想去中国。"
+        },
+        "audio": {
+          "url": "tts:他想去中国。"
+        },
+        "highlight": [
+          "G-3-想-01"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "grammar",
+    "id": "G-3-多少-01",
+    "level": 3,
+    "version": 1,
+    "title": {
+      "id": "多少 / 几: menanyakan jumlah",
+      "en": "多少 / 几: asking quantity",
+      "zh": "多少 / 几：问数量"
+    },
+    "pattern": "多少 + 名词？ / 几 + 量词 + 名词？",
+    "explain": {
+      "id": "「多少」 menanyakan jumlah (tanpa kata penggolong); 「几」 memerlukan kata penggolong: 几个人?",
+      "en": "「多少」 asks about quantity (no measure word needed); 「几」 needs one: 几个人?",
+      "zh": "「多少」问数量，后面可以不加量词；「几」后面要加量词：几个人？"
+    },
+    "localContrast": {
+      "id": "Bahasa Indonesia hanya punya «berapa»: «berapa orang» → 几个人 / 多少人.",
+      "en": "Indonesian has only «berapa»: «berapa orang» → 几个人 / 多少人.",
+      "zh": "印尼语只有「berapa」一个词，汉语按数量大小选「几」或「多少」。"
+    },
+    "pitfalls": [
+      {
+        "wrong": "多少人钱？",
+        "right": "多少钱？",
+        "note": {
+          "id": "Untuk harga gunakan 「多少钱」.",
+          "en": "For price use 「多少钱」.",
+          "zh": "问价钱用「多少钱」。"
+        },
+        "audience": "id"
+      }
+    ],
+    "examples": [
+      {
+        "text": "一共多少钱？",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yí",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "共",
+            "pinyin": "gòng",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "多",
+            "pinyin": "duō",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "少",
+            "pinyin": "shao",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "钱",
+            "pinyin": "qián",
+            "pointId": "W-钱"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Seluruhnya berapa?",
+          "en": "How much is it in total?",
+          "zh": "一共多少钱？"
+        },
+        "audio": {
+          "url": "tts:一共多少钱？"
+        },
+        "highlight": [
+          "G-3-多少-01"
+        ]
+      },
+      {
+        "text": "请问几位？",
+        "chars": [
+          {
+            "c": "请",
+            "pinyin": "qǐng"
+          },
+          {
+            "c": "问",
+            "pinyin": "wèn"
+          },
+          {
+            "c": "几",
+            "pinyin": "jǐ"
+          },
+          {
+            "c": "位",
+            "pinyin": "wèi"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Berapa orang?",
+          "en": "How many people?",
+          "zh": "请问几位？"
+        },
+        "audio": {
+          "url": "tts:请问几位？"
+        },
+        "highlight": [
+          "G-3-多少-01"
+        ]
+      },
+      {
+        "text": "这儿有多少人？",
+        "chars": [
+          {
+            "c": "这",
+            "pinyin": "zhèr"
+          },
+          {
+            "c": "儿"
+          },
+          {
+            "c": "有",
+            "pinyin": "yǒu"
+          },
+          {
+            "c": "多",
+            "pinyin": "duō",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "少",
+            "pinyin": "shao",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "人",
+            "pinyin": "rén"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Ada berapa orang di sini?",
+          "en": "How many people are here?",
+          "zh": "这儿有多少人？"
+        },
+        "audio": {
+          "url": "tts:这儿有多少人？"
+        },
+        "highlight": [
+          "G-3-多少-01"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "grammar",
+    "id": "G-3-一共-01",
+    "level": 3,
+    "version": 1,
+    "title": {
+      "id": "一共: jumlah keseluruhan",
+      "en": "一共: in total",
+      "zh": "一共：合计"
+    },
+    "pattern": "一共 + 数量",
+    "explain": {
+      "id": "「一共」 menyatakan jumlah keseluruhan: 一共三十五块.",
+      "en": "「一共」 sums everything up: 一共三十五块.",
+      "zh": "「一共」表示把各项加起来：一共三十五块。"
+    },
+    "localContrast": {
+      "id": "Bahasa Indonesia «seluruhnya / totalnya»: «Semuanya tiga puluh lima yuan» → 一共三十五块.",
+      "en": "Indonesian «seluruhnya / totalnya»: «Semuanya tiga puluh lima yuan» → 一共三十五块.",
+      "zh": "印尼语用「seluruhnya」，汉语用「一共」，位置在数量前。"
+    },
+    "pitfalls": [
+      {
+        "wrong": "三十五块一共。",
+        "right": "一共三十五块。",
+        "note": {
+          "id": "「一共」 diletakkan sebelum jumlah.",
+          "en": "「一共」 comes before the quantity.",
+          "zh": "「一共」放在数量前面。"
+        },
+        "audience": "id"
+      }
+    ],
+    "examples": [
+      {
+        "text": "一共多少钱？",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yí",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "共",
+            "pinyin": "gòng",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "多",
+            "pinyin": "duō",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "少",
+            "pinyin": "shao",
+            "pointId": "W-多少"
+          },
+          {
+            "c": "钱",
+            "pinyin": "qián",
+            "pointId": "W-钱"
+          },
+          {
+            "c": "？"
+          }
+        ],
+        "translation": {
+          "id": "Seluruhnya berapa?",
+          "en": "How much is it in total?",
+          "zh": "一共多少钱？"
+        },
+        "audio": {
+          "url": "tts:一共多少钱？"
+        },
+        "highlight": [
+          "G-3-一共-01"
+        ]
+      },
+      {
+        "text": "一共五十八块。",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yí",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "共",
+            "pinyin": "gòng",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "五",
+            "pinyin": "wǔ"
+          },
+          {
+            "c": "十",
+            "pinyin": "shí"
+          },
+          {
+            "c": "八",
+            "pinyin": "bā"
+          },
+          {
+            "c": "块",
+            "pinyin": "kuài",
+            "pointId": "W-块"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Seluruhnya lima puluh delapan yuan.",
+          "en": "Fifty-eight yuan in total.",
+          "zh": "一共五十八块。"
+        },
+        "audio": {
+          "url": "tts:一共五十八块。"
+        },
+        "highlight": [
+          "G-3-一共-01"
+        ]
+      },
+      {
+        "text": "我们一共五个人。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "们",
+            "pinyin": "men"
+          },
+          {
+            "c": "一",
+            "pinyin": "yí",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "共",
+            "pinyin": "gòng",
+            "pointId": "W-一共"
+          },
+          {
+            "c": "五",
+            "pinyin": "wǔ"
+          },
+          {
+            "c": "个",
+            "pinyin": "gè"
+          },
+          {
+            "c": "人",
+            "pinyin": "rén"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Kami seluruhnya lima orang.",
+          "en": "We are five people in total.",
+          "zh": "我们一共五个人。"
+        },
+        "audio": {
+          "url": "tts:我们一共五个人。"
+        },
+        "highlight": [
+          "G-3-一共-01"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "grammar",
+    "id": "G-3-坐车-01",
+    "level": 3,
+    "version": 1,
+    "title": {
+      "id": "坐 + kendaraan + 去",
+      "en": "坐 + transport + 去",
+      "zh": "坐 + 交通工具 + 去"
+    },
+    "pattern": "坐 + 交通工具 + 去 + 地方",
+    "explain": {
+      "id": "Pakai 「坐」 + kendaraan, lalu tujuan: 坐地铁去学校.",
+      "en": "Use 「坐」 + transport, then the destination: 坐地铁去学校.",
+      "zh": "「坐」加交通工具，再说去哪儿：坐地铁去学校。"
+    },
+    "localContrast": {
+      "id": "Bahasa Indonesia: «naik taksi ke bandara» → 坐出租车去机场 (urutan sama).",
+      "en": "Indonesian: «naik taksi ke bandara» → 坐出租车去机场 (same order).",
+      "zh": "印尼语「naik taksi ke bandara」和汉语「坐出租车去机场」语序相同。"
+    },
+    "pitfalls": [
+      {
+        "wrong": "去机场坐地铁去。",
+        "right": "坐地铁去机场。",
+        "note": {
+          "id": "Kendaraan diletakkan sebelum 去.",
+          "en": "The transport comes before 去.",
+          "zh": "交通工具放在「去」前面。"
+        },
+        "audience": "id"
+      }
+    ],
+    "examples": [
+      {
+        "text": "我坐出租车去机场。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "坐",
+            "pinyin": "zuò",
+            "pointId": "W-坐"
+          },
+          {
+            "c": "出",
+            "pinyin": "chū",
+            "pointId": "W-出租车"
+          },
+          {
+            "c": "租",
+            "pinyin": "zū",
+            "pointId": "W-出租车"
+          },
+          {
+            "c": "车",
+            "pinyin": "chē",
+            "pointId": "W-出租车"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "机",
+            "pinyin": "jī",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "场",
+            "pinyin": "chǎng",
+            "pointId": "W-机场"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya naik taksi ke bandara.",
+          "en": "I take a taxi to the airport.",
+          "zh": "我坐出租车去机场。"
+        },
+        "audio": {
+          "url": "tts:我坐出租车去机场。"
+        },
+        "highlight": [
+          "G-3-坐车-01"
+        ]
+      },
+      {
+        "text": "我坐地铁去学校。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "坐",
+            "pinyin": "zuò",
+            "pointId": "W-坐"
+          },
+          {
+            "c": "地",
+            "pinyin": "dì",
+            "pointId": "W-地铁"
+          },
+          {
+            "c": "铁",
+            "pinyin": "tiě",
+            "pointId": "W-地铁"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "学",
+            "pinyin": "xué",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "校",
+            "pinyin": "xiào",
+            "pointId": "W-学校"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya naik MRT ke sekolah.",
+          "en": "I take the subway to school.",
+          "zh": "我坐地铁去学校。"
+        },
+        "audio": {
+          "url": "tts:我坐地铁去学校。"
+        },
+        "highlight": [
+          "G-3-坐车-01"
+        ]
+      },
+      {
+        "text": "我坐火车去北京。",
+        "chars": [
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "坐",
+            "pinyin": "zuò",
+            "pointId": "W-坐"
+          },
+          {
+            "c": "火",
+            "pinyin": "huǒ",
+            "pointId": "W-火车"
+          },
+          {
+            "c": "车",
+            "pinyin": "chē",
+            "pointId": "W-火车"
+          },
+          {
+            "c": "去",
+            "pinyin": "qù"
+          },
+          {
+            "c": "北",
+            "pinyin": "Běi"
+          },
+          {
+            "c": "京",
+            "pinyin": "jīng"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saya naik kereta ke Beijing.",
+          "en": "I take the train to Beijing.",
+          "zh": "我坐火车去北京。"
+        },
+        "audio": {
+          "url": "tts:我坐火车去北京。"
+        },
+        "highlight": [
+          "G-3-坐车-01"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "grammar",
+    "id": "G-3-的时候-01",
+    "level": 3,
+    "version": 1,
+    "title": {
+      "id": "……的时候: ketika",
+      "en": "……的时候: when",
+      "zh": "……的时候"
+    },
+    "pattern": "动词短语 + 的时候，……",
+    "explain": {
+      "id": "「……的时候」 berarti «ketika melakukan sesuatu»: 学习的时候，我不说话.",
+      "en": "「……的时候」 means “when doing something”: 学习的时候，我不说话.",
+      "zh": "「……的时候」表示做某事的时间：学习的时候，我不说话。"
+    },
+    "localContrast": {
+      "id": "Bahasa Indonesia «saat / ketika»: «Saat belajar, saya tidak berbicara» → 学习的时候，我不说话.",
+      "en": "Indonesian «saat / ketika»: «Saat belajar, saya tidak berbicara» → 学习的时候，我不说话。",
+      "zh": "印尼语「saat」放在前面，汉语「的时候」放在动词后面。"
+    },
+    "pitfalls": [
+      {
+        "wrong": "我的时候学习。",
+        "right": "我学习的时候。",
+        "note": {
+          "id": "「的时候」 mengikuti kata kerja.",
+          "en": "「的时候」 follows the verb.",
+          "zh": "「的时候」跟在动词后面。"
+        },
+        "audience": "id"
+      }
+    ],
+    "examples": [
+      {
+        "text": "学习的时候，我不说话。",
+        "chars": [
+          {
+            "c": "学",
+            "pinyin": "xué"
+          },
+          {
+            "c": "习",
+            "pinyin": "xí"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "时",
+            "pinyin": "shí"
+          },
+          {
+            "c": "候",
+            "pinyin": "hou"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "不",
+            "pinyin": "bù"
+          },
+          {
+            "c": "说",
+            "pinyin": "shuō"
+          },
+          {
+            "c": "话",
+            "pinyin": "huà"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saat belajar, saya tidak berbicara.",
+          "en": "When I study, I do not talk.",
+          "zh": "学习的时候，我不说话。"
+        },
+        "audio": {
+          "url": "tts:学习的时候，我不说话。"
+        },
+        "highlight": [
+          "G-3-的时候-01"
+        ]
+      },
+      {
+        "text": "上课的时候，我不看手机。",
+        "chars": [
+          {
+            "c": "上",
+            "pinyin": "shàng"
+          },
+          {
+            "c": "课",
+            "pinyin": "kè"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "时",
+            "pinyin": "shí"
+          },
+          {
+            "c": "候",
+            "pinyin": "hou"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "不",
+            "pinyin": "bù"
+          },
+          {
+            "c": "看",
+            "pinyin": "kàn"
+          },
+          {
+            "c": "手",
+            "pinyin": "shǒu"
+          },
+          {
+            "c": "机",
+            "pinyin": "jī"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saat di kelas, saya tidak melihat ponsel.",
+          "en": "When in class, I do not look at my phone.",
+          "zh": "上课的时候，我不看手机。"
+        },
+        "audio": {
+          "url": "tts:上课的时候，我不看手机。"
+        },
+        "highlight": [
+          "G-3-的时候-01"
+        ]
+      },
+      {
+        "text": "下课的时候，我回家。",
+        "chars": [
+          {
+            "c": "下",
+            "pinyin": "xià"
+          },
+          {
+            "c": "课",
+            "pinyin": "kè"
+          },
+          {
+            "c": "的",
+            "pinyin": "de"
+          },
+          {
+            "c": "时",
+            "pinyin": "shí"
+          },
+          {
+            "c": "候",
+            "pinyin": "hou"
+          },
+          {
+            "c": "，"
+          },
+          {
+            "c": "我",
+            "pinyin": "wǒ"
+          },
+          {
+            "c": "回",
+            "pinyin": "huí"
+          },
+          {
+            "c": "家",
+            "pinyin": "jiā"
+          },
+          {
+            "c": "。"
+          }
+        ],
+        "translation": {
+          "id": "Saat kelas selesai, saya pulang.",
+          "en": "When class ends, I go home.",
+          "zh": "下课的时候，我回家。"
+        },
+        "audio": {
+          "url": "tts:下课的时候，我回家。"
+        },
+        "highlight": [
+          "G-3-的时候-01"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "topic",
+    "id": "T-3-自我介绍",
+    "level": 3,
+    "version": 1,
+    "title": {
+      "id": "Perkenalan diri",
+      "en": "Self-introduction",
+      "zh": "自我介绍"
+    }
+  },
+  {
+    "kind": "topic",
+    "id": "T-3-饮食",
+    "level": 3,
+    "version": 1,
+    "title": {
+      "id": "Makan",
+      "en": "Eating out",
+      "zh": "吃饭"
+    }
+  },
+  {
+    "kind": "topic",
+    "id": "T-3-出行",
+    "level": 3,
+    "version": 1,
+    "title": {
+      "id": "Bepergian",
+      "en": "Getting around",
+      "zh": "出行"
+    }
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-1-listening",
+    "level": 1,
+    "version": 1,
+    "part": "listening",
+    "name": {
+      "id": "Mendengarkan",
+      "en": "Listening",
+      "zh": "听力"
+    },
+    "questionCount": 20,
+    "minutes": 12.0,
+    "examWeight": 0.5
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-1-reading",
+    "level": 1,
+    "version": 1,
+    "part": "reading",
+    "name": {
+      "id": "Membaca",
+      "en": "Reading",
+      "zh": "阅读"
+    },
+    "questionCount": 20,
+    "minutes": 20.0,
+    "examWeight": 0.5
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-2-listening",
+    "level": 2,
+    "version": 1,
+    "part": "listening",
+    "name": {
+      "id": "Mendengarkan",
+      "en": "Listening",
+      "zh": "听力"
+    },
+    "questionCount": 25,
+    "minutes": 17.0,
+    "examWeight": 0.4167
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-2-reading",
+    "level": 2,
+    "version": 1,
+    "part": "reading",
+    "name": {
+      "id": "Membaca",
+      "en": "Reading",
+      "zh": "阅读"
+    },
+    "questionCount": 25,
+    "minutes": 25.0,
+    "examWeight": 0.4167
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-2-writing",
+    "level": 2,
+    "version": 1,
+    "part": "writing",
+    "name": {
+      "id": "Menulis",
+      "en": "Writing",
+      "zh": "书写"
+    },
+    "questionCount": 10,
+    "minutes": 10.0,
+    "examWeight": 0.1667
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-3-listening",
+    "level": 3,
+    "version": 1,
+    "part": "listening",
+    "name": {
+      "id": "Mendengarkan",
+      "en": "Listening",
+      "zh": "听力"
+    },
+    "questionCount": 30,
+    "minutes": 23.0,
+    "examWeight": 0.4286
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-3-reading",
+    "level": 3,
+    "version": 1,
+    "part": "reading",
+    "name": {
+      "id": "Membaca",
+      "en": "Reading",
+      "zh": "阅读"
+    },
+    "questionCount": 30,
+    "minutes": 30.0,
+    "examWeight": 0.4286
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-3-writing",
+    "level": 3,
+    "version": 1,
+    "part": "writing",
+    "name": {
+      "id": "Menulis",
+      "en": "Writing",
+      "zh": "书写"
+    },
+    "questionCount": 10,
+    "minutes": 20.0,
+    "examWeight": 0.1429
+  }
+]

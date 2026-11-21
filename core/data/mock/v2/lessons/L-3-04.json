@@ -1,0 +1,1703 @@
+{
+  "id": "L-3-04",
+  "version": 1,
+  "title": {
+    "id": "Di restoran",
+    "en": "At the restaurant",
+    "zh": "在饭馆"
+  },
+  "sections": [
+    {
+      "kind": "dialogue",
+      "items": [
+        {
+          "id": "it-3-04-01",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "T-3-饮食",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "客",
+                    "pinyin": "kè"
+                  },
+                  {
+                    "c": "人",
+                    "pinyin": "rén"
+                  },
+                  {
+                    "c": "要",
+                    "pinyin": "yào",
+                    "pointId": "W-要"
+                  },
+                  {
+                    "c": "了",
+                    "pinyin": "le"
+                  },
+                  {
+                    "c": "一",
+                    "pinyin": "yì"
+                  },
+                  {
+                    "c": "碗",
+                    "pinyin": "wǎn"
+                  },
+                  {
+                    "c": "米",
+                    "pinyin": "mǐ",
+                    "pointId": "W-米饭"
+                  },
+                  {
+                    "c": "饭",
+                    "pinyin": "fàn",
+                    "pointId": "W-米饭"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": false
+            }
+          },
+          "pointIds": [
+            "W-米饭",
+            "W-面条"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Tamu memesan semangkuk mi dan segelas teh.",
+            "en": "The guest ordered a bowl of noodles and a cup of tea.",
+            "zh": "客人要的是一碗面条和一杯茶。"
+          }
+        }
+      ],
+      "material": {
+        "kind": "dialogue",
+        "lines": [
+          {
+            "speaker": {
+              "id": "服务员",
+              "en": "Waiter",
+              "zh": "Pelayan"
+            },
+            "sentence": {
+              "text": "您好，请问几位？",
+              "chars": [
+                {
+                  "c": "您",
+                  "pinyin": "nín"
+                },
+                {
+                  "c": "好",
+                  "pinyin": "hǎo"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "请",
+                  "pinyin": "qǐng"
+                },
+                {
+                  "c": "问",
+                  "pinyin": "wèn"
+                },
+                {
+                  "c": "几",
+                  "pinyin": "jǐ"
+                },
+                {
+                  "c": "位",
+                  "pinyin": "wèi"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Halo, berapa orang?",
+                "en": "Hello, how many people?",
+                "zh": "您好，请问几位？"
+              },
+              "audio": {
+                "url": "tts:您好，请问几位？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "客人",
+              "en": "Guest",
+              "zh": "Tamu"
+            },
+            "sentence": {
+              "text": "两位。请给我们菜单。",
+              "chars": [
+                {
+                  "c": "两",
+                  "pinyin": "liǎng"
+                },
+                {
+                  "c": "位",
+                  "pinyin": "wèi"
+                },
+                {
+                  "c": "。"
+                },
+                {
+                  "c": "请",
+                  "pinyin": "qǐng",
+                  "pointId": "W-请"
+                },
+                {
+                  "c": "给",
+                  "pinyin": "gěi",
+                  "pointId": "W-给"
+                },
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "们",
+                  "pinyin": "men"
+                },
+                {
+                  "c": "菜",
+                  "pinyin": "cài",
+                  "pointId": "W-菜单"
+                },
+                {
+                  "c": "单",
+                  "pinyin": "dān",
+                  "pointId": "W-菜单"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Dua orang. Tolong beri kami menu.",
+                "en": "Two people. Please give us the menu.",
+                "zh": "两位。请给我们菜单。"
+              },
+              "audio": {
+                "url": "tts:两位。请给我们菜单。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "服务员",
+              "en": "Waiter",
+              "zh": "Pelayan"
+            },
+            "sentence": {
+              "text": "好的。您想吃什么？",
+              "chars": [
+                {
+                  "c": "好",
+                  "pinyin": "hǎo"
+                },
+                {
+                  "c": "的",
+                  "pinyin": "de"
+                },
+                {
+                  "c": "。"
+                },
+                {
+                  "c": "您",
+                  "pinyin": "nín"
+                },
+                {
+                  "c": "想",
+                  "pinyin": "xiǎng",
+                  "pointId": "W-想"
+                },
+                {
+                  "c": "吃",
+                  "pinyin": "chī"
+                },
+                {
+                  "c": "什",
+                  "pinyin": "shén"
+                },
+                {
+                  "c": "么",
+                  "pinyin": "me"
+                },
+                {
+                  "c": "？"
+                }
+              ],
+              "translation": {
+                "id": "Baik. Anda mau makan apa?",
+                "en": "Sure. What would you like to eat?",
+                "zh": "好的。您想吃什么？"
+              },
+              "audio": {
+                "url": "tts:好的。您想吃什么？"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "客人",
+              "en": "Guest",
+              "zh": "Tamu"
+            },
+            "sentence": {
+              "text": "我要一碗面条，一杯茶。",
+              "chars": [
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "要",
+                  "pinyin": "yào",
+                  "pointId": "W-要"
+                },
+                {
+                  "c": "一",
+                  "pinyin": "yì"
+                },
+                {
+                  "c": "碗",
+                  "pinyin": "wǎn"
+                },
+                {
+                  "c": "面",
+                  "pinyin": "miàn",
+                  "pointId": "W-面条"
+                },
+                {
+                  "c": "条",
+                  "pinyin": "tiáo",
+                  "pointId": "W-面条"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "一",
+                  "pinyin": "yì"
+                },
+                {
+                  "c": "杯",
+                  "pinyin": "bēi"
+                },
+                {
+                  "c": "茶",
+                  "pinyin": "chá",
+                  "pointId": "W-茶"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Saya mau semangkuk mi dan segelas teh.",
+                "en": "I would like a bowl of noodles and a cup of tea.",
+                "zh": "我要一碗面条，一杯茶。"
+              },
+              "audio": {
+                "url": "tts:我要一碗面条，一杯茶。"
+              }
+            }
+          },
+          {
+            "speaker": {
+              "id": "服务员",
+              "en": "Waiter",
+              "zh": "Pelayan"
+            },
+            "sentence": {
+              "text": "一共三十五块。",
+              "chars": [
+                {
+                  "c": "一",
+                  "pinyin": "yí",
+                  "pointId": "W-一共"
+                },
+                {
+                  "c": "共",
+                  "pinyin": "gòng",
+                  "pointId": "W-一共"
+                },
+                {
+                  "c": "三",
+                  "pinyin": "sān"
+                },
+                {
+                  "c": "十",
+                  "pinyin": "shí"
+                },
+                {
+                  "c": "五",
+                  "pinyin": "wǔ"
+                },
+                {
+                  "c": "块",
+                  "pinyin": "kuài",
+                  "pointId": "W-块"
+                },
+                {
+                  "c": "。"
+                }
+              ],
+              "translation": {
+                "id": "Seluruhnya tiga puluh lima yuan.",
+                "en": "Thirty-five yuan in total.",
+                "zh": "一共三十五块。"
+              },
+              "audio": {
+                "url": "tts:一共三十五块。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "words",
+      "items": [
+        {
+          "id": "it-3-04-02",
+          "version": 1,
+          "type": "word_card",
+          "payload": {},
+          "primaryPointId": "W-菜单",
+          "instruction": {
+            "id": "Kata baru",
+            "en": "New word",
+            "zh": "新词"
+          },
+          "pointIds": [
+            "C-菜",
+            "C-单"
+          ],
+          "skill": "reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kata baru: 菜单 (càidān) — menu.",
+            "en": "New word: 菜单 (càidān) — menu.",
+            "zh": "新词：菜单（càidān）饭馆里写菜名的单子。"
+          }
+        },
+        {
+          "id": "it-3-04-03",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "menu"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "teh"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "mi"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "nasi"
+              }
+            ]
+          },
+          "primaryPointId": "W-菜单",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "菜",
+                    "pinyin": "cài",
+                    "pointId": "W-菜单"
+                  },
+                  {
+                    "c": "单",
+                    "pinyin": "dān",
+                    "pointId": "W-菜单"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "a"
+            }
+          },
+          "pointIds": [
+            "C-菜",
+            "C-单"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "菜单 càidān = menu.",
+            "en": "菜单 càidān = menu.",
+            "zh": "菜单 càidān：饭馆里写菜名的单子。"
+          }
+        },
+        {
+          "id": "it-3-04-04",
+          "version": 1,
+          "type": "word_card",
+          "payload": {},
+          "primaryPointId": "W-碗",
+          "instruction": {
+            "id": "Kata baru",
+            "en": "New word",
+            "zh": "新词"
+          },
+          "skill": "reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kata baru: 碗 (wǎn) — mangkuk (kata penggolong).",
+            "en": "New word: 碗 (wǎn) — bowl (measure word).",
+            "zh": "新词：碗（wǎn）装饭菜的容器，也是量词。"
+          }
+        },
+        {
+          "id": "it-3-04-05",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "碗",
+                "pinyin": "wǎn"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "米饭",
+                "pinyin": "mǐfàn"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "茶",
+                "pinyin": "chá"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "杯",
+                "pinyin": "bēi"
+              }
+            ]
+          },
+          "primaryPointId": "W-碗",
+          "instruction": {
+            "id": "Pilih kata yang Anda dengar",
+            "en": "Select the word you hear",
+            "zh": "选出你听到的词"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:碗"
+                },
+                "slow": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "a"
+            }
+          },
+          "pointIds": [
+            "W-杯"
+          ],
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "碗 wǎn = mangkuk (kata penggolong).",
+            "en": "碗 wǎn = bowl (measure word).",
+            "zh": "碗 wǎn：装饭菜的容器，也是量词。"
+          }
+        },
+        {
+          "id": "it-3-04-06",
+          "version": 1,
+          "type": "word_card",
+          "payload": {},
+          "primaryPointId": "W-杯",
+          "instruction": {
+            "id": "Kata baru",
+            "en": "New word",
+            "zh": "新词"
+          },
+          "skill": "reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kata baru: 杯 (bēi) — cangkir (kata penggolong).",
+            "en": "New word: 杯 (bēi) — cup (measure word).",
+            "zh": "新词：杯（bēi）装饮料的容器，也是量词。"
+          }
+        },
+        {
+          "id": "it-3-04-07",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "t1",
+                "render": "tone",
+                "tone": 1,
+                "label": "bēi"
+              },
+              {
+                "id": "t2",
+                "render": "tone",
+                "tone": 2,
+                "label": "béi"
+              },
+              {
+                "id": "t3",
+                "render": "tone",
+                "tone": 3,
+                "label": "běi"
+              },
+              {
+                "id": "t4",
+                "render": "tone",
+                "tone": 4,
+                "label": "bèi"
+              }
+            ]
+          },
+          "primaryPointId": "W-杯",
+          "instruction": {
+            "id": "Dengarkan, lalu pilih nadanya",
+            "en": "Listen, then choose the tone",
+            "zh": "听一听，选出声调"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:杯"
+                }
+              }
+            },
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "杯",
+                    "pinyin": "bēi",
+                    "pointId": "W-杯"
+                  }
+                ],
+                "size": "large",
+                "hidePinyinTone": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "t1"
+            }
+          },
+          "pointIds": [
+            "C-杯"
+          ],
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "杯 dibaca bēi, nada ke-1.",
+            "en": "杯 is bēi, the first tone.",
+            "zh": "「杯」读 bēi，第一声。"
+          }
+        },
+        {
+          "id": "it-3-04-08",
+          "version": 1,
+          "type": "match",
+          "payload": {
+            "layout": "pairs",
+            "left": [
+              {
+                "id": "l1",
+                "text": "菜单",
+                "pinyin": "càidān",
+                "key": "l1"
+              },
+              {
+                "id": "l2",
+                "text": "碗",
+                "pinyin": "wǎn",
+                "key": "l2"
+              },
+              {
+                "id": "l3",
+                "text": "杯",
+                "pinyin": "bēi",
+                "key": "l3"
+              },
+              {
+                "id": "l4",
+                "text": "服务员",
+                "pinyin": "fúwùyuán",
+                "key": "l4"
+              }
+            ],
+            "right": [
+              {
+                "id": "r1",
+                "text": "menu",
+                "key": "l1"
+              },
+              {
+                "id": "r3",
+                "text": "cangkir (kata penggolong)",
+                "key": "l3"
+              },
+              {
+                "id": "r2",
+                "text": "mangkuk (kata penggolong)",
+                "key": "l2"
+              },
+              {
+                "id": "r4",
+                "text": "pelayan",
+                "key": "l4"
+              }
+            ]
+          },
+          "primaryPointId": "W-菜单",
+          "instruction": {
+            "id": "Ketuk pasangan yang cocok",
+            "en": "Tap the matching pairs",
+            "zh": "点击配对"
+          },
+          "scoring": {
+            "rule": "set",
+            "spec": {
+              "answer": [
+                [
+                  "l1",
+                  "r1"
+                ],
+                [
+                  "l2",
+                  "r2"
+                ],
+                [
+                  "l3",
+                  "r3"
+                ],
+                [
+                  "l4",
+                  "r4"
+                ]
+              ],
+              "mode": "all_or_nothing"
+            }
+          },
+          "pointIds": [
+            "W-碗",
+            "W-杯",
+            "W-服务员"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "菜单 = menu; 碗 = mangkuk (kata penggolong); 杯 = cangkir (kata penggolong); 服务员 = pelayan",
+            "en": "菜单 = menu; 碗 = bowl (measure word); 杯 = cup (measure word); 服务员 = waiter",
+            "zh": "菜单 = 饭馆里写菜名的单子；碗 = 装饭菜的容器，也是量词；杯 = 装饮料的容器，也是量词；服务员 = 饭馆里为客人服务的人"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "grammar",
+      "items": [
+        {
+          "id": "it-3-04-09",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "要",
+                "pinyin": "yào",
+                "pointId": "W-要"
+              },
+              {
+                "c": "一",
+                "pinyin": "yī"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "面",
+                "pinyin": "miàn",
+                "pointId": "W-面条"
+              },
+              {
+                "c": "条",
+                "pinyin": "tiáo",
+                "pointId": "W-面条"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya mau semangkuk ___.",
+              "en": "I want a bowl of ___.",
+              "zh": "我要一___面条。"
+            },
+            "candidates": [
+              {
+                "id": "ge",
+                "text": "个",
+                "pinyin": "gè"
+              },
+              {
+                "id": "bei",
+                "text": "杯",
+                "pinyin": "bēi"
+              },
+              {
+                "id": "ben",
+                "text": "本",
+                "pinyin": "běn"
+              },
+              {
+                "id": "wan",
+                "text": "碗",
+                "pinyin": "wǎn"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-量词-01",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "wan"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-面条",
+            "W-碗"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 碗 — Saya mau semangkuk ___.",
+            "en": "Answer: 碗 — I want a bowl of ___.",
+            "zh": "填「碗」：我要一碗面条。"
+          }
+        },
+        {
+          "id": "it-3-04-10",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "list",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "我要一茶。"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "我要一杯茶。"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "我要杯一茶。"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-量词-01",
+          "instruction": {
+            "id": "Pilih kalimat yang benar",
+            "en": "Choose the correct sentence",
+            "zh": "选出正确的句子"
+          },
+          "stem": [],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "b"
+            }
+          },
+          "pointIds": [
+            "W-杯",
+            "W-茶"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "一 + 杯 (kata penggolong) + 茶 (benda).",
+            "en": "一 + 杯 (measure word) + 茶 (noun).",
+            "zh": "一 + 杯（量词）+ 茶（名词）。"
+          }
+        },
+        {
+          "id": "it-3-04-11",
+          "version": 1,
+          "type": "reorder",
+          "payload": {
+            "tokens": [
+              {
+                "id": "t2",
+                "text": "想",
+                "pinyin": "xiǎng"
+              },
+              {
+                "id": "t1",
+                "text": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "id": "t4",
+                "text": "一杯",
+                "pinyin": "yì bēi"
+              },
+              {
+                "id": "t5",
+                "text": "茶",
+                "pinyin": "chá"
+              },
+              {
+                "id": "t3",
+                "text": "喝",
+                "pinyin": "hē"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-量词-01",
+          "instruction": {
+            "id": "Terjemahkan ke bahasa Mandarin",
+            "en": "Translate into Chinese",
+            "zh": "翻译成中文"
+          },
+          "stem": [
+            {
+              "type": "text",
+              "data": {
+                "text": {
+                  "id": "Saya ingin minum segelas teh.",
+                  "en": "I want to drink a cup of tea.",
+                  "zh": "我想喝一杯茶。"
+                },
+                "bubble": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t4",
+                  "t5"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-想",
+            "W-杯",
+            "W-茶"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Kalimat yang benar: Saya ingin minum segelas teh.",
+            "en": "Correct sentence: I want to drink a cup of tea.",
+            "zh": "正确句子：我想喝一杯茶。"
+          }
+        }
+      ],
+      "grammarPointId": "G-3-量词-01"
+    },
+    {
+      "kind": "practice",
+      "items": [
+        {
+          "id": "it-3-04-12",
+          "version": 1,
+          "type": "multi_choice",
+          "payload": {
+            "columns": 3,
+            "options": [
+              {
+                "id": "cha",
+                "render": "text",
+                "text": "茶",
+                "pinyin": "chá"
+              },
+              {
+                "id": "shui",
+                "render": "text",
+                "text": "水",
+                "pinyin": "shuǐ"
+              },
+              {
+                "id": "miantiao",
+                "render": "text",
+                "text": "面条",
+                "pinyin": "miàn tiáo"
+              },
+              {
+                "id": "mifan",
+                "render": "text",
+                "text": "米饭",
+                "pinyin": "mǐ fàn"
+              }
+            ]
+          },
+          "primaryPointId": "W-杯",
+          "instruction": {
+            "id": "Mana yang bisa dipakai dengan 一杯?",
+            "en": "Which can be used with 一杯?",
+            "zh": "哪些可以说「一杯」？"
+          },
+          "stem": [],
+          "scoring": {
+            "rule": "set",
+            "spec": {
+              "answer": [
+                "cha",
+                "shui"
+              ],
+              "mode": "all_or_nothing"
+            }
+          },
+          "pointIds": [
+            "W-茶",
+            "W-水"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Minuman memakai 杯: 一杯茶, 一杯水; mi dan nasi memakai 碗.",
+            "en": "Drinks take 杯: 一杯茶, 一杯水; noodles and rice take 碗.",
+            "zh": "喝的东西用「杯」：一杯茶、一杯水；面条、米饭用「碗」。"
+          }
+        },
+        {
+          "id": "it-3-04-13",
+          "version": 1,
+          "type": "char_compose",
+          "payload": {
+            "structure": "left_right",
+            "result": "喝",
+            "target": {
+              "pinyin": "hē",
+              "meaning": {
+                "id": "喝",
+                "en": "drink",
+                "zh": "minum"
+              }
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "text": "氵"
+              },
+              {
+                "id": "p2",
+                "text": "曷"
+              },
+              {
+                "id": "p3",
+                "text": "口"
+              },
+              {
+                "id": "p4",
+                "text": "可"
+              },
+              {
+                "id": "p5",
+                "text": "亻"
+              }
+            ]
+          },
+          "primaryPointId": "C-喝",
+          "instruction": {
+            "id": "Gabungkan komponen menjadi karakter ini",
+            "en": "Combine components to form this character",
+            "zh": "用部件拼出这个字"
+          },
+          "scoring": {
+            "rule": "order",
+            "spec": {
+              "answers": [
+                [
+                  "p3",
+                  "p2"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "C-口"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "喝 = 口 + 曷.",
+            "en": "喝 = 口 + 曷.",
+            "zh": "喝 = 口 + 曷。"
+          }
+        },
+        {
+          "id": "it-3-04-14",
+          "version": 1,
+          "type": "component_pick",
+          "payload": {
+            "component": "口",
+            "componentPinyin": "kǒu",
+            "componentMeaning": {
+              "id": "嘴 · 口",
+              "en": "mouth · 口",
+              "zh": "mulut · 口"
+            },
+            "options": [
+              {
+                "id": "hē",
+                "char": "喝",
+                "pinyin": "hē"
+              },
+              {
+                "id": "chī",
+                "char": "吃",
+                "pinyin": "chī"
+              },
+              {
+                "id": "jiào",
+                "char": "叫",
+                "pinyin": "jiào"
+              },
+              {
+                "id": "bēi",
+                "char": "杯",
+                "pinyin": "bēi"
+              },
+              {
+                "id": "cài",
+                "char": "菜",
+                "pinyin": "cài"
+              },
+              {
+                "id": "nǎ",
+                "char": "哪",
+                "pinyin": "nǎ"
+              },
+              {
+                "id": "chá",
+                "char": "茶",
+                "pinyin": "chá"
+              },
+              {
+                "id": "ma",
+                "char": "吗",
+                "pinyin": "ma"
+              }
+            ]
+          },
+          "primaryPointId": "C-口",
+          "instruction": {
+            "id": "Pilih SEMUA karakter yang memiliki komponen ini",
+            "en": "Select ALL characters with this component",
+            "zh": "选出所有含有这个部件的字"
+          },
+          "scoring": {
+            "rule": "set",
+            "spec": {
+              "answer": [
+                "hē",
+                "chī",
+                "jiào",
+                "nǎ",
+                "ma"
+              ],
+              "mode": "all_or_nothing"
+            }
+          },
+          "pointIds": [
+            "C-喝",
+            "C-吃"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Karakter dengan komponen ini: 喝、吃、叫、哪、吗.",
+            "en": "Characters with this component: 喝、吃、叫、哪、吗.",
+            "zh": "含有这个部件的字：喝、吃、叫、哪、吗。"
+          }
+        },
+        {
+          "id": "it-3-04-15",
+          "version": 1,
+          "type": "stroke_trace",
+          "payload": {
+            "char": "口",
+            "pinyin": "kǒu",
+            "meaning": {
+              "id": "口",
+              "en": "mouth",
+              "zh": "mulut"
+            },
+            "showTemplate": true,
+            "strokes": [
+              {
+                "name": "竖",
+                "path": "M28 22V82",
+                "median": [
+                  [
+                    28,
+                    22
+                  ],
+                  [
+                    28,
+                    52
+                  ],
+                  [
+                    28,
+                    82
+                  ]
+                ]
+              },
+              {
+                "name": "横折",
+                "path": "M28 22H76V82",
+                "median": [
+                  [
+                    28,
+                    22
+                  ],
+                  [
+                    52,
+                    22
+                  ],
+                  [
+                    76,
+                    22
+                  ],
+                  [
+                    76,
+                    52
+                  ],
+                  [
+                    76,
+                    82
+                  ]
+                ]
+              },
+              {
+                "name": "横",
+                "path": "M28 82H76",
+                "median": [
+                  [
+                    28,
+                    82
+                  ],
+                  [
+                    52,
+                    82
+                  ],
+                  [
+                    76,
+                    82
+                  ]
+                ]
+              }
+            ]
+          },
+          "primaryPointId": "C-口",
+          "instruction": {
+            "id": "Tulis mengikuti urutan goresan",
+            "en": "Trace following the stroke order",
+            "zh": "按笔顺描写"
+          },
+          "scoring": {
+            "rule": "stroke",
+            "spec": {
+              "tolerance": {
+                "start": 16,
+                "end": 18,
+                "mean": 9
+              }
+            }
+          },
+          "pointIds": [
+            "C-喝",
+            "C-吃"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Urutan goresan: 竖 → 横折 → 横.",
+            "en": "Stroke order: 竖 → 横折 → 横.",
+            "zh": "笔顺：竖 → 横折 → 横。"
+          }
+        },
+        {
+          "id": "it-3-04-16",
+          "version": 1,
+          "type": "record",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "要",
+                "pinyin": "yào",
+                "pointId": "W-要"
+              },
+              {
+                "c": "一",
+                "pinyin": "yì"
+              },
+              {
+                "c": "碗",
+                "pinyin": "wǎn"
+              },
+              {
+                "c": "面",
+                "pinyin": "miàn",
+                "pointId": "W-面条"
+              },
+              {
+                "c": "条",
+                "pinyin": "tiáo",
+                "pointId": "W-面条"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya mau semangkuk mi.",
+              "en": "I want a bowl of noodles.",
+              "zh": "我要一碗面条。"
+            },
+            "audio": {
+              "url": "tts:我要一碗面条。"
+            }
+          },
+          "primaryPointId": "W-碗",
+          "instruction": {
+            "id": "Ucapkan kalimat ini",
+            "en": "Say this sentence",
+            "zh": "读出这句话"
+          },
+          "scoring": {
+            "rule": "remote",
+            "spec": {
+              "task": "read_aloud"
+            }
+          },
+          "pointIds": [
+            "W-面条"
+          ],
+          "skill": "speaking",
+          "difficulty": 0.4,
+          "skippable": "speaking",
+          "explanation": {
+            "id": "Baca: 我要一碗面条。",
+            "en": "Read aloud: 我要一碗面条。",
+            "zh": "读一读：我要一碗面条。"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "items": [
+        {
+          "id": "it-3-04-17",
+          "version": 1,
+          "type": "true_false",
+          "payload": {},
+          "primaryPointId": "W-一共",
+          "instruction": {
+            "id": "Benar atau salah?",
+            "en": "True or false?",
+            "zh": "判断对错"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:一共三十五块。"
+                }
+              }
+            },
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "一",
+                    "pinyin": "yí",
+                    "pointId": "W-一共"
+                  },
+                  {
+                    "c": "共",
+                    "pinyin": "gòng",
+                    "pointId": "W-一共"
+                  },
+                  {
+                    "c": "五",
+                    "pinyin": "wǔ"
+                  },
+                  {
+                    "c": "十",
+                    "pinyin": "shí"
+                  },
+                  {
+                    "c": "三",
+                    "pinyin": "sān"
+                  },
+                  {
+                    "c": "块",
+                    "pinyin": "kuài",
+                    "pointId": "W-块"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ]
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": false
+            }
+          },
+          "pointIds": [
+            "W-块"
+          ],
+          "skill": "listening",
+          "qtypeId": "Q-3-listening",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Audionya «一共三十五块»; 三十五 = 35.",
+            "en": "The audio says «一共三十五块»; 三十五 = 35.",
+            "zh": "录音是「一共三十五块」；三十五 = 35。"
+          },
+          "skippable": "listening"
+        },
+        {
+          "id": "it-3-04-18",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "berapa"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "seluruhnya"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "yuan (satuan uang)"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "uang"
+              }
+            ]
+          },
+          "primaryPointId": "W-一共",
+          "instruction": {
+            "id": "Pilih arti yang benar",
+            "en": "Choose the correct meaning",
+            "zh": "选出正确的意思"
+          },
+          "stem": [
+            {
+              "type": "hanzi_text",
+              "data": {
+                "chars": [
+                  {
+                    "c": "一",
+                    "pinyin": "yí",
+                    "pointId": "W-一共"
+                  },
+                  {
+                    "c": "共",
+                    "pinyin": "gòng",
+                    "pointId": "W-一共"
+                  }
+                ],
+                "size": "large"
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "b"
+            }
+          },
+          "pointIds": [
+            "W-钱"
+          ],
+          "skill": "reading",
+          "qtypeId": "Q-3-reading",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "一共 yígòng = seluruhnya.",
+            "en": "一共 yígòng = in total.",
+            "zh": "一共 yígòng：加起来的总数。"
+          }
+        },
+        {
+          "id": "it-3-04-19",
+          "version": 1,
+          "type": "fill_blank",
+          "payload": {
+            "sentence": [
+              {
+                "c": "我",
+                "pinyin": "wǒ"
+              },
+              {
+                "c": "要",
+                "pinyin": "yào",
+                "pointId": "W-要"
+              },
+              {
+                "c": "两",
+                "pinyin": "liǎng"
+              },
+              {
+                "blank": 0
+              },
+              {
+                "c": "茶",
+                "pinyin": "chá",
+                "pointId": "W-茶"
+              },
+              {
+                "c": "。"
+              }
+            ],
+            "translation": {
+              "id": "Saya mau dua ___ teh.",
+              "en": "I want two ___ of tea.",
+              "zh": "我要两___茶。"
+            },
+            "candidates": [
+              {
+                "id": "ge",
+                "text": "个",
+                "pinyin": "gè"
+              },
+              {
+                "id": "bei",
+                "text": "杯",
+                "pinyin": "bēi"
+              },
+              {
+                "id": "ben",
+                "text": "本",
+                "pinyin": "běn"
+              }
+            ]
+          },
+          "primaryPointId": "G-3-量词-01",
+          "instruction": {
+            "id": "Lengkapi kalimatnya",
+            "en": "Complete the sentence",
+            "zh": "把句子补充完整"
+          },
+          "scoring": {
+            "rule": "per_blank",
+            "spec": {
+              "answers": [
+                [
+                  "bei"
+                ]
+              ]
+            }
+          },
+          "pointIds": [
+            "W-茶",
+            "W-杯"
+          ],
+          "skill": "writing",
+          "qtypeId": "Q-3-writing",
+          "difficulty": 0.4,
+          "explanation": {
+            "id": "Jawaban: 杯 — Saya mau dua ___ teh.",
+            "en": "Answer: 杯 — I want two ___ of tea.",
+            "zh": "填「杯」：我要两杯茶。"
+          }
+        },
+        {
+          "id": "it-3-04-20",
+          "version": 1,
+          "type": "single_choice",
+          "payload": {
+            "layout": "grid2",
+            "options": [
+              {
+                "id": "a",
+                "render": "text",
+                "text": "米饭",
+                "pinyin": "mǐfàn"
+              },
+              {
+                "id": "b",
+                "render": "text",
+                "text": "服务员",
+                "pinyin": "fúwùyuán"
+              },
+              {
+                "id": "c",
+                "render": "text",
+                "text": "菜单",
+                "pinyin": "càidān"
+              },
+              {
+                "id": "d",
+                "render": "text",
+                "text": "面条",
+                "pinyin": "miàntiáo"
+              }
+            ]
+          },
+          "primaryPointId": "W-服务员",
+          "instruction": {
+            "id": "Pilih kata yang Anda dengar",
+            "en": "Select the word you hear",
+            "zh": "选出你听到的词"
+          },
+          "stem": [
+            {
+              "type": "audio",
+              "data": {
+                "audio": {
+                  "url": "tts:服务员"
+                },
+                "slow": true
+              }
+            }
+          ],
+          "scoring": {
+            "rule": "exact",
+            "spec": {
+              "answer": "b"
+            }
+          },
+          "pointIds": [
+            "W-菜单"
+          ],
+          "skill": "listening",
+          "difficulty": 0.4,
+          "skippable": "listening",
+          "explanation": {
+            "id": "服务员 fúwùyuán = pelayan.",
+            "en": "服务员 fúwùyuán = waiter.",
+            "zh": "服务员 fúwùyuán：饭馆里为客人服务的人。"
+          }
+        }
+      ]
+    }
+  ]
+}

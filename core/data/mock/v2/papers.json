@@ -1,0 +1,62 @@
+[
+  {
+    "id": "quick-hsk3",
+    "kind": "quick",
+    "level": 3,
+    "title": {
+      "id": "Tes cepat · HSK 3",
+      "en": "Quick test · HSK 3",
+      "zh": "快速测试 · HSK 3"
+    },
+    "questionCount": 5,
+    "durationSec": null
+  },
+  {
+    "id": "section-Q-3-listening",
+    "kind": "section",
+    "level": 3,
+    "title": {
+      "id": "Latihan mendengarkan · HSK 3",
+      "en": "Listening practice · HSK 3",
+      "zh": "听力练习 · HSK 3"
+    },
+    "questionCount": 5,
+    "durationSec": null
+  },
+  {
+    "id": "section-Q-3-reading",
+    "kind": "section",
+    "level": 3,
+    "title": {
+      "id": "Latihan membaca · HSK 3",
+      "en": "Reading practice · HSK 3",
+      "zh": "阅读练习 · HSK 3"
+    },
+    "questionCount": 5,
+    "durationSec": null
+  },
+  {
+    "id": "section-Q-3-writing",
+    "kind": "section",
+    "level": 3,
+    "title": {
+      "id": "Latihan menulis · HSK 3",
+      "en": "Writing practice · HSK 3",
+      "zh": "书写练习 · HSK 3"
+    },
+    "questionCount": 5,
+    "durationSec": null
+  },
+  {
+    "id": "mock-hsk3-1",
+    "kind": "mock",
+    "level": 3,
+    "title": {
+      "id": "Simulasi 1 · HSK 3",
+      "en": "Mock test 1 · HSK 3",
+      "zh": "模考 1 · HSK 3"
+    },
+    "questionCount": 20,
+    "durationSec": 1800
+  }
+]
