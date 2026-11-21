@@ -15,7 +15,7 @@ class TabPlanTest {
     private val orgStudent = Session("u-1", orgIds = listOf("org-jaya"))
     private val personalStudent = Session("u-2")
 
-    /** 注册表仍保留练习 Tab（模块不删）；默认配置里不再出现，所以它不会显示。 */
+    /** 注册表里假设还有练习、AI 老师两个 Tab；默认配置里都没有，所以都不显示。 */
     private val registered = listOf(
         FakeTab("learn"),
         FakeTab("ai"),
@@ -28,20 +28,20 @@ class TabPlanTest {
     private fun types(tabs: List<TabEntry>): List<String> = tabs.map { it.type }
 
     @Test
-    fun `默认配置是学习 AI 老师 考试 班级 我的，练习不再作为 Tab`() {
+    fun `默认配置是学习 考试 班级 我的，练习与 AI 老师不作为 Tab`() {
         val config = AppConfig().tabs
-        assertEquals(listOf("learn", "ai", "exam", "class", "me"), config)
+        assertEquals(listOf("learn", "exam", "class", "me"), config)
 
         assertEquals(config, types(planTabs(registered, config, orgStudent)))
         assertEquals(
-            listOf("learn", "ai", "exam", "me"),
+            listOf("learn", "exam", "me"),
             types(planTabs(registered, config, personalStudent)),
         )
         assertEquals(
-            listOf("learn", "ai", "exam", "me"),
+            listOf("learn", "exam", "me"),
             types(planTabs(registered, config, null)),
         )
-        assertTrue(planTabs(registered, config, orgStudent).none { it.type == "practice" })
+        assertTrue(planTabs(registered, config, orgStudent).none { it.type == "practice" || it.type == "ai" })
     }
 
     @Test
@@ -128,7 +128,7 @@ class TabPlanTest {
     fun `练习 Tab 从默认配置去掉后，已注册但未配置的 Tab 不显示`() {
         val planned = planTabs(registered, AppConfig().tabs, orgStudent)
         assertTrue(planned.none { it.type == "practice" })
-        assertEquals(listOf("learn", "ai", "exam", "class", "me"), types(planned))
+        assertEquals(listOf("learn", "exam", "class", "me"), types(planned))
     }
 
     @Test

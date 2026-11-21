@@ -41,11 +41,17 @@ sealed interface Access {
 }
 
 /**
- * 是否已拥有某项内容：任一权益的 scope 与 [ref] 一致、refIds 包含 ref.id（refIds 为空表示整个 scope），且在有效期内。
+ * 通配权益的 scope：覆盖全部内容。开发 / 演示阶段「先把内容做全、最后做权限隔离」用（讨论记录第 24 轮），
+ * 正式权限隔离时由服务端不再下发即可，客户端不用改。
+ */
+const val ALL_SCOPE = "*"
+
+/**
+ * 是否已拥有某项内容：任一权益的 scope 与 [ref] 一致（或为 [ALL_SCOPE]）、refIds 包含 ref.id（refIds 为空表示整个 scope），且在有效期内。
  * 离线宽限期由 EntitlementChecker 处理，这里只看时间窗。
  */
 fun List<Entitlement>.covers(ref: ContentRef, nowMs: Long): Boolean = any { e ->
-    e.scope == ref.scope &&
+    (e.scope == ref.scope || (e.scope == ALL_SCOPE && e.refIds.isEmpty())) &&
         (e.refIds.isEmpty() || ref.id in e.refIds) &&
         (e.startMs == null || nowMs >= e.startMs) &&
         (e.endMs == null || nowMs < e.endMs)

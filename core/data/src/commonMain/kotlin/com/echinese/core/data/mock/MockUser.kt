@@ -1,5 +1,6 @@
 package com.echinese.core.data.mock
 
+import com.echinese.core.model.commerce.ALL_SCOPE
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.ClassRepository
 import com.echinese.core.data.api.ConfigRepository
@@ -138,8 +139,8 @@ private data class ClassroomData(
 
 private val classroom by lazy { EJson.decodeFromString(ClassroomData.serializer(), MockJson["classroom.json"]) }
 
-class MockEntitlementRepository : EntitlementRepository {
-    override val entitlements = MutableStateFlow<List<Entitlement>>(emptyList())
+class MockEntitlementRepository(initial: List<Entitlement> = emptyList()) : EntitlementRepository {
+    override val entitlements = MutableStateFlow(initial)
     override suspend fun offers(ids: List<String>): List<Offer> = classroom.offers.filter { it.id in ids }
     override suspend fun redeem(code: String): RedeemResult {
         val e = classroom.redeemCodes[code.trim().uppercase()] ?: return RedeemResult.Failed("commerce.redeem_invalid")
@@ -213,6 +214,8 @@ fun demoRepositories(clock: Clock): Repositories {
         papers = MockPaperRepository(demo = true),
         learning = MockLearningRepository(courses, practiceSource = "ls-u1l5", freshStats = true),
         settings = MockSettingsRepository(UserSettings(currentCourseId = "hsk1")),
+        // 演示阶段全部内容开放：先把内容做全，最后再做权限隔离（讨论记录第 24 轮）
+        entitlements = MockEntitlementRepository(listOf(Entitlement("dev-all", ALL_SCOPE, source = "dev"))),
     )
 }
 

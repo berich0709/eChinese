@@ -10,9 +10,6 @@ import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
 import com.echinese.feature.account.goal.GoalEntry
-import com.echinese.feature.ai.AiChatEntry
-import com.echinese.feature.ai.AiStrings
-import com.echinese.feature.ai.AiTab
 import com.echinese.feature.account.login.AccountStrings
 import com.echinese.feature.account.login.LoginEntry
 import com.echinese.feature.account.login.providers.EmailProvider
@@ -21,9 +18,6 @@ import com.echinese.feature.account.login.providers.OrgAccountProvider
 import com.echinese.feature.account.login.providers.PhoneOtpProvider
 import com.echinese.feature.account.onboarding.OnboardingStrings
 import com.echinese.feature.account.onboarding.WelcomeEntry
-import com.echinese.feature.ai.home.AdviceModule
-import com.echinese.feature.ai.home.AdviceStrings
-import com.echinese.feature.ai.scenario.ScenarioStrings
 import com.echinese.feature.classroom.ClassStrings
 import com.echinese.feature.classroom.ClassTab
 import com.echinese.feature.commerce.CommerceStrings
@@ -148,7 +142,6 @@ object Plugins {
 
     /** 学习页底部模块（daily_quest / review_due …），需要数据的从 graph 取。 */
     fun homeModules(g: AppGraph): List<HomeModule> = listOf(
-        AdviceModule(g.ai, g.repos, g.platform.clock, g.platform.device.online),
         DailyQuestModule(g.repos),
         ReviewDueModule(g.repos),
     )
@@ -165,7 +158,6 @@ object Plugins {
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
         LearnTab(g.repos, layouts, nodes, homeModules(g)),
-        AiTab(g.repos, g.ai, g.platform.device.online),
         PracticeTab(g.repos),
         ExamTab(g.repos, g.platform.clock),
         ClassTab(g.repos, g.platform.clock),
@@ -175,7 +167,6 @@ object Plugins {
     /** 二级页：一种 Route 一个页面。 */
     fun screens(g: AppGraph): List<ScreenEntry> = listOf(
         ScanEntry(g.repos, g.platform.scanner, g.links),
-        AiChatEntry(g.repos, g.ai, g.platform.device.online),
         LessonEntry(g.repos, g.lessons, g.resume, g.platform.audio),
         UnlockEntry(g.repos),
         CoursePickerEntry(g.repos, g.platform.clock),
@@ -190,9 +181,6 @@ object Plugins {
     )
 
     val strings: List<StringTable> = listOf(
-        AiStrings,
-        AdviceStrings,
-        ScenarioStrings,
         CharComposeStrings,
         DesignStrings,
         LessonStrings,

@@ -3,7 +3,6 @@ package com.echinese.core.model.config
 import com.echinese.core.model.LangCode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * 服务端下发的应用配置。Tab 顺序、首页模块、可用语言、皮肤、最低版本都在这里，
@@ -12,13 +11,13 @@ import kotlinx.serialization.json.JsonPrimitive
 @Serializable
 data class AppConfig(
     /**
-     * 底部 Tab 的 type 与顺序。默认「学习 / AI 老师 / 考试 / 班级 / 我的」：
+     * 底部 Tab 的 type 与顺序。默认「学习 / 考试 / 班级 / 我的」：
      * 班级只对机构学员可见（由 TabEntry.visible 过滤），练习不再作为 Tab（内容已归位到学习、考试、我的）。
+     * AI 老师 Tab（type = "ai"）已移出构建，设计保留（git 标签 ai-module-v1）。
      */
-    val tabs: List<String> = listOf("learn", "ai", "exam", "class", "me"),
-    /** 学习页首页模块；config 里 "slot": "top" 的放在 HUD 下方通栏（AI 今日建议），其余在底部并排。 */
+    val tabs: List<String> = listOf("learn", "exam", "class", "me"),
+    /** 学习页首页模块；config 里 "slot": "top" 的放在 HUD 下方通栏，其余在底部并排。 */
     val homeModules: List<HomeModuleConfig> = listOf(
-        HomeModuleConfig("ai_advice", JsonObject(mapOf("slot" to JsonPrimitive("top")))),
         HomeModuleConfig("daily_quest"),
         HomeModuleConfig("review_due"),
     ),

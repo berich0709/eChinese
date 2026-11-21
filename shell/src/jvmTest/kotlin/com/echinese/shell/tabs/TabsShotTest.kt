@@ -31,13 +31,11 @@ import kotlin.test.assertTrue
 
 /**
  * TB-01 整机截图与 Tab 断言：
- * - tabbar_new：默认配置（学习 / AI 老师 / 考试 / 班级 / 我的），机构学员可见配置里的全部 Tab；
+ * - tabbar_new：默认配置（学习 / 考试 / 班级 / 我的），机构学员可见配置里的全部 Tab；
  * - exam_tab_wrongbook：考试 Tab 的错题本行（数量来自 LearningRepository.wrongBook）；
  * - profile_wordbook：「我的」的生词本 / 拼音表两行（数量来自 wordBook）。
  * 另外断言今日复习卡仍在学习页（练习 Tab 归位后复习入口留在学习页）。
- *
- * AI 老师 Tab 的页面与注册由 AI-02 提供（Plugins.tabs）；本测试按配置 ∩ 注册表断言，
- * 所以 AI-02 合入前后都能通过，合入后 tabbar_new 会多出「AI 老师」。
+ * 本测试按「配置 ∩ 注册表」断言。
  */
 @OptIn(ExperimentalTestApi::class)
 class TabsShotTest {
@@ -62,7 +60,7 @@ class TabsShotTest {
         onRoot().captureRoboImage("build/outputs/roborazzi/tabbar_new.png")
 
         // 每个可见 Tab 都能打开；学习是当前页，跳过。Tab 项是唯一的 selectable 节点，按位置点击，
-        // 不依赖标签文字（AI 老师等页面里可能出现同样的词）。
+        // 不依赖标签文字（页面里可能出现同样的词）。
         planned.drop(1).forEachIndexed { offset, tab ->
             onAllNodes(isSelectable())[offset + 1].performClick()
             waitForIdle()
@@ -81,7 +79,7 @@ class TabsShotTest {
         val planned = planTabs(registered, AppConfig().tabs, graph.repos.account.session.value)
         assertTrue(planned.none { it.type == "class" }, "非机构用户没有班级 Tab")
         assertTrue(planned.none { it.type == "practice" }, "练习不再作为 Tab")
-        // 学习 / AI 老师 / 考试 / 我的，顺序不变
+        // 学习 / 考试 / 我的，顺序不变
         assertEquals(
             AppConfig().tabs.filter { it != "class" }.filter { type -> registered.any { it.type == type } },
             planned.map { it.type },

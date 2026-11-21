@@ -24,4 +24,11 @@ class CoversTest {
         assertTrue(e.covers(course5, 150))
         assertFalse(e.covers(course5, 200))
     }
+
+    @Test fun 通配权益覆盖所有范围但不能带编号() {
+        val all = listOf(Entitlement("dev", ALL_SCOPE, emptyList(), "dev"))
+        assertTrue(all.covers(course5, 0))
+        assertTrue(all.covers(ContentRef("paper_pack", "pp-1"), 0))
+        assertFalse(listOf(Entitlement("dev", ALL_SCOPE, listOf("hsk5"), "dev")).covers(course5, 0))
+    }
 }
