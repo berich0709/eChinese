@@ -3,6 +3,7 @@ package com.echinese.shell
 import com.echinese.core.data.ai.MockAiService
 import com.echinese.core.data.api.AiService
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.data.mock.MockLocalProgress
 import com.echinese.core.data.progress.DbLocalProgress
 import com.echinese.core.data.progress.OverlayCourseRepository
@@ -13,12 +14,22 @@ import com.echinese.core.data.mock.MockCourseRepository
 import com.echinese.core.data.mock.MockContentApi
 import com.echinese.core.data.content.CachedPaperRepository
 import com.echinese.core.data.content.CachedCourseRepository
+import com.echinese.core.data.content.v2.CachedCourseRepositoryV2
+import com.echinese.core.data.content.v2.CachedSyllabusRepository
+import com.echinese.core.data.content.v2.MockContentApiV2
+import com.echinese.core.data.mock.v2.MockSpeechRepository
 import com.echinese.core.data.settings.DbResumeStore
 import com.echinese.core.data.mock.MockResumeStore
 import com.echinese.core.data.api.LessonResumeStore
 import com.echinese.core.data.settings.DbSettingsRepository
 import com.echinese.core.data.mock.MockSyncApi
 import com.echinese.core.data.learning.DbLearningRepository
+import com.echinese.core.data.study.AttemptBridge
+import com.echinese.core.data.study.DbStudyStore
+import com.echinese.core.data.study.LocalStudyRepository
+import com.echinese.core.data.study.MemoryStudyStore
+import com.echinese.core.data.study.StudyStore
+import com.echinese.core.data.study.V2CourseBridge
 import com.echinese.core.data.db.createDatabase
 import com.echinese.core.data.db.EchineseDb
 import app.cash.sqldelight.db.SqlDriver
@@ -61,12 +72,35 @@ class AppGraph(
     /** 本地数据库（模块设计 6.1）。 */
     val db: EchineseDb? = driver?.let(::createDatabase)
 
+    /**
+     * v2 仓库（M10 过渡期与 v1 并存）：内容用演示接口 + 本地缓存，学习记录本机优先。
+     * Real 模式暂时与 Mock 共用同一份演示内容，后端联调时只换实现。
+     */
+    val v2: RepositoriesV2 = run {
+        val contentApi = MockContentApiV2()
+        val syllabus = CachedSyllabusRepository(contentApi, db)
+        val courses = CachedCourseRepositoryV2(contentApi, db)
+        val store: StudyStore = db?.let(::DbStudyStore) ?: MemoryStudyStore()
+        RepositoriesV2(
+            syllabus = syllabus,
+            courses = courses,
+            // zone 用 LocalStudyRepository 的默认值（设备时区）：shell 不直接依赖 kotlinx-datetime。
+            study = LocalStudyRepository(store, courses, syllabus, platform.clock),
+            speech = MockSpeechRepository(),
+        )
+    }
+
     val repos: Repositories = run {
         val base = when (mode) {
             DataSourceMode.Demo -> demoRepositories(platform.clock)
             DataSourceMode.Mock, DataSourceMode.Real -> mockRepositories(platform.clock) // Real 在后端联调时接入
         }
-        val local = db ?: return@run base
+        // v2 播放桥接：v1 页面照旧，v2 播放 id 由 V2CourseBridge 展开；作答由 AttemptBridge 双写。
+        fun withV2(local: Repositories): Repositories = local.copy(
+            courses = V2CourseBridge(local.courses, v2, platform.clock),
+            learning = AttemptBridge(local.learning, v2.study, platform.clock),
+        )
+        val local = db ?: return@run withV2(base)
         // 演示包内容更新后，清掉手机上旧的内容缓存（学习进度不受影响）
         if (mode == DataSourceMode.Demo) resetContentCacheIfChanged(local, demoContentVersion())
         // 已经有本地实现的仓库换成数据库版本：设置持久化、学习事件先落库再同步（上报暂用 Mock 接口）
@@ -79,25 +113,27 @@ class AppGraph(
             CachedCourseRepository(local, contentApi, appScope, base.courses, platform.clock),
             platform.clock,
         )
-        base.copy(
-            courses = courses,
-            papers = CachedPaperRepository(local, contentApi, appScope, base.papers, platform.clock),
-            settings = DbSettingsRepository(local, base.settings.settings.value),
-            account = PersistentAccountRepository(local, base.account, appScope),
-            learning = DbLearningRepository(
-                local,
-                MockSyncApi(),
-                platform.device.online,
-                appScope,
-                base.learning,
-                platform.clock,
+        withV2(
+            base.copy(
                 courses = courses,
+                papers = CachedPaperRepository(local, contentApi, appScope, base.papers, platform.clock),
+                settings = DbSettingsRepository(local, base.settings.settings.value),
+                account = PersistentAccountRepository(local, base.account, appScope),
+                learning = DbLearningRepository(
+                    local,
+                    MockSyncApi(),
+                    platform.device.online,
+                    appScope,
+                    base.learning,
+                    platform.clock,
+                    courses = courses,
+                ),
             ),
         )
     }
     /** 本机学习进度（演示账号退出时保存 / 不保存、没有进度时先做快速测试）：有数据库时持久化，否则内存。 */
     val localProgress: LocalProgress = db?.let { DbLocalProgress(it, repos.courses, platform.clock) }
-        ?: MockLocalProgress((repos.courses as? MockCourseRepository) ?: MockCourseRepository())
+        ?: MockLocalProgress(((repos.courses as? V2CourseBridge)?.v1 as? MockCourseRepository) ?: MockCourseRepository())
     /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
     val resume: LessonResumeStore = db?.let(::DbResumeStore) ?: MockResumeStore()
     val catalog = StepCatalog(Plugins.steps, Plugins.stems, Plugins.options)
