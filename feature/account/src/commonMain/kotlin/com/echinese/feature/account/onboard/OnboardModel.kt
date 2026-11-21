@@ -1,0 +1,101 @@
+package com.echinese.feature.account.onboard
+
+import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.model.LocalizedText
+import com.echinese.core.model.route.Route
+import com.echinese.core.model.v2.CourseOutline
+import com.echinese.core.model.v2.CourseUnit
+import com.echinese.core.model.v2.LessonOutline
+import com.echinese.core.model.v2.PaperSummary
+import com.echinese.core.model.v2.PlayIds
+import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.TimeZone
+
+/*
+ * 首次使用流程的数据读取（P02 目标 / P04 结果与计划）。
+ *
+ * 全部只依赖 RepositoriesV2：考纲、课程大纲、快速测试卷、最近一次定级结果。
+ * 辅助读取失败一律降级为空（考纲加载失败只影响等级描述，不阻塞页面），协程取消照常抛出。
+ */
+
+/** 目标页：v2 考纲各级 + 当前目标。目标为 null 表示首次使用（进入引导）。 */
+internal suspend fun loadGoalPlanState(repos: RepositoriesV2, nowMs: Long, zone: TimeZone): GoalPlanUiState {
+    val levels = loadOrNull { repos.syllabus.levels() }.orEmpty()
+    return goalPlanUiState(levels = levels, goal = repos.study.goal().value, nowMs = nowMs, zone = zone)
+}
+
+/**
+ * 快速测试的播放路由：找该级别的定级卷（kind = placement，没有时退到 quick），
+ * 用 PlayIds.items("placement:<paperId>", 卷里全部题 id) 交给课时页播放。
+ *
+ * 演示内容只有一份 HSK 3 的快速测试卷：选中级别还没有卷时退到任意一份，保证流程能走完。
+ * 找不到卷或卷里没有题时返回 null，由调用方决定退回学习页。
+ */
+internal suspend fun placementLessonRoute(repos: RepositoriesV2, level: Int): Route.LessonRoute? {
+    val summary = placementPaper(repos, level) ?: return null
+    val paper = loadOrNull { repos.courses.paper(summary.id) } ?: return null
+    val itemIds = paper.parts.flatMap { it.groups }.flatMap { it.items }.map { it.id }.distinct()
+    if (itemIds.isEmpty()) return null
+    val courseId = courseIdFor(repos, level)
+    return Route.LessonRoute(courseId, PlayIds.NODE, PlayIds.items(PLACEMENT_PREFIX + summary.id, itemIds))
+}
+
+/** 该级别的定级卷：placement → quick → 任意一份，都没有时为 null。 */
+private suspend fun placementPaper(repos: RepositoriesV2, level: Int): PaperSummary? {
+    loadOrNull { repos.courses.papers(level = level, kind = KIND_PLACEMENT) }
+        .orEmpty()
+        .firstOrNull()
+        ?.let { return it }
+    loadOrNull { repos.courses.papers(level = level, kind = KIND_QUICK) }
+        .orEmpty()
+        .firstOrNull()
+        ?.let { return it }
+    loadOrNull { repos.courses.papers(kind = KIND_PLACEMENT) }
+        .orEmpty()
+        .firstOrNull()
+        ?.let { return it }
+    return loadOrNull { repos.courses.papers(kind = KIND_QUICK) }.orEmpty().firstOrNull()
+}
+
+/** 该级别的 v2 课程 id；没有级别课程时用第一门课，都没有时为空（课时页仍能播放题组）。 */
+private suspend fun courseIdFor(repos: RepositoriesV2, level: Int): String {
+    loadOrNull { repos.courses.courseForLevel(level) }?.id?.let { return it }
+    return loadOrNull { repos.courses.courses().firstOrNull() }?.id.orEmpty()
+}
+
+/**
+ * 结果页：最近一次快速测试结果 + 起点课所在的单元 / 课名（考纲与课程大纲）。
+ * 没做过快速测试时返回 loaded = true、hasResult = false 的空状态，页面显示引导文案。
+ */
+internal suspend fun loadPlanResultState(repos: RepositoriesV2): PlanResultUiState {
+    val placement = loadOrNull { repos.study.lastPlacement() } ?: return PlanResultUiState(loaded = true)
+    val course = loadOrNull { repos.courses.courseForLevel(placement.estimate.level) }
+    val outline = course?.let { loadOrNull { repos.courses.outline(it.id) } }
+    val found = outline?.let { findLesson(it, placement.startLessonId) }
+    return planResultState(
+        result = placement,
+        courseId = course?.id.orEmpty(),
+        unitTitle = found?.first?.title ?: LocalizedText.Empty,
+        lessonTitle = found?.second?.title ?: LocalizedText.Empty,
+    )
+}
+
+/** 按单元、课的 order 排序找课，返回它所属的单元；找不到时为 null。 */
+internal fun findLesson(outline: CourseOutline, lessonId: String): Pair<CourseUnit, LessonOutline>? {
+    if (lessonId.isEmpty()) return null
+    return outline.units.sortedBy { it.order }.firstNotNullOfOrNull { unit ->
+        unit.lessons.sortedBy { it.order }.firstOrNull { it.id == lessonId }?.let { unit to it }
+    }
+}
+
+/** 辅助请求失败按 null 降级；协程取消照常抛出，不吞掉。 */
+internal suspend fun <T> loadOrNull(block: suspend () -> T): T? = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
+}
+
+private const val KIND_PLACEMENT = "placement"
+private const val KIND_QUICK = "quick"

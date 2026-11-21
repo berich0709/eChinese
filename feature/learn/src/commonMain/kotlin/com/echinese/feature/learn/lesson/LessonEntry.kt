@@ -55,6 +55,9 @@ import kotlin.reflect.KClass
  *
  * [audio] 用于完成页点词发音；为空时（例如没有音频能力的宿主）完成页不显示发音图标。
  * [v2] 用于 v2 播放 id 的完成页数据（预计分数变化、学会的考点、课程大纲里的下一课）；v1 传 null。
+ *
+ * 快速测试（V-18，placement: 前缀的题组）走同一套播放器，走完最后一题不显示完成页：
+ * 交卷（v2.study.submitPlacement）后弹掉本课，直接进入 P04 结果页（[Route.PlanResultRoute]）。
  */
 class LessonEntry(
     private val repos: Repositories,
@@ -115,6 +118,8 @@ private fun LessonFlowView(
 ) {
     // 今天的播放（PlayIds.today）完成页换成 P17 的今天完成页；其余仍是 engine:lesson 的课时完成页。
     val isToday = v2 != null && PlayIds.parse(route.lessonId) is PlayIds.Target.Today
+    // 快速测试（V-18）：走完最后一题不显示完成页，交卷后进 P04 结果页。
+    val placement = remember(route.lessonId, v2) { v2?.let { placementPlayOf(route.lessonId) } }
     val model = remember(route.courseId, route.lessonId, route.nodeId, data, resume, v2) {
         LessonEntryModel(
             repos = repos,
@@ -145,6 +150,8 @@ private fun LessonFlowView(
     // 最后一题的静态快照：首轮 / 错题重做各记一次（换 key 时重置）。保存与完成页淡入期间都画它，
     // 避免重做结束后露出首轮的最后一题。
     val lastFinished = remember(state.key) { mutableStateOf<LessonState?>(null) }
+    // 快速测试交卷中：防止重复提交 / 重复导航（onFinished 可能被重复回调）。
+    var placementSubmitting by remember(route.lessonId) { mutableStateOf(false) }
     LaunchedEffect(state.phase, fadeMillis) {
         if (state.phase == LessonPhase.Done && fadeMillis > 0) {
             doneAlpha.animateTo(1f, tween(fadeMillis, easing = LinearOutSlowInEasing))
@@ -172,9 +179,22 @@ private fun LessonFlowView(
                             }
                         },
                         onFinished = { result ->
-                            // 同步记下最后一题（供同一帧的快照使用），再异步写进度、进完成页。
-                            if (lastFinished.value == null) lastFinished.value = result
-                            scope.launch { model.onFinished(result) }
+                            if (placement != null) {
+                                // 快速测试：冻结最后一题（不显示完成页），交卷后弹掉本课进 P04 结果页。
+                                if (!placementSubmitting) {
+                                    placementSubmitting = true
+                                    if (lastFinished.value == null) lastFinished.value = result
+                                    scope.launch {
+                                        submitPlacementPlay(v2, placement, result, data.fullLesson, runtime.catalog)
+                                        nav.back()
+                                        nav.go(Route.PlanResultRoute)
+                                    }
+                                }
+                            } else {
+                                // 同步记下最后一题（供同一帧的快照使用），再异步写进度、进完成页。
+                                if (lastFinished.value == null) lastFinished.value = result
+                                scope.launch { model.onFinished(result) }
+                            }
                         },
                         // 错题再练用复习模式：不再发 XP；步骤本身已标 tag = retry，作答按「之前的错题」上报
                         mode = if (state.phase == LessonPhase.Retrying) StepMode.Review else StepMode.Learn,
