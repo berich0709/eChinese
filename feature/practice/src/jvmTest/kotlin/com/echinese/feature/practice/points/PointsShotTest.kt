@@ -1,0 +1,108 @@
+package com.echinese.feature.practice.points
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.runDesktopComposeUiTest
+import com.echinese.core.designsystem.i18n.DesignStrings
+import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.core.designsystem.motion.MotionLevel
+import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
+import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
+import com.echinese.core.designsystem.preview.PhoneFrame
+import com.echinese.core.designsystem.theme.ETheme
+import com.echinese.core.designsystem.tokens.Skins
+import com.echinese.core.model.Langs
+import com.echinese.core.model.v2.PointKind
+import com.echinese.core.platform.fake.FakeClock
+import io.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+
+/**
+ * V-14 截图：
+ * - points_words：知识库词汇列表（全部）：碗 35%、杯 63%、菜单 80%、服务员 72%、一共 20%，底部「练这些（5）」；
+ * - points_weak_filter：筛「薄弱」后只剩碗、一共，底部「练这些（2）」；
+ * - point_word：碗的词条详情（拼音、量词、释义、例句、搭配、构成的字、复习、所属课）；
+ * - point_grammar：语法点「因为……所以……」的详情（句型、讲解、印尼语对比、常错、例句）。
+ * 数据用 [fullPointsRepositories] 的假仓库，不联网。
+ */
+@OptIn(ExperimentalTestApi::class)
+class PointsShotTest {
+    @Test
+    fun pointsWords() = capturePoints("points_words", status = null)
+
+    @Test
+    fun pointsWeakFilter() = capturePoints("points_weak_filter", status = PointStatus.Weak)
+
+    @Test
+    fun pointWord() = capturePoint("point_word", pointId = "W-1")
+
+    @Test
+    fun pointGrammar() = capturePoint("point_grammar", pointId = "G-1")
+
+    private fun pointsState(status: PointStatus?): PointsUiState = runBlocking {
+        val model = PointsModel(fullPointsRepositories(), 3, PointKind.WORD)
+        status?.let(model::selectStatus)
+        model.state.first()
+    }
+
+    private fun capturePoints(name: String, status: PointStatus?) =
+        runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+            val state = pointsState(status)
+            setContent {
+                PhoneFrame {
+                    TestTheme {
+                        PointsScreen(
+                            state = state,
+                            onBack = {},
+                            onKind = {},
+                            onStatus = {},
+                            onLesson = {},
+                            onPoint = {},
+                            onPractice = {},
+                        )
+                    }
+                }
+            }
+            waitForIdle()
+            onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+        }
+
+    private fun capturePoint(name: String, pointId: String) =
+        runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+            val state = runBlocking {
+                PointDetailModel(fullPointsRepositories(), pointId, FakeClock(POINTS_NOW), POINTS_JAKARTA)
+                    .state
+                    .first()
+            }
+            setContent {
+                PhoneFrame {
+                    TestTheme {
+                        PointDetailScreen(
+                            state = state,
+                            onBack = {},
+                            onFavorite = {},
+                            onFamiliar = {},
+                            onPlay = {},
+                            onPoint = {},
+                            onLesson = { _, _ -> },
+                        )
+                    }
+                }
+            }
+            waitForIdle()
+            onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+        }
+
+    @Composable
+    private fun TestTheme(content: @Composable () -> Unit) {
+        ETheme(
+            tokens = Skins.byId("jade"),
+            strings = Strings(Langs.ID, listOf(PointsStrings, DesignStrings)),
+            motion = MotionLevel.Off,
+            content = content,
+        )
+    }
+}
