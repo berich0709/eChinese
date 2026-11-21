@@ -1136,8 +1136,9 @@ t(id="V-08", ms="M10", title="课时页按一课设计：环节标签、来源�
         "进入新环节的第一步，题型徽标上方显示「环节 k / n · 名称」",
         "题型徽标同一行显示来源标签：review →「复习」（品牌浅色），retry →「之前的错题」（金色）",
         "答错反馈条：正确答案与讲解之后，有 pitfalls 时显示浅黄块「印尼学员常错」+ ✗ wrong / ✓ right + note（讲解语言）",
-        "文案写 LessonStrings 三语"],
-  extra_allow=["engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonStrings.kt", "engine/lesson/src/jvmTest/kotlin/com/echinese/engine/lesson/**"],
+        "文案写 LessonStrings 三语",
+        "缺陷 B-1（docs/缺陷清单.md）：课文 dialogue 步骤点字时只显示插件自己的小气泡，不要同时打开课时页的查词底部面板（给 engine:step 的 LocalLookupController 加一个只查询不开面板的方法，dialogue 插件改用它；小气泡里的「更多 ›」再打开面板）"],
+  extra_allow=["engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonStrings.kt", "engine/lesson/src/jvmTest/kotlin/com/echinese/engine/lesson/**", "engine/step/src/commonMain/kotlin/com/echinese/engine/step/stem/**", "interactions/cards/src/commonMain/kotlin/com/echinese/interactions/cards/dialogue/**"],
   accept=["截图：lesson_section_chips（生词环节第一步，显示「环节 2 / 5 · 生词」）、lesson_tag_retry、lesson_feedback_pitfall", "单测：环节序号计算（只算出现过的环节）"], ui=True)
 
 t(id="V-10", ms="M10", title="学习 Tab 首页 P05：目标条、预计分数、今天、继续学习、本单元", module=LRN, pkg="study", pre=["V-05"], proto=["v2-P05"],
