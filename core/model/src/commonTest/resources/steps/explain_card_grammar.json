@@ -1,0 +1,132 @@
+{
+  "id": "st-explain-grammar-1",
+  "type": "explain_card",
+  "kind": "explain",
+  "payload": {
+    "title": {
+      "id": "Kata penggolong",
+      "en": "Measure words",
+      "zh": "量词"
+    },
+    "blocks": [
+      {
+        "type": "badge",
+        "text": {
+          "id": "HSK 3 · Tata bahasa",
+          "en": "HSK 3 · Grammar",
+          "zh": "HSK 3 · 语法"
+        }
+      },
+      {
+        "type": "pattern",
+        "text": "一 + 量词 + 名词"
+      },
+      {
+        "type": "p",
+        "text": {
+          "id": "Dalam bahasa Mandarin, setelah angka harus ada kata penggolong, lalu baru benda. Benda yang berbeda memakai kata penggolong yang berbeda.",
+          "en": "In Mandarin, a number must be followed by a measure word before the noun. Different things take different measure words.",
+          "zh": "中文里数字后面要先加量词，再接名词。不同的东西用不同的量词。"
+        }
+      },
+      {
+        "type": "contrast",
+        "title": {
+          "id": "Bandingkan dengan bahasa Indonesia",
+          "en": "Compare with Indonesian",
+          "zh": "对比印尼语"
+        },
+        "text": {
+          "id": "Bahasa Indonesia: segelas teh, semangkuk mi (se- + wadah). Bahasa Mandarin: 一杯茶, 一碗面条 (angka + kata penggolong).",
+          "en": "Indonesian: segelas teh, semangkuk mi (se- + container). Mandarin: 一杯茶, 一碗面条 (number + measure word).",
+          "zh": "印尼语：segelas teh、semangkuk mi（se- + 容器）。中文：一杯茶、一碗面条（数字 + 量词）。"
+        }
+      },
+      {
+        "type": "pitfall",
+        "wrong": "我要一茶。",
+        "right": "我要一杯茶。",
+        "note": {
+          "id": "Kesalahan umum pelajar Indonesia: kata penggolong dihilangkan.",
+          "en": "Common mistake for Indonesian learners: the measure word is dropped.",
+          "zh": "印尼学员常错：漏掉量词。"
+        }
+      },
+      {
+        "type": "example",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "杯",
+            "pinyin": "bēi"
+          },
+          {
+            "c": "茶",
+            "pinyin": "chá"
+          }
+        ],
+        "translation": {
+          "id": "segelas teh",
+          "en": "a glass of tea",
+          "zh": "一杯茶"
+        },
+        "audio": {
+          "url": "tts:一杯茶"
+        }
+      },
+      {
+        "type": "example",
+        "chars": [
+          {
+            "c": "一",
+            "pinyin": "yì"
+          },
+          {
+            "c": "碗",
+            "pinyin": "wǎn"
+          },
+          {
+            "c": "面",
+            "pinyin": "miàn"
+          },
+          {
+            "c": "条",
+            "pinyin": "tiáo"
+          }
+        ],
+        "translation": {
+          "id": "semangkuk mi",
+          "en": "a bowl of noodles",
+          "zh": "一碗面条"
+        },
+        "audio": {
+          "url": "tts:一碗面条"
+        }
+      },
+      {
+        "type": "example",
+        "chars": [
+          {
+            "c": "两",
+            "pinyin": "liǎng"
+          },
+          {
+            "c": "位",
+            "pinyin": "wèi"
+          }
+        ],
+        "translation": {
+          "id": "dua orang（位: sopan）",
+          "en": "two people（位: polite）",
+          "zh": "两位（位：敬称）"
+        },
+        "audio": {
+          "url": "tts:两位"
+        }
+      }
+    ]
+  }
+}
