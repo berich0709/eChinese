@@ -2,8 +2,11 @@ package com.echinese.core.data.study
 
 import com.echinese.core.data.api.CourseRepositoryV2
 import com.echinese.core.data.api.StudyRepository
+import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.EJson
 import com.echinese.core.model.v2.Attempt
+import com.echinese.core.model.v2.AttemptSource
+import com.echinese.core.model.v2.CourseOutline
 import com.echinese.core.model.v2.DailySummaries
 import com.echinese.core.model.v2.Goal
 import com.echinese.core.model.v2.KnowledgeState
@@ -13,6 +16,7 @@ import com.echinese.core.model.v2.PaperResult
 import com.echinese.core.model.v2.PlacementResult
 import com.echinese.core.model.v2.ScoreEstimate
 import com.echinese.core.model.v2.SectionKind
+import com.echinese.core.model.v2.SyllabusLevel
 import com.echinese.core.model.v2.TodayPlanV2
 import com.echinese.core.model.v2.WeeklyPlan
 import com.echinese.core.model.v2.WeeklyReport
@@ -21,41 +25,49 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.serializer
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlin.math.roundToInt
 
 /*
- * V-03：StudyRepository 的本机实现（第一部分）。
+ * StudyRepository 的本机实现（V-03 基础 + V-04 预计分数 / 计划 / 记录 / 定级 / 交卷）。
  *
- * - 作答写 attempt 表（[StudyStore]），掌握度从本机作答现算，知识库、课页、预计分数都吃这口数据；
- * - 目标 / 已熟悉 / 收藏 / 每课环节进度存 kv（JSON）；
- * - 预计分数、今日 / 周计划、每日汇总、周报、定级、交卷由 V-04 补，本卡先返回空结构（不是 TODO）。
- *
- * 流在每次 write 后统一 +1 revision 并重新读库，界面订阅到的是最新数据；
- * 没有注入 scope，所以用冷流（每次订阅重新读一次，代价是一次小表扫描）。
+ * - 作答写 attempt 表，掌握度从本机作答现算；知识库、课页、预计分数都吃这口数据；
+ * - 目标 / 已熟悉 / 收藏 / 每课环节进度 / 环节完成时间 / 预计分数快照存 kv（JSON）；
+ * - 预计分数、今日计划、周计划、每日汇总、周报都是本机估算，结构与服务端一致；
+ *   预计分数在每天第一次算出时存一份快照（score:<yyyy-MM-dd>），作为提分曲线与周报的来源；
+ * - 内容读取与缓存见 [StudyContentLoader]；日期按注入的 [zone]（生产用设备时区），
+ *   [clock] 只在写快照 / 判断「今天」时用。
  */
 
 class LocalStudyRepository(
     private val store: StudyStore,
     private val courses: CourseRepositoryV2,
+    private val syllabus: SyllabusRepository,
     private val clock: Clock = defaultStudyClock(),
+    private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : StudyRepository {
 
-    /** 本机学习数据每变化一次 +1：知识状态、课进度的流据此重算。 */
+    /** 本机学习数据每变化一次 +1：知识状态、预计分数、课进度的流据此重算。 */
     private val revision = MutableStateFlow(0L)
 
     /** 串行化 kv 的读改写，避免连续两次修改互相覆盖。 */
     private val lock = Mutex()
 
-    private val _goal = MutableStateFlow(loadGoal())
-    private val _familiar = MutableStateFlow(loadStrings(KEY_FAMILIAR))
-    private val _favorites = MutableStateFlow(loadStrings(KEY_FAVORITES))
+    private val content = StudyContentLoader(store, courses, syllabus)
+
+    private val _goal = MutableStateFlow(loadGoal(store))
+    private val _familiar = MutableStateFlow(loadStrings(store, KEY_FAMILIAR))
+    private val _favorites = MutableStateFlow(loadStrings(store, KEY_FAVORITES))
+    private val _sectionLog = MutableStateFlow(loadSectionLog(store))
 
     // ── 目标 ──
 
@@ -65,6 +77,7 @@ class LocalStudyRepository(
         lock.withLock {
             store.put(KEY_GOAL, EJson.encodeToString(Goal.serializer(), goal))
             _goal.value = goal
+            bumpRevision()
         }
     }
 
@@ -100,10 +113,14 @@ class LocalStudyRepository(
     // ── 课进度 ──
 
     override suspend fun completeSection(lessonId: String, sectionKind: String, correctRate: Double?): LessonProgress {
+        val now = clock.nowMs()
         val updated = lock.withLock {
-            val current = loadLessonProgress(lessonId) ?: LessonProgress(lessonId = lessonId)
+            val current = loadLessonProgress(store, lessonId) ?: LessonProgress(lessonId = lessonId)
             val sectionsDone = current.sectionsDone.toMutableList()
-            if (sectionKind.isNotEmpty() && sectionKind !in sectionsDone) sectionsDone += sectionKind
+            if (sectionKind.isNotEmpty() && sectionKind !in sectionsDone) {
+                sectionsDone += sectionKind
+                rememberSectionCompletion(lessonId, sectionKind, now)
+            }
 
             val allDone = SectionKind.ALL.all { it in sectionsDone }
             val state = when {
@@ -121,9 +138,9 @@ class LocalStudyRepository(
                 sectionsDone = sectionsDone,
                 stars = stars,
                 state = state,
-                completedAt = if (allDone) current.completedAt ?: clock.nowMs() else null,
+                completedAt = if (allDone) current.completedAt ?: now else null,
             )
-            store.put(lessonProgressKey(lessonId), EJson.encodeToString(LessonProgress.serializer(), progress))
+            saveLessonProgress(store, progress)
             progress
         }
         bumpRevision()
@@ -131,7 +148,7 @@ class LocalStudyRepository(
     }
 
     override fun lessonProgress(courseId: String): Flow<List<LessonProgress>> =
-        revision.map { loadCourseProgress(courseId) }.distinctUntilChanged()
+        revision.map { content.courseProgress(courseId) }.distinctUntilChanged()
 
     // ── 收藏 ──
 
@@ -147,84 +164,217 @@ class LocalStudyRepository(
         }
     }
 
-    // ── 以下由 V-04 实现：先返回空结构（不能用 TODO 占位，界面在过渡期也要能渲染） ──
+    // ── 定级 ──
 
-    override suspend fun submitPlacement(paperId: String, attempts: List<Attempt>): PlacementResult =
-        PlacementResult(
-            estimate = ScoreEstimate(level = _goal.value?.level ?: 0, total = 0.0, totalMax = 0.0),
-            startLessonId = _goal.value?.startLessonId.orEmpty(),
+    override suspend fun submitPlacement(paperId: String, attempts: List<Attempt>): PlacementResult {
+        val existing = _goal.value
+        val paper = tryOrNull { courses.paper(paperId) }
+        val level = existing?.level ?: paper?.level ?: DEFAULT_LEVEL
+        // 快速测试的作答统一标成 placement（保留原题的来源 id 之外的上下文）。
+        val stamped = attempts.map { attempt ->
+            attempt.copy(
+                context = attempt.context.copy(
+                    source = AttemptSource.PLACEMENT,
+                    id = attempt.context.id ?: paperId,
+                ),
+            )
+        }
+        record(stamped)
+
+        val judged = stamped.count { it.correct != null }
+        val correct = stamped.count { it.correct == true }
+        val correctRate = if (judged == 0) 0.0 else correct.toDouble() / judged
+        val outline = content.outlineFor(level)
+        val startLessonId = placementStartLesson(outline, correctRate >= PLACEMENT_PASS_RATE)
+            ?: existing?.startLessonId.orEmpty()
+        val goal = (existing ?: Goal(level = level)).copy(startLessonId = startLessonId)
+        setGoal(goal)
+
+        val estimate = currentEstimate(goal) ?: emptyEstimate(level, content.level(level))
+        val result = PlacementResult(
+            estimate = estimate,
+            startLessonId = startLessonId,
+            plan = weeklyPlan(),
         )
+        lock.withLock { savePlacement(store, result) }
+        return result
+    }
 
-    override suspend fun lastPlacement(): PlacementResult? = null
+    override suspend fun lastPlacement(): PlacementResult? = loadPlacement(store)
+
+    // ── 交卷 ──
 
     override suspend fun submitPaper(
         paperId: String,
         attempts: List<Attempt>,
         startedAt: Long,
         finishedAt: Long,
-    ): PaperResult = PaperResult(paperId = paperId, total = 0.0, atMs = finishedAt)
+    ): PaperResult {
+        record(attempts)
+        val paper = courses.paper(paperId)
+        val totalMax = content.level(paper.level)?.totalMax ?: 0
+        val result = computePaperResult(paper, attempts, totalMax, finishedAt)
+        lock.withLock { savePaperResult(store, paperId, result) }
+        return result
+    }
 
-    override fun scoreEstimate(): Flow<ScoreEstimate?> = flowOf(null)
+    // ── 预计分数 ──
 
-    override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> = emptyList()
+    override fun scoreEstimate(): Flow<ScoreEstimate?> =
+        combine(revision, _goal) { _, goal -> goal }
+            .map { goal -> goal?.let { currentEstimate(it) } }
+            .distinctUntilChanged()
 
-    override suspend fun today(date: String): TodayPlanV2 = TodayPlanV2(date = date, minutes = 0)
+    override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> {
+        val start = parseDate(from) ?: return emptyList()
+        val end = parseDate(to) ?: return emptyList()
+        return dateRange(start, end).mapNotNull { loadScoreSnapshot(store, it.toString()) }
+    }
 
-    override suspend fun weeklyPlan(): WeeklyPlan = WeeklyPlan()
+    // ── 今日 / 本周 / 记录 ──
 
-    override suspend fun dailySummaries(from: String, to: String): DailySummaries = DailySummaries()
+    override suspend fun today(date: String): TodayPlanV2 {
+        val goal = _goal.value
+        val outline = content.outlineFor(goal?.level) ?: return TodayPlanV2(date = date, minutes = 0)
+        val estimate = goal?.let { currentEstimate(it) }
+        return buildTodayPlan(
+            TodayPlanInput(
+                date = date,
+                goal = goal,
+                outline = outline,
+                lessons = content.lessons(outline),
+                progress = content.progress(outline),
+                states = computeStates(),
+                estimate = estimate,
+                sectionItems = content.sectionItems(goal?.level),
+                nowMs = clock.nowMs(),
+            ),
+        )
+    }
 
-    override suspend fun weeklyReport(week: String): WeeklyReport = WeeklyReport(week = week)
+    override suspend fun weeklyPlan(): WeeklyPlan {
+        val goal = _goal.value
+        val outline = content.outlineFor(goal?.level)
+        val progress = outline?.let { content.progress(it) }.orEmpty()
+        val estimate = goal?.let { currentEstimate(it) }
+        val level = goal?.let { content.level(it.level) }
+        val totalMax = level?.totalMax ?: estimate?.totalMax?.toInt() ?: 0
+        return buildWeeklyPlan(
+            today = localDateOf(clock.nowMs(), zone),
+            goal = goal,
+            outline = outline,
+            progress = progress,
+            currentScore = estimate?.total?.roundToInt(),
+            totalMax = totalMax,
+            zone = zone,
+        )
+    }
+
+    override suspend fun dailySummaries(from: String, to: String): DailySummaries {
+        val start = parseDate(from) ?: return DailySummaries()
+        val end = parseDate(to) ?: return DailySummaries()
+        return buildDailySummaries(
+            from = start,
+            to = end,
+            attempts = store.all(),
+            completions = _sectionLog.value,
+            today = localDateOf(clock.nowMs(), zone),
+            zone = zone,
+        )
+    }
+
+    override suspend fun weeklyReport(week: String): WeeklyReport {
+        val goal = _goal.value
+        val todayDate = localDateOf(clock.nowMs(), zone)
+        // 本周的 scoreTo 需要今天的快照：没有 collector 时也在这里补一次。
+        if (weekContains(week, todayDate)) goal?.let { currentEstimate(it) }
+        val start = isoWeekStart(week)
+        val snapshots = if (start == null) {
+            emptyMap()
+        } else {
+            dateRange(start, start.plus(6, DateTimeUnit.DAY))
+                .mapNotNull { date -> loadScoreSnapshot(store, date.toString())?.let { date.toString() to it } }
+                .toMap()
+        }
+        return buildWeeklyReport(
+            week = week,
+            goal = goal,
+            level = goal?.let { content.level(it.level) },
+            points = goal?.let { content.pointsUpTo(it.level) }.orEmpty(),
+            attempts = store.all(),
+            completions = _sectionLog.value,
+            familiar = _familiar.value,
+            snapshots = snapshots,
+            nowMs = clock.nowMs(),
+            zone = zone,
+        )
+    }
 
     // ── 内部 ──
+
+    /**
+     * 当前预计分数。没有考纲级别时返回 null（界面按「暂无估算」处理）；
+     * 每天第一次算出时写入快照，之后同一天的计算不覆盖。
+     */
+    private suspend fun currentEstimate(goal: Goal): ScoreEstimate? {
+        val level = content.level(goal.level) ?: return null
+        val attempts = store.all()
+        val estimate = computeScoreEstimate(
+            level = level,
+            points = content.pointsUpTo(goal.level),
+            states = knowledgeStates(attempts, _familiar.value, clock.nowMs()),
+            attempts = attempts,
+            qtypeOfItem = content.qtypeIndex(attempts),
+            at = localDateString(clock.nowMs(), zone),
+        )
+        lock.withLock {
+            if (store.get(scoreKey(estimate.at)) == null) saveScoreSnapshot(store, estimate)
+        }
+        return estimate
+    }
+
+    private fun emptyEstimate(level: Int, levelInfo: SyllabusLevel?): ScoreEstimate = ScoreEstimate(
+        level = level,
+        total = 0.0,
+        totalMax = (levelInfo?.totalMax ?: 0).toDouble(),
+        passLine = passLineOf(levelInfo),
+        isEstimate = true,
+        at = localDateString(clock.nowMs(), zone),
+    )
+
+    private fun computeStates(): Map<String, KnowledgeState> =
+        knowledgeStates(store.all(), _familiar.value, clock.nowMs())
+
+    private fun rememberSectionCompletion(lessonId: String, sectionKind: String, atMs: Long) {
+        val current = _sectionLog.value
+        if (current.any { it.lessonId == lessonId && it.sectionKind == sectionKind }) return
+        val updated = current + SectionCompletion(lessonId = lessonId, sectionKind = sectionKind, atMs = atMs)
+        _sectionLog.value = updated
+        saveSectionLog(store, updated)
+    }
 
     private fun bumpRevision() {
         revision.update { it + 1 }
     }
 
-    private fun computeStates(): Map<String, KnowledgeState> =
-        knowledgeStates(store.all(), _familiar.value, clock.nowMs())
-
-    /** 课程大纲里每课一条；没有存过进度的课是 available（解锁规则由服务端 / 界面判断）。 */
-    private suspend fun loadCourseProgress(courseId: String): List<LessonProgress> =
-        courses.outline(courseId).units
-            .flatMap { it.lessons }
-            .map { outline -> loadLessonProgress(outline.id) ?: LessonProgress(lessonId = outline.id) }
-
-    private fun loadLessonProgress(lessonId: String): LessonProgress? {
-        val raw = store.get(lessonProgressKey(lessonId)) ?: return null
-        return runCatching { EJson.decodeFromString(LessonProgress.serializer(), raw) }.getOrNull()
+    private fun placementStartLesson(outline: CourseOutline?, passed: Boolean): String? {
+        val units = outline?.units.orEmpty().sortedBy { it.order }
+        val unit = if (passed) units.getOrNull(1) ?: units.firstOrNull() else units.firstOrNull()
+        return unit?.lessons?.sortedBy { it.order }?.firstOrNull()?.id
     }
 
-    private fun loadGoal(): Goal? {
-        val raw = store.get(KEY_GOAL) ?: return null
-        return runCatching { EJson.decodeFromString(Goal.serializer(), raw) }.getOrNull()
-    }
-
-    private fun loadStrings(key: String): Set<String> {
-        val raw = store.get(key) ?: return emptySet()
-        return runCatching {
-            EJson.decodeFromString(ListSerializer(String.serializer()), raw).toSet()
-        }.getOrDefault(emptySet())
-    }
-
-    private fun encodeStrings(values: Collection<String>): String =
-        EJson.encodeToString(ListSerializer(String.serializer()), values.sorted())
-
-    private fun lessonProgressKey(lessonId: String) = LESSON_PROGRESS_PREFIX + lessonId
-
-    /** 星级规则（docs/sop/09-一课的详细设计.md 完成页）：≥ 90% 三星、≥ 70% 两星、其余一星。 */
     private fun starsFor(correctRate: Double): Int = when {
         correctRate >= 0.9 -> 3
         correctRate >= 0.7 -> 2
         else -> 1
     }
 
+    private fun parseDate(value: String): LocalDate? =
+        runCatching { LocalDate.parse(value) }.getOrNull()
+
     private companion object {
-        const val KEY_GOAL = "study.goal"
-        const val KEY_FAMILIAR = "study.familiar"
-        const val KEY_FAVORITES = "study.favorites"
-        const val LESSON_PROGRESS_PREFIX = "study.lesson_progress/"
+        const val DEFAULT_LEVEL = 1
+        const val PLACEMENT_PASS_RATE = 0.8
     }
 }
 

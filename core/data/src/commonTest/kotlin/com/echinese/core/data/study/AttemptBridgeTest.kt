@@ -12,6 +12,7 @@ import com.echinese.core.model.v2.SectionKind
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -32,7 +33,9 @@ class AttemptBridgeTest {
         LocalStudyRepository(
             store,
             FakeCourses(mapOf(courseId to testOutline(courseId, listOf("L-3-04", "L-3-05")))),
+            testSyllabus(),
             clock,
+            TimeZone.UTC,
         )
 
     private fun graded(correct: Boolean): ScoreResult.Graded =

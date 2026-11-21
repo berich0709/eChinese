@@ -1,0 +1,93 @@
+package com.echinese.core.data.study
+
+import com.echinese.core.model.EJson
+import com.echinese.core.model.v2.Goal
+import com.echinese.core.model.v2.LessonProgress
+import com.echinese.core.model.v2.PaperResult
+import com.echinese.core.model.v2.PlacementResult
+import com.echinese.core.model.v2.ScoreEstimate
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+
+/*
+ * 学习数据的小存储：kv 里的 JSON 与 key 约定（V-03 / V-04）。
+ * StudyStore 只有 get / put，没有列 key 的能力，所以「每天快照」「环节完成记录」都用单 key 存 JSON。
+ * 坏数据一律降级为空，不因为一条旧数据让整份学习记录读不出来。
+ */
+
+internal const val KEY_GOAL = "study.goal"
+internal const val KEY_FAMILIAR = "study.familiar"
+internal const val KEY_FAVORITES = "study.favorites"
+internal const val KEY_SECTION_LOG = "study.section_log"
+internal const val KEY_PLACEMENT = "study.placement"
+internal const val SCORE_KEY_PREFIX = "score:"
+internal const val LESSON_PROGRESS_PREFIX = "study.lesson_progress/"
+internal const val PAPER_RESULT_PREFIX = "study.paper_result/"
+
+internal fun lessonProgressKey(lessonId: String): String = LESSON_PROGRESS_PREFIX + lessonId
+
+internal fun paperResultKey(paperId: String): String = PAPER_RESULT_PREFIX + paperId
+
+internal fun scoreKey(date: String): String = SCORE_KEY_PREFIX + date
+
+internal fun loadGoal(store: StudyStore): Goal? =
+    store.get(KEY_GOAL)?.let { raw ->
+        runCatching { EJson.decodeFromString(Goal.serializer(), raw) }.getOrNull()
+    }
+
+internal fun loadLessonProgress(store: StudyStore, lessonId: String): LessonProgress? =
+    store.get(lessonProgressKey(lessonId))?.let { raw ->
+        runCatching { EJson.decodeFromString(LessonProgress.serializer(), raw) }.getOrNull()
+    }
+
+internal fun saveLessonProgress(store: StudyStore, progress: LessonProgress) {
+    store.put(lessonProgressKey(progress.lessonId), EJson.encodeToString(LessonProgress.serializer(), progress))
+}
+
+internal fun loadStrings(store: StudyStore, key: String): Set<String> {
+    val raw = store.get(key) ?: return emptySet()
+    return runCatching {
+        EJson.decodeFromString(ListSerializer(String.serializer()), raw).toSet()
+    }.getOrDefault(emptySet())
+}
+
+internal fun encodeStrings(values: Collection<String>): String =
+    EJson.encodeToString(ListSerializer(String.serializer()), values.sorted())
+
+internal fun loadSectionLog(store: StudyStore): List<SectionCompletion> {
+    val raw = store.get(KEY_SECTION_LOG) ?: return emptyList()
+    return runCatching {
+        EJson.decodeFromString(ListSerializer(SectionCompletion.serializer()), raw)
+    }.getOrDefault(emptyList())
+}
+
+internal fun saveSectionLog(store: StudyStore, log: List<SectionCompletion>) {
+    store.put(KEY_SECTION_LOG, EJson.encodeToString(ListSerializer(SectionCompletion.serializer()), log))
+}
+
+internal fun loadPlacement(store: StudyStore): PlacementResult? =
+    store.get(KEY_PLACEMENT)?.let { raw ->
+        runCatching { EJson.decodeFromString(PlacementResult.serializer(), raw) }.getOrNull()
+    }
+
+internal fun savePlacement(store: StudyStore, result: PlacementResult) {
+    store.put(KEY_PLACEMENT, EJson.encodeToString(PlacementResult.serializer(), result))
+}
+
+internal fun loadPaperResult(store: StudyStore, paperId: String): PaperResult? =
+    store.get(paperResultKey(paperId))?.let { raw ->
+        runCatching { EJson.decodeFromString(PaperResult.serializer(), raw) }.getOrNull()
+    }
+
+internal fun savePaperResult(store: StudyStore, paperId: String, result: PaperResult) {
+    store.put(paperResultKey(paperId), EJson.encodeToString(PaperResult.serializer(), result))
+}
+
+internal fun loadScoreSnapshot(store: StudyStore, date: String): ScoreEstimate? =
+    store.get(scoreKey(date))?.let { raw ->
+        runCatching { EJson.decodeFromString(ScoreEstimate.serializer(), raw) }.getOrNull()
+    }
+
+internal fun saveScoreSnapshot(store: StudyStore, estimate: ScoreEstimate) {
+    store.put(scoreKey(estimate.at), EJson.encodeToString(ScoreEstimate.serializer(), estimate))
+}

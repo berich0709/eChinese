@@ -19,6 +19,8 @@ import com.echinese.core.model.v2.Item
 import com.echinese.core.model.v2.LessonOutline
 import com.echinese.core.model.v2.PaperSummary
 import com.echinese.core.model.v2.PaperV2
+import com.echinese.core.model.v2.SectionKind
+import com.echinese.core.model.v2.SectionOutline
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,44 +28,100 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 
 /*
- * V-03 单测共用的假实现：课程大纲（只给 lessonProgress 用）与 v1 学习仓库（记录 AttemptBridge 转给 delegate 的事件）。
- * 只用 Mock 数据，不联网。
+ * V-03 / V-04 单测共用的假实现：课程仓库（大纲 / 课时 / 题 / 试卷）与 v1 学习仓库。
+ * 只用内存 Mock 数据，不联网。
  */
 
-/** 只实现本卡用到的 outline；其余接口返回空结构。 */
-internal class FakeCourses(private val outlines: Map<String, CourseOutline> = emptyMap()) : CourseRepositoryV2 {
-    override suspend fun courses(): List<CourseSummary> = emptyList()
+/** 只给测试用的小课程仓库；没传的内容返回空结构，不抛异常（除了 outline 未配置）。 */
+internal class FakeCourses(
+    private val outlines: Map<String, CourseOutline> = emptyMap(),
+    private val summaries: List<CourseSummary> = emptyList(),
+    private val lessons: Map<String, CourseLesson> = emptyMap(),
+    private val itemList: List<Item> = emptyList(),
+    private val paperList: List<PaperV2> = emptyList(),
+) : CourseRepositoryV2 {
+
+    private val itemIndex: Map<String, Item> by lazy { itemList.associateBy { it.id } }
+    private val paperIndex: Map<String, PaperV2> by lazy { paperList.associateBy { it.id } }
+
+    override suspend fun courses(): List<CourseSummary> =
+        summaries.ifEmpty {
+            outlines.values.map { outline ->
+                CourseSummary(
+                    id = outline.id,
+                    level = outline.level,
+                    unitCount = outline.units.size,
+                    lessonCount = outline.units.sumOf { it.lessons.size },
+                )
+            }
+        }
+
+    override suspend fun courseForLevel(level: Int): CourseSummary? =
+        courses().firstOrNull { it.level == level }
 
     override suspend fun outline(courseId: String): CourseOutline =
         outlines[courseId] ?: throw IllegalArgumentException("no outline: $courseId")
 
-    override suspend fun lesson(lessonId: String): CourseLesson = CourseLesson(id = lessonId)
+    override suspend fun lesson(lessonId: String): CourseLesson = lessons[lessonId] ?: CourseLesson(id = lessonId)
 
-    override suspend fun items(ids: List<String>): List<Item> = emptyList()
+    override suspend fun items(ids: List<String>): List<Item> = ids.mapNotNull { itemIndex[it] }
 
-    override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = emptyList()
+    override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> =
+        paperList
+            .filter { (level == null || it.level == level) && (kind == null || it.kind == kind) }
+            .map { paper ->
+                PaperSummary(
+                    id = paper.id,
+                    kind = paper.kind,
+                    level = paper.level,
+                    title = paper.title,
+                    questionCount = paper.parts.sumOf { part -> part.groups.sumOf { it.items.size } },
+                )
+            }
 
-    override suspend fun paper(paperId: String): PaperV2 = PaperV2(id = paperId, kind = KIND_MOCK, level = 1)
+    override suspend fun paper(paperId: String): PaperV2 =
+        paperIndex[paperId] ?: PaperV2(id = paperId, kind = KIND_MOCK, level = 1)
 
     private companion object {
         const val KIND_MOCK = "mock"
     }
 }
 
-/** 一个单元、若干课的大纲；课的顺序就是传入顺序。 */
-internal fun testOutline(courseId: String, lessonIds: List<String>): CourseOutline = CourseOutline(
-    id = courseId,
-    level = 3,
-    units = listOf(
+/** 一个或多个单元的大纲；[unitSize] 为每个单元的课数，默认全部课在一个单元。 */
+internal fun testOutline(
+    courseId: String,
+    lessonIds: List<String>,
+    unitSize: Int = lessonIds.size.coerceAtLeast(1),
+    sections: List<SectionOutline> = defaultSections(),
+): CourseOutline {
+    val units = lessonIds.chunked(unitSize).mapIndexed { unitIndex, ids ->
         CourseUnit(
-            id = "$courseId-u1",
-            order = 1,
-            lessons = lessonIds.mapIndexed { index, lessonId ->
-                LessonOutline(id = lessonId, order = index + 1)
+            id = "$courseId-u${unitIndex + 1}",
+            order = unitIndex + 1,
+            lessons = ids.mapIndexed { lessonIndex, lessonId ->
+                LessonOutline(
+                    id = lessonId,
+                    order = unitIndex * unitSize + lessonIndex + 1,
+                    sections = sections,
+                )
             },
-        ),
-    ),
-)
+        )
+    }
+    return CourseOutline(id = courseId, level = 3, units = units)
+}
+
+internal fun defaultSections(): List<SectionOutline> = SectionKind.ALL.map { kind ->
+    SectionOutline(
+        kind = kind,
+        estMinutes = when (kind) {
+            SectionKind.DIALOGUE -> 4
+            SectionKind.WORDS -> 6
+            SectionKind.GRAMMAR -> 4
+            SectionKind.PRACTICE -> 4
+            else -> 3
+        },
+    )
+}
 
 /** 记录 delegate 收到的 v1 事件。 */
 internal class RecordingLearningRepository : LearningRepository {
@@ -96,11 +154,13 @@ internal fun attempt(
     atMs: Long,
     correct: Boolean?,
     itemId: String = "item-$id",
+    durationMs: Long = 0,
 ): Attempt = Attempt(
     id = id,
     atMs = atMs,
     itemId = itemId,
     pointIds = pointIds,
     correct = correct,
+    durationMs = durationMs,
     context = AttemptContext(source = AttemptSource.LESSON, id = "L-3-04"),
 )

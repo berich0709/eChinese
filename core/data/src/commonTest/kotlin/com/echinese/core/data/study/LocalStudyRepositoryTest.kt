@@ -1,19 +1,17 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.DailySummaries
 import com.echinese.core.model.v2.Goal
 import com.echinese.core.model.v2.KnowledgeState
 import com.echinese.core.model.v2.LessonState
 import com.echinese.core.model.v2.MemoryState
 import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.TodayPlanV2
-import com.echinese.core.model.v2.WeeklyPlan
-import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.model.v2.TodayKind
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,7 +29,7 @@ class LocalStudyRepositoryTest {
     private val outline = testOutline(courseId, listOf("L-3-04", "L-3-05"))
 
     private fun repository(store: StudyStore = MemoryStudyStore(), clock: FakeClock = FakeClock(t)): LocalStudyRepository =
-        LocalStudyRepository(store, FakeCourses(mapOf(courseId to outline)), clock)
+        LocalStudyRepository(store, FakeCourses(mapOf(courseId to outline)), testSyllabus(), clock, TimeZone.UTC)
 
     @Test
     fun goal初次为空_写入后持久化() = runTest {
@@ -170,15 +168,28 @@ class LocalStudyRepositoryTest {
     }
 
     @Test
-    fun 预计分数与计划本卡返回空结构() = runTest {
+    fun 没有目标时预计分数为null_计划仍按本机内容生成() = runTest {
         val repo = repository()
 
         assertNull(repo.scoreEstimate().first())
         assertTrue(repo.scoreHistory("2026-11-01", "2026-11-21").isEmpty())
-        assertEquals(TodayPlanV2(date = "2026-11-21", minutes = 0), repo.today("2026-11-21"))
-        assertEquals(WeeklyPlan(), repo.weeklyPlan())
-        assertEquals(DailySummaries(), repo.dailySummaries("2026-11-01", "2026-11-21"))
-        assertEquals(WeeklyReport(week = "2026-W47"), repo.weeklyReport("2026-W47"))
         assertNull(repo.lastPlacement())
+
+        val today = repo.today("2026-11-21")
+        assertEquals("2026-11-21", today.date)
+        assertEquals(listOf(TodayKind.LESSON_SECTION), today.parts.map { it.kind })
+        assertEquals("L-3-04", today.parts.single().lessonId)
+        assertEquals(4, today.minutes)
+
+        val weekly = repo.weeklyPlan()
+        assertEquals(listOf("L-3-04", "L-3-05"), weekly.lessonIds)
+
+        val daily = repo.dailySummaries("2026-11-01", "2026-11-21")
+        assertEquals(21, daily.days.size)
+        assertTrue(daily.days.all { it.minutes == 0 && it.attempts == 0 && it.lessons == 0 })
+
+        val report = repo.weeklyReport("2026-W47")
+        assertEquals(7, report.dailyMinutes.size)
+        assertEquals("https://echinese.app/share/weekly/2026-W47", report.shareUrl)
     }
 }

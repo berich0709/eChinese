@@ -6,6 +6,7 @@ import com.echinese.core.model.v2.SectionKind
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -61,7 +62,9 @@ class DbStudyStoreTest {
             val repo = LocalStudyRepository(
                 store,
                 FakeCourses(mapOf("course-hsk3" to testOutline("course-hsk3", listOf("L-3-04")))),
+                testSyllabus(),
                 FakeClock(t),
+                TimeZone.UTC,
             )
 
             val states = repo.record(listOf(attempt("a", listOf("W-1", "G-1"), t, true)))
