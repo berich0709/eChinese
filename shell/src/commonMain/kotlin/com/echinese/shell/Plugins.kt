@@ -25,6 +25,8 @@ import com.echinese.feature.commerce.unlock.UnlockEntry
 import com.echinese.feature.exam.ExamStrings
 import com.echinese.feature.exam.ExamTab
 import com.echinese.feature.exam.placement.PlacementEntry
+import com.echinese.feature.exam.prep.PrepStrings
+import com.echinese.feature.exam.prep.ScoreEntry
 import com.echinese.feature.exam.quick.QuickCheckEntry
 import com.echinese.feature.exam.quick.QuickCheckStrings
 import com.echinese.feature.exam.run.ExamEntry
@@ -202,6 +204,7 @@ object Plugins {
         UnitGuideEntry(g.v2, g.platform.audio),
         PointsEntry(g.v2),
         PointEntry(g.v2, g.platform.clock, g.platform.audio),
+        ScoreEntry(g.v2, g.platform.clock),
     )
 
     val strings: List<StringTable> = listOf(
@@ -246,5 +249,6 @@ object Plugins {
         CatalogStrings,
         LessonPageStrings,
         PointsStrings,
+        PrepStrings,
     )
 }
