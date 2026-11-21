@@ -1172,7 +1172,8 @@ t(id="V-12", ms="M10", title="课页 P08 与完成页 P14（预计分数变化�
   reqs=["lessonpage/CourseLessonEntry.kt（ScreenEntry，route = CourseLessonRoute）：头图区（场景 + 课名 + 预计时长）；「本课学什么」：新词标签（汉字 + 拼音，点 → PointRoute）、语法标签；5 个环节卡（图标、名称、summary、题数 / 分钟、完成 ✓）→ 单环节播放；「掌握 x / y」；主按钮「开始学习」/「继续：<下一个没完成的环节>」/ 全部完成后「从头再上一遍」",
         "LessonDoneScreen 增加可选参数：scoreFrom / scoreTo（有才显示「预计分数 a → b +n（估算）」，数字滚动按 MotionLevel）与 learnedPoints（标签列表），不影响 v1 调用",
         "LessonEntry：PlayIds 课时按上面取数据并传入；小测正确率 < 60% 时完成页次按钮为「再练一遍本课」",
-        "在 Plugins.kt 注册 CourseLessonEntry；文案 LessonPageStrings（prefix learn.lessonpage.）"],
+        "在 Plugins.kt 注册 CourseLessonEntry；文案 LessonPageStrings（prefix learn.lessonpage.）",
+        "缺陷 B-4（P1，docs/缺陷清单.md）：首轮最后一题完成时就记本课完成（completeNode 与 v2 环节完成，星级按首轮），错题重做只是补练；在过渡屏或重做中退出不丢完成状态，完成页照常按首轮统计"],
   extra_allow=["feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/lesson/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/done/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonStrings.kt", "engine/lesson/src/jvmTest/kotlin/com/echinese/engine/lesson/**", "feature/learn/src/commonTest/kotlin/com/echinese/feature/learn/lesson/**"],
   accept=["截图：course_lesson（第 4 课，课文生词已完成）、lesson_done_v2（预计分数变化与学会的考点）", "单测：「继续：环节」按钮选择、下一课计算"], ui=True, register=True)
 
