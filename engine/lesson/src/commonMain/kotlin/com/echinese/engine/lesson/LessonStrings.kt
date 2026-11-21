@@ -57,7 +57,7 @@ object LessonStrings : StringTable {
         "lesson.done.signup" to "Simpan progres — daftar gratis",
         "lesson.done.words" to "Kosakata yang dipelajari",
         "lesson.done.next" to "Pelajaran berikutnya",
-        "lesson.done.back_to_path" to "Kembali ke jalur belajar",
+        "lesson.done.back_to_path" to "Kembali",
         "lesson.done.play_word" to "Putar audio",
     )
     override val en = mapOf(
@@ -112,7 +112,7 @@ object LessonStrings : StringTable {
         "lesson.done.signup" to "Save progress — sign up free",
         "lesson.done.words" to "Words you learned",
         "lesson.done.next" to "Next lesson",
-        "lesson.done.back_to_path" to "Back to learning path",
+        "lesson.done.back_to_path" to "Back",
         "lesson.done.play_word" to "Play audio",
     )
     override val zh = mapOf(
@@ -167,7 +167,7 @@ object LessonStrings : StringTable {
         "lesson.done.signup" to "保存进度 — 免费注册",
         "lesson.done.words" to "本课学到的词",
         "lesson.done.next" to "下一课",
-        "lesson.done.back_to_path" to "回到学习路径",
+        "lesson.done.back_to_path" to "返回",
         "lesson.done.play_word" to "播放发音",
     )
 }

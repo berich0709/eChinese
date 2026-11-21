@@ -15,7 +15,7 @@ data class AppConfig(
      * 班级只对机构学员可见（由 TabEntry.visible 过滤），练习不再作为 Tab（内容已归位到学习、考试、我的）。
      * AI 老师 Tab（type = "ai"）已移出构建，设计保留（git 标签 ai-module-v1）。
      */
-    val tabs: List<String> = listOf("learn", "exam", "class", "me"),
+    val tabs: List<String> = listOf("learn", "practice", "exam", "me"),
     /** 学习页首页模块；config 里 "slot": "top" 的放在 HUD 下方通栏，其余在底部并排。 */
     val homeModules: List<HomeModuleConfig> = listOf(
         HomeModuleConfig("daily_quest"),

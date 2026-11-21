@@ -46,7 +46,11 @@ fun App(
     val settings by graph.repos.settings.settings.collectAsState()
     val session by graph.repos.account.session.collectAsState()
     val config by graph.repos.config.config.collectAsState()
-    val hasProgress by graph.localProgress.hasProgress.collectAsState()
+    // 契约 v2：设定过目标就算「已开始」（v1 本机进度保留兼容）；新用户只自动进目标页，
+    // 快速测试与结果页由目标页（GoalPlanEntry）自己串起来。
+    val v1Progress by graph.localProgress.hasProgress.collectAsState()
+    val v2Goal by graph.v2.study.goal().collectAsState()
+    val hasProgress = v1Progress || v2Goal != null
     // 每日学习提醒：设置变化就重排本机通知；桌面 / 测试环境注入的是 NoopReminders。
     LaunchedEffect(settings.reminderMinuteOfDay) {
         graph.platform.reminders.schedule(settings.reminderMinuteOfDay)
@@ -80,7 +84,7 @@ fun App(
         if (!requireLogin) return@LaunchedEffect
         when (onboardingGate.next(session?.userId, hasProgress, navSnapshot.top)) {
             OnboardingStep.Goal -> graph.nav.go(Route.GoalRoute(onboarding = true))
-            OnboardingStep.QuickCheck -> graph.nav.go(Route.QuickCheckRoute())
+            OnboardingStep.QuickCheck -> Unit
             null -> Unit
         }
     }

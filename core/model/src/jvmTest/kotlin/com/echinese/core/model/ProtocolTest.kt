@@ -129,7 +129,7 @@ class ProtocolTest {
     @Test
     fun 默认配置包含五个Tab和三种语言() {
         val c = AppConfig()
-        assertEquals(listOf("learn", "exam", "class", "me"), c.tabs)
+        assertEquals(listOf("learn", "practice", "exam", "me"), c.tabs)
         assertEquals(listOf("id", "en", "zh"), c.uiLangs)
     }
 }

@@ -9,7 +9,7 @@ import com.echinese.core.designsystem.slot.NodePlugin
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
-import com.echinese.feature.account.goal.GoalEntry
+import com.echinese.feature.account.onboard.GoalPlanEntry
 import com.echinese.feature.account.login.AccountStrings
 import com.echinese.feature.account.login.LoginEntry
 import com.echinese.feature.account.login.providers.EmailProvider
@@ -21,11 +21,10 @@ import com.echinese.feature.account.onboard.PlanResultEntry
 import com.echinese.feature.account.onboarding.OnboardingStrings
 import com.echinese.feature.account.onboarding.WelcomeEntry
 import com.echinese.feature.classroom.ClassStrings
-import com.echinese.feature.classroom.ClassTab
 import com.echinese.feature.commerce.CommerceStrings
 import com.echinese.feature.commerce.unlock.UnlockEntry
 import com.echinese.feature.exam.ExamStrings
-import com.echinese.feature.exam.ExamTab
+import com.echinese.feature.exam.prep.PrepTab
 import com.echinese.feature.exam.placement.PlacementEntry
 import com.echinese.feature.exam.prep.DrillsEntry
 import com.echinese.feature.exam.prep.PaperReportEntry
@@ -41,7 +40,7 @@ import com.echinese.feature.learn.catalog.CatalogStrings
 import com.echinese.feature.learn.catalog.UnitGuideEntry
 import com.echinese.feature.learn.courses.CoursePickerEntry
 import com.echinese.feature.learn.courses.CourseStrings
-import com.echinese.feature.learn.LearnTab
+import com.echinese.feature.learn.study.StudyTab
 import com.echinese.feature.learn.hud.HudStrings
 import com.echinese.feature.learn.home.DailyQuestModule
 import com.echinese.feature.learn.home.HomeStrings
@@ -69,10 +68,10 @@ import com.echinese.feature.practice.points.PointEntry
 import com.echinese.feature.practice.points.PointsEntry
 import com.echinese.feature.practice.points.PointsStrings
 import com.echinese.feature.profile.ProfileStrings
-import com.echinese.feature.profile.ProfileTab
+import com.echinese.feature.profile.me.MeTab
 import com.echinese.feature.profile.me.MeStrings
 import com.echinese.feature.profile.me.WeeklyReportEntry
-import com.echinese.feature.practice.PracticeTab
+import com.echinese.feature.practice.today.PracticeHomeTab
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepPlugin
@@ -183,11 +182,11 @@ object Plugins {
 
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
-        LearnTab(g.repos, layouts, nodes, homeModules(g)),
-        PracticeTab(g.repos),
-        ExamTab(g.repos, g.platform.clock),
-        ClassTab(g.repos, g.platform.clock),
-        ProfileTab(g.repos),
+        // 契约 v2（docs/sop/05-产品设计.md D4）：学习 / 练习 / 备考 / 我的。v1 的路径、班级 Tab 已停用。
+        StudyTab(g.v2, g.platform.clock),
+        PracticeHomeTab(g.v2, g.platform.clock),
+        PrepTab(g.v2, g.platform.clock),
+        MeTab(g.v2, g.repos.account, g.repos.settings, g.platform.clock),
     )
 
     /** 二级页：一种 Route 一个页面。 */
@@ -206,7 +205,7 @@ object Plugins {
         ReviewEntry(g.repos, g.lessons),
         LoginEntry(g.repos, authProviders(g)),
         WelcomeEntry(g.repos.settings),
-        GoalEntry(g.repos, g.platform.clock),
+        GoalPlanEntry(g.v2, g.platform.clock),
         PlanResultEntry(g.v2),
         PinyinChartEntry(g.platform.audio),
         CatalogEntry(g.v2),
