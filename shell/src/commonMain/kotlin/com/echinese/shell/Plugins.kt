@@ -81,6 +81,8 @@ import com.echinese.interactions.cards.wordcard.WordCardStrings
 import com.echinese.interactions.objective.charcompose.CharComposePlugin
 import com.echinese.interactions.objective.charcompose.CharComposeStrings
 import com.echinese.interactions.objective.choice.SingleChoice
+import com.echinese.interactions.objective.componentpick.ComponentPickPlugin
+import com.echinese.interactions.objective.componentpick.ComponentPickStrings
 import com.echinese.interactions.objective.fillblank.FillBlankPlugin
 import com.echinese.interactions.objective.fillblank.FillBlankStrings
 import com.echinese.interactions.objective.match.MatchPlugin
@@ -103,6 +105,7 @@ import com.echinese.interactions.speaking.record.RecordStrings
 object Plugins {
     val steps: List<StepPlugin<*, *>> = listOf(
         CharComposePlugin,
+        ComponentPickPlugin,
         SingleChoice,
         TrueFalsePlugin,
         FillBlankPlugin,
@@ -185,6 +188,7 @@ object Plugins {
 
     val strings: List<StringTable> = listOf(
         CharComposeStrings,
+        ComponentPickStrings,
         DesignStrings,
         LessonStrings,
         FallbackStrings,

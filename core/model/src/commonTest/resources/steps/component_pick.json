@@ -1,0 +1,82 @@
+{
+  "id": "st-component-1",
+  "type": "component_pick",
+  "version": 1,
+  "kind": "parts",
+  "instruction": {
+    "id": "Pilih SEMUA karakter yang memiliki komponen ini",
+    "en": "Select ALL characters with this component",
+    "zh": "选出所有含有这个部件的字"
+  },
+  "payload": {
+    "component": "日",
+    "componentPinyin": "rì",
+    "componentMeaning": {
+      "id": "matahari · hari",
+      "en": "sun · day",
+      "zh": "太阳 · 日"
+    },
+    "options": [
+      {
+        "id": "ming",
+        "char": "明",
+        "pinyin": "míng"
+      },
+      {
+        "id": "hao",
+        "char": "好",
+        "pinyin": "hǎo"
+      },
+      {
+        "id": "zao",
+        "char": "早",
+        "pinyin": "zǎo"
+      },
+      {
+        "id": "lin",
+        "char": "林",
+        "pinyin": "lín"
+      },
+      {
+        "id": "shi",
+        "char": "时",
+        "pinyin": "shí"
+      },
+      {
+        "id": "ta",
+        "char": "他",
+        "pinyin": "tā"
+      },
+      {
+        "id": "wan",
+        "char": "晚",
+        "pinyin": "wǎn"
+      },
+      {
+        "id": "men",
+        "char": "们",
+        "pinyin": "men"
+      }
+    ]
+  },
+  "scoring": {
+    "rule": "set",
+    "spec": {
+      "answer": [
+        "ming",
+        "zao",
+        "shi",
+        "wan"
+      ],
+      "mode": "all_or_nothing"
+    }
+  },
+  "explanation": {
+    "id": "Karakter yang mengandung komponen 日: 明、早、时、晚.",
+    "en": "Characters with the component 日: 明、早、时、晚.",
+    "zh": "含有「日」的字：明、早、时、晚。"
+  },
+  "knowledge": [
+    "component:日"
+  ]
+}
