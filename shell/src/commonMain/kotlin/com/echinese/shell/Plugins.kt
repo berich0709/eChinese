@@ -29,6 +29,9 @@ import com.echinese.feature.exam.quick.QuickCheckEntry
 import com.echinese.feature.exam.quick.QuickCheckStrings
 import com.echinese.feature.exam.run.ExamEntry
 import com.echinese.feature.learn.LearnStrings
+import com.echinese.feature.learn.catalog.CatalogEntry
+import com.echinese.feature.learn.catalog.CatalogStrings
+import com.echinese.feature.learn.catalog.UnitGuideEntry
 import com.echinese.feature.learn.courses.CoursePickerEntry
 import com.echinese.feature.learn.courses.CourseStrings
 import com.echinese.feature.learn.LearnTab
@@ -185,6 +188,8 @@ object Plugins {
         WelcomeEntry(g.repos.settings),
         GoalEntry(g.repos, g.platform.clock),
         PinyinChartEntry(g.platform.audio),
+        CatalogEntry(g.v2),
+        UnitGuideEntry(g.v2, g.platform.audio),
     )
 
     val strings: List<StringTable> = listOf(
@@ -225,5 +230,6 @@ object Plugins {
         AccountStrings,
         OnboardingStrings,
         RecordStrings,
+        CatalogStrings,
     )
 }
