@@ -1,0 +1,182 @@
+package com.echinese.feature.profile.me
+
+import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.SpeechRepository
+import com.echinese.core.data.api.StudyRepository
+import com.echinese.core.data.api.SyllabusRepository
+import com.echinese.core.model.v2.Attempt
+import com.echinese.core.model.v2.CourseLesson
+import com.echinese.core.model.v2.CourseOutline
+import com.echinese.core.model.v2.CourseSummary
+import com.echinese.core.model.v2.DailySummaries
+import com.echinese.core.model.v2.DaySummary
+import com.echinese.core.model.v2.Goal
+import com.echinese.core.model.v2.Item
+import com.echinese.core.model.v2.KnowledgePoint
+import com.echinese.core.model.v2.KnowledgeState
+import com.echinese.core.model.v2.LessonProgress
+import com.echinese.core.model.v2.PaperResult
+import com.echinese.core.model.v2.PaperSummary
+import com.echinese.core.model.v2.PaperV2
+import com.echinese.core.model.v2.PlacementResult
+import com.echinese.core.model.v2.ScoreEstimate
+import com.echinese.core.model.v2.SpeechAssessment
+import com.echinese.core.model.v2.SyllabusLevel
+import com.echinese.core.model.v2.TodayPlanV2
+import com.echinese.core.model.v2.WeeklyPlan
+import com.echinese.core.model.v2.WeeklyReport
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.datetime.TimeZone
+
+/*
+ * V-17 测试数据：只构造界面需要的 v2 数据结构（不联网、不读文件）。
+ * 周次 / 时间固定在 2026-11-22（周日，2026-W47，雅加达时区），与原型 P24 / P25 一致。
+ */
+
+/** 2026-11-22 10:00（Asia/Jakarta）。 */
+internal const val TEST_NOW_MS: Long = 1_795_316_400_000L
+
+internal val TEST_ZONE: TimeZone = TimeZone.of("Asia/Jakarta")
+
+internal const val TEST_WEEK = "2026-W47"
+
+internal val testGoal = Goal(level = 3, examDate = "2027-03-12", dailyMinutes = 15)
+
+/** 近 8 周的预计分数快照：96 → 142（+46），及格约 180。 */
+internal fun testScoreHistory(): List<ScoreEstimate> {
+    val scores = listOf(96.0, 104.0, 112.0, 118.0, 126.0, 132.0, 138.0, 142.0)
+    val dates = listOf(
+        "2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25",
+        "2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22",
+    )
+    return scores.zip(dates) { total, at -> testScore(total, at) }
+}
+
+internal fun testScore(total: Double, at: String): ScoreEstimate = ScoreEstimate(
+    level = 3,
+    total = total,
+    totalMax = 300.0,
+    passLine = 180.0,
+    isEstimate = true,
+    at = at,
+)
+
+/** 本周一到今天（2026-11-16 … 11-22）的每日分钟。 */
+internal fun testDaySummaries(): List<DaySummary> {
+    val minutes = listOf(10, 18, 0, 12, 20, 8, 12)
+    val dates = listOf(
+        "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19",
+        "2026-11-20", "2026-11-21", "2026-11-22",
+    )
+    return minutes.zip(dates) { value, date -> DaySummary(date = date, minutes = value, attempts = value) }
+}
+
+internal fun testWeeklyReport(
+    displayName: String = "Rina",
+    week: String = TEST_WEEK,
+    scoreFrom: Double = 140.0,
+    scoreTo: Double = 149.0,
+    shareUrl: String? = "https://echinese.app/share/weekly/$TEST_WEEK",
+): WeeklyReport = WeeklyReport(
+    week = week,
+    displayName = displayName,
+    level = 3,
+    studyDays = 5,
+    minutes = 68,
+    newWords = 32,
+    scoreFrom = scoreFrom,
+    scoreTo = scoreTo,
+    passLine = 180.0,
+    dailyMinutes = listOf(10, 18, 0, 12, 20, 8, 0),
+    shareUrl = shareUrl,
+)
+
+/** 组合出一套假仓库；参数覆盖「有 / 没有目标」等状态。 */
+internal fun meRepositories(
+    goal: Goal? = testGoal,
+    history: List<ScoreEstimate> = testScoreHistory(),
+    summaries: DailySummaries = DailySummaries(streakDays = 6, days = testDaySummaries()),
+    report: WeeklyReport = testWeeklyReport(),
+    favorites: Set<String> = (1..15).map { "W-$it" }.toSet(),
+    week: String = TEST_WEEK,
+): RepositoriesV2 = RepositoriesV2(
+    syllabus = EmptySyllabusRepository,
+    courses = EmptyCourseRepository,
+    study = FakeStudyRepository(goal, history, summaries, report, favorites, week),
+    speech = EmptySpeechRepository,
+)
+
+private class FakeStudyRepository(
+    goal: Goal?,
+    private val history: List<ScoreEstimate>,
+    private val summaries: DailySummaries,
+    private val report: WeeklyReport,
+    favorites: Set<String>,
+    private val week: String,
+) : StudyRepository {
+    private val goalState = MutableStateFlow(goal)
+    private val favoriteState = MutableStateFlow(favorites)
+
+    override fun goal(): MutableStateFlow<Goal?> = goalState
+    override suspend fun setGoal(goal: Goal) {
+        goalState.value = goal
+    }
+
+    override suspend fun submitPlacement(paperId: String, attempts: List<Attempt>): PlacementResult =
+        PlacementResult(estimate = testScore(120.0, "2026-11-22"), startLessonId = "L-3-01")
+
+    override suspend fun lastPlacement(): PlacementResult? = null
+    override suspend fun record(attempts: List<Attempt>): List<KnowledgeState> = emptyList()
+
+    override suspend fun completeSection(lessonId: String, sectionKind: String, correctRate: Double?): LessonProgress =
+        LessonProgress(lessonId = lessonId)
+
+    override fun lessonProgress(courseId: String): Flow<List<LessonProgress>> = flowOf(emptyList())
+
+    override suspend fun submitPaper(
+        paperId: String,
+        attempts: List<Attempt>,
+        startedAt: Long,
+        finishedAt: Long,
+    ): PaperResult = PaperResult(paperId = paperId, total = 0.0, atMs = finishedAt)
+
+    override fun knowledgeStates(): Flow<Map<String, KnowledgeState>> = flowOf(emptyMap())
+    override suspend fun setFamiliar(pointId: String, familiar: Boolean) = Unit
+    override fun scoreEstimate(): Flow<ScoreEstimate?> = flowOf(history.lastOrNull())
+    override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> = history
+    override suspend fun today(date: String): TodayPlanV2 = TodayPlanV2(date = date, minutes = 0)
+    override suspend fun weeklyPlan(): WeeklyPlan = WeeklyPlan(week = week, projectedScoreAtExam = 190)
+    override suspend fun dailySummaries(from: String, to: String): DailySummaries = summaries
+    override suspend fun weeklyReport(week: String): WeeklyReport = report.copy(week = week)
+    override fun favorites(): Flow<Set<String>> = favoriteState
+    override suspend fun setFavorite(pointId: String, on: Boolean) {
+        favoriteState.value = if (on) favoriteState.value + pointId else favoriteState.value - pointId
+    }
+}
+
+private object EmptySyllabusRepository : SyllabusRepository {
+    override suspend fun levels(): List<SyllabusLevel> = emptyList()
+    override fun points(level: Int, kind: String?): Flow<List<KnowledgePoint>> = flowOf(emptyList())
+    override suspend fun point(pointId: String): KnowledgePoint? = null
+    override suspend fun pointsByIds(ids: List<String>): List<KnowledgePoint> = emptyList()
+    override suspend fun questionTypes(level: Int): List<KnowledgePoint.QuestionType> = emptyList()
+}
+
+private object EmptyCourseRepository : CourseRepositoryV2 {
+    override suspend fun courses(): List<CourseSummary> = emptyList()
+    override suspend fun outline(courseId: String): CourseOutline = CourseOutline(id = courseId, level = 0, version = 1)
+    override suspend fun lesson(lessonId: String): CourseLesson = error("lesson() is not used by P24 / P25")
+    override suspend fun items(ids: List<String>): List<Item> = emptyList()
+    override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = emptyList()
+    override suspend fun paper(paperId: String): PaperV2 = error("paper() is not used by P24 / P25")
+}
+
+private object EmptySpeechRepository : SpeechRepository {
+    override suspend fun assess(itemId: String, referenceText: String, audio: ByteArray): SpeechAssessment =
+        SpeechAssessment(score = 0.0)
+
+    override suspend fun appeal(assessmentId: String, charIndexes: List<Int>) = Unit
+}

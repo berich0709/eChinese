@@ -1,0 +1,270 @@
+package com.echinese.feature.profile.me
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.button.SmallButton
+import com.echinese.core.designsystem.components.text.EText
+import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalStrings
+import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.core.designsystem.i18n.formatDate
+import com.echinese.core.designsystem.icons.EIcon
+import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.LangCode
+import com.echinese.core.model.ext.Navigator
+import com.echinese.core.model.route.Route
+import com.echinese.core.model.v2.Goal
+import com.echinese.feature.profile.LanguageMenuSheet
+import com.echinese.feature.profile.MenuGroup
+import com.echinese.feature.profile.MenuRow
+import com.echinese.feature.profile.ReminderSheet
+import com.echinese.feature.profile.SoundSheet
+import com.echinese.feature.profile.languageName
+import com.echinese.feature.profile.reminderValueText
+
+/** 「我的」页里的面板：语言（界面 / 讲解 / 拼音）、声音与震动、每日提醒。复用 v1 设置页的实现。 */
+private enum class MeSheet { Language, Sound, Reminder }
+
+/**
+ * P24 我的：头部、目标卡、本周记录、提分曲线、周报 / 收藏 / 设置入口。
+ * 整页一个 LazyColumn；设置面板只存在于页面状态，不走路由（与 v1 设置页一致）。
+ */
+@Composable
+internal fun MeScreen(
+    state: MeUiState,
+    nav: Navigator,
+    onUiLang: (LangCode) -> Unit,
+    onExplainLang: (LangCode) -> Unit,
+    onPinyinDisplay: (String) -> Unit,
+    onSoundOn: (Boolean) -> Unit,
+    onHapticsOn: (Boolean) -> Unit,
+    onReminderMinute: (Int?) -> Unit,
+) {
+    val t = LocalTokens.current
+    var sheet by remember { mutableStateOf<MeSheet?>(null) }
+    Box(Modifier.fillMaxSize().background(t.colors.bg)) {
+        if (state.loaded) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                contentPadding = PaddingValues(
+                    start = t.spacing.page,
+                    end = t.spacing.page,
+                    top = t.spacing.xs,
+                    bottom = t.spacing.xxl,
+                ),
+                verticalArrangement = Arrangement.spacedBy(t.spacing.md),
+            ) {
+                item(key = "me-header") { MeHeader(state, nav) }
+                item(key = "me-goal") { GoalCard(state, nav) }
+                item(key = "me-week") { WeekCard(state) }
+                item(key = "me-curve") { CurveCard(state.curve) }
+                item(key = "me-menu") { MeMenu(state, nav, onOpen = { sheet = it }) }
+            }
+        }
+        sheet?.let { kind ->
+            when (kind) {
+                MeSheet.Language -> LanguageMenuSheet(
+                    uiLang = state.settings.uiLang,
+                    explainLang = state.settings.explainLang,
+                    pinyinDisplay = state.settings.pinyinDisplay,
+                    onDismiss = { sheet = null },
+                    onUiLang = onUiLang,
+                    onExplainLang = onExplainLang,
+                    onPinyinDisplay = onPinyinDisplay,
+                )
+
+                MeSheet.Sound -> SoundSheet(
+                    soundOn = state.settings.soundOn,
+                    hapticsOn = state.settings.hapticsOn,
+                    onDismiss = { sheet = null },
+                    onSoundOn = onSoundOn,
+                    onHapticsOn = onHapticsOn,
+                )
+
+                MeSheet.Reminder -> ReminderSheet(
+                    minuteOfDay = state.settings.reminderMinuteOfDay,
+                    onDismiss = { sheet = null },
+                    onMinuteSelected = onReminderMinute,
+                )
+            }
+        }
+    }
+}
+
+/** 头像、昵称（没有昵称时「游客」）与登录入口。 */
+@Composable
+private fun MeHeader(state: MeUiState, nav: Navigator) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    val name = state.displayName.trim().ifBlank { s["profile.me.guest"] }
+    val initial = name.firstOrNull()?.uppercaseChar()?.toString().orEmpty().ifEmpty { "?" }
+    Row(
+        Modifier.fillMaxWidth().padding(top = t.spacing.xs, bottom = t.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(t.spacing.lg),
+    ) {
+        Box(
+            Modifier.size(AvatarSize).clip(CircleShape).background(t.colors.brand),
+            contentAlignment = Alignment.Center,
+        ) {
+            EText(initial, style = TextStyles.PageTitle, color = t.colors.onBrand, maxLines = 1)
+        }
+        EText(
+            text = name,
+            modifier = Modifier.weight(1f),
+            style = TextStyles.Question,
+            color = t.colors.ink,
+            maxLines = 1,
+        )
+        if (state.guest) {
+            SmallButton(
+                text = s["profile.me.sign_in"],
+                onClick = { nav.go(Route.LoginRoute("save_progress")) },
+                primary = true,
+            )
+        }
+    }
+}
+
+/** 目标卡：HSK 等级、考试日期、每天分钟数；整卡点进目标设置页。 */
+@Composable
+private fun GoalCard(state: MeUiState, nav: Navigator) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    ECard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = { nav.go(Route.GoalRoute()) },
+        radius = t.radii.xl,
+        padding = PaddingValues(horizontal = t.spacing.md, vertical = t.spacing.md),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+        ) {
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
+            ) {
+                EText(
+                    text = s["profile.me.goal.title"],
+                    style = TextStyles.Micro,
+                    color = t.colors.muted,
+                    maxLines = 1,
+                )
+                if (state.goal == null) {
+                    EText(
+                        text = s["profile.me.goal.empty_title"],
+                        style = TextStyles.Title,
+                        color = t.colors.ink,
+                        maxLines = 1,
+                    )
+                    EText(
+                        text = s["profile.me.goal.empty_desc"],
+                        style = TextStyles.Small,
+                        color = t.colors.muted,
+                        maxLines = 1,
+                    )
+                } else {
+                    EText(
+                        text = s.format("profile.me.goal.hsk", state.goal.level),
+                        style = TextStyles.Title,
+                        color = t.colors.ink,
+                        maxLines = 1,
+                    )
+                    EText(
+                        text = goalSubtitle(state.goal, state.examMs, s),
+                        style = TextStyles.Small,
+                        color = t.colors.muted,
+                        maxLines = 1,
+                    )
+                }
+            }
+            EIcon(EIcons.ChevR, t.colors.muted, size = ChevronSize)
+        }
+    }
+}
+
+/** 目标卡的副行：「考试 2027年3月12日 · 每天 15 分钟」；没有日期时只显示每天分钟数。 */
+internal fun goalSubtitle(goal: Goal, examMs: Long?, strings: Strings): String =
+    if (examMs != null) {
+        strings.format("profile.me.goal.sub", strings.formatDate(examMs), goal.dailyMinutes)
+    } else {
+        strings.format("profile.me.goal.sub_no_exam", goal.dailyMinutes)
+    }
+
+/** 周报 / 收藏 / 语言 / 音效 / 提醒五个入口，一张分组卡。 */
+@Composable
+private fun MeMenu(state: MeUiState, nav: Navigator, onOpen: (MeSheet) -> Unit) {
+    val s = LocalStrings.current
+    val level = state.goal?.level ?: DEFAULT_LEVEL
+    val openReport: (() -> Unit)? = if (state.week.isNotBlank()) {
+        { nav.go(Route.WeeklyReportRoute(state.week)) }
+    } else {
+        null
+    }
+    MenuGroup {
+        MenuRow(
+            icon = EIcons.Book,
+            label = s["profile.me.row.report"],
+            value = state.weekNumber?.let { s.format("profile.me.row.report_value", it) },
+            onClick = openReport,
+            first = true,
+        )
+        MenuRow(
+            icon = EIcons.Star,
+            label = s["profile.me.row.favorites"],
+            value = s.format("profile.me.row.favorites_value", state.favorites),
+            onClick = { nav.go(Route.PointsRoute(level, FAVORITE_KIND)) },
+        )
+        MenuRow(
+            icon = EIcons.Globe,
+            label = s["profile.me.row.language"],
+            value = languageName(state.settings.uiLang, s),
+            onClick = { onOpen(MeSheet.Language) },
+        )
+        MenuRow(
+            icon = EIcons.Speaker,
+            label = s["profile.me.row.sound"],
+            value = if (state.settings.soundOn) s["profile.me.sound.on"] else s["profile.me.sound.off"],
+            onClick = { onOpen(MeSheet.Sound) },
+        )
+        MenuRow(
+            icon = EIcons.Bell,
+            label = s["profile.me.row.reminder"],
+            value = reminderValueText(state.settings.reminderMinuteOfDay, s),
+            onClick = { onOpen(MeSheet.Reminder) },
+        )
+    }
+}
+
+private val AvatarSize = 56.dp
+private val ChevronSize = 18.dp
+
+/** 没有目标时收藏页落到 HSK 1（服务端没有目标就没有级别，这里给一个安全的兜底）。 */
+private const val DEFAULT_LEVEL = 1
+
+/** PointsRoute.kind：收藏筛选。 */
+private const val FAVORITE_KIND = "favorite"

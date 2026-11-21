@@ -22,6 +22,7 @@ import com.echinese.app.platform.AndroidHaptics
 import com.echinese.app.platform.AndroidRecorder
 import com.echinese.app.platform.AndroidSounds
 import com.echinese.app.platform.AndroidReminders
+import com.echinese.app.platform.AndroidShare
 import com.echinese.app.platform.ReminderNotification
 import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
@@ -56,6 +57,10 @@ class MainActivity : ComponentActivity() {
     private val remindersDelegate = lazy { AndroidReminders(this) }
     private val reminders by remindersDelegate
 
+    // 周报分享给家长（P25）：系统分享面板；没有可用分享方式时返回 false，界面改为复制链接。
+    private val shareDelegate = lazy { AndroidShare(this) }
+    private val share by shareDelegate
+
     private val graph by lazy {
         AppGraph(
             fakePlatform().copy(
@@ -67,6 +72,7 @@ class MainActivity : ComponentActivity() {
                 haptics = haptics,
                 clock = { System.currentTimeMillis() },
                 reminders = reminders,
+                share = share,
             ),
             mode = DataSourceMode.Demo,
             driver = AndroidSqliteDriver(EchineseDb.Schema, applicationContext, DB_NAME),

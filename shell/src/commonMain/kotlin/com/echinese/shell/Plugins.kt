@@ -68,6 +68,8 @@ import com.echinese.feature.practice.points.PointsEntry
 import com.echinese.feature.practice.points.PointsStrings
 import com.echinese.feature.profile.ProfileStrings
 import com.echinese.feature.profile.ProfileTab
+import com.echinese.feature.profile.me.MeStrings
+import com.echinese.feature.profile.me.WeeklyReportEntry
 import com.echinese.feature.practice.PracticeTab
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemRenderer
@@ -212,6 +214,7 @@ object Plugins {
         ScoreEntry(g.v2, g.platform.clock),
         DrillsEntry(g.v2),
         PaperReportEntry(g.v2, g.paperHistory),
+        WeeklyReportEntry(g.v2, g.repos.account, g.platform.share),
     )
 
     val strings: List<StringTable> = listOf(
@@ -250,6 +253,7 @@ object Plugins {
         CommerceStrings,
         ClassStrings,
         ProfileStrings,
+        MeStrings,
         AccountStrings,
         OnboardingStrings,
         RecordStrings,
