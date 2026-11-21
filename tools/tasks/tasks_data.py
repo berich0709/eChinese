@@ -1248,6 +1248,18 @@ t(id="V-19", ms="M10", owner="Claude", title="切换到 v2：4 个 Tab、引导�
   goal="Plugins.kt 换成 学习 / 练习 / 备考 / 我的 四个 v2 Tab（去掉班级 Tab），新用户引导接 GoalPlanEntry，真机走完 F1–F6 并记录问题（按 SOP 三点五分类）。",
   accept=["真机：F1 首次使用、F2 今天、F3 学一课（含错题重做）、F4 知识库练薄弱、F5 分项与模考、F6 周报分享 全部走通"])
 
+t(id="V-20", ms="M10", title="shell 端到端测试按 v2 的 4 个 Tab 重写", module=SH, pkg="", pre=["V-19"],
+  goal="V-19 已把底部 Tab 换成 学习 / 练习 / 备考 / 我的（v2），shell 里按 v1（路径、班级、v1 考试与我的）写的 3 个测试文件现在失败；按 v2 重写，恢复 ./ci.sh test 全绿。",
+  ctx=[V2DOC, "当前失败：shell/src/commonTest/.../tabs/TabPlanTest.kt（默认配置断言仍是 learn / exam / class / me，应为 learn / practice / exam / me；「练习不作为 Tab」等用例已过时）、shell/src/jvmTest/.../tabs/TabsShotTest.kt（v1 Tab 内容：错题本、生词本、复习卡、班级隐藏）、shell/src/jvmTest/.../AppFlowShotTest.kt（全 App 流程：欢迎 → 登录 → 目标 → 快速测试 → 学习页 → 开课等，按 v1 文案找按钮）",
+       "现在的接线（只读，不要改）：shell/Plugins.kt 的 tabs = StudyTab / PracticeHomeTab / PrepTab / MeTab；GoalRoute → GoalPlanEntry（目标 → 快速测试 → PlanResultRoute）；App.kt 里设定过 v2 目标即视为已开始，引导只自动进目标页",
+       "运行 ./ci.sh test :shell 先看全部失败用例再改；数据用 mockRepositories / demoRepositories 与 AppGraph 的 v2（演示内容 HSK 3）"],
+  reqs=["TabPlanTest：保留纯逻辑用例（排序、去重、未注册忽略、兜底、当前 Tab 回退），把默认配置相关断言改为 learn / practice / exam / me，删除「练习不作为 Tab」「班级 Tab」这类过时用例",
+        "TabsShotTest：改为 v2：tabBar（4 个 Tab 文案与顺序，截图 tabs_v2）、学习 Tab 首页有预计分数卡与今天卡、练习 Tab 有复习到期 / 知识库、备考 Tab 有预计分数与分项、我的 Tab 有目标卡与周报入口（每个 Tab 一张截图）",
+        "AppFlowShotTest：改为 v2 流程：首次启动 欢迎 → 登录（演示账号）→ 目标页 → 「下一步：快速测试」进入课时页（快速测试题）；已设目标的再次启动直接到学习首页；学习首页「开始今天的学习」或继续学习卡能打开课时页；4 个 Tab 都能切换；语言切换后 Tab 文案变化。截图名沿用原测试名能对上的就沿用",
+        "只改这 3 个测试文件（及其同目录的测试辅助文件）；若发现产品代码有真实 bug（例如按钮点不到、页面空白），不要改产品代码，在报告里写清复现步骤"],
+  extra_allow=["shell/src/commonTest/kotlin/com/echinese/shell/**", "shell/src/jvmTest/kotlin/com/echinese/shell/**"],
+  accept=["./ci.sh test :shell 全部通过；截图：tabs_v2 及 4 个 Tab 各一张"], ui=True)
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
