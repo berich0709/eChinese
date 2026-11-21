@@ -1,0 +1,184 @@
+package com.echinese.core.data.study
+
+import com.echinese.core.model.v2.DailySummaries
+import com.echinese.core.model.v2.Goal
+import com.echinese.core.model.v2.KnowledgeState
+import com.echinese.core.model.v2.LessonState
+import com.echinese.core.model.v2.MemoryState
+import com.echinese.core.model.v2.SectionKind
+import com.echinese.core.model.v2.TodayPlanV2
+import com.echinese.core.model.v2.WeeklyPlan
+import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.platform.fake.FakeClock
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * V-03：LocalStudyRepository 的本机实现（目标、作答 / 掌握度、课进度、已熟悉、收藏）。
+ * 用 MemoryStudyStore + 假课程大纲，不碰数据库、不联网；数据库实现由 DbStudyStoreTest 覆盖。
+ */
+class LocalStudyRepositoryTest {
+
+    private val t = 1_000_000_000_000L
+    private val courseId = "course-hsk3"
+    private val outline = testOutline(courseId, listOf("L-3-04", "L-3-05"))
+
+    private fun repository(store: StudyStore = MemoryStudyStore(), clock: FakeClock = FakeClock(t)): LocalStudyRepository =
+        LocalStudyRepository(store, FakeCourses(mapOf(courseId to outline)), clock)
+
+    @Test
+    fun goal初次为空_写入后持久化() = runTest {
+        val store = MemoryStudyStore()
+        val repo = repository(store)
+        assertNull(repo.goal().value)
+
+        val goal = Goal(level = 3, examDate = "2026-12-13", dailyMinutes = 15, startLessonId = "L-3-04")
+        repo.setGoal(goal)
+
+        assertEquals(goal, repo.goal().value)
+        // 新实例（模拟重启）从同一个 store 读回。
+        assertEquals(goal, repository(store).goal().value)
+    }
+
+    @Test
+    fun record写入作答_返回受影响考点的新状态() = runTest {
+        val store = MemoryStudyStore()
+        val repo = repository(store)
+
+        val states = repo.record(listOf(attempt("a", listOf("W-1", "G-1"), t, true)))
+
+        assertEquals(listOf("W-1", "G-1"), states.map { it.pointId })
+        assertTrue(states.all { it.reps == 1 && it.state == MemoryState.LEARNING })
+        assertEquals(listOf("a"), store.all().map { it.id })
+        assertEquals(setOf("W-1", "G-1"), repo.knowledgeStates().first().keys)
+    }
+
+    @Test
+    fun record的跳过和展示类作答不算对错() = runTest {
+        val repo = repository()
+
+        val states = repo.record(
+            listOf(
+                attempt("skip", listOf("W-1"), t, null),
+                attempt("view", listOf("W-1"), t + 1, null),
+            ),
+        )
+
+        assertTrue(states.isEmpty())
+        assertTrue(repo.knowledgeStates().first().isEmpty())
+    }
+
+    @Test
+    fun knowledgeStates流在record后重新发射() = runTest {
+        val repo = repository()
+        val seen = mutableListOf<Map<String, KnowledgeState>>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            repo.knowledgeStates().collect { seen += it }
+        }
+        assertTrue(seen.isNotEmpty() && seen.last().isEmpty(), "订阅时先发当前状态（空）")
+
+        repo.record(listOf(attempt("a", listOf("W-1"), t, true)))
+
+        assertEquals(setOf("W-1"), seen.last().keys)
+        job.cancel()
+    }
+
+    @Test
+    fun completeSection按quiz正确率给星_五个环节到齐变done() = runTest {
+        val clock = FakeClock(t)
+        val repo = repository(clock = clock)
+
+        // quiz 正确率 100% → 三星。
+        val quiz = repo.completeSection("L-3-04", SectionKind.QUIZ, 1.0)
+        assertEquals(3, quiz.stars)
+        assertEquals(listOf(SectionKind.QUIZ), quiz.sectionsDone)
+        assertEquals(LessonState.IN_PROGRESS, quiz.state)
+        assertNull(quiz.completedAt)
+
+        // 重新完成 quiz 时星级只升不降。
+        assertEquals(3, repo.completeSection("L-3-04", SectionKind.QUIZ, 0.5).stars)
+
+        // 其余 4 个环节补齐 → done，completedAt 用注入时钟。
+        SectionKind.ALL.filter { it != SectionKind.QUIZ }.forEach { kind ->
+            repo.completeSection("L-3-04", kind, null)
+        }
+
+        val done = repo.lessonProgress(courseId).first().single { it.lessonId == "L-3-04" }
+        assertEquals(LessonState.DONE, done.state)
+        assertEquals(SectionKind.ALL.toSet(), done.sectionsDone.toSet())
+        assertEquals(t, done.completedAt)
+        assertEquals(3, done.stars)
+        // 另一课不受影响。
+        assertEquals(
+            LessonState.AVAILABLE,
+            repo.lessonProgress(courseId).first().single { it.lessonId == "L-3-05" }.state,
+        )
+    }
+
+    @Test
+    fun 星级边界_90和70() = runTest {
+        assertEquals(3, repository().completeSection("L-3-04", SectionKind.QUIZ, 0.9).stars)
+        assertEquals(2, repository().completeSection("L-3-04", SectionKind.QUIZ, 0.7).stars)
+        assertEquals(1, repository().completeSection("L-3-04", SectionKind.QUIZ, 0.69).stars)
+    }
+
+    @Test
+    fun lessonProgress课程大纲里每课一条_没学过是available() = runTest {
+        val progress = repository().lessonProgress(courseId).first()
+
+        assertEquals(listOf("L-3-04", "L-3-05"), progress.map { it.lessonId })
+        assertTrue(progress.all { it.state == LessonState.AVAILABLE })
+        assertTrue(progress.all { it.sectionsDone.isEmpty() && it.stars == 0 && it.completedAt == null })
+    }
+
+    @Test
+    fun setFamiliar_掌握度为1且不再安排复习() = runTest {
+        val repo = repository()
+        repo.record(listOf(attempt("a", listOf("W-1"), t, true)))
+
+        repo.setFamiliar("W-1", true)
+        val familiar = repo.knowledgeStates().first().getValue("W-1")
+        assertTrue(familiar.familiar)
+        assertEquals(1.0, familiar.mastery)
+        assertNull(familiar.due)
+
+        repo.setFamiliar("W-1", false)
+        val normal = repo.knowledgeStates().first().getValue("W-1")
+        assertFalse(normal.familiar)
+        assertTrue(normal.due != null)
+    }
+
+    @Test
+    fun favorites收藏与取消_持久化() = runTest {
+        val store = MemoryStudyStore()
+        val repo = repository(store)
+
+        assertTrue(repo.favorites().first().isEmpty())
+        repo.setFavorite("W-1", true)
+        repo.setFavorite("W-2", true)
+        repo.setFavorite("W-1", false)
+
+        assertEquals(setOf("W-2"), repo.favorites().first())
+        assertEquals(setOf("W-2"), repository(store).favorites().first())
+    }
+
+    @Test
+    fun 预计分数与计划本卡返回空结构() = runTest {
+        val repo = repository()
+
+        assertNull(repo.scoreEstimate().first())
+        assertTrue(repo.scoreHistory("2026-11-01", "2026-11-21").isEmpty())
+        assertEquals(TodayPlanV2(date = "2026-11-21", minutes = 0), repo.today("2026-11-21"))
+        assertEquals(WeeklyPlan(), repo.weeklyPlan())
+        assertEquals(DailySummaries(), repo.dailySummaries("2026-11-01", "2026-11-21"))
+        assertEquals(WeeklyReport(week = "2026-W47"), repo.weeklyReport("2026-W47"))
+        assertNull(repo.lastPlacement())
+    }
+}
