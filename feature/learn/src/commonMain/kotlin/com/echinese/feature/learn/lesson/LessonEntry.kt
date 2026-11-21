@@ -42,9 +42,11 @@ import kotlin.reflect.KClass
 
 /**
  * 课时页（[Route.LessonRoute]）宿主：按 lessonId 取课时、按课程树取副标题，再把播放、完成页与
- * 错题再练交给 [LessonFlow] / [LessonEntryModel]。中途关闭直接回路径；完成页的「继续」也回路径，
+ * 课末错题重做交给 [LessonFlow] / [LessonEntryModel]。中途关闭直接回路径；完成页的「继续」也回路径，
  * 路径因为 completeNode 的乐观进度已经刷新；有下一课时主按钮直接进去下一课（先回路径再压入新课，
  * 不会叠两层课时页）。
+ *
+ * 首轮有错题时先显示过渡屏，点继续后以复习模式播放错题小课，整个流程结束才写完成进度并进完成页。
  *
  * [audio] 用于完成页点词发音；为空时（例如没有音频能力的宿主）完成页不显示发音图标。
  */
@@ -108,6 +110,9 @@ private fun LessonFlowView(
     }
     // 完成页完全盖上最后一题后就不再绘制快照，避免一层看不见的页面一直留在组合里。
     var doneSettled by remember(state.phase, fadeMillis) { mutableStateOf(fadeMillis <= 0) }
+    // 最后一题的静态快照：首轮 / 错题重做各记一次（换 key 时重置）。保存与完成页淡入期间都画它，
+    // 避免重做结束后露出首轮的最后一题。
+    val lastFinished = remember(state.key) { mutableStateOf<LessonState?>(null) }
     LaunchedEffect(state.phase, fadeMillis) {
         if (state.phase == LessonPhase.Done && fadeMillis > 0) {
             doneAlpha.animateTo(1f, tween(fadeMillis, easing = LinearOutSlowInEasing))
@@ -120,7 +125,6 @@ private fun LessonFlowView(
             val progressOffset = if (state.phase == LessonPhase.Playing) data.resumeFrom else 0
             // 引擎在走完最后一步的同一帧把播放器收掉，然后才回调 onFinished；完成写入（completeNode）
             // 还要等一两帧。这里在同一帧记下最后一题并画在播放器上层，避免中间露出一帧背景色。
-            val lastFinished = remember(state.key) { mutableStateOf<LessonState?>(null) }
             CompositionLocalProvider(LocalLessonProgressOffset provides progressOffset) {
                 Box(Modifier.fillMaxSize()) {
                     runtime.Player(
@@ -140,7 +144,7 @@ private fun LessonFlowView(
                             if (lastFinished.value == null) lastFinished.value = result
                             scope.launch { model.onFinished(result) }
                         },
-                        // 错题再练用复习模式：不再发 XP，答错的题由服务端按 retry 上下文放进复习
+                        // 错题再练用复习模式：不再发 XP；步骤本身已标 tag = retry，作答按「之前的错题」上报
                         mode = if (state.phase == LessonPhase.Retrying) StepMode.Review else StepMode.Learn,
                         context = state.context,
                         key = state.key,
@@ -158,8 +162,14 @@ private fun LessonFlowView(
             }
         }
 
-        // 第一次完成：先等 completeNode 写完。期间继续显示最后一题，不露出整屏背景色。
-        LessonPhase.Completing -> state.result?.let { result ->
+        // 首轮有错题：先停一屏过渡，用户点继续后再进错题小课。
+        LessonPhase.RetryIntro -> LessonRetryIntro(
+            wrongCount = state.retryLesson?.steps?.size ?: 0,
+            onContinue = { model.onStartRetry() },
+        )
+
+        // 整个流程（含重做）走完：先等 completeNode 写完。期间继续显示最后一题，不露出整屏背景色。
+        LessonPhase.Completing -> (lastFinished.value ?: state.result)?.let { result ->
             LessonSnapshot(
                 state = result,
                 resumeFrom = data.resumeFrom,
@@ -174,7 +184,7 @@ private fun LessonFlowView(
                 // 完成页的底：最后一题。完成页按 overlay.contentFadeMillis 从它上面淡入。
                 if (!doneSettled) {
                     LessonSnapshot(
-                        state = result,
+                        state = lastFinished.value ?: result,
                         resumeFrom = data.resumeFrom,
                         catalog = runtime.catalog,
                         settings = settings,
@@ -187,11 +197,6 @@ private fun LessonFlowView(
                         streakDays = state.streakDays,
                         isGuest = state.isGuest,
                         motion = motion,
-                        onRetryWrong = if (state.retryLesson != null) {
-                            { model.onRetry() }
-                        } else {
-                            null
-                        },
                         onContinue = { nav.back() },
                         onSignUp = {
                             // 先离开课时页（返回时停在路径上），再打开登录页保存进度

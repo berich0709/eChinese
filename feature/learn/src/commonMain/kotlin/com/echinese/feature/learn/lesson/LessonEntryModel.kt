@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.first
 /**
  * 课时页宿主模型：把 [LessonFlow] 和仓库接起来，界面只读 [state]、只往上送事件。
  *
- * 第一次完成时先写 completeNode（乐观进度），再读连续天数和游客状态，最后才让状态机进入完成页；
- * 错题再练完成不写 completeNode。
+ * 首轮完成有错题时先停在过渡屏，什么都不写；整个流程（含错题重做）走完后才写一次 completeNode
+ * （星级按首轮统计），再读连续天数和游客状态，最后让状态机进入完成页。
  */
 class LessonEntryModel(
     private val repos: Repositories,
@@ -52,20 +52,26 @@ class LessonEntryModel(
         }
     }
 
-    /** 播放器走完最后一步。第一次完成会等 completeNode 返回后才显示完成页。 */
+    /**
+     * 播放器走完最后一步。首轮有错题时只进过渡屏；整个流程（含重做）结束后才写一次 completeNode。
+     * 完成页的统计只取首轮 [result]，错题重做的结果不覆盖它。
+     */
     suspend fun onFinished(result: LessonState) {
         val phase = flow.state.value.phase
         if (phase != LessonPhase.Playing && phase != LessonPhase.Retrying) return
         val first = phase == LessonPhase.Playing
-        // 完成页的统计 = 断点统计 + 本次统计；错题再练是新的子课，不合并断点统计。
+        // 完成页的统计 = 断点统计 + 首轮统计；错题再练是新的子课，既不合并断点统计，也不覆盖首轮统计。
         val merged = if (first) resumeStats.merge(result) else result
         // 先同步推进状态机，再做 suspend 的清理与写进度：重复到达的完成回调会直接返回。
         val afterFinish = flow.onFinished(merged)
         if (first) clearResume()
+        // 过渡屏（有错题）先不写进度；等重做走完再写。
         if (!afterFinish.awaitingCompletion) return
+        // 整个流程结束：completeNode 只写一次，星级按首轮的统计算，重做不改变它。
+        val firstPass = afterFinish.result ?: merged
         var saved = false
         try {
-            repos.courses.completeNode(courseId, nodeId, merged.stars)
+            repos.courses.completeNode(courseId, nodeId, firstPass.stars)
             saved = true
         } catch (e: CancellationException) {
             throw e
@@ -105,8 +111,8 @@ class LessonEntryModel(
         }
     }
 
-    /** 完成页「错题再练」：没有错题时状态机保持不动。 */
-    fun onRetry() {
+    /** 过渡屏「继续」：进入错题再练。没有错题时状态机保持不动。 */
+    fun onStartRetry() {
         flow.startRetry()
     }
 }

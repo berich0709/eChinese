@@ -16,28 +16,37 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LessonEntryModelTest {
-    /** 记录 completeNode 调用次数，验证错题再练不会重复写进度。 */
+    /** 记录 completeNode 的调用次数与星级，验证整条流程（含重做）只写一次进度。 */
     private class CountingCourses(private val delegate: CourseRepository) : CourseRepository by delegate {
         var completions = 0
+            private set
+        var stars: Int? = null
             private set
 
         override suspend fun completeNode(courseId: String, nodeId: String, stars: Int) {
             completions += 1
+            this.stars = stars
             delegate.completeNode(courseId, nodeId, stars)
         }
     }
 
-    private fun finished(lesson: Lesson, wrongStepIds: List<String> = emptyList()) = LessonState(
+    private fun finished(
+        lesson: Lesson,
+        wrongStepIds: List<String> = emptyList(),
+        answered: Int = 1,
+        correct: Int = if (wrongStepIds.isEmpty()) 1 else 0,
+    ) = LessonState(
         lessonId = lesson.id,
         index = lesson.steps.lastIndex.coerceAtLeast(0),
         total = lesson.steps.size,
         resolution = Resolution.Unsupported(lesson.steps.firstOrNull() ?: Step("none", "none"), "test"),
         phase = StepPhase.Checked,
-        answered = 1,
-        correct = if (wrongStepIds.isEmpty()) 1 else 0,
+        answered = answered,
+        correct = correct,
         wrongStepIds = wrongStepIds,
         finished = true,
         startedAtMs = 0,
@@ -79,19 +88,33 @@ class LessonEntryModelTest {
     }
 
     @Test
-    fun 错题再练完成不重复调用completeNode() = runTest {
+    fun 首轮有错题时先进入过渡屏且不写完成() = runTest {
         val base = mockRepositories(FakeClock())
         val counting = CountingCourses(base.courses)
         val repos = base.copy(courses = counting)
         val lesson = repos.courses.lesson("ls-u3l3")
         val model = LessonEntryModel(repos, courseId = "hsk2", nodeId = "u3l3", lesson = lesson)
 
-        val wrong = listOf(lesson.steps.first().id)
-        model.onFinished(finished(lesson, wrongStepIds = wrong))
-        assertEquals(1, counting.completions)
-        assertNotNull(model.state.value.retryLesson)
+        model.onFinished(finished(lesson, wrongStepIds = listOf(lesson.steps.first().id)))
 
-        model.onRetry()
+        val state = model.state.value
+        assertEquals(LessonPhase.RetryIntro, state.phase)
+        assertEquals(0, counting.completions)
+        assertNotNull(state.retryLesson)
+        assertEquals(listOf(lesson.steps.first().id), state.retryLesson?.steps?.map { it.id })
+    }
+
+    @Test
+    fun 重做完成后只写一次进度并进入完成页() = runTest {
+        val base = mockRepositories(FakeClock())
+        val counting = CountingCourses(base.courses)
+        val repos = base.copy(courses = counting)
+        val lesson = repos.courses.lesson("ls-u3l3")
+        val model = LessonEntryModel(repos, courseId = "hsk2", nodeId = "u3l3", lesson = lesson)
+
+        model.onFinished(finished(lesson, wrongStepIds = listOf(lesson.steps.first().id)))
+        assertEquals(0, counting.completions)
+        model.onStartRetry()
         assertEquals(LessonPhase.Retrying, model.state.value.phase)
         val retryLesson = model.state.value.lesson
 
@@ -99,8 +122,56 @@ class LessonEntryModelTest {
         assertEquals(1, counting.completions)
         assertEquals(LessonPhase.Done, model.state.value.phase)
 
-        // 即使完成回调重复到达，也不会再写一次进度
+        // 完成回调重复到达，也不会再写一次进度。
         model.onFinished(finished(retryLesson))
         assertEquals(1, counting.completions)
+    }
+
+    @Test
+    fun 完成页正确率按首轮而不是重做() = runTest {
+        val base = mockRepositories(FakeClock())
+        val counting = CountingCourses(base.courses)
+        val repos = base.copy(courses = counting)
+        val lesson = repos.courses.lesson("ls-u3l3")
+        val model = LessonEntryModel(repos, courseId = "hsk2", nodeId = "u3l3", lesson = lesson)
+
+        // 首轮：4 题 2 对（50%）→ 一星；重做：1 题 1 对。
+        model.onFinished(
+            finished(lesson, wrongStepIds = listOf(lesson.steps.first().id), answered = 4, correct = 2),
+        )
+        model.onStartRetry()
+        val retryLesson = model.state.value.lesson
+        model.onFinished(finished(retryLesson, answered = 1, correct = 1))
+
+        val state = model.state.value
+        assertEquals(LessonPhase.Done, state.phase)
+        assertEquals(4, state.result?.answered)
+        assertEquals(2, state.result?.correct)
+        assertEquals(1, state.result?.stars)
+        // completeNode 的星级也用首轮正确率（50% → 一星），不受重做影响。
+        assertEquals(1, counting.stars)
+    }
+
+    @Test
+    fun 重做里再答错也进入完成页且不再重做() = runTest {
+        val base = mockRepositories(FakeClock())
+        val repos = base.copy(courses = CountingCourses(base.courses))
+        val lesson = repos.courses.lesson("ls-u3l3")
+        val model = LessonEntryModel(repos, courseId = "hsk2", nodeId = "u3l3", lesson = lesson)
+
+        model.onFinished(
+            finished(lesson, wrongStepIds = listOf(lesson.steps.first().id), answered = 3, correct = 2),
+        )
+        model.onStartRetry()
+        val retryLesson = model.state.value.lesson
+
+        model.onFinished(finished(retryLesson, wrongStepIds = listOf(lesson.steps.first().id), answered = 1, correct = 0))
+
+        val state = model.state.value
+        assertEquals(LessonPhase.Done, state.phase)
+        assertNull(state.retryLesson)
+        // 重做再错不覆盖首轮统计，也不进入第二次重做。
+        assertEquals(3, state.result?.answered)
+        assertEquals(2, state.result?.correct)
     }
 }

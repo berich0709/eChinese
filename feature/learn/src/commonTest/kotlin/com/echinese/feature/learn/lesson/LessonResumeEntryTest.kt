@@ -143,7 +143,7 @@ class LessonResumeEntryTest {
                 finished = true,
             ),
         )
-        model.onRetry()
+        model.onStartRetry()
         assertEquals(LessonPhase.Retrying, model.state.value.phase)
 
         model.saveResume(state(model.state.value.lesson.id, index = 0, total = 1, answered = 1, correct = 0))

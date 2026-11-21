@@ -42,9 +42,12 @@ import com.echinese.engine.lesson.completionCue
 import com.echinese.engine.step.kit.LocalFeedbackCues
 
 /**
- * 课时完成页（原型 #s-l-done）：奖杯、星级、XP / 正确率 / 用时、本课学到的词、连续天数、错题再练入口。
+ * 课时完成页（原型 #s-l-done）：奖杯、星级、XP / 正确率 / 用时、本课学到的词、连续天数。
  * 纯界面：连续天数、游客状态、学到的词、下一课与发音回调都由宿主传入，本页不读仓库。
  * [motion] 决定星星是否播放弹出动画；Off 时直接显示终态。
+ *
+ * 课时页在流程里自动重做错题（LP-02），因此不再传 [onRetryWrong]，完成页也没有「重做错题」卡；
+ * 只有复习播放器（feature:practice 的复习页）还会传它，保留这个入口。
  *
  * 页面整体是 LazyColumn：学到的词最多 8 行，随页面一起滚动，低端机也不会一次渲染整页。
  */
@@ -54,7 +57,7 @@ fun LessonDoneScreen(
     streakDays: Int,
     isGuest: Boolean,
     motion: MotionLevel,
-    onRetryWrong: (() -> Unit)?,
+    onRetryWrong: (() -> Unit)? = null,
     onContinue: () -> Unit,
     onSignUp: () -> Unit,
     /** 课时副标题（原型「在饭馆 · 点菜」），由宿主按单元与课时标题拼好传入。 */
