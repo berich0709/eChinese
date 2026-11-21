@@ -66,16 +66,46 @@ internal fun RecordContent(payload: RecordPayload, state: StepUiState<RecordResp
     val score = if (exam) null else graded?.let(RecordScore::from)
     val answering = state.phase == StepPhase.Answering
     val t = LocalTokens.current
+    // 点开的问题字和已申诉的字：新的出分结果（score 变化）时自动清空。
+    var selectedIndex by remember(score) { mutableStateOf<Int?>(null) }
+    var appealed by remember(score) { mutableStateOf<Set<Int>>(emptySet()) }
+
+    fun panelAt(index: Int): RecordCharPanel? {
+        val gradedScore = score ?: return null
+        val char = payload.sentence.getOrNull(index) ?: return null
+        val issue = gradedScore.issueAt(index, char.text)
+            ?: RecordIssue(index, char.text, RecordIssueKind.Unknown)
+        return RecordCharPanel(
+            index = index,
+            char = char.text,
+            pinyin = gradedScore.pinyinAt(index, char.text) ?: char.pinyin,
+            issue = issue,
+        )
+    }
+
+    val selected = selectedIndex?.let(::panelAt)
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (score != null) {
             RecordScoreHeader(score)
             Spacer(Modifier.height(t.spacing.lg))
         }
-        SentenceCard(payload, score, host)
-        if (score != null && score.issues.isNotEmpty()) {
+        SentenceCard(payload, score, host, selectedIndex) { index ->
+            selectedIndex = if (selectedIndex == index) null else index
+        }
+        if (selected != null) {
+            val panel = selected
             Spacer(Modifier.height(t.spacing.md))
-            RecordIssueNotes(score.issues)
+            RecordIssuePanel(
+                panel = panel,
+                host = host,
+                appealed = panel.index in appealed,
+                onAppeal = {
+                    host.event("appeal", appealExtra(payload, panel))
+                    appealed = appealed + panel.index
+                },
+                onDismiss = { selectedIndex = null },
+            )
         }
         if (answering) {
             Spacer(Modifier.height(t.spacing.xl))
@@ -87,8 +117,21 @@ internal fun RecordContent(payload: RecordPayload, state: StepUiState<RecordResp
     }
 }
 
+/** 「我读对了」的学习事件参数：被申诉的字 + 题目 id（payload 没有 itemId 时省略）。 */
+private fun appealExtra(payload: RecordPayload, panel: RecordCharPanel): Map<String, String> = buildMap {
+    put("char", panel.char)
+    put("index", panel.index.toString())
+    payload.itemId?.let { put("itemId", it) }
+}
+
 @Composable
-private fun SentenceCard(payload: RecordPayload, score: RecordScore?, host: StepHost) {
+private fun SentenceCard(
+    payload: RecordPayload,
+    score: RecordScore?,
+    host: StepHost,
+    selectedIndex: Int?,
+    onIssueTap: (Int) -> Unit,
+) {
     val t = LocalTokens.current
     ECard(
         modifier = Modifier.fillMaxWidth(),
@@ -97,7 +140,7 @@ private fun SentenceCard(payload: RecordPayload, score: RecordScore?, host: Step
         padding = PaddingValues(horizontal = t.spacing.md, vertical = t.spacing.xl),
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            RecordSentence(payload, score, host)
+            RecordSentence(payload, score, host, selectedIndex, onIssueTap)
             val audio = payload.audio
             if (audio != null) {
                 Spacer(Modifier.height(t.spacing.md))

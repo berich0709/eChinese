@@ -1,7 +1,6 @@
 package com.echinese.interactions.speaking.record
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,11 +9,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -87,32 +84,5 @@ private fun ScoreRing(percent: Int) {
             }
         }
         EText(percent.toString(), style = TextStyles.H1, color = t.colors.okDark, maxLines = 1)
-    }
-}
-
-/** 问题字说明（原型逐字标注）：红色字 + 小点 + 问题类型文案，列在句子下方。 */
-@Composable
-internal fun RecordIssueNotes(issues: List<RecordIssue>) {
-    val visible = issues.filter { it.char.isNotEmpty() || it.kind != RecordIssueKind.Unknown }
-    if (visible.isEmpty()) return
-    val t = LocalTokens.current
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
-    ) {
-        visible.forEach { issue ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (issue.char.isNotEmpty()) {
-                    EText(issue.char, style = TextStyles.Title, color = t.colors.bad, maxLines = 1)
-                    Box(Modifier.size(4.dp).clip(CircleShape).background(t.colors.bad))
-                }
-                issue.kind.labelKey?.let { key ->
-                    EText(str(key), style = TextStyles.Small, color = t.colors.ink2, maxLines = 1)
-                }
-            }
-        }
     }
 }

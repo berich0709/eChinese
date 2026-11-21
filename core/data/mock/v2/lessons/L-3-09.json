@@ -883,7 +883,44 @@
           "scoring": {
             "rule": "remote",
             "spec": {
-              "task": "read_aloud"
+              "task": "read_aloud",
+              "sentence": [
+                {
+                  "c": "请",
+                  "pinyin": "qǐng"
+                },
+                {
+                  "c": "问",
+                  "pinyin": "wèn"
+                },
+                {
+                  "c": "，"
+                },
+                {
+                  "c": "银",
+                  "pinyin": "yín",
+                  "pointId": "W-银行"
+                },
+                {
+                  "c": "行",
+                  "pinyin": "háng",
+                  "pointId": "W-银行"
+                },
+                {
+                  "c": "在",
+                  "pinyin": "zài"
+                },
+                {
+                  "c": "哪",
+                  "pinyin": "nǎr"
+                },
+                {
+                  "c": "儿"
+                },
+                {
+                  "c": "？"
+                }
+              ]
             }
           },
           "pointIds": [

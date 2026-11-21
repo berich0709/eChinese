@@ -904,7 +904,46 @@
           "scoring": {
             "rule": "remote",
             "spec": {
-              "task": "read_aloud"
+              "task": "read_aloud",
+              "sentence": [
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "会",
+                  "pinyin": "huì",
+                  "pointId": "W-会"
+                },
+                {
+                  "c": "说",
+                  "pinyin": "shuō",
+                  "pointId": "W-说"
+                },
+                {
+                  "c": "一",
+                  "pinyin": "yì",
+                  "pointId": "W-一点"
+                },
+                {
+                  "c": "点",
+                  "pinyin": "diǎn",
+                  "pointId": "W-一点"
+                },
+                {
+                  "c": "汉",
+                  "pinyin": "Hàn",
+                  "pointId": "W-汉语"
+                },
+                {
+                  "c": "语",
+                  "pinyin": "yǔ",
+                  "pointId": "W-汉语"
+                },
+                {
+                  "c": "。"
+                }
+              ]
             }
           },
           "pointIds": [

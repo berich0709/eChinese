@@ -894,7 +894,45 @@
           "scoring": {
             "rule": "remote",
             "spec": {
-              "task": "read_aloud"
+              "task": "read_aloud",
+              "sentence": [
+                {
+                  "c": "我",
+                  "pinyin": "wǒ"
+                },
+                {
+                  "c": "坐",
+                  "pinyin": "zuò",
+                  "pointId": "W-坐"
+                },
+                {
+                  "c": "地",
+                  "pinyin": "dì",
+                  "pointId": "W-地铁"
+                },
+                {
+                  "c": "铁",
+                  "pinyin": "tiě",
+                  "pointId": "W-地铁"
+                },
+                {
+                  "c": "去",
+                  "pinyin": "qù"
+                },
+                {
+                  "c": "学",
+                  "pinyin": "xué",
+                  "pointId": "W-学校"
+                },
+                {
+                  "c": "校",
+                  "pinyin": "xiào",
+                  "pointId": "W-学校"
+                },
+                {
+                  "c": "。"
+                }
+              ]
             }
           },
           "pointIds": [

@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -68,42 +69,55 @@ class RecordShotTest {
                 },
             )
             put("audio", buildJsonObject { put("url", "media/audio/s-speak-1.m4a") })
+            // 可选：申诉事件带上题目 id（真实内容数据不一定给）。
+            put("itemId", "it-u2-l4-r1")
         },
     )
 
-    private val scored = ScoreResult.Graded(
-        score = 0.85,
-        detail = buildJsonObject {
-            put("percent", 85)
-            put(
-                "chars",
-                buildJsonArray {
-                    payload.sentence.forEachIndexed { index, char ->
+    private val scoredState = StepUiState(
+        response = RecordResponse("fake://recording.m4a", 2400),
+        phase = StepPhase.Checked,
+        result = ScoreResult.Graded(
+            score = 0.85,
+            detail = buildJsonObject {
+                put("percent", 85)
+                put(
+                    "chars",
+                    buildJsonArray {
+                        payload.sentence.forEachIndexed { index, char ->
+                            add(
+                                buildJsonObject {
+                                    put("index", index)
+                                    put("char", char.text)
+                                    put("ok", index != 3 && index != 5)
+                                    char.pinyin?.let { pinyin -> put("pinyin", pinyin) }
+                                },
+                            )
+                        }
+                    },
+                )
+                put(
+                    "issues",
+                    buildJsonArray {
                         add(
                             buildJsonObject {
-                                put("index", index)
-                                put("char", char.text)
-                                put("ok", index != 3 && index != 5)
+                                put("index", 3); put("char", "一"); put("kind", "tone")
+                                put("expectedTone", 3); put("heardTone", 2)
                             },
                         )
-                    }
-                },
-            )
-            put(
-                "issues",
-                buildJsonArray {
-                    add(buildJsonObject { put("index", 3); put("char", "一"); put("kind", "tone") })
-                    add(buildJsonObject { put("index", 5); put("char", "茶"); put("kind", "final") })
-                },
-            )
-            put("expected", "请给我一杯茶。")
-        },
+                        add(buildJsonObject { put("index", 5); put("char", "茶"); put("kind", "final") })
+                    },
+                )
+                put("expected", "请给我一杯茶。")
+            },
+        ),
     )
 
     private class PreviewHost(
         private val respond: (Any?) -> Unit = {},
         permission: Boolean = true,
     ) : StepHost {
+        val events = mutableListOf<Pair<String, Map<String, String>>>()
         override val mode = StepMode.Learn
         override val explainLang: LangCode = Langs.ID
         override val motion = MotionLevel.Off
@@ -113,6 +127,9 @@ class RecordShotTest {
 
         override fun onResponse(response: Any?) = respond(response)
         override fun requestSubmit() = Unit
+        override fun event(kind: String, extra: Map<String, String>) {
+            events += kind to extra
+        }
     }
 
     @Composable
@@ -158,14 +175,52 @@ class RecordShotTest {
     }
 
     @Test
-    fun scored() = capture(
-        "record_scored",
-        StepUiState(
-            response = RecordResponse("fake://recording.m4a", 2400),
-            phase = StepPhase.Checked,
-            result = scored,
-        ),
-    )
+    fun scored() = capture("record_scored", scoredState)
+
+    /** SP-01：点问题字（声调）→ 逐字反馈面板。 */
+    @Test
+    fun charIssueTone() = capture("record_char_issue_tone", scoredState) {
+        onNodeWithTag(RecordTags.char(3)).performClick()
+        onNodeWithTag(RecordTags.Panel).assertExists()
+        onNodeWithText("Seharusnya nada ke-3, terdengar seperti nada ke-2").assertExists()
+    }
+
+    /** SP-01：面板里点「我读对了」→ 显示已提交，按钮消失。 */
+    @Test
+    fun appealSent() = capture("record_appeal_sent", scoredState) {
+        onNodeWithTag(RecordTags.char(3)).performClick()
+        onNodeWithTag(RecordTags.Appeal).performClick()
+        onNodeWithTag(RecordTags.AppealSent).assertExists()
+        onNodeWithText("Terkirim. Guru akan meninjau.").assertExists()
+    }
+
+    @Test
+    fun 点我读对了记appeal事件并显示已提交() {
+        System.setProperty("skiko.data.path", "build/skiko")
+        runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
+            val host = PreviewHost()
+            setContent {
+                PhoneFrame {
+                    ETheme(strings = Strings("id", listOf(RecordStrings)), motion = MotionLevel.Off) {
+                        Preview(scoredState, host)
+                    }
+                }
+            }
+            waitForIdle()
+
+            onNodeWithTag(RecordTags.char(3)).performClick()
+            waitForIdle()
+            onNodeWithTag(RecordTags.Appeal).performClick()
+            waitForIdle()
+
+            val event = host.events.single()
+            assertEquals("appeal", event.first)
+            assertEquals("一", event.second["char"])
+            assertEquals("3", event.second["index"])
+            assertEquals("it-u2-l4-r1", event.second["itemId"])
+            onNodeWithText("Terkirim. Guru akan meninjau.").assertExists()
+        }
+    }
 
     @Test
     fun 点一下开始再点一下停止会上报本地录音并允许重录() {

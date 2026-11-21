@@ -12,11 +12,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** I-09 跟读：payload / 作答编解码、评分 detail 宽松解析、分数等级文案。 */
+/** I-09 / SP-01 跟读：payload / 作答编解码、评分 detail 宽松解析、逐字问题说明、分数等级文案。 */
 class RecordPluginTest {
-    private fun payloadJson() = buildJsonObject {
+    private fun payloadJson(itemId: String? = null) = buildJsonObject {
         put(
             "sentence",
             buildJsonArray {
@@ -36,6 +37,7 @@ class RecordPluginTest {
             },
         )
         put("audio", buildJsonObject { put("url", "media/audio/s-speak-1.m4a") })
+        if (itemId != null) put("itemId", itemId)
     }
 
     private fun detail(
@@ -170,6 +172,122 @@ class RecordPluginTest {
         assertEquals(RecordIssueKind.Unknown, malformed.issues[0].kind)
         assertTrue(malformed.problemAt(2, "我"))
         assertTrue(malformed.problemAt(5, "茶"))
+    }
+
+    @Test
+    fun 评分detail解析出逐字拼音和声调字段() {
+        val graded = ScoreResult.Graded(
+            score = 0.82,
+            detail = detail(
+                percent = 82,
+                chars = buildJsonArray {
+                    add(
+                        buildJsonObject {
+                            put("index", 0); put("char", "一"); put("ok", false); put("pinyin", "yì")
+                        },
+                    )
+                    add(buildJsonObject { put("index", 1); put("char", "杯"); put("ok", true) })
+                },
+                issues = buildJsonArray {
+                    add(
+                        buildJsonObject {
+                            put("index", 0); put("char", "一"); put("kind", "tone")
+                            put("expectedTone", 3); put("heardTone", 2)
+                        },
+                    )
+                },
+            ),
+        )
+        val score = RecordScore.from(graded)
+        assertEquals("yì", score.pinyinAt(0, "一"))
+        assertNull(score.pinyinAt(1, "杯"))
+        val issue = score.issueAt(0, "一")!!
+        assertEquals(3, issue.expectedTone)
+        assertEquals(2, issue.heardTone)
+    }
+
+    @Test
+    fun 逐字拼音缺失时按字兜底找不到返回空() {
+        val score = RecordScore.from(
+            ScoreResult.Graded(
+                score = 0.8,
+                detail = detail(
+                    chars = buildJsonArray {
+                        add(buildJsonObject { put("index", 0); put("char", "请"); put("ok", true) })
+                    },
+                ),
+            ),
+        )
+        assertNull(score.pinyinAt(0, "请"))
+        assertNull(score.pinyinAt(9, "无"))
+    }
+
+    @Test
+    fun 声调字段越界或类型不对按缺失处理() {
+        val score = RecordScore.from(
+            ScoreResult.Graded(
+                score = 0.8,
+                detail = detail(
+                    issues = buildJsonArray {
+                        add(
+                            buildJsonObject {
+                                put("index", 0); put("char", "一"); put("kind", "tone")
+                                put("expectedTone", 9); put("heardTone", 0)
+                            },
+                        )
+                        add(
+                            buildJsonObject {
+                                put("index", 1); put("char", "杯"); put("kind", "tone")
+                                put("expectedTone", "not-a-number"); put("heardTone", 0.4)
+                            },
+                        )
+                    },
+                ),
+            ),
+        )
+        assertNull(score.issues[0].expectedTone)
+        assertNull(score.issues[0].heardTone)
+        assertNull(score.issues[1].expectedTone)
+        assertNull(score.issues[1].heardTone)
+    }
+
+    @Test
+    fun 问题说明按类型和声调字段选择文案() {
+        assertEquals(
+            IssueNote("speaking.record.issue.tone.detail", listOf(3, 2)),
+            RecordIssue(3, "一", RecordIssueKind.Tone, expectedTone = 3, heardTone = 2).note(),
+        )
+        assertEquals(
+            IssueNote("speaking.record.issue.tone.plain"),
+            RecordIssue(3, "一", RecordIssueKind.Tone).note(),
+        )
+        assertEquals(
+            "speaking.record.issue.initial.detail",
+            RecordIssue(1, "请", RecordIssueKind.Initial).note()?.key,
+        )
+        assertEquals(
+            "speaking.record.issue.final.detail",
+            RecordIssue(5, "茶", RecordIssueKind.Final).note()?.key,
+        )
+        assertEquals(
+            "speaking.record.issue.fluency.detail",
+            RecordIssue(6, "。", RecordIssueKind.Fluency).note()?.key,
+        )
+        assertNull(RecordIssue(7, "？", RecordIssueKind.Unknown).note())
+    }
+
+    @Test
+    fun payload可以带可选题号用于申诉事件() {
+        assertEquals("it-u2-l4-r1", RecordPlugin.decode(payloadJson("it-u2-l4-r1")).itemId)
+        assertNull(RecordPlugin.decode(payloadJson()).itemId)
+        assertNull(
+            RecordPlugin.decode(
+                buildJsonObject {
+                    put("sentence", buildJsonArray { add(buildJsonObject { put("c", "请") }) })
+                    put("itemId", "  ")
+                },
+            ).itemId,
+        )
     }
 
     @Test

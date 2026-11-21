@@ -36,6 +36,7 @@ object RecordPlugin : StepPlugin<RecordPayload, RecordResponse> {
             sentence = sentence,
             translation = (payload["translation"] as? JsonObject)?.let(::parseTranslation),
             audio = (payload["audio"] as? JsonObject)?.let(::parseAudio),
+            itemId = (payload["itemId"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
 
