@@ -21,7 +21,8 @@ private val DefaultPanelHeight = 380.dp
 
 /**
  * 点字查词的界面状态持有者。由页面 `remember` 一份，题干和面板共享：
- * - 题干里的字被点击 → [onCharTap] 记录 lookup 事件、异步查词、更新选中状态；
+ * - 题干里的字被点击 → [onCharTap] 记录 lookup 事件、异步查词、更新选中状态并打开面板；
+ * - 课文的小气泡用 [onCharTapOnly] 只查词；用户点「更多」时用 [openPanel] 打开面板；
  * - 页面根部的查词面板读同一份状态，点遮罩 → [dismiss]。
  *
  * 不持有数据层：查询通过 [StepHost.lookup]，这样 engine:step 仍然只依赖接口。
@@ -37,12 +38,30 @@ class LookupController(private val scope: CoroutineScope) {
 
     private var lookupJob: Job? = null
 
-    /** 点了一个字：先记事件并立即高亮，再异步取词条。 */
+    /** 点了一个字：先记事件并立即高亮，再异步取词条，面板随选中状态打开。 */
     fun onCharTap(host: StepHost, index: Int, char: HanziTextChar) {
+        startLookup(host, index, char, panelOpen = true)
+    }
+
+    /**
+     * 只查词、不开面板：课文的点字小气泡用它，用户点气泡里的「更多」再调 [openPanel]。
+     * 选中状态和词条都写进同一份 [state]，所以小气泡能显示释义；[LookupUiState.isOpen] 仍为 false。
+     */
+    fun onCharTapOnly(host: StepHost, index: Int, char: HanziTextChar) {
+        startLookup(host, index, char, panelOpen = false)
+    }
+
+    /** 把当前选中字的面板打开（课文小气泡的「更多 ›」）；没有选中字时忽略。 */
+    fun openPanel() {
+        val current = state
+        if (current.selection != null && !current.panelOpen) state = current.copy(panelOpen = true)
+    }
+
+    private fun startLookup(host: StepHost, index: Int, char: HanziTextChar, panelOpen: Boolean) {
         if (char.isPunctuation) return
         host.event("lookup", mapOf("char" to char.text))
         lookupJob?.cancel()
-        state = LookupUiState(selection = LookupSelection(index, char), loading = true)
+        state = LookupUiState(selection = LookupSelection(index, char), loading = true, panelOpen = panelOpen)
         lookupJob = scope.launch {
             val entry = runCatching { host.lookup(char.text) }.getOrNull()
             val current = state.selection

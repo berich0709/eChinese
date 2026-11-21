@@ -182,6 +182,7 @@ fun LookupPanelHost(
     onAddWord: ((DictEntry) -> Unit)? = null,
 ) {
     val state = controller.state
+    if (!state.isOpen) return
     val selection = state.selection ?: return
     val panel = remember(state.selection, state.entry, host.explainLang) { state.panel(host.explainLang) }
     LookupPanel(

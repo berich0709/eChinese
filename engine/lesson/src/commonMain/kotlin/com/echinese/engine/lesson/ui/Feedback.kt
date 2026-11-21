@@ -32,6 +32,8 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.LangCode
+import com.echinese.core.model.content.StepPitfall
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LocalLessonAi
 import com.echinese.engine.lesson.LessonState
@@ -138,6 +140,10 @@ internal fun FeedbackPanel(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { XpBadge(xpGain) }
             }
             if (tone == FeedbackTone.Bad && explanation != null) ExplanationText(explanation)
+            // 答错时在正确答案与讲解之后补「印尼学员常错」：有常错数据才显示，只显示第一条。
+            if (tone == FeedbackTone.Bad) {
+                state.step.pitfalls.firstOrNull()?.let { PitfallBlock(it, host.explainLang) }
+            }
         }
     }
 }
@@ -146,6 +152,32 @@ internal fun FeedbackPanel(
 @Composable
 private fun ExplanationText(text: String) {
     EText(text, style = TextStyles.Body, color = LocalTokens.current.colors.ink2, maxLines = 3)
+}
+
+/**
+ * 答错反馈里的「印尼学员常错」（原型 .pit）：浅黄底、标题、✗ 错误说法 / ✓ 正确说法。
+ * 常错内容来自数据的 GrammarPoint.pitfalls；note 跟随讲解语言，没有就不显示。
+ */
+@Composable
+private fun PitfallBlock(pitfall: StepPitfall, explainLang: LangCode) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    val title = s["lesson.pitfall.title"]
+    val note = pitfall.note[explainLang].trim()
+    val heading = if (note.isEmpty()) title else s.format("lesson.pitfall.title_note", title, note)
+    val shape = RoundedCornerShape(t.radii.md)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(t.colors.goldSoft, shape)
+            .padding(horizontal = t.spacing.md, vertical = t.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
+    ) {
+        EText(heading, style = TextStyles.Label, color = t.colors.ink, maxLines = 2)
+        EText(s.format("lesson.pitfall.wrong", pitfall.wrong), style = TextStyles.Small, color = t.colors.ink2, maxLines = 2)
+        EText(s.format("lesson.pitfall.right", pitfall.right), style = TextStyles.Small, color = t.colors.ink, maxLines = 2)
+    }
 }
 
 /** 答对后的 +XP（原型 .fb-xp）：闪电图标 + 金色数字。 */

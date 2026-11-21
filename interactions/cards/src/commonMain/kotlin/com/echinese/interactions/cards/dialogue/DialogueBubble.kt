@@ -72,6 +72,7 @@ internal fun DialogueBubble(
     selectedMeaning: String,
     onPlay: () -> Unit,
     onCharTap: (Int) -> Unit,
+    onLookupMore: (() -> Unit)?,
     onDismissLookup: () -> Unit,
 ) {
     val t = LocalTokens.current
@@ -131,7 +132,12 @@ internal fun DialogueBubble(
                     EText(translation, style = TextStyles.Small, color = t.colors.muted)
                 }
                 if (selectedChar != null) {
-                    LookupBubble(char = selectedChar, meaning = selectedMeaning, onDismiss = onDismissLookup)
+                    LookupBubble(
+                        char = selectedChar,
+                        meaning = selectedMeaning,
+                        onMore = onLookupMore,
+                        onDismiss = onDismissLookup,
+                    )
                 }
             }
         }
@@ -179,9 +185,14 @@ private fun SpeakerButton(
     }
 }
 
-/** 点字后的黑色小气泡：「字 拼音 · 释义（若有）」；点一下收起。 */
+/** 点字后的黑色小气泡：「字 拼音 · 释义（若有）」+「更多 ›」；点气泡收起，点「更多」打开查词面板。 */
 @Composable
-private fun LookupBubble(char: SentenceChar, meaning: String, onDismiss: () -> Unit) {
+private fun LookupBubble(
+    char: SentenceChar,
+    meaning: String,
+    onMore: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
     val t = LocalTokens.current
     val source = remember { MutableInteractionSource() }
     val label = buildString {
@@ -205,7 +216,30 @@ private fun LookupBubble(char: SentenceChar, meaning: String, onDismiss: () -> U
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onDismiss)
             .padding(horizontal = t.spacing.sm, vertical = t.spacing.xs),
     ) {
-        EText(label, style = TextStyles.Small, color = t.colors.onBrand, maxLines = 3)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            EText(
+                text = label,
+                modifier = Modifier.weight(1f, fill = false),
+                style = TextStyles.Small,
+                color = t.colors.onBrand,
+                maxLines = 3,
+            )
+            if (onMore != null) {
+                EText(
+                    text = str("cards.dialogue.more"),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(t.radii.xs))
+                        .clickable(role = Role.Button, onClick = onMore)
+                        .padding(horizontal = t.spacing.xs, vertical = t.spacing.xs),
+                    style = TextStyles.Micro,
+                    color = t.colors.ok,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 

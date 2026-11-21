@@ -81,7 +81,8 @@ internal fun MediaRef?.playable(): MediaRef? = this?.takeIf { it.url.isNotBlank(
  *
  * 第一句在左（index 偶数），第二句在右，以此类推；气泡可点播放，当前句用品牌色描边。
  * 点字查词复用页面提供的 [LocalLookupController]：有 pointId 的字可点，弹出「字 拼音 · 释义」小气泡；
- * 点气泡外的空白处收起。小气泡的 pop 和按压都走设计系统的动效分级。
+ * 只查询不开面板（B-1），点气泡里的「更多 ›」才打开查词面板；点气泡外的空白处收起。
+ * 小气泡的 pop 和按压都走设计系统的动效分级。
  */
 @Composable
 internal fun DialogueCard(payload: Material, host: StepHost) {
@@ -201,7 +202,8 @@ internal fun DialogueCard(payload: Material, host: StepHost) {
                                 uiState.value.selectedChar == charIndex
                             if (!alreadySelected) {
                                 uiState.value = uiState.value.copy(selectedLine = index, selectedChar = charIndex)
-                                lookup?.onCharTap(
+                                // 课文先只出小气泡；面板等用户点气泡里的「更多」再打开（B-1）。
+                                lookup?.onCharTapOnly(
                                     host = host,
                                     index = offsets[index] + charIndex,
                                     char = HanziTextChar(source.c, source.pinyin.takeIf { it.isNotBlank() }),
@@ -209,6 +211,7 @@ internal fun DialogueCard(payload: Material, host: StepHost) {
                             }
                         }
                     },
+                    onLookupMore = lookup?.let { controller -> { controller.openPanel() } },
                     onDismissLookup = ::dismissLookup,
                 )
             }

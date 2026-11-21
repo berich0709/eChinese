@@ -39,8 +39,10 @@ data class LookupUiState(
     val entry: DictEntry? = null,
     val loading: Boolean = false,
     val added: Boolean = false,
+    /** 查词面板是否打开。课文的小气泡只查词、不开面板时 selection 有值而它为 false。 */
+    val panelOpen: Boolean = true,
 ) {
-    val isOpen: Boolean get() = selection != null
+    val isOpen: Boolean get() = selection != null && panelOpen
 
     /** 把词条映射成面板要显示的数据；查不到或还没回来时返回 null。 */
     fun panel(explainLang: LangCode): LookupPanelData? {

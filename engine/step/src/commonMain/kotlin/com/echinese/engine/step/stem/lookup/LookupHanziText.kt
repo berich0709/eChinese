@@ -80,7 +80,7 @@ fun LookupHanziText(
     val t = LocalTokens.current
     val state = controller.state
     val selectedIndex = state.selection?.index
-    val open = selectedIndex != null
+    val open = state.isOpen
     val revealer = remember { BringIntoViewRequester() }
 
     Column(modifier.fillMaxWidth()) {

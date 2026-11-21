@@ -107,6 +107,20 @@ fun LessonScreen(
     val tone = feedbackTone(state.result)
     val feedbackVisible = state.phase == StepPhase.Checked && state.answerable && tone != null
     val progressOffset = LocalLessonProgressOffset.current
+    // 环节标签：只显示本课出现过的环节；v1 内容没有 section，整行不渲染。
+    val sections = remember(state.lessonId, state.step.section) {
+        sectionsForLesson(state.lessonId, state.step.section)
+    }
+    val chips = remember(sections, state.step.section) { sectionChips(sections, state.step.section) }
+    val sectionLine = rememberSectionLine(
+        session = session,
+        sections = sections,
+        current = state.step.section,
+        index = state.index,
+        phase = state.phase,
+        // 续播和错题重做都不是从头按顺序进入环节，首帧不显示「环节 k / n」。
+        resumed = progressOffset > 0 || state.lessonId.endsWith(LessonRetrySuffix),
+    )
     val level = LocalMotion.current
     val stepSwap = remember(level) { MotionSpec.of(level).stepSwap }
     // 点选即交：作答由空变成非空后自动判分，答题人不用再点「检查」。
@@ -135,7 +149,23 @@ fun LessonScreen(
     CompositionLocalProvider(LocalLookupController provides lookup) {
     Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(state, progressOffset, onClose = { showExit = true })
+            TopBar(
+                state,
+                progressOffset,
+                comboOverlay = state.step.section == null,
+                onClose = { showExit = true },
+            )
+            if (state.step.section != null) {
+                LessonSectionStrip(chips)
+                // 连对标签在环节标签行下面单独占一行（原型同款），不压住环节标签。
+                Box(
+                    Modifier.fillMaxWidth().height(ComboSlotHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ComboLabel(state.combo)
+                }
+            }
+            SectionStartLine(sectionLine, Modifier.padding(bottom = t.spacing.sm))
             // 换题：旧题左滑淡出、新题右侧滑入。contentKey 用步骤序号：同一题的作答 / 判分 / 反馈
             // 变化只重组当前内容，不播放换题过渡；换题时新旧两题各自保留自己的滚动位置和插件状态。
             AnimatedContent(
@@ -148,6 +178,7 @@ fun LessonScreen(
                 // 过渡期间旧题还在屏幕上：它不再是当前步骤，跳过按钮保持显示但不再响应点击。
                 StepBody(target, catalog, host, session, active = target.index == state.index)
             }
+            SkipPauseBanner(state.skippedCategories)
             BottomBar(state, session)
         }
         LessonFeedbackOverlay(
@@ -184,15 +215,20 @@ fun LessonScreen(
 /** 连对标签浮在进度条下方的位置：不占布局高度（没有连对时页面顶部不留空白）。 */
 private val ComboLabelOffset = 30.dp
 
+/** 有环节标签行时，连对标签单独占的一行高度（原型顶部的 24px 空行）。 */
+private val ComboSlotHeight = 24.dp
+
 @Composable
-private fun TopBar(state: LessonState, progressOffset: Int, onClose: () -> Unit) {
-    // zIndex：标签浮出顶栏，要画在题目区之上
+private fun TopBar(state: LessonState, progressOffset: Int, comboOverlay: Boolean, onClose: () -> Unit) {
+    // zIndex：标签浮出顶栏，要画在题目区之上（只有没有环节标签行的 v1 内容才浮在这里）
     Box(Modifier.fillMaxWidth().zIndex(1f).padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(EIcons.X, LocalStrings.current["lesson.close"], onClick = onClose)
             LessonProgressBar(lessonProgress(state, progressOffset), Modifier.weight(1f).padding(horizontal = 8.dp))
         }
-        ComboLabel(state.combo, Modifier.align(Alignment.Center).offset(y = ComboLabelOffset))
+        if (comboOverlay) {
+            ComboLabel(state.combo, Modifier.align(Alignment.Center).offset(y = ComboLabelOffset))
+        }
     }
 }
 
@@ -243,8 +279,19 @@ private fun AnimatedContentTransitionScope<LessonState>.stepSwapTransform(motion
 
 @Composable
 private fun StepHeader(state: LessonState) {
+    val t = LocalTokens.current
     val kind = state.step.kind
-    if (kind != null) KindBadge(LocalStrings.current["lesson.kind.$kind"], icon = kindIcon(kind))
+    val tag = stepSourceTag(state.step.tag, state.lessonId)
+    // 题型徽标与来源标签同一行：复习（品牌浅色）/ 之前的错题（金色）。
+    if (kind != null || tag != null) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (kind != null) KindBadge(LocalStrings.current["lesson.kind.$kind"], icon = kindIcon(kind))
+            if (tag != null) SourceTag(tag)
+        }
+    }
     val instruction = state.step.instruction
     if (instruction != null) EText(instruction[LocalStrings.current.lang], style = TextStyles.Question)
 }
