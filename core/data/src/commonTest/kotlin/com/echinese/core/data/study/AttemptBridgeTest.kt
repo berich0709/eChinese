@@ -170,6 +170,28 @@ class AttemptBridgeTest {
     }
 
     @Test
+    fun 今天播放完成时记新内容段的环节完成() = runTest {
+        val clock = FakeClock(t)
+        val repo = study(clock = clock)
+        repo.setGoal(com.echinese.core.model.v2.Goal(level = 3))
+        val bridge = AttemptBridge(RecordingLearningRepository(), repo, clock)
+        val date = "2001-09-09"
+        val part = repo.today(date).parts.single { it.kind == com.echinese.core.model.v2.TodayKind.LESSON_SECTION }
+        val section = part.sectionKind!!
+        val playId = PlayIds.today(date)
+
+        // 复习题不带环节，不影响课进度；新内容段的题带环节。
+        bridge.record(event("r1", "answer", playId, t, result = graded(false)))
+        bridge.record(event("s1", "answer", playId, t + 1, result = graded(true), extra = mapOf("section" to section)))
+        bridge.record(event("done", "complete", playId, t + 2))
+
+        val progress = repo.lessonProgress(courseId).first().single { it.lessonId == part.lessonId }
+        assertEquals(listOf(section), progress.sectionsDone)
+        // 第二天的计划往后排到下一个环节。
+        assertTrue(repo.today(date).parts.none { it.kind == com.echinese.core.model.v2.TodayKind.LESSON_SECTION && it.sectionKind == section && it.lessonId == part.lessonId })
+    }
+
+    @Test
     fun complete按环节首轮正确率结算_retry不进分母() = runTest {
         val store = MemoryStudyStore()
         val clock = FakeClock(t)

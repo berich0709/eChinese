@@ -14,6 +14,7 @@ import com.echinese.core.model.v2.Attempt
 import com.echinese.core.model.v2.AttemptContext
 import com.echinese.core.model.v2.AttemptSource
 import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.v2.TodayKind
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,11 +62,16 @@ class AttemptBridge(
         lock.withLock {
             val target = PlayIds.parse(event.context.id) ?: return@withLock
             if (event.kind == KIND_COMPLETE) {
-                if (target is PlayIds.Target.Lesson) completeSections(event, target)
+                when (target) {
+                    is PlayIds.Target.Lesson -> completeSections(event, target)
+                    is PlayIds.Target.Today -> completeTodaySections(event, target)
+                    is PlayIds.Target.Items -> plays.remove(event.context.id)
+                }
                 return@withLock
             }
             val attempt = toAttempt(event, target) ?: return@withLock
-            if (target is PlayIds.Target.Lesson) trackSection(event, attempt)
+            // 今天的播放里只有「新内容」段的步骤带环节（复习 / 提分练习不带），同样要统计并记环节完成。
+            if (target !is PlayIds.Target.Items) trackSection(event, attempt)
             study.record(listOf(attempt))
         }
     }
@@ -188,6 +194,22 @@ class AttemptBridge(
 
         for ((section, rate) in sections) {
             study.completeSection(target.lessonId, section, rate)
+        }
+    }
+
+    /**
+     * 今天的播放结束：今日计划里的「新内容」段（lesson_section）就是刚播完的那个环节——计划按「第一个没完成的环节」
+     * 生成，环节还没记完成前重新取到的仍是同一段。按该环节首轮正确率记完成，第二天计划才会往后排。
+     */
+    private suspend fun completeTodaySections(event: LearningEvent, target: PlayIds.Target.Today) {
+        val tally = plays.remove(event.context.id) ?: return
+        val plan = runCatching { study.today(target.date) }.getOrNull() ?: return
+        plan.parts.filter { it.kind == TodayKind.LESSON_SECTION }.forEach { part ->
+            val lessonId = part.lessonId ?: return@forEach
+            val section = part.sectionKind ?: return@forEach
+            val stat = tally.sections[section] ?: return@forEach
+            val rate = if (stat.answered > 0) stat.correct.toDouble() / stat.answered else null
+            study.completeSection(lessonId, section, rate)
         }
     }
 
