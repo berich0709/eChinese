@@ -65,6 +65,16 @@ body{font-family:"Nunito","PingFang SC","Noto Sans SC",system-ui,sans-serif;back
 .seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;margin-bottom:12px}.seg div{flex:1;text-align:center;font-size:13px;font-weight:800;padding:7px;border-radius:10px;color:var(--muted);cursor:pointer}.seg div.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .pit{background:var(--gold-soft);border-radius:12px;padding:10px 12px;font-size:13px;color:#7a5200;margin-top:8px}
 .tip{font-size:11px;color:var(--muted);background:var(--bg);border-radius:8px;padding:6px 8px;margin-top:8px}
+.tok{display:inline-block;border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin:4px;background:#fff;box-shadow:0 3px 0 var(--line);font-size:18px;font-weight:600;cursor:pointer;text-align:center}
+.tok.slot{background:var(--bg);color:transparent;box-shadow:none;border-style:dashed}.tok.slot .py{color:transparent}
+.opt,.btn,.tok,.chip{transition:transform .08s,background .12s,border-color .12s}.opt:active,.btn:active,.tok:active{transform:translateY(2px) scale(.97)}
+.bar i{transition:width .4s ease-out}
+.shake{animation:shk .3s}@keyframes shk{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.pop{animation:pp .45s both}@keyframes pp{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.fbin{animation:up .22s ease-out}@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}50%{box-shadow:0 0 0 16px rgba(229,72,77,0)}}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35);animation:fade .2s}@keyframes fade{from{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px 28px;animation:up .24s ease-out}
 </style>
 </head>
 <body>
@@ -260,15 +270,267 @@ P.P25 = {g:'我的', t:'周报（可分享）', mod:'E1 记录与周报', data:[
   <div class="card" style="margin-top:12px"><div class="row" style="gap:4px">${['一','二','三','四','五','六','日'].map((d,i)=>`<div style="flex:1;text-align:center"><div style="height:${[30,46,0,38,52,20,0][i]}px;background:${[30,46,0,38,52,20,0][i]?'var(--brand)':'var(--line)'};border-radius:6px;margin-top:${56-[30,46,0,38,52,20,0][i]}px"></div><div class="m">${d}</div></div>`).join('')}</div></div>
   <button class="btn" style="background:#25D366;box-shadow:0 4px 0 #1a9e4d">分享到 WhatsApp</button><div class="tip" style="text-align:center">家长不用装 App，收到的是一张图片 + 链接</div></div>`)};
 
+// ───────────────────────── 交互演示（每种交互一个可操作的 demo）─────────────────────────
+const St = {};                                   // 每个演示页的状态
+const st = (id, init) => (St[id] ??= init());
+const reset = id => { delete St[id]; render(); };
+const A = {};                                    // 交互处理函数（onclick 调用）
+// 提示音（与 App 的五种音效对应；浏览器里用合成音演示）
+let AC = null;
+function beep(kind){
+  try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); const t=AC.currentTime;
+    const seq = {tap:[[1400,.03]], ok:[[659,.1],[988,.18]], bad:[[311,.1],[294,.15]], combo:[[988,.07],[1109,.07],[1319,.14]], done:[[659,.15],[831,.15],[988,.15],[1319,.3]]}[kind]||[];
+    let at=t; seq.forEach(([f,d])=>{ const o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=f; o.type='sine'; g.gain.setValueAtTime(.0001,at); g.gain.exponentialRampToValueAtTime(.25,at+.01); g.gain.exponentialRampToValueAtTime(.0001,at+d); o.connect(g).connect(AC.destination); o.start(at); o.stop(at+d+.02); at+=d*.8; });
+  }catch(e){}
+}
+const okTitles = ['答对了！','太棒了！','很好！'], badTitles = ['还差一点','再想想'];
+// 反馈条：从底部滑入；答对给讲解，答错给正确答案 + 易错点
+function fbBar(id, ok, answer, explain, pit, nextLabel='继续'){
+  const s = St[id]; const n = (s && s.i) || 0;
+  return `<div class="fb fbin ${ok?'ok':'bad'}"><div class="row"><span style="font-size:22px;color:${ok?'var(--ok)':'var(--bad)'}">${ok?'✓':'✗'}</span><span class="h3" style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?okTitles[n%3]:badTitles[n%2]}</span><span class="sp"></span>${ok?'<span class="chip g">⚡ +10</span>':'<span class="m">问为什么</span>'}</div>
+  ${!ok&&answer?`<div class="t" style="margin-top:4px">正确答案：<b>${answer}</b></div>`:''}${explain?`<div class="t" style="margin-top:2px">${explain}</div>`:''}${pit&&!ok?`<div class="pit">印尼学员常错：${pit}</div>`:''}
+  <button class="btn" style="${ok?'':'background:var(--bad);box-shadow:0 4px 0 #b8333a'}" onclick="A.next('${id}')">${nextLabel}</button></div>`;
+}
+const demoTop = (title, prog) => `${topBar(title,'I00')}${prog!=null?`<div style="padding:0 16px">${bar(prog)}</div>`:''}`;
+A.next = id => { const s=St[id]; if(s && s.onNext) s.onNext(); else reset(id); };
+
+// I00 目录
+P.I00 = {g:'交互演示', t:'交互清单', mod:'B3 题型引擎 · 体感规范', impl:'interactions:objective / cards / speaking；engine:lesson；core:designsystem', data:['Item.type → 题型插件','docs/体感规范.md'], html:()=>screen(`${topBar('交互演示','P05')}<div class="body">
+  <div class="t">每种交互一个可操作的演示（会发出提示音）。正式 App 里已实现的标「已有」，原型新增的标「新」。</div>
+  <div class="list card" style="margin-top:12px">${[
+    ['I01','单选 · 点选即交 · 连对 · 进度条','已有'],['I02','判断对错（听音 + 句子）','已有'],['I03','多选','已有'],['I04','配对（成功合并上移）','已有'],
+    ['I05','排序（留空槽）','已有'],['I06','选词填空','已有'],['I07','部件组字','已有'],['I08','描红','已有'],['I09','跟读 · 逐字反馈 · 申诉','新'],
+    ['I10','生词卡（发音 / 笔顺 / 收藏）','已有'],['I11','例句 · 点字查词气泡','新'],['I12','听力 · 慢速 · 现在不方便听','已有'],['I13','声调选择','已有'],
+    ['I14','部件课（选出含「日」的字）','新'],['I15','课末错题重做','新'],['I16','完成页 · 数字滚动 · 星星弹出','已有'],['I17','按压 · 面板 · 页面切换 · 音效','已有']
+  ].map(([k,a,b])=>`<div class="it" onclick="go('${k}')"><span class="m">${k}</span><span class="h3 sp">${a}</span><span class="chip ${b=='新'?'g':'b'}">${b}</span></div>`).join('')}</div></div>`)};
+
+// I01 单选 + 点选即交 + 连对 + 进度条
+const Q1 = [
+  {q:'「碗」是什么意思？', o:['gelas','mangkuk','piring','sendok'], a:1, e:'碗 wǎn = mangkuk，常用作量词：一碗米饭。'},
+  {q:'「菜单」是什么意思？', o:['menu','meja','minum','makan'], a:0, e:'菜单 càidān = menu。'},
+  {q:'选出「Saya mau segelas teh」', o:['我要一茶。','我要一杯茶。','我杯一要茶。','我要茶一杯。'], a:1, e:'数字后面要加量词：一杯茶。', p:'漏掉量词「杯」'},
+  {q:'「服务员」是什么意思？', o:['tamu','koki','pelayan','kasir'], a:2, e:'服务员 fúwùyuán = pelayan。'},
+];
+A.pick1 = k => { const s=St.I01; if(s.checked||s.sel!=null) return; s.sel=k; beep('tap'); render();
+  setTimeout(()=>{ s.checked=true; const ok = k===Q1[s.i].a; s.combo = ok? s.combo+1 : 0; beep(ok ? (s.combo>=3?'combo':'ok') : 'bad'); render(); }, 250); };
+P.I01 = {g:'交互演示', t:'单选 · 点选即交 · 连对', mod:'B3 题型引擎', impl:'interactions:objective/choice（SingleChoice，submitOnSelect）；engine:lesson ui（反馈条、连对标签、进度条）', data:['Item(type=single_choice).payload.options','Item.explanation','Grammar.pitfalls'], html:()=>{
+  const s = st('I01', ()=>({i:0, sel:null, checked:false, combo:0, onNext(){ if(this.i+1>=Q1.length){ reset('I01'); return; } this.i++; this.sel=null; this.checked=false; render(); }}));
+  const q = Q1[s.i]; const ok = s.sel===q.a;
+  return screen(`${demoTop('单选 · '+(s.i+1)+' / '+Q1.length, ((s.i+(s.checked?1:0))/Q1.length)*100)}
+  <div style="height:22px;text-align:center">${s.combo>=3?`<span class="chip g pop">${s.combo} 连对</span>`:''}</div>
+  <div class="body" style="padding-top:0"><div class="chip p">词汇</div><div class="h2" style="margin:10px 0 14px">${q.q}</div>
+  ${q.o.map((o,k)=>{ let c=''; if(s.checked){ if(k===q.a) c='sel'; else if(k===s.sel) c='bad shake'; } else if(k===s.sel) c='sel pop';
+    return `<div class="opt ${c}" onclick="A.pick1(${k})"><span class="chip" style="margin-right:8px">${k+1}</span>${o}</div>`; }).join('')}
+  <div class="tip">点一下就提交（约 0.25 秒后判分），不用再点「检查」；连续答对 3 题出现「N 连对」</div></div>
+  ${s.checked ? fbBar('I01', ok, q.o[q.a], q.e, q.p) : ''}`);
+}};
+
+// I02 判断对错
+A.tf = v => { const s=St.I02; if(s.sel!=null) return; s.sel=v; beep('tap'); render(); setTimeout(()=>{ s.checked=true; beep(v===true?'ok':'bad'); render(); },250); };
+P.I02 = {g:'交互演示', t:'判断对错', mod:'B3 题型引擎', impl:'interactions:objective/truefalse（submitOnSelect）', data:['Item(type=true_false).stem（音频 + 句子）','Item.scoring.answer'], html:()=>{
+  const s = st('I02', ()=>({sel:null, checked:false}));
+  return screen(`${demoTop('判断对错',30)}<div class="body"><div class="chip bl">🎧 听力</div><div class="h2" style="margin:10px 0">听录音，判断句子对不对</div>
+  <div class="card row" style="justify-content:center;padding:18px;cursor:pointer" onclick="beep('tap')"><span style="font-size:30px">🔊</span><span class="m">音频：他想去银行。</span></div>
+  <div class="card" style="text-align:center"><span class="zh">他想去银行。</span></div>
+  <div class="grid2">${[[true,'✓ 对'],[false,'✗ 错']].map(([v,l])=>`<div class="opt ${s.sel===v?(s.checked?(v===true?'sel':'bad'):'sel'):''}" style="padding:22px" onclick="A.tf(${v})">${l}</div>`).join('')}</div></div>
+  ${s.checked ? fbBar('I02', s.sel===true, '对', '录音说的就是「他想去银行」。') : ''}`);
+}};
+
+// I03 多选
+A.mc = k => { const s=St.I03; if(s.checked) return; s.sel.has(k)?s.sel.delete(k):s.sel.add(k); beep('tap'); render(); };
+A.mcCheck = () => { const s=St.I03; s.checked=true; const ok = [...s.sel].sort().join()==='0,2'; beep(ok?'ok':'bad'); render(); };
+P.I03 = {g:'交互演示', t:'多选', mod:'B3 题型引擎', impl:'interactions:objective/multichoice', data:['Item(type=multi_choice).payload.options','scoring: set'], html:()=>{
+  const s = st('I03', ()=>({sel:new Set(), checked:false}));
+  const ans=new Set([0,2]); const ok=[...s.sel].sort().join()==='0,2';
+  return screen(`${demoTop('多选',50)}<div class="body"><div class="chip p">词汇</div><div class="h2" style="margin:10px 0">哪些是吃的东西？（多选）</div>
+  ${['米饭','杯子','面条','菜单'].map((o,k)=>{ let c=s.sel.has(k)?'sel':''; if(s.checked) c = ans.has(k)?'sel':(s.sel.has(k)?'bad':''); return `<div class="opt ${c}" onclick="A.mc(${k})">${s.sel.has(k)?'☑':'☐'} ${o}</div>`; }).join('')}
+  <button class="btn" ${s.sel.size?'':'style="opacity:.4"'} onclick="${s.sel.size&&!s.checked?'A.mcCheck()':''}">检查</button><div class="tip">多选、排序、书写类题保留「检查」按钮</div></div>
+  ${s.checked ? fbBar('I03', ok, '米饭、面条', '米饭 nasi、面条 mi 是吃的；杯子、菜单不是。') : ''}`);
+}};
+
+// I04 配对：成功的两张卡合并成一行移到顶部
+const PAIRS = [['你','nǐ','kamu'],['好','hǎo','bagus'],['我','wǒ','saya'],['叫','jiào','memanggil']];
+const RIGHT_ORDER = [2,0,3,1];
+A.mL = i => { const s=St.I04; if(s.done.includes(i)) return; s.l=i; beep('tap'); A.mTry(); render(); };
+A.mR = j => { const s=St.I04; if(s.done.includes(j)) return; s.r=j; beep('tap'); A.mTry(); render(); };
+A.mTry = () => { const s=St.I04; if(s.l==null||s.r==null) return;
+  if(s.l===s.r){ s.done.push(s.l); beep(s.done.length===PAIRS.length?'done':'ok'); s.l=s.r=null; }
+  else { s.wrong=[s.l,s.r]; beep('bad'); const w=s.wrong; setTimeout(()=>{ if(St.I04&&St.I04.wrong===w){ St.I04.wrong=null; St.I04.l=St.I04.r=null; render(); } },500); } };
+P.I04 = {g:'交互演示', t:'配对', mod:'B3 题型引擎', impl:'interactions:objective/match（成功合并上移为体验改进项 U-18）', data:['Item(type=match).payload.pairs'], html:()=>{
+  const s = st('I04', ()=>({l:null, r:null, done:[], wrong:null}));
+  const left = PAIRS.map((p,i)=>i).filter(i=>!s.done.includes(i)); const right = RIGHT_ORDER.filter(j=>!s.done.includes(j));
+  return screen(`${demoTop('配对',70)}<div class="body"><div class="h2" style="margin-bottom:12px">把汉字和意思配对</div>
+  ${s.done.map(i=>`<div class="opt sel row pop" style="justify-content:space-around"><span><span class="py">${PAIRS[i][1]}</span> <span class="zh">${PAIRS[i][0]}</span></span><span>${PAIRS[i][2]}</span></div>`).join('')}
+  <div class="grid2">${left.map((i,k)=>{ const j=right[k]; const lc = s.wrong&&s.wrong[0]===i?'bad shake':(s.l===i?'sel':''); const rc = s.wrong&&s.wrong[1]===j?'bad shake':(s.r===j?'sel':'');
+    return `<div class="opt ${lc}" onclick="A.mL(${i})"><div class="py">${PAIRS[i][1]}</div><div class="zh">${PAIRS[i][0]}</div></div><div class="opt ${rc}" style="display:flex;align-items:center;justify-content:center" onclick="A.mR(${j})">${PAIRS[j][2]}</div>`; }).join('')}</div>
+  ${s.done.length===PAIRS.length?`<div class="card" style="margin-top:8px"><div class="h3">全部配对 ✓</div><div class="m">配完列出所有配对，可逐个点读</div></div><button class="btn" onclick="reset('I04')">再来一次</button>`:'<div class="tip">配错会抖一下变红；配对成功的两张合并成一行移到顶部</div>'}</div>`);
+}};
+
+// I05 排序：词块移走后原位留空槽
+const TOK = ['茶','我','一杯','想','喝']; const TOK_ANS = '我想喝一杯茶';
+A.tk = i => { const s=St.I05; if(s.checked) return; if(s.ans.includes(i)) s.ans=s.ans.filter(x=>x!==i); else s.ans.push(i); beep('tap'); render(); };
+A.tkCheck = () => { const s=St.I05; s.checked=true; beep(s.ans.map(i=>TOK[i]).join('')===TOK_ANS?'ok':'bad'); render(); };
+P.I05 = {g:'交互演示', t:'排序', mod:'B3 题型引擎', impl:'interactions:objective/reorder（空槽为体验改进项 U-14）', data:['Item(type=reorder).payload.tokens','scoring: order'], html:()=>{
+  const s = st('I05', ()=>({ans:[], checked:false}));
+  const ok = s.ans.map(i=>TOK[i]).join('')===TOK_ANS;
+  return screen(`${demoTop('排序',60)}<div class="body"><div class="chip bl">🎧 听力</div><div class="h2" style="margin:10px 0">听录音，排出句子</div>
+  <div class="card" style="min-height:96px">${s.ans.map(i=>`<span class="tok" onclick="A.tk(${i})">${TOK[i]}</span>`).join('')||'<span class="m">点下面的词块</span>'}</div>
+  <div style="text-align:center">${TOK.map((t,i)=>s.ans.includes(i)?`<span class="tok slot">${t}</span>`:`<span class="tok" onclick="A.tk(${i})">${t}</span>`).join('')}</div>
+  <button class="btn" ${s.ans.length===TOK.length?'':'style="opacity:.4"'} onclick="${s.ans.length===TOK.length&&!s.checked?'A.tkCheck()':''}">检查</button><div class="tip">用掉的词块原位留灰色空槽，排版不跳</div></div>
+  ${s.checked ? fbBar('I05', ok, '我想喝一杯茶', 'Saya mau minum segelas teh.') : ''}`);
+}};
+
+// I06 选词填空
+A.fill = k => { const s=St.I06; if(s.checked) return; s.sel=k; beep('tap'); render(); };
+A.fillCheck = () => { const s=St.I06; s.checked=true; beep(s.sel===1?'ok':'bad'); render(); };
+P.I06 = {g:'交互演示', t:'选词填空', mod:'B3 题型引擎', impl:'interactions:objective/fillblank', data:['Item(type=fill_blank).payload.blanks / candidates'], html:()=>{
+  const s = st('I06', ()=>({sel:null, checked:false})); const c=['个','杯','本','碗'];
+  return screen(`${demoTop('选词填空',40)}<div class="body"><div class="chip p">语法 · 量词</div><div class="h2" style="margin:10px 0">把句子补充完整</div>
+  <div class="card" style="text-align:center;padding:22px"><span class="zh" style="font-size:26px">我想喝一<span style="display:inline-block;min-width:48px;border-bottom:3px dashed var(--brand);color:var(--brand-ink)">${s.sel!=null?c[s.sel]:'　'}</span>茶。</span><div class="tr" style="margin-top:6px">Saya mau minum segelas teh.</div></div>
+  <div style="text-align:center">${c.map((t,k)=>`<span class="tok ${s.sel===k?'slot':''}" onclick="A.fill(${k})">${t}<div class="py">${['gè','bēi','běn','wǎn'][k]}</div></span>`).join('')}</div>
+  <button class="btn" ${s.sel!=null?'':'style="opacity:.4"'} onclick="${s.sel!=null&&!s.checked?'A.fillCheck()':''}">检查</button></div>
+  ${s.checked ? fbBar('I06', s.sel===1, '杯', '喝茶用「杯」：一杯茶。', '数字后面要加量词') : ''}`);
+}};
+
+// I07 部件组字
+A.cp = k => { const s=St.I07; if(s.checked||s.pick.includes(k)||s.pick.length>=2) return; s.pick.push(k); beep('tap'); if(s.pick.length===2){ setTimeout(()=>{ s.checked=true; beep(s.pick.join()==='1,0'?'ok':'bad'); render(); },300);} render(); };
+P.I07 = {g:'交互演示', t:'部件组字', mod:'B3 题型引擎', impl:'interactions:objective/charcompose', data:['Item(type=char_compose).payload.components / layout','CharPoint.componentIds'], html:()=>{
+  const s = st('I07', ()=>({pick:[], checked:false})); const comp=['曷','口','氵','可','亻'];
+  const ok = s.pick.join()==='1,0';
+  return screen(`${demoTop('部件组字',80)}<div class="body"><div class="chip p">汉字</div><div class="h2" style="margin:10px 0">用部件拼出「hē · minum」</div>
+  <div style="display:flex;justify-content:center"><div style="width:180px;height:180px;border:2px solid var(--line);border-radius:18px;background:#fff;display:flex;position:relative">${[0,1].map(i=>`<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:64px;${i==0?'border-right:2px dashed var(--brand)':''}">${s.pick[i]!=null?comp[s.pick[i]]:''}</div>`).join('')}</div></div>
+  <div class="m" style="text-align:center;margin:6px 0">左右结构</div>
+  <div style="text-align:center">${comp.map((t,k)=>`<span class="tok ${s.pick.includes(k)?'slot':''}" style="font-size:26px" onclick="A.cp(${k})">${t}</span>`).join('')}</div>
+  <div class="tip">题目只给拼音和意思，不直接显示目标字</div><button class="btn line" onclick="reset('I07')">重来</button></div>
+  ${s.checked ? fbBar('I07', ok, '喝 = 口 + 曷', '口字旁表示和嘴有关的动作。') : ''}`);
+}};
+
+// I08 描红（在 canvas 上按笔顺描）
+A.trInit = () => { const c=document.getElementById('trc'); if(!c||c.dataset.on) return; c.dataset.on=1; const g=c.getContext('2d'); g.lineWidth=14; g.lineCap='round'; g.strokeStyle='#16A36F'; let d=false;
+  const pos=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]; };
+  c.onpointerdown=e=>{ d=true; const [x,y]=pos(e); g.beginPath(); g.moveTo(x,y); };
+  c.onpointermove=e=>{ if(!d) return; const [x,y]=pos(e); g.lineTo(x,y); g.stroke(); };
+  c.onpointerup=()=>{ if(d){ d=false; St.I08.strokes++; beep('tap'); document.getElementById('trn').textContent = St.I08.strokes+' / 3 笔'; if(St.I08.strokes>=3){ St.I08.checked=true; beep('done'); render(); } } }; };
+P.I08 = {g:'交互演示', t:'描红', mod:'B3 题型引擎', impl:'interactions:objective/stroketrace + engine:scoring stroke', data:['CharPoint.strokes（笔画数据）'], html:()=>{
+  const s = st('I08', ()=>({strokes:0, checked:false})); setTimeout(A.trInit,0);
+  return screen(`${demoTop('描红',90)}<div class="body"><div class="chip p">汉字</div><div class="h2" style="margin:10px 0">按笔顺写「大」</div>
+  <div style="position:relative;width:260px;height:260px;margin:0 auto;background:#fff;border:2px solid var(--line);border-radius:18px;overflow:hidden">
+  <div style="position:absolute;inset:0;background:linear-gradient(var(--line),var(--line)) center/2px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat"></div>
+  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:200px;color:#E3E9E6">大</div>
+  <canvas id="trc" width="520" height="520" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none"></canvas></div>
+  <div class="m" style="text-align:center;margin-top:8px" id="trn">${s.strokes} / 3 笔</div><div class="tip">用鼠标或手指在格子里描；正式版逐笔判断方向和位置</div><button class="btn line" onclick="reset('I08')">重写</button></div>
+  ${s.checked ? fbBar('I08', true, '', '笔顺：横 → 撇 → 捺') : ''}`);
+}};
+
+// I09 跟读 · 逐字反馈 · 申诉
+A.rec = () => { const s=St.I09; if(s.phase==='idle'){ s.phase='rec'; beep('tap'); render(); setTimeout(()=>{ s.phase='scoring'; render(); setTimeout(()=>{ s.phase='done'; beep('ok'); render(); },900); },1600); } };
+P.I09 = {g:'交互演示', t:'跟读 · 逐字反馈', mod:'B3 题型引擎 · 口语', impl:'interactions:speaking/record + POST /speech/assessments（逐字声调 / 声母韵母为任务 SP-01）', data:['SpeechAssessment.chars[]（issue、expectedTone、heardTone）'], html:()=>{
+  const s = st('I09', ()=>({phase:'idle', ch:1, appeal:false}));
+  const chars=[['我','wǒ',null],['想','xiǎng','tone'],['吃','chī',null],['面','miàn',null],['条','tiáo','final']];
+  const res = s.phase==='done';
+  return screen(`${demoTop('跟读',50)}<div class="body"><div class="chip bl">🎤 口语</div><div class="h2" style="margin:10px 0">跟读这句话</div>
+  <div class="card" style="text-align:center"><div style="font-size:34px;letter-spacing:8px">${chars.map(([c,p,iss],i)=>`<span style="cursor:pointer;${res&&iss?`color:${iss=='tone'?'var(--bad)':'var(--gold-d)'};border-bottom:3px solid currentColor`:''}" onclick="St.I09.ch=${i};render()">${c}</span>`).join('')}。</div><div class="py" style="font-size:14px">Wǒ xiǎng chī miàntiáo.</div>${res?'<div style="font-size:30px;font-weight:900;color:var(--ok);margin-top:6px">82 分</div>':''}</div>
+  ${res ? (()=>{ const [c,p,iss]=chars[s.ch]; return `<div class="card" style="border-color:${iss?'var(--bad)':'var(--line)'}"><div class="row"><span class="h2">${c}</span><span class="py" style="font-size:14px">${p}</span><span class="sp"></span>${iss?`<span class="chip ${iss=='tone'?'r':'g'}">${iss=='tone'?'声调':'韵母'}</span>`:'<span class="chip b">正确</span>'}</div>
+    <div class="t" style="margin-top:6px">${iss=='tone'?'应读<b>第三声</b>，听起来像<b>第二声</b>（先降再升 ↘↗）':iss=='final'?'韵母 iao 不够饱满，嘴型从 i 滑到 ao':'读得很准'}</div><div class="row" style="gap:8px;margin-top:8px"><span class="chip" onclick="beep('tap')">🔊 标准音</span><span class="chip" onclick="beep('tap')">🐢 慢速</span></div></div>
+    <div class="link" onclick="St.I09.appeal=true;render()">${s.appeal?'已提交，老师 / 系统会复核 ✓':'我读对了（提交复核）'}</div>`; })() : `<div style="text-align:center;margin-top:30px"><div onclick="A.rec()" style="width:88px;height:88px;border-radius:50%;margin:0 auto;background:${s.phase=='rec'?'var(--bad)':'var(--brand)'};color:#fff;font-size:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;${s.phase=='rec'?'animation:pulse 1s infinite':''}">🎤</div><div class="m" style="margin-top:10px">${{idle:'点一下开始录音',rec:'正在录音…',scoring:'正在评分…'}[s.phase]}</div><div class="link">现在不方便说</div></div>`}
+  ${res?'<button class="btn" onclick="reset(\'I09\')">再读一次</button>':''}<div class="tip">点任一个字看问题原因</div></div>`);
+}};
+
+// I10 生词卡
+P.I10 = {g:'交互演示', t:'生词卡', mod:'B2 课 · 生词', impl:'interactions:cards/wordcard', data:['WordPoint.*','Favorite'], html:()=>{
+  const s = st('I10', ()=>({play:false, stroke:false, fav:false}));
+  return screen(`${demoTop('生词 · 3 / 8',37)}<div class="body"><div class="card" style="text-align:center"><div class="chip b">新词</div><div class="hz">碗</div><div class="py" style="font-size:16px">wǎn</div>
+  <div style="font-size:30px;cursor:pointer;margin:6px 0" onclick="St.I10.play=true;beep('tap');render();setTimeout(()=>{if(St.I10){St.I10.play=false;render();}},900)">${s.play?'🔊 播放中…':'🔊'}</div>
+  <div class="h3">mangkuk <span class="chip">量词</span> <span class="chip">HSK 3</span></div>
+  <div class="bubble" style="max-width:100%;margin-top:12px;text-align:left"><div class="zh" style="font-size:16px">我要一<span style="color:var(--gold-d)">碗</span>米饭。</div><div class="tr">Saya mau semangkuk nasi.</div></div>
+  <div class="row" style="justify-content:center;gap:12px;margin-top:6px"><span class="chip" onclick="beep('tap')">🎤 跟读</span><span class="chip" onclick="St.I10.stroke=true;render()">✍️ 笔顺</span><span class="chip ${s.fav?'g':''}" onclick="St.I10.fav=!St.I10.fav;beep('tap');render()">${s.fav?'★ 已收藏':'☆ 收藏'}</span></div></div>
+  <button class="btn" onclick="go('I01')">继续（接着考这个词）</button></div>
+  ${s.stroke?`<div class="scrim" onclick="St.I10.stroke=false;render()"></div><div class="sheet"><div class="h3">碗 · 笔顺（13 画）</div><div style="width:200px;height:200px;margin:12px auto;border:2px solid var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:150px;background:#fff" class="pop">碗</div><div class="row" style="justify-content:center;gap:10px"><span class="chip">▶ 播放笔顺</span><span class="chip">✍️ 描一描</span></div><button class="btn line" onclick="St.I10.stroke=false;render()">关闭</button></div>`:''}`);
+}};
+
+// I11 例句 · 点字查词气泡
+P.I11 = {g:'交互演示', t:'点字查词', mod:'B2 课 · 课文', impl:'engine:step stem/text（点字查词，轻量气泡为体验改进项 U-16）', data:['Sentence.chars[].pointId → WordPoint'], html:()=>{
+  const s = st('I11', ()=>({w:null, more:false}));
+  const words=[['服务员','fúwùyuán','pelayan'],['，'],['请','qǐng','tolong'],['给','gěi','beri'],['我','wǒ','saya'],['菜单','càidān','menu'],['。']];
+  return screen(`${demoTop('课文 · 点字查词')}<div class="body"><div class="t">点句子里任何一个词：先出小气泡，点「更多」才打开详情</div>
+  <div class="card" style="margin-top:12px;padding:20px 14px;position:relative"><div class="zh" style="font-size:26px;line-height:2">${words.map((w,i)=>w.length>1?`<span style="cursor:pointer;border-bottom:2px dotted var(--line);${s.w===i?'background:var(--brand-soft)':''}" onclick="St.I11.w=${i};St.I11.more=false;beep('tap');render()">${w[0]}</span>`:w[0]).join('')}</div>
+  ${s.w!=null?`<div class="pop" style="display:inline-block;background:var(--ink);color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;margin-top:8px">${words[s.w][0]} <b>${words[s.w][1]}</b> · ${words[s.w][2]} <span style="color:#7fe0b5;cursor:pointer;margin-left:8px" onclick="St.I11.more=true;render()">更多 ›</span></div>`:''}
+  <div class="tr">Pelayan, tolong beri saya menu.</div></div></div>
+  ${s.more?`<div class="scrim" onclick="St.I11.more=false;render()"></div><div class="sheet"><div class="row"><span class="hz" style="font-size:44px;text-align:left">${words[s.w][0]}</span><span class="sp"></span><span>🔊</span></div><div class="py" style="font-size:15px">${words[s.w][1]}</div><div class="h3" style="margin:6px 0">${words[s.w][2]}</div><div class="m">例句：服务员，请给我菜单。</div><div class="row" style="gap:8px;margin-top:12px"><button class="btn" style="margin:0" onclick="St.I11.more=false;beep('ok');render()">加入生词本</button></div></div>`:''}`);
+}};
+
+// I12 听力 · 慢速 · 现在不方便听
+P.I12 = {g:'交互演示', t:'听力 · 现在不方便听', mod:'B3 题型引擎', impl:'interactions:objective/choice（audio 题干、慢速）；engine:lesson（不方便听）', data:['Item.stem(audio)','Item.skippable = listening'], html:()=>{
+  const s = st('I12', ()=>({slow:false, paused:false}));
+  return screen(`${demoTop('听力',35)}<div class="body">${s.paused?`<div class="pit pop" style="background:#FFF4D9">🎧 听力题暂停 15 分钟，到时自动恢复；不扣分、进度照走</div><div class="h2" style="margin:14px 0">（已换成一道阅读题）「菜单」的意思是？</div>${['menu','meja','minum'].map(o=>`<div class="opt">${o}</div>`).join('')}<button class="btn line" onclick="reset('I12')">恢复演示</button>`:
+  `<div class="chip bl">🎧 听力</div><div class="h2" style="margin:10px 0">选出你听到的词</div>
+  <div class="row" style="justify-content:center;gap:14px;margin:16px 0"><div onclick="beep('tap')" style="width:96px;height:96px;border-radius:24px;background:var(--brand);box-shadow:0 5px 0 var(--brand-d);color:#fff;font-size:40px;display:flex;align-items:center;justify-content:center;cursor:pointer">🔊</div><div onclick="St.I12.slow=!St.I12.slow;beep('tap');render()" class="opt ${s.slow?'sel':''}" style="margin:0;padding:16px">🐢 0.6×</div></div>
+  <div class="grid2">${['菜单','米饭','面条','服务员'].map(o=>`<div class="opt"><div class="zh">${o}</div></div>`).join('')}</div>
+  <div class="link" onclick="St.I12.paused=true;beep('tap');render()">现在不方便听</div>`}</div>`);
+}};
+
+// I13 声调选择
+A.tone = k => { const s=St.I13; if(s.sel!=null) return; s.sel=k; beep('tap'); render(); setTimeout(()=>{ s.checked=true; beep(k===1?'ok':'bad'); render(); },250); };
+P.I13 = {g:'交互演示', t:'声调选择', mod:'B3 题型引擎', impl:'interactions:objective/choice（render: tone）', data:['Item.payload.options[].tone'], html:()=>{
+  const s = st('I13', ()=>({sel:null, checked:false})); const t=['chā','chá','chǎ','chà'];
+  return screen(`${demoTop('声调',45)}<div class="body"><div class="chip bl">🎧 声调</div><div class="h2" style="margin:10px 0">听一听，选出声调</div>
+  <div class="card" style="text-align:center;cursor:pointer" onclick="beep('tap')"><div style="font-size:30px">🔊</div><div class="hz">茶</div></div>
+  <div class="grid2">${t.map((p,k)=>`<div class="opt ${s.sel===k?(s.checked?(k===1?'sel':'bad shake'):'sel'):(s.checked&&k===1?'sel':'')}" onclick="A.tone(${k})"><div style="font-size:22px">${['ˉ','ˊ','ˇ','ˋ'][k]}</div>${p}</div>`).join('')}</div></div>
+  ${s.checked ? fbBar('I13', s.sel===1, 'chá（第二声）', '第二声从中往上扬 ↗', '印尼语没有声调，容易读成平调') : ''}`);
+}};
+
+// I14 部件课
+A.cpkCheck = () => { const s=St.I14; if(s.checked||!s.sel.size) return; s.checked=true; beep([...s.sel].sort().join()==='0,2,4,6'?'ok':'bad'); render(); };
+A.cpk = k => { const s=St.I14; if(s.checked) return; s.sel.has(k)?s.sel.delete(k):s.sel.add(k); beep('tap'); render(); };
+P.I14 = {g:'交互演示', t:'部件课', mod:'B3 题型引擎', impl:'新题型 component_pick（任务 U-24）', data:['CharPoint.componentIds','Item(type=component_pick).payload'], html:()=>{
+  const s = st('I14', ()=>({sel:new Set(), checked:false})); const cs=['明','好','早','林','时','他','晚','们']; const ans=new Set([0,2,4,6]);
+  const ok = [...s.sel].sort().join()==='0,2,4,6';
+  return screen(`${demoTop('部件课',55)}<div class="body"><div class="card" style="text-align:center;background:var(--purple-soft);border:none"><div style="font-size:54px">日</div><div class="py" style="font-size:14px">rì · matahari / hari</div></div>
+  <div class="h2" style="margin:6px 0 12px">选出所有含「日」的字</div>
+  <div class="grid2" style="grid-template-columns:repeat(4,1fr)">${cs.map((c,k)=>{ let cl=s.sel.has(k)?'sel':''; if(s.checked) cl = ans.has(k)?'sel':(s.sel.has(k)?'bad':''); return `<div class="opt ${cl}" style="font-size:28px;padding:12px 0" onclick="A.cpk(${k})">${c}</div>`; }).join('')}</div>
+  <button class="btn" onclick="A.cpkCheck()">检查</button></div>
+  ${s.checked ? fbBar('I14', ok, '明、早、时、晚', '含「日」的字多和太阳、时间有关。') : ''}`);
+}};
+
+// I15 课末错题重做
+P.I15 = {g:'交互演示', t:'课末错题重做', mod:'B2 课', impl:'feature:learn LessonFlow（自动重做为任务 LP-02）', data:['本课答错的 Item（Attempt.correct = false）','Item.tag = retry'], html:()=>{
+  const s = st('I15', ()=>({stage:0}));
+  if(s.stage===0) return screen(`<div class="body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div style="font-size:72px" class="pop">🔁</div><div class="h1" style="margin:10px 0">把刚才错的<br>再练一遍</div><div class="t">本课有 2 道题答错了，答对就能完成这一课</div><div style="height:30px"></div><button class="btn" onclick="St.I15.stage=1;render()">继续</button></div>`);
+  if(s.stage===1) return screen(`${demoTop('错题重做 · 1 / 2',50)}<div class="body"><div class="row" style="gap:6px"><span class="chip p">语法</span><span class="chip g">之前的错题</span></div><div class="h2" style="margin:10px 0">选出正确的句子</div>
+  ${['我要一茶。','我要一杯茶。','我要杯一茶。'].map((o,k)=>`<div class="opt" onclick="St.I15.stage=${k===1?2:1};beep('${k===1?'ok':'bad'}');render()">${o}</div>`).join('')}<div class="tip">重做里再错不会卡住，结束后进入错题本</div></div>`);
+  return screen(`<div class="body" style="text-align:center"><div style="font-size:60px;margin-top:40px" class="pop">✅</div><div class="h1">错题都答对了</div><button class="btn" onclick="go('I16')">去完成页</button><div class="link" onclick="reset('I15')">重新演示</div></div>`);
+}};
+
+// I16 完成页：数字滚动 · 星星依次弹出
+A.count = () => { document.querySelectorAll('[data-count]').forEach(el=>{ const to=+el.dataset.count, suf=el.dataset.suf||''; const t0=performance.now(); const step=n=>{ const p=Math.min(1,(n-t0)/700); el.textContent=Math.round(to*p)+suf; if(p<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); beep('done'); };
+P.I16 = {g:'交互演示', t:'完成页动效', mod:'B2 课 · E2 激励', impl:'engine:lesson ui/done（CountingText、星星 pop）', data:['本课 Attempt 汇总','ScoreEstimate 前后差'], html:()=>{ setTimeout(A.count,50);
+  return screen(`<div class="body" style="text-align:center"><div style="font-size:64px;margin-top:10px">🏆</div>
+  <div style="font-size:34px;margin:4px 0">${[0,1,2].map(i=>`<span class="pop" style="display:inline-block;animation-delay:${.2+i*.15}s;color:${i<2?'var(--gold)':'var(--line)'}">★</span>`).join('')}</div>
+  <div class="h1">课时完成！</div><div class="grid2" style="grid-template-columns:repeat(3,1fr);margin:16px 0">
+  <div class="stat"><div class="m">XP</div><div class="n" style="color:var(--gold-d)" data-count="45">0</div></div><div class="stat"><div class="m">正确率</div><div class="n" style="color:var(--ok)" data-count="86" data-suf="%">0</div></div><div class="stat"><div class="m">用时</div><div class="n" style="color:var(--blue)" data-count="23" data-suf="′">0</div></div></div>
+  <div class="card hero" style="text-align:left"><div class="m" style="color:#d7f5e7">预计分数</div><div class="score"><span class="n" data-count="146">0</span><span>/ 300</span><span class="sp"></span><span class="chip" style="background:rgba(255,255,255,.2);color:#fff">+4</span></div></div>
+  <button class="btn" onclick="render()">重播动效</button></div>`);
+}};
+
+// I17 按压 · 面板 · 页面切换 · 音效
+P.I17 = {g:'交互演示', t:'按压 · 面板 · 切换 · 音效', mod:'体感规范', impl:'core:designsystem（Pressable、BottomSheet、MotionSpec）；shell nav（页面切换）；androidApp（SoundPool、震动）', data:['docs/体感规范.md'], html:()=>{
+  const s = st('I17', ()=>({sheet:false, page:0}));
+  return screen(`${demoTop('动效与音效')}<div class="body"><div class="h3">按压：下沉 + 缩小（按住看效果）</div><button class="btn">按住我</button><div class="opt" style="margin-top:10px">选项卡片也一样</div>
+  <div class="h3" style="margin-top:14px">音效（App 里配合震动）</div><div class="grid2" style="grid-template-columns:repeat(5,1fr)">${[['tap','点选'],['ok','答对'],['bad','答错'],['combo','连对'],['done','完成']].map(([k,l])=>`<div class="opt" style="padding:10px 0;font-size:12px" onclick="beep('${k}')">${l}</div>`).join('')}</div>
+  <div class="h3" style="margin-top:14px">页面切换（推入从右侧滑入）</div><div class="card" style="overflow:hidden;height:90px;position:relative"><div style="position:absolute;inset:12px;transition:transform .28s,opacity .28s;transform:translateX(${s.page?'-25%':'0'});opacity:${s.page?0:1}">📄 第一页</div><div style="position:absolute;inset:12px;transition:transform .28s,opacity .28s;transform:translateX(${s.page?'0':'25%'});opacity:${s.page?1:0}">📄 第二页（推入）</div></div><button class="btn line" onclick="St.I17.page=1-St.I17.page;render()">切换页面</button>
+  <button class="btn line" onclick="St.I17.sheet=true;render()">打开底部面板</button></div>
+  ${s.sheet?`<div class="scrim" onclick="St.I17.sheet=false;render()"></div><div class="sheet"><div class="h3">底部面板</div><div class="t">遮罩先淡入，面板再从底部滑上来；点遮罩关闭</div><button class="btn" onclick="St.I17.sheet=false;render()">关闭</button></div>`:''}`);
+}};
+
 // ───────────────────────── 渲染 ─────────────────────────
-const groups = ['启动','学习','练习','备考','我的'];
+const groups = ['启动','学习','练习','备考','我的','交互演示'];
 document.getElementById('nav').innerHTML = `<h1>eChinese 原型 v2</h1><div class="sub">toC · HSK 快速提分<br>设计：docs/sop/05-产品设计.md<br>数据：docs/sop/07-数据模型.md<br>（原型用中文便于评审，正式界面以印尼语为准）</div>` +
   groups.map(g=>`<div class="grp">${g}</div>` + Object.entries(P).filter(([k,v])=>v.g===g).map(([k,v])=>`<a data-id="${k}" onclick="go('${k}')">${k} ${v.t}</a>`).join('')).join('');
 function render(){
   const id = (location.hash||'#P01').slice(1); const p = P[id] || P.P01;
   document.getElementById('scr').innerHTML = p.html();
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.id===id));
-  document.getElementById('note').innerHTML = `<h2>${id} ${p.t}</h2><span class="tag">${p.mod}</span><h3>数据来源（07-数据模型）</h3><ul>${p.data.map(d=>`<li>${d}</li>`).join('')}</ul><h3>操作</h3><div>点击手机里的按钮、卡片、Tab 跳转；左侧目录直接跳到任一页。</div>`;
+  document.getElementById('note').innerHTML = `<h2>${id} ${p.t}</h2><span class="tag">${p.mod}</span>${p.impl?`<h3>代码实现</h3><div>${p.impl}</div>`:''}<h3>数据来源（07-数据模型）</h3><ul>${p.data.map(d=>`<li>${d}</li>`).join('')}</ul><h3>操作</h3><div>点击手机里的按钮、卡片、Tab 跳转；左侧目录直接跳到任一页。</div>`;
 }
 window.addEventListener('hashchange', render); render();
 </script>

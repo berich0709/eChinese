@@ -1,0 +1,1003 @@
+openapi: 3.1.0
+info:
+  title: eChinese API（契约 v2 · toC）
+  version: 2.0.0-draft
+  description: |
+    依据 docs/sop/07-数据模型.md 与 docs/sop/05-产品设计.md。三方共用：内容团队（经后台写入内容）、后端（实现）、App（调用）。
+
+    约定：
+    - 内容接口只读、可缓存：每个资源带 `version`；客户端带 `If-None-Match`（ETag = version）或 `knownVersion`，未变化返回 304。
+    - 多语言文本统一用 `LocalizedText`（id / en / zh，后续加语言只加键）。讲解语言由客户端按设置选择。
+    - 学习接口以**作答事件**为准：客户端离线时本地记录、本地估算，联网后批量上传；服务端返回权威状态，客户端以服务端为准。
+    - 所有 id 为字符串；时间为 epoch 毫秒；分页用 `cursor`。
+    - 考点 id 前缀：W- 词、C- 字、G- 语法、T- 话题、Q- 题型（docs/research/hsk/HSK考纲结构.md 第 6 节）。
+servers:
+  - url: https://api.echinese.app/v2
+tags:
+  - name: 内容 · 考纲
+  - name: 内容 · 课程
+  - name: 内容 · 试卷
+  - name: 账号
+  - name: 目标与计划
+  - name: 学习记录
+  - name: 进度与预计分数
+  - name: 口语
+  - name: 记录与周报
+  - name: 收藏与设置
+security:
+  - bearer: []
+
+paths:
+  # ───────────── 内容 · 考纲 ─────────────
+  /syllabus/levels:
+    get:
+      tags: [内容 · 考纲]
+      summary: 各级考纲概要（目标页「HSK 3 需要约 1000 词 + 210 语法点 + 能做什么」）
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SyllabusLevel' }
+  /syllabus/points:
+    get:
+      tags: [内容 · 考纲]
+      summary: 考点列表（知识库、离线包）；支持增量同步
+      parameters:
+        - { name: level, in: query, schema: { type: integer, minimum: 1, maximum: 9 } }
+        - { name: kind, in: query, schema: { $ref: '#/components/schemas/PointKind' } }
+        - { name: updatedSince, in: query, description: 只返回该时间之后有变化的考点（增量）, schema: { type: integer, format: int64 } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 500, maximum: 2000 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/KnowledgePoint' } }
+                  nextCursor: { type: [string, 'null'] }
+  /syllabus/points/{pointId}:
+    get:
+      tags: [内容 · 考纲]
+      summary: 单个考点详情（词条页）
+      parameters: [ { $ref: '#/components/parameters/PointId' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/KnowledgePoint' } } } }
+        '304': { description: 未变化 }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ───────────── 内容 · 课程 ─────────────
+  /courses:
+    get:
+      tags: [内容 · 课程]
+      summary: 课程列表（一个 HSK 级别一门课）
+      security: []
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CourseSummary' } } } }
+  /courses/{courseId}:
+    get:
+      tags: [内容 · 课程]
+      summary: 课程大纲：单元 → 课（不含题目），课程目录与课页头部用
+      parameters:
+        - { $ref: '#/components/parameters/CourseId' }
+        - { $ref: '#/components/parameters/KnownVersion' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CourseOutline' } } } }
+        '304': { description: 未变化 }
+  /lessons/{lessonId}:
+    get:
+      tags: [内容 · 课程]
+      summary: 一课的完整内容：5 个环节、题目、素材（可整课离线）
+      parameters:
+        - { name: lessonId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/KnownVersion' }
+        - { name: capabilities, in: query, description: '客户端支持的题型及版本（如 single_choice@1,match@2），服务端据此下发降级题', schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Lesson' } } } }
+        '304': { description: 未变化 }
+  /items:
+    get:
+      tags: [内容 · 课程]
+      summary: 批量取题（复习、今日计划、错题重练按题 id 取）
+      parameters:
+        - { name: ids, in: query, required: true, description: 逗号分隔，最多 100 个, schema: { type: string } }
+        - { name: capabilities, in: query, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Item' } } } } }
+  /packages/{courseId}:
+    get:
+      tags: [内容 · 课程]
+      summary: 离线包清单（一门课的课时、考点、媒体文件列表与大小）
+      parameters: [ { $ref: '#/components/parameters/CourseId' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PackageManifest' } } } }
+
+  # ───────────── 内容 · 试卷 ─────────────
+  /papers:
+    get:
+      tags: [内容 · 试卷]
+      summary: 试卷列表（模考、分项练习、定级、单元测）
+      parameters:
+        - { name: level, in: query, schema: { type: integer } }
+        - { name: kind, in: query, schema: { type: string, enum: [mock, section, placement, unit, quick] } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PaperSummary' } } } } }
+  /papers/{paperId}:
+    get:
+      tags: [内容 · 试卷]
+      summary: 整卷（部分 → 题组 → 题）
+      parameters:
+        - { name: paperId, in: path, required: true, schema: { type: string } }
+        - { name: capabilities, in: query, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Paper' } } } }
+  /question-types:
+    get:
+      tags: [内容 · 试卷]
+      summary: 各级题型结构（分项练习列表、预计分数权重）
+      parameters: [ { name: level, in: query, required: true, schema: { type: integer } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/QuestionTypePoint' } } } } }
+
+  # ───────────── 账号 ─────────────
+  /auth/otp:
+    post:
+      tags: [账号]
+      summary: 发送验证码（WhatsApp / 短信 / 邮箱）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel, target]
+              properties:
+                channel: { type: string, enum: [whatsapp, sms, email] }
+                target: { type: string, description: 手机号（E.164）或邮箱 }
+      responses:
+        '204': { description: 已发送 }
+        '429': { description: 发送过于频繁 }
+  /auth/verify:
+    post:
+      tags: [账号]
+      summary: 校验验证码并登录；首次登录即注册。可带上游客期间的本机作答，服务端合并
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel, target, code]
+              properties:
+                channel: { type: string, enum: [whatsapp, sms, email] }
+                target: { type: string }
+                code: { type: string }
+                guestId: { type: [string, 'null'], description: 游客期间的本机 id，用于合并进度 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+        '401': { description: 验证码错误或过期 }
+  /auth/refresh:
+    post:
+      tags: [账号]
+      summary: 刷新令牌
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [refreshToken], properties: { refreshToken: { type: string } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+  /redeem:
+    post:
+      tags: [账号]
+      summary: 兑换码开通（机构获客入口）
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Entitlement' } } } }
+        '400': { description: 兑换码无效或已使用 }
+  /me:
+    get:
+      tags: [账号]
+      summary: 当前用户
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+  /me/entitlements:
+    get:
+      tags: [账号]
+      summary: 已有权益（权限隔离最后做；演示阶段返回通配权益）
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Entitlement' } } } } }
+
+  # ───────────── 目标与计划 ─────────────
+  /me/goal:
+    get:
+      tags: [目标与计划]
+      summary: 学习目标
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Goal' } } } }
+    put:
+      tags: [目标与计划]
+      summary: 设定 / 修改目标（引导页、我的页）；服务端随之重排计划
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Goal' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Goal' } } } }
+  /placement/results:
+    post:
+      tags: [目标与计划]
+      summary: 提交水平测试作答，返回起点、初始预计分数与计划（测试结果页）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paperId, attempts]
+              properties:
+                paperId: { type: string }
+                attempts: { type: array, items: { $ref: '#/components/schemas/Attempt' } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PlacementResult' } } } }
+  /me/plan:
+    get:
+      tags: [目标与计划]
+      summary: 本周计划（由目标与进度倒推）
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WeeklyPlan' } } } }
+  /me/today:
+    get:
+      tags: [目标与计划]
+      summary: 今天的提分清单（首页今天卡、今天页）；离线时客户端按本地状态生成同结构的计划
+      parameters: [ { name: date, in: query, description: 设备时区的日期 yyyy-MM-dd, schema: { type: string, format: date } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TodayPlan' } } } }
+
+  # ───────────── 学习记录 ─────────────
+  /me/attempts:
+    post:
+      tags: [学习记录]
+      summary: 批量上传作答（幂等：按 Attempt.id 去重）；返回受影响考点的最新状态
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attempts]
+              properties:
+                attempts: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/Attempt' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [acceptedIds, states]
+                properties:
+                  acceptedIds: { type: array, items: { type: string } }
+                  states: { type: array, items: { $ref: '#/components/schemas/KnowledgeState' } }
+                  lessonProgress: { type: array, items: { $ref: '#/components/schemas/LessonProgress' } }
+  /me/lessons/{lessonId}/progress:
+    put:
+      tags: [学习记录]
+      summary: 环节完成（课页环节打勾、星级）；服务端校验后返回权威进度与解锁变化
+      parameters: [ { name: lessonId, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sectionKind, completedAt]
+              properties:
+                sectionKind: { $ref: '#/components/schemas/SectionKind' }
+                completedAt: { type: integer, format: int64 }
+                correctRate: { type: number, minimum: 0, maximum: 1 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/LessonProgress' } } } }
+  /me/papers/{paperId}/results:
+    post:
+      tags: [学习记录]
+      summary: 交卷（模考 / 分项 / 单元测）；返回成绩、薄弱考点，并校准预计分数
+      parameters: [ { name: paperId, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attempts, startedAt, finishedAt]
+              properties:
+                attempts: { type: array, items: { $ref: '#/components/schemas/Attempt' } }
+                startedAt: { type: integer, format: int64 }
+                finishedAt: { type: integer, format: int64 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PaperResult' } } } }
+
+  # ───────────── 进度与预计分数 ─────────────
+  /me/knowledge-states:
+    get:
+      tags: [进度与预计分数]
+      summary: 用户 × 考点的掌握状态（知识库、复习调度、课页掌握 x / y）；增量同步
+      parameters:
+        - { name: updatedSince, in: query, schema: { type: integer, format: int64 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/KnowledgeState' } }
+                  nextCursor: { type: [string, 'null'] }
+  /me/knowledge-states/{pointId}/familiar:
+    put:
+      tags: [进度与预计分数]
+      summary: 「已熟悉」开关（词条页）
+      parameters: [ { $ref: '#/components/parameters/PointId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [familiar], properties: { familiar: { type: boolean } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/KnowledgeState' } } } }
+  /me/progress:
+    get:
+      tags: [进度与预计分数]
+      summary: 课程进度（课程目录、首页继续学习）
+      parameters: [ { name: courseId, in: query, required: true, schema: { type: string } } ]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LessonProgress' } } } }
+  /me/score-estimate:
+    get:
+      tags: [进度与预计分数]
+      summary: 当前预计分数（首页、备考页、预计分数详情）
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ScoreEstimate' } } } }
+  /me/score-estimates:
+    get:
+      tags: [进度与预计分数]
+      summary: 预计分数历史（提分曲线、周报）
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ScoreEstimate' } } } } }
+
+  # ───────────── 口语 ─────────────
+  /speech/assessments:
+    post:
+      tags: [口语]
+      summary: 跟读评测：上传录音，返回逐字结果（声调 / 声母 / 韵母 / 流利度）
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [itemId, audio]
+              properties:
+                itemId: { type: string }
+                referenceText: { type: string }
+                audio: { type: string, format: binary, description: 16kHz 单声道 m4a / wav }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SpeechAssessment' } } } }
+        '202': { description: 已受理，稍后通过 GET 取结果, content: { application/json: { schema: { type: object, properties: { assessmentId: { type: string } } } } } }
+  /speech/assessments/{assessmentId}:
+    get:
+      tags: [口语]
+      summary: 取评测结果（异步时）
+      parameters: [ { name: assessmentId, in: path, required: true, schema: { type: string } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SpeechAssessment' } } } }
+  /speech/assessments/{assessmentId}/appeals:
+    post:
+      tags: [口语]
+      summary: 「我读对了」申诉
+      parameters: [ { name: assessmentId, in: path, required: true, schema: { type: string } } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { charIndexes: { type: array, items: { type: integer } } } } } } }
+      responses:
+        '204': { description: 已提交 }
+
+  # ───────────── 记录与周报 ─────────────
+  /me/daily-summaries:
+    get:
+      tags: [记录与周报]
+      summary: 每日汇总（连续天数、本周记录）
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DailySummaries' } } } }
+  /me/weekly-reports/{week}:
+    get:
+      tags: [记录与周报]
+      summary: 周报（我的页、分享给家长）；week 形如 2026-W47
+      parameters: [ { name: week, in: path, required: true, schema: { type: string } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WeeklyReport' } } } }
+  /share/weekly/{token}:
+    get:
+      tags: [记录与周报]
+      summary: 家长打开的分享页（无需登录、只读、短期有效）
+      security: []
+      parameters: [ { name: token, in: path, required: true, schema: { type: string } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WeeklyReport' } } } }
+
+  # ───────────── 收藏与设置 ─────────────
+  /me/favorites:
+    get:
+      tags: [收藏与设置]
+      summary: 收藏的考点
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Favorite' } } } } }
+  /me/favorites/{pointId}:
+    put:
+      tags: [收藏与设置]
+      summary: 收藏
+      parameters: [ { $ref: '#/components/parameters/PointId' } ]
+      responses: { '204': { description: OK } }
+    delete:
+      tags: [收藏与设置]
+      summary: 取消收藏
+      parameters: [ { $ref: '#/components/parameters/PointId' } ]
+      responses: { '204': { description: OK } }
+  /me/settings:
+    get:
+      tags: [收藏与设置]
+      summary: 设置
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+    put:
+      tags: [收藏与设置]
+      summary: 修改设置
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    PointId: { name: pointId, in: path, required: true, schema: { type: string, examples: [W-0123, G-3-词类-05] } }
+    CourseId: { name: courseId, in: path, required: true, schema: { type: string, examples: [hsk3] } }
+    KnownVersion: { name: knownVersion, in: query, description: 客户端已有版本，未变化返回 304, schema: { type: integer } }
+  responses:
+    NotFound: { description: 不存在 }
+
+  schemas:
+    LocalizedText:
+      type: object
+      description: 多语言文本，键为语言代码（id / en / zh，可扩展）
+      additionalProperties: { type: string }
+      examples: [ { id: mangkuk, en: bowl, zh: 碗 } ]
+    MediaRef:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, description: CDN 地址；演示阶段可为 tts:<文本> }
+        hash: { type: string }
+        bytes: { type: integer }
+        mime: { type: string }
+
+    # ── 考纲 ──
+    PointKind: { type: string, enum: [word, char, grammar, topic, qtype] }
+    SyllabusLevel:
+      type: object
+      required: [level, wordCount, grammarCount]
+      properties:
+        level: { type: integer }
+        wordCount: { type: integer, description: 累计词数 }
+        charCount: { type: integer }
+        grammarCount: { type: integer }
+        canDo: { $ref: '#/components/schemas/LocalizedText' }
+        examStructure: { type: array, items: { $ref: '#/components/schemas/QuestionTypePoint' } }
+        passLine: { type: [integer, 'null'], description: 官方未公布时为 null，客户端显示估算 }
+        totalMax: { type: integer }
+    KnowledgePoint:
+      description: 考点（一等实体）。课程、题目只引用 id
+      oneOf:
+        - $ref: '#/components/schemas/WordPoint'
+        - $ref: '#/components/schemas/CharPoint'
+        - $ref: '#/components/schemas/GrammarPoint'
+        - $ref: '#/components/schemas/TopicPoint'
+        - $ref: '#/components/schemas/QuestionTypePoint'
+      discriminator: { propertyName: kind }
+    PointBase:
+      type: object
+      required: [id, kind, level, version]
+      properties:
+        id: { type: string }
+        kind: { $ref: '#/components/schemas/PointKind' }
+        level: { type: integer, description: 主等级 1–9 }
+        version: { type: integer }
+        syllabusRef: { type: string, description: 考纲原始序号 }
+    WordPoint:
+      allOf:
+        - $ref: '#/components/schemas/PointBase'
+        - type: object
+          required: [hanzi, pinyin, meaning]
+          properties:
+            hanzi: { type: string }
+            pinyin: { type: string }
+            pos:
+              type: array
+              description: 词性及各自等级（跨级用法）
+              items: { type: object, properties: { pos: { type: string }, level: { type: integer } } }
+            meaning: { $ref: '#/components/schemas/LocalizedText' }
+            audio: { $ref: '#/components/schemas/MediaRef' }
+            image: { $ref: '#/components/schemas/MediaRef' }
+            examples: { type: array, items: { $ref: '#/components/schemas/Sentence' } }
+            collocations: { type: array, items: { type: string } }
+            charIds: { type: array, items: { type: string } }
+            homographNo: { type: [integer, 'null'] }
+    CharPoint:
+      allOf:
+        - $ref: '#/components/schemas/PointBase'
+        - type: object
+          required: [char]
+          properties:
+            char: { type: string }
+            pinyin: { type: array, items: { type: string } }
+            readLevel: { type: integer }
+            writeLevel: { type: [integer, 'null'] }
+            strokes: { $ref: '#/components/schemas/MediaRef' }
+            componentIds: { type: array, items: { type: string } }
+    GrammarPoint:
+      allOf:
+        - $ref: '#/components/schemas/PointBase'
+        - type: object
+          required: [title, pattern]
+          properties:
+            title: { $ref: '#/components/schemas/LocalizedText' }
+            pattern: { type: string, examples: ['一 + 量词 + 名词'] }
+            explain: { $ref: '#/components/schemas/LocalizedText' }
+            localContrast: { $ref: '#/components/schemas/LocalizedText', description: 与学习者母语的对比（如印尼语） }
+            pitfalls:
+              type: array
+              description: 学习者常见错误（如印尼人易错点）
+              items:
+                type: object
+                properties:
+                  wrong: { type: string }
+                  right: { type: string }
+                  note: { $ref: '#/components/schemas/LocalizedText' }
+                  audience: { type: string, description: 适用人群，如 id（印尼语母语者） }
+            examples: { type: array, items: { $ref: '#/components/schemas/Sentence' } }
+            legacyRef: { type: string, description: 2021 标准的编号，如【一01】 }
+    TopicPoint:
+      allOf:
+        - $ref: '#/components/schemas/PointBase'
+        - type: object
+          required: [title]
+          properties:
+            title: { $ref: '#/components/schemas/LocalizedText' }
+            parentId: { type: [string, 'null'] }
+    QuestionTypePoint:
+      allOf:
+        - $ref: '#/components/schemas/PointBase'
+        - type: object
+          required: [part, name]
+          properties:
+            part: { type: string, enum: [listening, reading, writing, speaking, translation] }
+            name: { $ref: '#/components/schemas/LocalizedText' }
+            questionCount: { type: integer }
+            minutes: { type: number }
+            examWeight: { type: number, description: 该题型在本级该部分的题数占比（预计分数权重） }
+    Sentence:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+        chars:
+          type: array
+          description: 逐字拼音（用于拼音显示与点字查词）
+          items: { type: object, properties: { c: { type: string }, pinyin: { type: string }, pointId: { type: string } } }
+        translation: { $ref: '#/components/schemas/LocalizedText' }
+        audio: { $ref: '#/components/schemas/MediaRef' }
+        highlight: { type: array, items: { type: string }, description: 需要高亮的考点 id }
+
+    # ── 课程 ──
+    CourseSummary:
+      type: object
+      required: [id, level, title, version]
+      properties:
+        id: { type: string }
+        level: { type: integer }
+        title: { $ref: '#/components/schemas/LocalizedText' }
+        version: { type: integer }
+        unitCount: { type: integer }
+        lessonCount: { type: integer }
+    CourseOutline:
+      type: object
+      required: [id, level, version, units]
+      properties:
+        id: { type: string }
+        level: { type: integer }
+        version: { type: integer }
+        units: { type: array, items: { $ref: '#/components/schemas/Unit' } }
+    Unit:
+      type: object
+      required: [id, order, title, lessons]
+      properties:
+        id: { type: string }
+        order: { type: integer }
+        title: { $ref: '#/components/schemas/LocalizedText' }
+        topicIds: { type: array, items: { type: string } }
+        guide:
+          type: object
+          description: 单元指南
+          properties:
+            keySentences: { type: array, items: { $ref: '#/components/schemas/Sentence' } }
+            pointIds: { type: array, items: { type: string } }
+        testOutPaperId: { type: [string, 'null'], description: 单元跳过测试 }
+        lessons: { type: array, items: { $ref: '#/components/schemas/LessonOutline' } }
+    SectionKind: { type: string, enum: [dialogue, words, grammar, practice, quiz] }
+    LessonOutline:
+      type: object
+      required: [id, order, title, version, sections]
+      properties:
+        id: { type: string }
+        order: { type: integer }
+        title: { $ref: '#/components/schemas/LocalizedText' }
+        scene: { $ref: '#/components/schemas/LocalizedText' }
+        cover: { $ref: '#/components/schemas/MediaRef' }
+        newPointIds: { type: array, items: { type: string }, description: 本课新学考点 }
+        estMinutes: { type: integer }
+        version: { type: integer }
+        sections:
+          type: array
+          items:
+            type: object
+            required: [kind]
+            properties:
+              kind: { $ref: '#/components/schemas/SectionKind' }
+              summary: { $ref: '#/components/schemas/LocalizedText' }
+              itemCount: { type: integer }
+              estMinutes: { type: integer }
+        unlock:
+          type: object
+          description: 解锁规则（服务端判断，客户端只显示）
+          properties:
+            afterLessonIds: { type: array, items: { type: string } }
+    Lesson:
+      type: object
+      required: [id, version, sections]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        title: { $ref: '#/components/schemas/LocalizedText' }
+        sections: { type: array, items: { $ref: '#/components/schemas/Section' } }
+    Section:
+      type: object
+      required: [kind, items]
+      properties:
+        kind: { $ref: '#/components/schemas/SectionKind' }
+        material: { $ref: '#/components/schemas/Material' }
+        grammarPointId: { type: [string, 'null'], description: 语法环节讲解的语法点 }
+        items: { type: array, items: { $ref: '#/components/schemas/Item' } }
+    Material:
+      type: object
+      description: 课文等素材
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [dialogue, passage, image, audio] }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              speaker: { $ref: '#/components/schemas/LocalizedText' }
+              sentence: { $ref: '#/components/schemas/Sentence' }
+        image: { $ref: '#/components/schemas/MediaRef' }
+        audio: { $ref: '#/components/schemas/MediaRef' }
+    Item:
+      type: object
+      description: 题（题库，可在课与试卷间复用）。type 对应客户端题型插件；payload 由插件解析
+      required: [id, version, type, primaryPointId]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        type: { type: string, examples: [single_choice, true_false, match, reorder, fill_blank, record, word_card] }
+        stem: { type: array, items: { type: object, properties: { type: { type: string }, data: { type: object } } } }
+        payload: { type: object }
+        scoring: { type: [object, 'null'], properties: { rule: { type: string }, spec: { type: object } } }
+        instruction: { $ref: '#/components/schemas/LocalizedText' }
+        explanation: { $ref: '#/components/schemas/LocalizedText' }
+        primaryPointId: { type: string, description: 主考点 }
+        pointIds: { type: array, items: { type: string }, description: 辅考点 }
+        qtypeId: { type: [string, 'null'], description: 对应的 HSK 题型 }
+        skill: { type: string, enum: [listening, speaking, reading, writing, translation] }
+        difficulty: { type: number, description: 难度参数（选题与估分） }
+        skippable: { type: [string, 'null'], enum: [listening, speaking, null] }
+        fallback: { type: array, items: { $ref: '#/components/schemas/Item' } }
+    PackageManifest:
+      type: object
+      properties:
+        courseId: { type: string }
+        version: { type: integer }
+        totalBytes: { type: integer }
+        lessons: { type: array, items: { type: object, properties: { id: { type: string }, version: { type: integer }, bytes: { type: integer } } } }
+        media: { type: array, items: { $ref: '#/components/schemas/MediaRef' } }
+
+    # ── 试卷 ──
+    PaperSummary:
+      type: object
+      required: [id, kind, level, title]
+      properties:
+        id: { type: string }
+        kind: { type: string }
+        level: { type: integer }
+        title: { $ref: '#/components/schemas/LocalizedText' }
+        questionCount: { type: integer }
+        durationSec: { type: [integer, 'null'] }
+        lastResult: { $ref: '#/components/schemas/PaperResult' }
+    Paper:
+      type: object
+      required: [id, version, kind, level, parts]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        kind: { type: string }
+        level: { type: integer }
+        title: { $ref: '#/components/schemas/LocalizedText' }
+        timing: { type: string, enum: [paper_total, per_part, untimed] }
+        navigation: { type: string, enum: [free, part_locked] }
+        parts:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              part: { type: string, enum: [listening, reading, writing, speaking, translation] }
+              durationSec: { type: [integer, 'null'] }
+              groups:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    material: { $ref: '#/components/schemas/Material' }
+                    audioPlays: { type: [integer, 'null'] }
+                    items: { type: array, items: { $ref: '#/components/schemas/Item' } }
+
+    # ── 账号 ──
+    Session:
+      type: object
+      required: [accessToken, refreshToken, user]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresAt: { type: integer, format: int64 }
+        user: { $ref: '#/components/schemas/User' }
+    User:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        createdAt: { type: integer, format: int64 }
+    Entitlement:
+      type: object
+      required: [id, scope]
+      properties:
+        id: { type: string }
+        scope: { type: string, description: '* 表示全部（演示阶段）' }
+        refIds: { type: array, items: { type: string } }
+        source: { type: string, enum: [redeem, purchase, org, dev] }
+        startAt: { type: [integer, 'null'] }
+        endAt: { type: [integer, 'null'] }
+
+    # ── 目标与计划 ──
+    Goal:
+      type: object
+      required: [level, dailyMinutes]
+      properties:
+        level: { type: integer, minimum: 1, maximum: 9 }
+        examDate: { type: [string, 'null'], format: date }
+        dailyMinutes: { type: integer, enum: [5, 10, 15, 20] }
+        startLessonId: { type: [string, 'null'] }
+    PlacementResult:
+      type: object
+      required: [estimate, startLessonId]
+      properties:
+        estimate: { $ref: '#/components/schemas/ScoreEstimate' }
+        startLessonId: { type: string }
+        plan: { $ref: '#/components/schemas/WeeklyPlan' }
+    WeeklyPlan:
+      type: object
+      properties:
+        week: { type: string, examples: [2026-W47] }
+        lessonIds: { type: array, items: { type: string } }
+        drills: { type: array, items: { type: object, properties: { qtypeId: { type: string }, count: { type: integer } } } }
+        mockPaperId: { type: [string, 'null'] }
+        projectedScoreAtExam: { type: [integer, 'null'], description: 按计划考前预计分数 }
+        behind: { type: boolean, description: 是否落后于计划 }
+    TodayPlan:
+      type: object
+      required: [date, parts, minutes]
+      properties:
+        date: { type: string, format: date }
+        minutes: { type: integer }
+        expectedGain: { type: number, description: 做完预计提分（估算） }
+        parts:
+          type: array
+          items:
+            type: object
+            required: [kind]
+            properties:
+              kind: { type: string, enum: [review, lesson_section, drill] }
+              title: { $ref: '#/components/schemas/LocalizedText' }
+              itemIds: { type: array, items: { type: string }, description: review / drill 的题 }
+              lessonId: { type: [string, 'null'] }
+              sectionKind: { $ref: '#/components/schemas/SectionKind' }
+              reason: { type: string, enum: [due, wrong, weak_qtype, next_lesson] }
+
+    # ── 学习记录 ──
+    Attempt:
+      type: object
+      description: 一次作答（原始事件，永久保留；掌握度、复习、预计分数都由它算出）
+      required: [id, atMs, itemId, itemVersion, context]
+      properties:
+        id: { type: string, description: 客户端生成，幂等去重 }
+        atMs: { type: integer, format: int64 }
+        itemId: { type: string }
+        itemVersion: { type: integer }
+        pointIds: { type: array, items: { type: string }, description: 作答时题目所挂考点的快照（主考点在前） }
+        response: { type: object, description: 插件的结构化作答 }
+        correct: { type: [boolean, 'null'], description: 本地判分结果；待服务端判分时为 null }
+        score: { type: [number, 'null'] }
+        durationMs: { type: integer }
+        context:
+          type: object
+          required: [source]
+          properties:
+            source: { type: string, enum: [lesson, today, review, paper, placement, drill] }
+            id: { type: string, description: 课时 / 试卷 / 计划 id }
+            courseId: { type: [string, 'null'] }
+            sectionKind: { $ref: '#/components/schemas/SectionKind' }
+            tag: { type: [string, 'null'], enum: [review, retry, null] }
+    LessonProgress:
+      type: object
+      required: [lessonId, sectionsDone]
+      properties:
+        lessonId: { type: string }
+        sectionsDone: { type: array, items: { $ref: '#/components/schemas/SectionKind' } }
+        stars: { type: integer, minimum: 0, maximum: 3 }
+        state: { type: string, enum: [locked, available, in_progress, done] }
+        completedAt: { type: [integer, 'null'] }
+    PaperResult:
+      type: object
+      required: [paperId, total, parts, atMs]
+      properties:
+        paperId: { type: string }
+        total: { type: number }
+        totalMax: { type: number }
+        parts: { type: object, additionalProperties: { type: number } }
+        atMs: { type: integer, format: int64 }
+        isEstimate: { type: boolean, description: 官方分值未公布前为 true }
+        weakPointIds: { type: array, items: { type: string }, description: 失分最多的考点 }
+
+    # ── 进度与预计分数 ──
+    KnowledgeState:
+      type: object
+      description: 用户 × 考点的掌握状态（字段借 FSRS）
+      required: [pointId, mastery, state, updatedAt]
+      properties:
+        pointId: { type: string }
+        mastery: { type: number, minimum: 0, maximum: 1, description: 展示用掌握度 }
+        stability: { type: number }
+        difficulty: { type: number }
+        due: { type: [integer, 'null'], format: int64, description: 下次复习时间 }
+        state: { type: string, enum: [new, learning, review, relearning] }
+        reps: { type: integer }
+        lapses: { type: integer }
+        lastReview: { type: [integer, 'null'] }
+        familiar: { type: boolean }
+        lastWrongItemId: { type: [string, 'null'] }
+        updatedAt: { type: integer, format: int64 }
+    ScoreEstimate:
+      type: object
+      required: [level, total, totalMax, isEstimate, at]
+      properties:
+        level: { type: integer }
+        total: { type: number }
+        totalMax: { type: number }
+        passLine: { type: [number, 'null'] }
+        isEstimate: { type: boolean }
+        parts: { type: object, additionalProperties: { type: number }, description: listening / reading / writing … 各 0–100 }
+        qtypes: { type: array, items: { type: object, properties: { qtypeId: { type: string }, rate: { type: number } } } }
+        coverage:
+          type: object
+          properties:
+            words: { type: object, properties: { mastered: { type: integer }, total: { type: integer } } }
+            grammar: { type: object, properties: { mastered: { type: integer }, total: { type: integer } } }
+            chars: { type: object, properties: { mastered: { type: integer }, total: { type: integer } } }
+        suggestion:
+          type: object
+          description: 最快提分建议
+          properties:
+            qtypeId: { type: string }
+            itemCount: { type: integer }
+            expectedGain: { type: number }
+        at: { type: string, format: date }
+
+    # ── 口语 ──
+    SpeechAssessment:
+      type: object
+      required: [score, chars]
+      properties:
+        assessmentId: { type: string }
+        score: { type: number }
+        chars:
+          type: array
+          items:
+            type: object
+            properties:
+              index: { type: integer }
+              char: { type: string }
+              pinyin: { type: string }
+              ok: { type: boolean }
+              issue: { type: [string, 'null'], enum: [tone, initial, final, fluency, null] }
+              expectedTone: { type: [integer, 'null'] }
+              heardTone: { type: [integer, 'null'] }
+
+    # ── 记录 ──
+    DailySummaries:
+      type: object
+      properties:
+        streakDays: { type: integer }
+        days:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string, format: date }
+              minutes: { type: integer }
+              lessons: { type: integer }
+              attempts: { type: integer }
+              streakExtended: { type: boolean }
+    WeeklyReport:
+      type: object
+      properties:
+        week: { type: string }
+        displayName: { type: string }
+        level: { type: integer }
+        studyDays: { type: integer }
+        minutes: { type: integer }
+        newWords: { type: integer }
+        scoreFrom: { type: number }
+        scoreTo: { type: number }
+        passLine: { type: [number, 'null'] }
+        dailyMinutes: { type: array, items: { type: integer }, minItems: 7, maxItems: 7 }
+        shareUrl: { type: string }
+
+    # ── 收藏与设置 ──
+    Favorite:
+      type: object
+      required: [pointId, atMs]
+      properties:
+        pointId: { type: string }
+        atMs: { type: integer, format: int64 }
+    Settings:
+      type: object
+      properties:
+        uiLang: { type: string }
+        explainLang: { type: string }
+        pinyinDisplay: { type: string, enum: [all, new_words, off] }
+        soundOn: { type: boolean }
+        hapticsOn: { type: boolean }
+        reminderMinuteOfDay: { type: [integer, 'null'] }
+        dataSaver: { type: boolean }
+        wifiOnlyDownload: { type: boolean }
