@@ -841,8 +841,7 @@ def build():
     courses = [
         {"id": "hsk1", "subjectId": "hsk", "kind": "main", "layout": "path", "title": L("HSK 1", "HSK 1", "HSK 1"),
          "level": "HSK 1", "unitCount": 2, "lessonCount": 10},
-        {"id": "hsk2", "subjectId": "hsk", "kind": "main", "layout": "path", "title": L("HSK 2", "HSK 2", "HSK 2"),
-         "level": "HSK 2", "unitCount": 2, "lessonCount": 10, "offerIds": ["of-hsk-adv"]},
+        # 只放有内容的课程：HSK 2 起等内容团队产出后再加（演示里不能出现「换了课程却还是 HSK 1 的路径」）
     ]
     nodes, states, lessons = [], {}, []
     for ui, unit in enumerate(UNITS):

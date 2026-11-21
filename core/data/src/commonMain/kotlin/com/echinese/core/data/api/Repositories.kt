@@ -1,5 +1,7 @@
 package com.echinese.core.data.api
 
+import com.echinese.core.model.learning.TodayPlan
+import kotlinx.coroutines.flow.flowOf
 import com.echinese.core.model.account.LearningGoal
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.account.UserSettings
@@ -64,8 +66,19 @@ interface LearningRepository {
     /**
      * 复习 / 错题 / 生词 / 专项练习的一节课：由服务端按 [source]（due / wrong / words / tone / listening / reading / hanzi …）
      * 挑题编排好下发，客户端用课时播放器以复习模式播放。没有可练的题时返回步骤为空的课时。
+     *
+     * 学练融合（docs/学练融合方案.md）增加的来源：
+     * - `warmup:<lessonId>`：进入新课前的热身，最多 2 题（错题优先，其次快忘的词），步骤 tag = review；
+     * - `unit:<unitNodeId>`：单元复习节点，本单元错题 + 本单元快忘的词 + 到期复习；
+     * - `weak`：针对薄弱点（掌握度最低的知识点类别）。
      */
     suspend fun practiceLesson(source: String): Lesson
+
+    /** 知识点掌握度：knowledge 标签（word:你好、grammar:…）→ 0..1。没有数据时为空。 */
+    fun mastery(): Flow<Map<String, Float>> = flowOf(emptyMap())
+
+    /** 「今天的学习」计划；没有可做的内容时 parts 为空。 */
+    suspend fun todayPlan(courseId: String): TodayPlan = TodayPlan(courseId)
     fun wrongBook(): Flow<List<ItemRef>>
     /** 生词本：查词面板「加入生词本」、词卡收藏写入；练习 Tab 显示数量。 */
     fun wordBook(): Flow<List<ItemRef>>

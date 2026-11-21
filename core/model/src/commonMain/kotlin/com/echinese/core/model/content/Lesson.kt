@@ -45,6 +45,11 @@ data class Step(
     val fallback: List<Step> = emptyList(),
     /** 「现在不方便听 / 说」可跳过的类别：listening / speaking；为空表示不能跳过。 */
     val skippable: String? = null,
+    /**
+     * 题目来源标签（学练融合，docs/学练融合方案.md）：review = 热身 / 复习插入的旧题，
+     * retry = 课末错题重做；为空是本课新内容。界面据此显示「复习」「之前的错题」标签。
+     */
+    val tag: String? = null,
 )
 
 object StepListSerializer : LenientListSerializer<Step>(Step.serializer())

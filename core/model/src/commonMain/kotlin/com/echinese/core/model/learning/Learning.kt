@@ -67,3 +67,29 @@ data class ProgressSnapshot(
     /** 掌握度：知识点类别 → 0..1。 */
     val mastery: Map<String, Float> = emptyMap(),
 )
+
+/**
+ * 「今天的学习」计划（学练融合）：服务端按进度、错题、薄弱点排好的几段，客户端一口气连续播放。
+ * [minutes] 是整份计划的预计分钟。
+ */
+@Serializable
+data class TodayPlan(
+    val courseId: String,
+    val parts: List<TodayPart> = emptyList(),
+    val minutes: Int = 0,
+)
+
+/**
+ * 计划里的一段。[kind]：review（复习错题 / 快忘的词）、lesson（路径上的下一课）、practice（针对薄弱点）。
+ * review / practice 用 [source] 调 LearningRepository.practiceLesson；lesson 用 [nodeId] + [lessonId] 打开课时。
+ * [count] 是题数（lesson 为 0），[title] 给计划卡显示，例如「第 3 课：在饭馆 · 句子」「听力」。
+ */
+@Serializable
+data class TodayPart(
+    val kind: String,
+    val source: String? = null,
+    val nodeId: String? = null,
+    val lessonId: String? = null,
+    val count: Int = 0,
+    val title: com.echinese.core.model.LocalizedText = com.echinese.core.model.LocalizedText.Empty,
+)

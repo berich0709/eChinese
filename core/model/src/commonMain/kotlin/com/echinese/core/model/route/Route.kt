@@ -13,6 +13,12 @@ sealed interface Route {
     @Serializable @SerialName("course") data class CourseRoute(val courseId: String) : Route
     @Serializable @SerialName("lesson") data class LessonRoute(val courseId: String, val nodeId: String, val lessonId: String) : Route
     @Serializable @SerialName("course_picker") data object CoursePickerRoute : Route
+    /** 「今天的学习」：按 TodayPlan 连续播放 复习 → 新课 → 针对练习（docs/学练融合方案.md）。 */
+    @Serializable @SerialName("today") data class TodayRoute(val courseId: String) : Route
+    /** 单元主题页：本单元的各节课、每课学什么、时长、复习与测验（SuperChinese 式）。 */
+    @Serializable @SerialName("unit") data class UnitRoute(val courseId: String, val unitId: String) : Route
+    /** 单元跳过测试：通过后把本单元标为完成、从下一单元开始。 */
+    @Serializable @SerialName("test_out") data class TestOutRoute(val courseId: String, val unitId: String) : Route
     // 练习
     @Serializable @SerialName("review") data class ReviewRoute(val source: String = "due") : Route
     @Serializable @SerialName("pinyin_chart") data object PinyinChartRoute : Route
