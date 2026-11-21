@@ -23,10 +23,14 @@ internal const val KEY_PLACEMENT = "study.placement"
 internal const val SCORE_KEY_PREFIX = "score:"
 internal const val LESSON_PROGRESS_PREFIX = "study.lesson_progress/"
 internal const val PAPER_RESULT_PREFIX = "study.paper_result/"
+internal const val PAPER_RESULT_PREV_PREFIX = "study.paper_result_prev/"
 
 internal fun lessonProgressKey(lessonId: String): String = LESSON_PROGRESS_PREFIX + lessonId
 
 internal fun paperResultKey(paperId: String): String = PAPER_RESULT_PREFIX + paperId
+
+/** 上一次交卷成绩的 key（报告页「和上次比」）。 */
+internal fun paperResultPrevKey(paperId: String): String = PAPER_RESULT_PREV_PREFIX + paperId
 
 internal fun scoreKey(date: String): String = SCORE_KEY_PREFIX + date
 
@@ -79,9 +83,25 @@ internal fun loadPaperResult(store: StudyStore, paperId: String): PaperResult? =
         runCatching { EJson.decodeFromString(PaperResult.serializer(), raw) }.getOrNull()
     }
 
+/**
+ * 交卷成绩：覆盖「最近一次」，并把上一次挪到 `study.paper_result_prev/`。
+ * 报告页要「和上次比」，所以多留一条；再早的成绩不保留（契约里的历史只按日期存预计分数）。
+ */
 internal fun savePaperResult(store: StudyStore, paperId: String, result: PaperResult) {
+    loadPaperResult(store, paperId)?.let { previous ->
+        store.put(paperResultPrevKey(paperId), EJson.encodeToString(PaperResult.serializer(), previous))
+    }
     store.put(paperResultKey(paperId), EJson.encodeToString(PaperResult.serializer(), result))
 }
+
+/** 该卷最近两次成绩，最新的在前；没交过卷时为空列表。 */
+internal fun loadPaperResults(store: StudyStore, paperId: String): List<PaperResult> =
+    listOfNotNull(loadPaperResult(store, paperId), loadPaperResultPrev(store, paperId))
+
+private fun loadPaperResultPrev(store: StudyStore, paperId: String): PaperResult? =
+    store.get(paperResultPrevKey(paperId))?.let { raw ->
+        runCatching { EJson.decodeFromString(PaperResult.serializer(), raw) }.getOrNull()
+    }
 
 internal fun loadScoreSnapshot(store: StudyStore, date: String): ScoreEstimate? =
     store.get(scoreKey(date))?.let { raw ->

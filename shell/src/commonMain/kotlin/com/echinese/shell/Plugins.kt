@@ -25,11 +25,14 @@ import com.echinese.feature.commerce.unlock.UnlockEntry
 import com.echinese.feature.exam.ExamStrings
 import com.echinese.feature.exam.ExamTab
 import com.echinese.feature.exam.placement.PlacementEntry
+import com.echinese.feature.exam.prep.DrillsEntry
+import com.echinese.feature.exam.prep.PaperReportEntry
 import com.echinese.feature.exam.prep.PrepStrings
 import com.echinese.feature.exam.prep.ScoreEntry
 import com.echinese.feature.exam.quick.QuickCheckEntry
 import com.echinese.feature.exam.quick.QuickCheckStrings
 import com.echinese.feature.exam.run.ExamEntry
+import com.echinese.feature.exam.run.PaperEntryV2
 import com.echinese.feature.learn.LearnStrings
 import com.echinese.feature.learn.catalog.CatalogEntry
 import com.echinese.feature.learn.catalog.CatalogStrings
@@ -191,6 +194,8 @@ object Plugins {
         LessonEntry(g.repos, g.lessons, g.resume, g.platform.audio),
         UnlockEntry(g.repos),
         CoursePickerEntry(g.repos, g.platform.clock),
+        // v2 试卷（P22 分项 / P23 模考）先命中：交卷写 v2 成绩并跳报告；v1 卷仍走下一行。
+        PaperEntryV2(g.repos, g.exams, g.v2),
         ExamEntry(g.repos, g.exams),
         PlacementEntry(g.repos, g.exams),
         QuickCheckEntry(g.repos, g.exams, g.localProgress),
@@ -205,6 +210,8 @@ object Plugins {
         PointsEntry(g.v2),
         PointEntry(g.v2, g.platform.clock, g.platform.audio),
         ScoreEntry(g.v2, g.platform.clock),
+        DrillsEntry(g.v2),
+        PaperReportEntry(g.v2, g.paperHistory),
     )
 
     val strings: List<StringTable> = listOf(

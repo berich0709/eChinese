@@ -1,0 +1,197 @@
+package com.echinese.feature.exam.prep
+
+import com.echinese.core.designsystem.i18n.DesignStrings
+import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.core.model.Langs
+import com.echinese.core.model.v2.Item
+import com.echinese.core.model.v2.KnowledgePoint
+import com.echinese.core.model.v2.PaperGroup
+import com.echinese.core.model.v2.PaperPart
+import com.echinese.core.model.v2.PaperV2
+import com.echinese.core.model.v2.QtypeRate
+import com.echinese.core.model.v2.Skill
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * V-16：分项练习（P22）的逻辑。
+ *
+ * 覆盖：按部分分组、题型 → 分项卷里的题、正确率与「最弱」标记、一个题型练一组的播放 id、
+ * 整套练习可用的卷 id，以及模型从假仓库汇总（复用 V-15 的考纲 / 分项卷 / 预计分数数据）。
+ */
+class DrillsModelTest {
+    private val strings = Strings(Langs.ID, listOf(PrepStrings, DesignStrings))
+
+    @Test
+    fun 分项卷拆成部分与题型() {
+        val sections = drillSections(v16Paper)
+
+        assertEquals(listOf(Skill.LISTENING, Skill.READING, Skill.WRITING), sections.map { it.part })
+        assertEquals(listOf("it-mock-01", "it-mock-02", "it-mock-03"), sections[0].items.getValue("Q-3-listening"))
+        assertEquals(3, sections[0].itemCount)
+        assertEquals(listOf("Q-3-reading"), sections[1].items.keys.toList())
+    }
+
+    @Test
+    fun 没有题型标记的题不进练习() {
+        val tagged = Item(id = "it-tagged", type = "single_choice", primaryPointId = "W-1", qtypeId = "Q-3-reading")
+        val untagged = Item(id = "it-untagged", type = "single_choice", primaryPointId = "W-2")
+        val paper = PaperV2(
+            id = "section-test",
+            kind = PAPER_KIND_SECTION,
+            level = 3,
+            parts = listOf(
+                PaperPart(
+                    id = "p-reading",
+                    part = Skill.READING,
+                    groups = listOf(PaperGroup(id = "g-1", items = listOf(tagged, untagged))),
+                ),
+            ),
+        )
+
+        val section = drillSections(paper).single()
+
+        assertEquals(listOf("it-tagged"), section.items.getValue("Q-3-reading"))
+        assertEquals(1, section.itemCount)
+    }
+
+    @Test
+    fun 按听说读写顺序分组并标出最弱题型() {
+        val state = drillsState(
+            level = 3,
+            courseId = "hsk3",
+            questionTypes = v16QuestionTypes,
+            sections = drillSections(v16Paper),
+            rates = listOf(
+                QtypeRate("Q-3-listening", 0.68),
+                QtypeRate("Q-3-reading", 0.41),
+                QtypeRate("Q-3-writing", 0.18),
+            ),
+        )
+
+        assertEquals(listOf(Skill.LISTENING, Skill.READING, Skill.WRITING), state.parts.map { it.part })
+        assertEquals(listOf("Q-3-listening"), state.parts[0].qtypes.map { it.qtypeId })
+        assertEquals(3, state.parts[0].questionCount)
+        assertEquals("mock-hsk3-1", state.parts[0].paperId)
+        assertTrue(state.parts[0].wholeSetEnabled)
+        assertEquals("Q-3-writing", state.parts.flatMap { it.qtypes }.single { it.weakest }.qtypeId)
+        assertEquals("mock-hsk3-1", state.parts[2].paperId)
+    }
+
+    @Test
+    fun 最弱取可练题型里正确率最低的一个() {
+        val state = drillsState(
+            level = 3,
+            courseId = "hsk3",
+            questionTypes = v16QuestionTypes,
+            sections = drillSections(v16Paper),
+            rates = listOf(QtypeRate("Q-3-listening", 0.4), QtypeRate("Q-3-reading", 0.2), QtypeRate("Q-3-writing", 0.3)),
+        )
+
+        val weakest = state.parts.flatMap { it.qtypes }.filter { it.weakest }
+        assertEquals(listOf("Q-3-reading"), weakest.map { it.qtypeId })
+    }
+
+    @Test
+    fun 没有分项卷时题型仍在但整套练习不可用() {
+        val state = drillsState(
+            level = 3,
+            courseId = "hsk3",
+            questionTypes = v16QuestionTypes,
+            sections = emptyList(),
+            rates = emptyList(),
+        )
+
+        assertEquals(3, state.parts.size)
+        assertNull(state.parts[0].paperId)
+        assertFalse(state.parts[0].wholeSetEnabled)
+        assertTrue(state.parts.flatMap { it.qtypes }.none { it.enabled })
+    }
+
+    @Test
+    fun 点题型练一组的播放id() {
+        val qtype = DrillQtypeUi(qtypeId = "Q-3-writing", itemIds = listOf("it-1", "it-2"))
+
+        assertEquals(
+            "v2:items:drill:Q-3-writing|it-1,it-2",
+            assertNotNull(drillPlayId("hsk3", qtype)),
+        )
+        assertNull(drillPlayId("", qtype))
+        assertNull(drillPlayId("hsk3", qtype.copy(itemIds = emptyList())))
+    }
+
+    @Test
+    fun 题型说明带考纲题数与正确率() {
+        val trained = DrillQtypeUi(
+            qtypeId = "Q-3-listening",
+            questionCount = 10,
+            itemIds = listOf("a", "b"),
+            rate = 0.68,
+        )
+        val untrained = DrillQtypeUi(qtypeId = "Q-3-reading", questionCount = 10, itemIds = listOf("c"))
+        val noCatalog = DrillQtypeUi(qtypeId = "Q-3-writing", itemIds = listOf("d", "e", "f"))
+
+        assertEquals("10 soal · 68%", drillQtypeMeta(trained, strings))
+        assertEquals("10 soal · belum dilatih", drillQtypeMeta(untrained, strings))
+        // 考纲没给题量时退回可练题数。
+        assertEquals("3 soal · belum dilatih", drillQtypeMeta(noCatalog, strings))
+        assertEquals(68, trained.ratePercent)
+        assertNull(untrained.ratePercent)
+    }
+
+    @Test
+    fun 模型从考纲与分项卷汇总三组题型() = runTest {
+        val state = DrillsModel(fullPrepRepositories()).load(3)
+
+        assertTrue(state.loaded)
+        assertTrue(state.hasContent)
+        assertEquals(3, state.parts.size)
+        assertEquals("hsk3", state.courseId)
+        // 听 2 个题型、读 2 个、写 2 个（V-15 的假考纲）。
+        assertEquals(2, state.parts[0].qtypes.size)
+        assertEquals(2, state.parts[1].qtypes.size)
+        assertEquals(2, state.parts[2].qtypes.size)
+        // 书写卷里 10 道「看图写汉字」正好是建议里的 10 题；它正确率最低，是最弱题型。
+        val writing = state.parts[2]
+        val weakest = writing.qtypes.single { it.weakest }
+        assertEquals("Q-3-writing-2", weakest.qtypeId)
+        assertEquals(10, weakest.itemCount)
+        assertEquals("section-Q-3-writing", writing.paperId)
+    }
+
+    @Test
+    fun 没有题型时为空状态() {
+        val state = drillsState(
+            level = 9,
+            courseId = "",
+            questionTypes = emptyList(),
+            sections = emptyList(),
+            rates = emptyList(),
+        )
+
+        assertTrue(state.loaded)
+        assertFalse(state.hasContent)
+        assertEquals(0, state.parts.size)
+    }
+
+    @Test
+    fun 考纲题型不在听说写三个部分时不显示() {
+        val speaking = KnowledgePoint.QuestionType(id = "Q-3-speaking", level = 3, part = Skill.SPEAKING, questionCount = 5)
+
+        val state = drillsState(
+            level = 3,
+            courseId = "hsk3",
+            questionTypes = listOf(speaking),
+            sections = emptyList(),
+            rates = emptyList(),
+        )
+
+        assertFalse(state.hasContent)
+        assertEquals(0, state.parts.size)
+    }
+}

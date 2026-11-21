@@ -1,0 +1,307 @@
+package com.echinese.feature.exam.prep
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.basic.MiniBar
+import com.echinese.core.designsystem.components.button.PrimaryButton
+import com.echinese.core.designsystem.components.text.EText
+import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalStrings
+import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.core.designsystem.i18n.formatShortDate
+import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.icons.EIcon
+import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.ext.Navigator
+import com.echinese.core.model.route.Route
+import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.v2.PaperResult
+
+/**
+ * P23 模考报告：总分（估算）与和上次比、听 / 读 / 写三个分项的得分条、失分最多的考点
+ * （点一行去 P19）、把薄弱考点对应的题加入今天立刻练、底部估算说明。
+ *
+ * 整页只读 [PaperReportUiState]；点击只调 [Navigator]。
+ */
+@Composable
+internal fun PaperReportScreen(state: PaperReportUiState, nav: Navigator) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    Column(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
+        PrepTopBar(title = reportTitle(state, s), backLabel = s["exam.prep.back"], onBack = nav::back)
+        when {
+            !state.loaded -> Unit
+            !state.found -> ReportEmpty(Modifier.weight(1f))
+            else -> ReportList(state, nav, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ReportList(state: PaperReportUiState, nav: Navigator, modifier: Modifier = Modifier) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = t.spacing.page,
+            end = t.spacing.page,
+            top = t.spacing.xs,
+            bottom = t.spacing.xxl,
+        ),
+        verticalArrangement = Arrangement.spacedBy(t.spacing.md),
+    ) {
+        item(key = "total") { TotalScoreCard(state) }
+        if (state.parts.isNotEmpty()) {
+            item(key = "parts") { PartScoresCard(state.parts) }
+        }
+        item(key = "weak") { WeakPointsCard(state, nav) }
+        item(key = "note") {
+            EText(
+                text = s["exam.prep.report_note"],
+                modifier = Modifier.padding(top = t.spacing.xs),
+                style = TextStyles.Small,
+                color = t.colors.muted,
+            )
+        }
+    }
+}
+
+/** 总分卡：估算标签、大号总分（/ 满分）、和上次比或交卷日期。 */
+@Composable
+private fun TotalScoreCard(state: PaperReportUiState) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    val result = state.result ?: return
+    ECard(
+        modifier = Modifier.fillMaxWidth(),
+        radius = t.radii.xxl,
+        padding = PaddingValues(horizontal = t.spacing.lg, vertical = t.spacing.xl),
+    ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            EText(
+                text = if (result.isEstimate) s["exam.prep.report_total_estimate"] else s["exam.prep.report_total"],
+                style = TextStyles.Small,
+                color = t.colors.muted,
+                maxLines = 1,
+            )
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = t.spacing.xs)) {
+                EText(
+                    text = formatScore(result.total),
+                    style = ReportScoreStyle,
+                    color = t.colors.ink,
+                    maxLines = 1,
+                )
+                EText(
+                    text = s.format("exam.prep.score_max", formatScore(result.totalMax)),
+                    modifier = Modifier.padding(start = t.spacing.xs, bottom = t.spacing.sm),
+                    style = TextStyles.Body,
+                    color = t.colors.muted,
+                    maxLines = 1,
+                )
+            }
+            val line = comparisonText(state.comparison, s) ?: takenAtText(result, s)
+            if (line != null) {
+                EText(
+                    text = line,
+                    modifier = Modifier.padding(top = t.spacing.xs),
+                    style = TextStyles.Small,
+                    color = trendColor(state.comparison),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** 分项得分条：听 / 读 / 写三列，每列是名称、得分与进度条。 */
+@Composable
+private fun PartScoresCard(parts: List<ReportPartUi>) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    ECard(
+        modifier = Modifier.fillMaxWidth(),
+        radius = t.radii.xl,
+        padding = PaddingValues(horizontal = t.spacing.lg, vertical = t.spacing.lg),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(t.spacing.md)) {
+            parts.forEach { part ->
+                Column(
+                    Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
+                ) {
+                    EText(
+                        text = partLabel(part.part, s),
+                        style = TextStyles.Small,
+                        color = t.colors.muted,
+                        maxLines = 1,
+                    )
+                    EText(
+                        text = formatScore(part.score),
+                        style = TextStyles.H1,
+                        color = t.colors.ink,
+                        maxLines = 1,
+                    )
+                    MiniBar(progress = part.fraction, height = 6.dp, color = partTint(part.part))
+                }
+            }
+        }
+    }
+}
+
+/** 薄弱考点卡：失分最多的考点（点击去词条）+ 把对应的题加入今天。 */
+@Composable
+private fun WeakPointsCard(state: PaperReportUiState, nav: Navigator) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    ECard(
+        modifier = Modifier.fillMaxWidth(),
+        radius = t.radii.xl,
+        padding = PaddingValues(horizontal = t.spacing.lg, vertical = t.spacing.lg),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
+            EText(
+                text = s["exam.prep.report_weak_title"],
+                style = TextStyles.H2,
+                color = t.colors.ink,
+                maxLines = 1,
+            )
+            if (state.weakPoints.isEmpty()) {
+                EText(text = s["exam.prep.report_weak_empty"], style = TextStyles.Body, color = t.colors.muted)
+            } else {
+                state.weakPoints.forEachIndexed { index, point ->
+                    if (index > 0) ReportDivider()
+                    WeakPointRow(
+                        label = pointLabel(point.point, point.pointId, s.lang),
+                        onClick = { nav.go(Route.PointRoute(point.pointId)) },
+                    )
+                }
+                PrimaryButton(
+                    text = s["exam.prep.report_weak_action"],
+                    onClick = {
+                        val playId = state.weakPlayId ?: return@PrimaryButton
+                        nav.go(Route.LessonRoute(state.courseId, PlayIds.NODE, playId))
+                    },
+                    enabled = state.weakPlayId != null,
+                    modifier = Modifier.padding(top = t.spacing.xs),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeakPointRow(label: String, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(t.radii.md))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = t.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(t.spacing.md),
+    ) {
+        EText(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = TextStyles.Title,
+            color = t.colors.ink,
+            maxLines = 2,
+        )
+        EIcon(EIcons.ChevR, t.colors.muted, size = 18.dp)
+    }
+}
+
+@Composable
+private fun ReportDivider() {
+    val t = LocalTokens.current
+    Box(Modifier.fillMaxWidth().height(1.dp).background(t.colors.line))
+}
+
+@Composable
+private fun ReportEmpty(modifier: Modifier = Modifier) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    Box(modifier.fillMaxWidth().padding(horizontal = t.spacing.page), contentAlignment = Alignment.Center) {
+        EText(
+            text = s["exam.prep.report_empty"],
+            style = TextStyles.Body,
+            color = t.colors.muted,
+            align = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun trendColor(comparison: LastComparison?): Color {
+    val colors = LocalTokens.current.colors
+    return when (comparison?.trend) {
+        ScoreTrend.Up -> colors.ok
+        ScoreTrend.Down -> colors.bad
+        else -> colors.muted
+    }
+}
+
+/** 顶栏标题：「模考 1 · 报告」；没有试卷标题时只显示「报告」。 */
+internal fun reportTitle(state: PaperReportUiState, strings: Strings): String {
+    val title = state.title[strings.lang].trim()
+    val report = strings["exam.prep.report_title"]
+    return if (title.isEmpty()) report else title + strings["exam.prep.separator"] + report
+}
+
+/** 和上次比：「上次 121 · ↑+17」；没有上次成绩时为 null。 */
+internal fun comparisonText(comparison: LastComparison?, strings: Strings): String? {
+    if (comparison == null) return null
+    val arrow = when (comparison.trend) {
+        ScoreTrend.Up -> ARROW_UP
+        ScoreTrend.Down -> ARROW_DOWN
+        ScoreTrend.Same -> ARROW_SAME
+    }
+    return strings.format(
+        "exam.prep.report_compare",
+        formatScore(comparison.previous),
+        arrow,
+        signedGain(comparison.delta),
+    )
+}
+
+/** 没有「上次」时显示交卷日期；时间不可用时为 null。 */
+internal fun takenAtText(result: PaperResult, strings: Strings): String? {
+    if (result.atMs <= 0L) return null
+    return strings.format("exam.prep.report_taken_at", strings.formatShortDate(result.atMs))
+}
+
+private val ReportScoreStyle = TextStyles.PageTitle.copy(
+    fontSize = 54.sp,
+    lineHeight = 58.sp,
+    fontWeight = FontWeight.Black,
+)
+
+private const val ARROW_UP = "↑"
+private const val ARROW_DOWN = "↓"
+private const val ARROW_SAME = "→"

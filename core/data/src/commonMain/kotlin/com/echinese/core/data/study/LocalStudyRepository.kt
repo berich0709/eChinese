@@ -54,7 +54,7 @@ class LocalStudyRepository(
     private val syllabus: SyllabusRepository,
     private val clock: Clock = defaultStudyClock(),
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
-) : StudyRepository {
+) : StudyRepository, PaperHistory {
 
     /** 本机学习数据每变化一次 +1：知识状态、预计分数、课进度的流据此重算。 */
     private val revision = MutableStateFlow(0L)
@@ -217,6 +217,10 @@ class LocalStudyRepository(
         lock.withLock { savePaperResult(store, paperId, result) }
         return result
     }
+
+    /** 该卷最近 [limit] 次成绩（报告页的「上次」）；最新在前，没交过卷时为空。 */
+    override suspend fun results(paperId: String, limit: Int): List<PaperResult> =
+        if (limit <= 0) emptyList() else loadPaperResults(store, paperId).take(limit)
 
     // ── 预计分数 ──
 

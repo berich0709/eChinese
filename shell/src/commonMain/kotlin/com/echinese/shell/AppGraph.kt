@@ -28,8 +28,9 @@ import com.echinese.core.data.study.AttemptBridge
 import com.echinese.core.data.study.DbStudyStore
 import com.echinese.core.data.study.LocalStudyRepository
 import com.echinese.core.data.study.MemoryStudyStore
-import com.echinese.core.data.study.StudyStore
+import com.echinese.core.data.study.PaperHistory
 import com.echinese.core.data.study.V2CourseBridge
+import com.echinese.core.data.study.V2PaperBridge
 import com.echinese.core.data.db.createDatabase
 import com.echinese.core.data.db.EchineseDb
 import app.cash.sqldelight.db.SqlDriver
@@ -76,29 +77,36 @@ class AppGraph(
      * v2 仓库（M10 过渡期与 v1 并存）：内容用演示接口 + 本地缓存，学习记录本机优先。
      * Real 模式暂时与 Mock 共用同一份演示内容，后端联调时只换实现。
      */
-    val v2: RepositoriesV2 = run {
-        val contentApi = MockContentApiV2()
-        val syllabus = CachedSyllabusRepository(contentApi, db)
-        val courses = CachedCourseRepositoryV2(contentApi, db)
-        val store: StudyStore = db?.let(::DbStudyStore) ?: MemoryStudyStore()
-        RepositoriesV2(
-            syllabus = syllabus,
-            courses = courses,
-            // zone 用 LocalStudyRepository 的默认值（设备时区）：shell 不直接依赖 kotlinx-datetime。
-            study = LocalStudyRepository(store, courses, syllabus, platform.clock),
-            speech = MockSpeechRepository(),
-        )
-    }
+    private val v2Content = MockContentApiV2()
+    private val v2Syllabus = CachedSyllabusRepository(v2Content, db)
+    private val v2Courses = CachedCourseRepositoryV2(v2Content, db)
+    /** zone 用 LocalStudyRepository 的默认值（设备时区）：shell 不直接依赖 kotlinx-datetime。 */
+    private val v2Study = LocalStudyRepository(
+        db?.let(::DbStudyStore) ?: MemoryStudyStore(),
+        v2Courses,
+        v2Syllabus,
+        platform.clock,
+    )
+    val v2: RepositoriesV2 = RepositoriesV2(
+        syllabus = v2Syllabus,
+        courses = v2Courses,
+        study = v2Study,
+        speech = MockSpeechRepository(),
+    )
+    /** P23 模考报告要「和上次比」：本机学习仓库同时保存最近两次交卷成绩。 */
+    val paperHistory: PaperHistory = v2Study
 
     val repos: Repositories = run {
         val base = when (mode) {
             DataSourceMode.Demo -> demoRepositories(platform.clock)
             DataSourceMode.Mock, DataSourceMode.Real -> mockRepositories(platform.clock) // Real 在后端联调时接入
         }
-        // v2 播放桥接：v1 页面照旧，v2 播放 id 由 V2CourseBridge 展开；作答由 AttemptBridge 双写。
+        // v2 桥接：v1 页面照旧；播放 id 由 V2CourseBridge 展开、作答由 AttemptBridge 双写、
+        // v2 试卷由 V2PaperBridge 转成 v1 Paper 交给考试引擎。
         fun withV2(local: Repositories): Repositories = local.copy(
             courses = V2CourseBridge(local.courses, v2, platform.clock),
             learning = AttemptBridge(local.learning, v2.study, platform.clock),
+            papers = V2PaperBridge(local.papers, v2),
         )
         val local = db ?: return@run withV2(base)
         // 演示包内容更新后，清掉手机上旧的内容缓存（学习进度不受影响）
