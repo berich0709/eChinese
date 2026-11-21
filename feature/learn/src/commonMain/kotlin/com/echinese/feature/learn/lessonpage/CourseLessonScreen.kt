@@ -1,0 +1,355 @@
+package com.echinese.feature.learn.lessonpage
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.basic.Chip
+import com.echinese.core.designsystem.components.basic.ChipTone
+import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.button.IconButton
+import com.echinese.core.designsystem.components.text.EText
+import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalStrings
+import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.core.designsystem.icons.EIcon
+import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.LangCode
+import com.echinese.core.model.v2.SectionKind
+
+/**
+ * P08 课页：头图（场景 + 课名 + 预计时长）、「本课学什么」（新词 / 语法标签）、5 个环节卡、
+ * 「掌握 x / y」与底部主按钮。整页只读 [CourseLessonUiState]；点击只回调，导航与播放都在 [CourseLessonEntry]。
+ */
+@Composable
+internal fun CourseLessonScreen(
+    state: CourseLessonUiState,
+    onBack: () -> Unit,
+    onSection: (String) -> Unit,
+    onPrimary: () -> Unit,
+    onPoint: (String) -> Unit,
+) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    Column(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
+        CourseLessonTopBar(
+            title = courseLessonTitle(state, s),
+            backLabel = s["learn.lessonpage.back"],
+            onBack = onBack,
+        )
+        when {
+            !state.loaded -> Unit
+            state.missing -> CourseLessonEmpty(s["learn.lessonpage.missing"], Modifier.weight(1f))
+            else -> CourseLessonBody(state, Modifier.weight(1f), onSection, onPoint)
+        }
+        if (state.loaded && !state.missing) {
+            CourseLessonBottom(state.action, onPrimary)
+        }
+    }
+}
+
+/** 顶栏标题：优先「第 4 课」，没有 order 时用课名。 */
+internal fun courseLessonTitle(state: CourseLessonUiState, strings: Strings): String =
+    if (state.order > 0) {
+        strings.format("learn.lessonpage.lesson", state.order)
+    } else {
+        state.title[strings.lang].ifBlank { strings["learn.lessonpage.learn"] }
+    }
+
+@Composable
+private fun CourseLessonTopBar(title: String, backLabel: String, onBack: () -> Unit) {
+    val t = LocalTokens.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = t.spacing.sm, end = t.spacing.page, top = t.spacing.xs, bottom = t.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(icon = EIcons.ChevL, contentDescription = backLabel, onClick = onBack)
+        EText(
+            text = title,
+            modifier = Modifier.weight(1f).padding(start = t.spacing.xs),
+            style = TextStyles.Title,
+            color = t.colors.ink,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun CourseLessonBody(
+    state: CourseLessonUiState,
+    modifier: Modifier,
+    onSection: (String) -> Unit,
+    onPoint: (String) -> Unit,
+) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(
+            start = t.spacing.page,
+            end = t.spacing.page,
+            top = t.spacing.sm,
+            bottom = t.spacing.lg,
+        ),
+        verticalArrangement = Arrangement.spacedBy(t.spacing.md),
+    ) {
+        item(key = "hero") { CourseHero(state) }
+        item(key = "learn_title") {
+            EText(
+                text = s["learn.lessonpage.learn"],
+                modifier = Modifier.padding(top = t.spacing.md),
+                style = TextStyles.H2,
+                color = t.colors.ink,
+                maxLines = 1,
+            )
+        }
+        item(key = "learn_card") { CourseLearnCard(state, onPoint) }
+        item(key = "sections") { CourseSectionList(state.sections, onSection) }
+    }
+}
+
+/** 头图：品牌绿底、课名、场景、预计时长与「掌握 x / y」。 */
+@Composable
+private fun CourseHero(state: CourseLessonUiState) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    val lang = s.lang
+    val scene = state.scene[lang]
+    ECard(
+        modifier = Modifier.fillMaxWidth(),
+        background = t.colors.brand,
+        borderColor = t.colors.brand,
+        radius = t.radii.lg,
+        padding = PaddingValues(t.spacing.lg),
+    ) {
+        Column {
+            EText(
+                text = state.title[lang].ifBlank { s["learn.lessonpage.learn"] },
+                style = TextStyles.H1,
+                color = t.colors.onBrand,
+                maxLines = 2,
+            )
+            if (scene.isNotBlank()) {
+                EText(
+                    text = scene,
+                    modifier = Modifier.padding(top = t.spacing.xs),
+                    style = TextStyles.Body,
+                    color = t.colors.onBrand.copy(alpha = 0.85f),
+                    maxLines = 3,
+                )
+            }
+            EText(
+                text = heroMeta(state, s),
+                modifier = Modifier.padding(top = t.spacing.sm),
+                style = TextStyles.Small,
+                color = t.colors.onBrand.copy(alpha = 0.9f),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** 头图第二行：「约 25 分钟 · 掌握 3 / 8」；没有预计时长时只显示掌握数。 */
+internal fun heroMeta(state: CourseLessonUiState, strings: Strings): String =
+    if (state.estMinutes > 0) {
+        strings.format("learn.lessonpage.meta", state.estMinutes, state.mastered, state.pointCount)
+    } else {
+        strings.format("learn.lessonpage.mastery", state.mastered, state.pointCount)
+    }
+
+/** 「本课学什么」：新词标签（汉字 + 拼音，可点去词条）与语法标签。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CourseLearnCard(state: CourseLessonUiState, onPoint: (String) -> Unit) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    ECard(
+        modifier = Modifier.fillMaxWidth(),
+        radius = t.radii.lg,
+        padding = PaddingValues(t.spacing.lg),
+    ) {
+        Column {
+            if (state.words.isEmpty() && state.grammar.isEmpty()) {
+                EText(
+                    text = s["learn.lessonpage.no_points"],
+                    style = TextStyles.Small,
+                    color = t.colors.muted,
+                )
+                return@Column
+            }
+            if (state.words.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(t.spacing.sm),
+                ) {
+                    state.words.forEach { point ->
+                        Chip(
+                            text = pointLabel(point, s.lang),
+                            tone = ChipTone.Brand,
+                            onClick = { onPoint(point.id) },
+                        )
+                    }
+                }
+            }
+            if (state.grammar.isNotEmpty()) {
+                EText(
+                    text = s["learn.lessonpage.grammar"],
+                    modifier = Modifier.padding(top = t.spacing.md),
+                    style = TextStyles.Small,
+                    color = t.colors.muted,
+                    maxLines = 1,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(top = t.spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(t.spacing.sm),
+                ) {
+                    state.grammar.forEach { point ->
+                        Chip(text = pointLabel(point, s.lang), tone = ChipTone.Prem)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 5 个环节卡：图标、名称、summary、题数 / 分钟、完成 ✓ / 进行中；整行点击进入该环节。 */
+@Composable
+private fun CourseSectionList(sections: List<CourseSectionUi>, onSection: (String) -> Unit) {
+    val t = LocalTokens.current
+    ECard(
+        modifier = Modifier.fillMaxWidth(),
+        radius = t.radii.lg,
+        padding = PaddingValues(horizontal = t.spacing.lg, vertical = t.spacing.xs),
+    ) {
+        Column {
+            sections.forEachIndexed { index, section ->
+                if (index > 0) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(t.colors.line))
+                }
+                SectionRow(section, onSection)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionRow(section: CourseSectionUi, onSection: (String) -> Unit) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(t.radii.sm))
+            .clickable(role = Role.Button) { onSection(section.kind) }
+            .padding(vertical = t.spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(t.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(t.radii.md))
+                .background(t.colors.bg),
+            contentAlignment = Alignment.Center,
+        ) {
+            EIcon(sectionIcon(section.kind), t.colors.brand, size = 22.dp)
+        }
+        Column(Modifier.weight(1f)) {
+            EText(
+                text = sectionLabel(section.kind, s),
+                style = TextStyles.Title,
+                color = t.colors.ink,
+                maxLines = 1,
+            )
+            val summary = section.summary[s.lang]
+            if (summary.isNotBlank()) {
+                EText(
+                    text = summary,
+                    modifier = Modifier.padding(top = 2.dp),
+                    style = TextStyles.Small,
+                    color = t.colors.muted,
+                    maxLines = 1,
+                )
+            }
+            val meta = sectionMeta(section, s)
+            if (meta.isNotBlank()) {
+                EText(
+                    text = meta,
+                    modifier = Modifier.padding(top = 2.dp),
+                    style = TextStyles.Micro,
+                    color = t.colors.muted,
+                    maxLines = 1,
+                )
+            }
+        }
+        when {
+            section.done -> EIcon(
+                EIcons.Check,
+                t.colors.ok,
+                size = 18.dp,
+                contentDescription = s["learn.lessonpage.done"],
+            )
+            section.current -> EText(
+                text = s["learn.lessonpage.in_progress"],
+                style = TextStyles.Micro,
+                color = t.colors.goldDark,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** 环节名来自文案表（5 个固定环节）；未知 kind 退回 key，不崩溃。 */
+internal fun sectionLabel(kind: String, strings: Strings): String = strings["learn.lessonpage.section.$kind"]
+
+/** 环节第二行的「N 题 · 约 M 分钟」；都缺时返回空串（不显示这一行）。 */
+internal fun sectionMeta(section: CourseSectionUi, strings: Strings): String = when {
+    section.itemCount > 0 && section.estMinutes > 0 ->
+        strings.format("learn.lessonpage.items_minutes", section.itemCount, section.estMinutes)
+    section.itemCount > 0 -> strings.format("learn.lessonpage.items", section.itemCount)
+    section.estMinutes > 0 -> strings.format("learn.lessonpage.minutes", section.estMinutes)
+    else -> ""
+}
+
+/** 词标签「菜单 càidān」；语法标签显示标题（缺失时用 pattern）；内容全空时退回 id。 */
+internal fun pointLabel(point: CoursePointUi, lang: LangCode): String = if (point.grammar) {
+    point.title[lang].ifBlank { point.pattern }.ifBlank { point.id }
+} else {
+    val word = point.hanzi.ifBlank { point.title[lang] }.ifBlank { point.id }
+    if (point.pinyin.isBlank()) word else "$word ${point.pinyin}"
+}
+
+/** 环节图标：沿用课时页的题型图标，低端机也只是一次矢量绘制。 */
+private fun sectionIcon(kind: String): ImageVector = when (kind) {
+    SectionKind.DIALOGUE -> EIcons.Book
+    SectionKind.WORDS -> EIcons.Cards
+    SectionKind.GRAMMAR -> EIcons.Grid
+    SectionKind.PRACTICE -> EIcons.Pen
+    SectionKind.QUIZ -> EIcons.Flag
+    else -> EIcons.Book
+}

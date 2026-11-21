@@ -1,0 +1,196 @@
+package com.echinese.feature.learn.lessonpage
+
+import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.model.LocalizedText
+import com.echinese.core.model.v2.CourseOutline
+import com.echinese.core.model.v2.KnowledgePoint
+import com.echinese.core.model.v2.KnowledgeState
+import com.echinese.core.model.v2.LessonOutline
+import com.echinese.core.model.v2.LessonProgress
+import com.echinese.core.model.v2.SectionKind
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+
+/*
+ * P08 课页的状态与计算（docs/sop/05-产品设计.md P08）。
+ *
+ * 数据只来自 RepositoriesV2：outline() 取课与 5 个环节，lessonProgress(courseId) 提供环节完成，
+ * knowledgeStates() 提供「掌握 x / y」，syllabus.pointsByIds(newPointIds) 提供新词 / 语法标签。
+ * 界面只渲染 [CourseLessonUiState]，不含任何仓库调用。
+ */
+
+/** 主按钮的三种形态（原型 P08：开始学习 / 继续：语法 / 从头再上一遍）。 */
+internal enum class CourseLessonActionKind { Start, Continue, Replay }
+
+internal data class CourseLessonAction(
+    val kind: CourseLessonActionKind,
+    /** Continue 时要进入的环节；Start / Replay 是整课，为 null。 */
+    val section: String? = null,
+)
+
+/** 一个考点标签：词显示汉字 + 拼音，语法显示标题（缺失时用 pattern）。 */
+internal data class CoursePointUi(
+    val id: String,
+    val hanzi: String = "",
+    val pinyin: String = "",
+    val title: LocalizedText = LocalizedText.Empty,
+    val pattern: String = "",
+    val grammar: Boolean = false,
+)
+
+/** 一个环节卡：名称由界面按 kind 取文案，summary / 题数 / 分钟来自大纲。 */
+internal data class CourseSectionUi(
+    val kind: String,
+    val summary: LocalizedText = LocalizedText.Empty,
+    val itemCount: Int = 0,
+    val estMinutes: Int = 0,
+    val done: Boolean = false,
+    val current: Boolean = false,
+)
+
+/** 课页的不可变状态；[loaded] 为 false 时只显示顶栏，不渲染假内容。 */
+internal data class CourseLessonUiState(
+    val loaded: Boolean = false,
+    val missing: Boolean = false,
+    val order: Int = 0,
+    val title: LocalizedText = LocalizedText.Empty,
+    val scene: LocalizedText = LocalizedText.Empty,
+    val estMinutes: Int = 0,
+    val mastered: Int = 0,
+    val pointCount: Int = 0,
+    val words: List<CoursePointUi> = emptyList(),
+    val grammar: List<CoursePointUi> = emptyList(),
+    val sections: List<CourseSectionUi> = emptyList(),
+    val action: CourseLessonAction = CourseLessonAction(CourseLessonActionKind.Start),
+)
+
+/**
+ * 取课程大纲、这一课、考点与进度 / 掌握度，拼成课页状态。
+ * 大纲与考点只取一次；进度或掌握度变化时重算整页，从课时页返回后勾选与掌握数立刻刷新。
+ */
+internal class CourseLessonModel(
+    private val repos: RepositoriesV2,
+    private val courseId: String,
+    private val lessonId: String,
+) {
+    val state: Flow<CourseLessonUiState> = flow {
+        val outline = loadOrNull { repos.courses.outline(courseId) }
+        val lesson = outline?.let { findLesson(it, lessonId) }
+        if (outline == null || lesson == null) {
+            emit(CourseLessonUiState(loaded = true, missing = true))
+            return@flow
+        }
+        val points = loadOrNull { repos.syllabus.pointsByIds(lesson.newPointIds.distinct()) }.orEmpty()
+        combine(
+            safeFlow { repos.study.lessonProgress(courseId) },
+            safeFlow { repos.study.knowledgeStates() },
+        ) { progress, states -> progress to states }
+            .distinctUntilChanged()
+            .collect { (progress, states) ->
+                emit(courseLessonState(lesson, progress.firstOrNull { it.lessonId == lesson.id }, states, points))
+            }
+    }
+}
+
+/** 按 id 找课；单元与课都按 order 排序，不依赖仓库返回顺序。 */
+internal fun findLesson(outline: CourseOutline, lessonId: String): LessonOutline? =
+    outline.units.sortedBy { it.order }
+        .flatMap { unit -> unit.lessons.sortedBy { it.order } }
+        .firstOrNull { it.id == lessonId }
+
+/** 把大纲、进度、掌握度与考点拼成课页状态。 */
+internal fun courseLessonState(
+    lesson: LessonOutline,
+    progress: LessonProgress?,
+    states: Map<String, KnowledgeState>,
+    points: List<KnowledgePoint>,
+): CourseLessonUiState {
+    val done = progress?.sectionsDone.orEmpty().filter { it in SectionKind.ALL }.toSet()
+    // 只有学过一部分时才把下一个环节标成「进行中」；没开始过的课 5 个环节都是灰的。
+    val current = nextSectionKind(done)?.takeIf { done.isNotEmpty() }
+    val byKind = lesson.sections.associateBy { it.kind }
+    val sections = SectionKind.ALL.map { kind ->
+        val section = byKind[kind]
+        CourseSectionUi(
+            kind = kind,
+            summary = section?.summary ?: LocalizedText.Empty,
+            itemCount = section?.itemCount ?: 0,
+            estMinutes = section?.estMinutes ?: 0,
+            done = kind in done,
+            current = kind == current,
+        )
+    }
+    val pointIds = lesson.newPointIds.distinct()
+    val byId = points.associateBy { it.id }
+    val tagged = pointIds.mapNotNull { id -> byId[id]?.let(::coursePointUi) }
+    return CourseLessonUiState(
+        loaded = true,
+        order = lesson.order,
+        title = lesson.title,
+        scene = lesson.scene,
+        estMinutes = lesson.estMinutes,
+        mastered = pointIds.count { states[it]?.mastered == true },
+        pointCount = pointIds.size,
+        words = tagged.filterNot { it.grammar },
+        grammar = tagged.filter { it.grammar },
+        sections = sections,
+        action = courseLessonAction(done),
+    )
+}
+
+/** 第一个没完成的环节；全部完成时为 null。顺序固定为课文 → 生词 → 语法 → 练习 → 小测。 */
+internal fun nextSectionKind(done: Set<String>): String? = SectionKind.ALL.firstOrNull { it !in done }
+
+/**
+ * 主按钮：没开始 → 开始学习（整课）；有环节完成 → 继续下一个没完成的环节（单环节）；
+ * 全部完成 → 从头再上一遍（整课）。
+ */
+internal fun courseLessonAction(done: Set<String>): CourseLessonAction {
+    val next = nextSectionKind(done)
+    return when {
+        next == null -> CourseLessonAction(CourseLessonActionKind.Replay)
+        done.isEmpty() -> CourseLessonAction(CourseLessonActionKind.Start)
+        else -> CourseLessonAction(CourseLessonActionKind.Continue, next)
+    }
+}
+
+/** 考点 → 标签数据：语法单独一组，词 / 字合并到「新词」。 */
+private fun coursePointUi(point: KnowledgePoint): CoursePointUi? = when (point) {
+    is KnowledgePoint.Word -> CoursePointUi(id = point.id, hanzi = point.hanzi, pinyin = point.pinyin)
+    is KnowledgePoint.Char -> CoursePointUi(
+        id = point.id,
+        hanzi = point.char,
+        pinyin = point.pinyin.firstOrNull().orEmpty(),
+    )
+    is KnowledgePoint.Grammar -> CoursePointUi(
+        id = point.id,
+        title = point.title,
+        pattern = point.pattern,
+        grammar = true,
+    )
+    is KnowledgePoint.Topic -> CoursePointUi(id = point.id, title = point.title)
+    is KnowledgePoint.QuestionType -> CoursePointUi(id = point.id, title = point.name)
+    is KnowledgePoint.Unknown -> null
+}
+
+/** 辅助请求失败按空数据降级；协程取消照常抛出，不吞掉。 */
+private suspend fun <T> loadOrNull(block: suspend () -> T): T? = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
+}
+
+/** 仓库连 Flow 都拿不到时按空流降级（页面显示没进度，而不是整页失败）。 */
+private fun <T> safeFlow(block: () -> Flow<T>): Flow<T> = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    emptyFlow()
+}

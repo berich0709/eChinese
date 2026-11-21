@@ -88,7 +88,7 @@ class LessonEntryModelTest {
     }
 
     @Test
-    fun 首轮有错题时先进入过渡屏且不写完成() = runTest {
+    fun 首轮有错题时先记完成再进过渡屏() = runTest {
         val base = mockRepositories(FakeClock())
         val counting = CountingCourses(base.courses)
         val repos = base.copy(courses = counting)
@@ -99,7 +99,8 @@ class LessonEntryModelTest {
 
         val state = model.state.value
         assertEquals(LessonPhase.RetryIntro, state.phase)
-        assertEquals(0, counting.completions)
+        // B-4：首轮最后一题完成就记本课完成，在过渡屏退出也不会丢完成状态。
+        assertEquals(1, counting.completions)
         assertNotNull(state.retryLesson)
         assertEquals(listOf(lesson.steps.first().id), state.retryLesson?.steps?.map { it.id })
     }
@@ -113,7 +114,8 @@ class LessonEntryModelTest {
         val model = LessonEntryModel(repos, courseId = "hsk2", nodeId = "u3l3", lesson = lesson)
 
         model.onFinished(finished(lesson, wrongStepIds = listOf(lesson.steps.first().id)))
-        assertEquals(0, counting.completions)
+        // 首轮结束就写完成（B-4）；重做不再重复写。
+        assertEquals(1, counting.completions)
         model.onStartRetry()
         assertEquals(LessonPhase.Retrying, model.state.value.phase)
         val retryLesson = model.state.value.lesson

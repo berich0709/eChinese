@@ -42,6 +42,9 @@ import com.echinese.feature.learn.home.ReviewDueModule
 import com.echinese.feature.learn.layout.path.PathLayout
 import com.echinese.feature.learn.layout.path.PathStrings
 import com.echinese.feature.learn.lesson.LessonEntry
+import com.echinese.feature.learn.lesson.LessonRouteEntry
+import com.echinese.feature.learn.lessonpage.CourseLessonEntry
+import com.echinese.feature.learn.lessonpage.LessonPageStrings
 import com.echinese.feature.learn.nodes.CheckpointNode
 import com.echinese.feature.learn.nodes.LessonNode
 import com.echinese.feature.learn.nodes.MilestoneNode
@@ -176,6 +179,8 @@ object Plugins {
 
     /** 二级页：一种 Route 一个页面。 */
     fun screens(g: AppGraph): List<ScreenEntry> = listOf(
+        // v2 播放 id 需要 RepositoriesV2 的完成页数据；v1 课时仍交给下一行的 LessonEntry（注册顺序决定命中哪个）。
+        LessonRouteEntry(g.repos, g.lessons, g.resume, g.platform.audio, g.v2),
         ScanEntry(g.repos, g.platform.scanner, g.links),
         LessonEntry(g.repos, g.lessons, g.resume, g.platform.audio),
         UnlockEntry(g.repos),
@@ -189,6 +194,7 @@ object Plugins {
         GoalEntry(g.repos, g.platform.clock),
         PinyinChartEntry(g.platform.audio),
         CatalogEntry(g.v2),
+        CourseLessonEntry(g.v2),
         UnitGuideEntry(g.v2, g.platform.audio),
     )
 
@@ -231,5 +237,6 @@ object Plugins {
         OnboardingStrings,
         RecordStrings,
         CatalogStrings,
+        LessonPageStrings,
     )
 }

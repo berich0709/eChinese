@@ -3,6 +3,7 @@ package com.echinese.feature.learn.lesson
 import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.learning.EventContext
 import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.lesson.ui.done.LearnedPoint
 import com.echinese.engine.lesson.retryLesson as buildRetryLesson
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,8 +40,18 @@ data class LessonFlowState(
     val streakDays: Int = 0,
     val isGuest: Boolean = false,
     val subtitle: String? = null,
-    /** 完成节点后算出的下一课；为空时完成页不显示「下一课」。 */
+    /** 完成节点后算出的下一课（v1 课程树）；为空时完成页不显示「下一课」。 */
     val next: NextLesson? = null,
+    /** 完成后再从课程大纲算出的下一课（v2）；与 [next] 二选一。 */
+    val nextCourseLesson: CourseNextLesson? = null,
+    /** 本课开始前的预计分数（v2）；与 [scoreTo] 同时有值时才显示「预计分数」卡。 */
+    val scoreFrom: Int? = null,
+    /** 本课完成后的预计分数（v2）。 */
+    val scoreTo: Int? = null,
+    /** 本课新考点里已经掌握的（v2 完成页「学会的考点」）。 */
+    val learnedPoints: List<LearnedPoint> = emptyList(),
+    /** 本课小测首轮正确率（0–1）；低于 60% 时完成页次按钮为「再练一遍本课」。 */
+    val quizRate: Float? = null,
 )
 
 /**
@@ -109,8 +120,20 @@ class LessonFlow(
         return next
     }
 
-    /** 整个流程走完、completeNode 已经写完：进入完成页，带回连续天数、游客状态与下一课。 */
-    fun onCompletionSaved(streakDays: Int, isGuest: Boolean, next: NextLesson? = null): LessonFlowState {
+    /**
+     * 整个流程走完、completeNode 已经写完：进入完成页，带回连续天数、游客状态、下一课与 v2 的完成页数据。
+     * 首轮有错题时 [LessonEntryModel] 在过渡屏之前就把完成进度写好了，重做结束后直接用这份数据进完成页。
+     */
+    fun onCompletionSaved(
+        streakDays: Int,
+        isGuest: Boolean,
+        next: NextLesson? = null,
+        nextCourseLesson: CourseNextLesson? = null,
+        scoreFrom: Int? = null,
+        scoreTo: Int? = null,
+        learnedPoints: List<LearnedPoint> = emptyList(),
+        quizRate: Float? = null,
+    ): LessonFlowState {
         val current = _state.value
         if (!current.awaitingCompletion) return current
         _state.value = current.copy(
@@ -119,6 +142,11 @@ class LessonFlow(
             streakDays = streakDays,
             isGuest = isGuest,
             next = next,
+            nextCourseLesson = nextCourseLesson,
+            scoreFrom = scoreFrom,
+            scoreTo = scoreTo,
+            learnedPoints = learnedPoints,
+            quizRate = quizRate,
         )
         return _state.value
     }

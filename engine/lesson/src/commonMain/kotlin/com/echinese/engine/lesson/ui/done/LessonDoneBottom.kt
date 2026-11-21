@@ -16,6 +16,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 /**
  * 完成页底部：有下一课时主按钮直接进入下一课，原来的「继续」降为「回到学习路径」；
  * 没有下一课时维持只有「继续」。游客一直在最下面看到注册引导。
+ * [onRetryLesson] 不为空时（小测正确率 < 60%）次按钮换成「再练一遍本课」。
  */
 @Composable
 internal fun DoneBottom(
@@ -23,6 +24,7 @@ internal fun DoneBottom(
     onNext: (() -> Unit)?,
     onContinue: () -> Unit,
     onSignUp: () -> Unit,
+    onRetryLesson: (() -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
@@ -36,9 +38,14 @@ internal fun DoneBottom(
     ) {
         if (onNext != null) {
             PrimaryButton(s["lesson.done.next"], onClick = onNext)
-            GhostButton(s["lesson.done.back_to_path"], onClick = onContinue)
+            if (onRetryLesson != null) {
+                GhostButton(s["lesson.done.again"], onClick = onRetryLesson)
+            } else {
+                GhostButton(s["lesson.done.back_to_path"], onClick = onContinue)
+            }
         } else {
             PrimaryButton(s["ds.continue"], onClick = onContinue)
+            if (onRetryLesson != null) GhostButton(s["lesson.done.again"], onClick = onRetryLesson)
         }
         if (isGuest) {
             GhostButton(s["lesson.done.signup"], onClick = onSignUp)

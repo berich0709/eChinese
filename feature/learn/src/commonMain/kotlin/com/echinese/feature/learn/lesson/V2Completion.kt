@@ -1,0 +1,177 @@
+package com.echinese.feature.learn.lesson
+
+import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.v2.CourseOutline
+import com.echinese.core.model.v2.KnowledgePoint
+import com.echinese.core.model.v2.LessonOutline
+import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.v2.SectionKind
+import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.lesson.ui.done.LearnedPoint
+import com.echinese.engine.step.api.Resolution
+import com.echinese.engine.step.api.StepCatalog
+import com.echinese.engine.step.api.StepMode
+import com.echinese.engine.step.api.StepResolver
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
+
+/*
+ * V-12 完成页数据（P14）：预计分数前后变化、学会的考点、课程大纲里的下一课。
+ *
+ * 只处理 v2 播放 id（[PlayIds.Target.Lesson]）：v1 课时的下一课仍走课程树（[nextLessonAfter]），
+ * 完成页的参数保持默认值。所有请求失败都降级为「没有这一块」，不阻塞完成页。
+ */
+
+/** 课程大纲里的下一课（P14 主按钮「下一课」→ [com.echinese.core.model.route.Route.CourseLessonRoute]）。 */
+data class CourseNextLesson(val lessonId: String)
+
+/** 完成页额外数据；字段为空时对应区块不显示。 */
+internal data class LessonCompletionData(
+    val next: NextLesson? = null,
+    val nextCourseLesson: CourseNextLesson? = null,
+    val scoreFrom: Int? = null,
+    val scoreTo: Int? = null,
+    val learnedPoints: List<LearnedPoint> = emptyList(),
+    val quizRate: Float? = null,
+)
+
+/**
+ * 首轮结束时加载完成页数据：先尽量等 v2 的环节完成落库（作答桥接异步写），
+ * 再取一次预计分数与掌握状态。等待超时也不阻塞完成页，按当时的数据显示。
+ */
+internal class LessonCompletionLoader(
+    private val v1: Repositories,
+    private val v2: RepositoriesV2?,
+    private val courseId: String,
+    private val nodeId: String,
+    private val playId: String,
+    private val fullLesson: Lesson,
+    private val catalog: StepCatalog?,
+    private val scoreFrom: Int?,
+) {
+    suspend fun load(firstPass: LessonState, completed: Boolean): LessonCompletionData {
+        val target = PlayIds.parse(playId) as? PlayIds.Target.Lesson
+        val quizRate = if (target != null && catalog != null) {
+            quizCorrectRate(firstPass, fullLesson, catalog)
+        } else {
+            null
+        }
+        val repo = v2
+        if (target == null || repo == null) {
+            val next = if (completed) loadV1Next() else null
+            return LessonCompletionData(next = next, quizRate = quizRate)
+        }
+        val outline = loadOrNull { repo.courses.outline(courseId) }
+            ?: return LessonCompletionData(scoreFrom = scoreFrom, quizRate = quizRate)
+        val lesson = findLesson(outline, target.lessonId)
+        awaitSections(repo, target)
+        val scoreTo = loadOrNull { repo.study.scoreEstimate().first() }?.total?.roundToInt()
+        val learned = lesson?.let { loadLearnedPoints(repo, it.newPointIds) }.orEmpty()
+        return LessonCompletionData(
+            nextCourseLesson = lesson?.let { nextCourseLesson(outline, it.id) },
+            scoreFrom = scoreFrom,
+            scoreTo = scoreTo,
+            learnedPoints = learned,
+            quizRate = quizRate,
+        )
+    }
+
+    /** v1：完成节点后从课程树取下一个 Available 且带课时的节点（沿用 [nextLessonAfter]）。 */
+    private suspend fun loadV1Next(): NextLesson? {
+        val tree = loadOrNull { v1.courses.tree(courseId).first() } ?: return null
+        return nextLessonAfter(tree, nodeId)
+    }
+
+    /**
+     * 等 v2 的环节完成写进本机进度。作答桥接在 complete 事件里异步写，直接读预计分数可能读早；
+     * 最多等 [COMPLETION_WAIT_MS]，超时按没等到处理。
+     */
+    private suspend fun awaitSections(repo: RepositoriesV2, target: PlayIds.Target.Lesson) {
+        val expected = target.section?.let(::listOf) ?: SectionKind.ALL
+        try {
+            withTimeoutOrNull(COMPLETION_WAIT_MS) {
+                repo.study.lessonProgress(courseId).first { progress ->
+                    val current = progress.firstOrNull { it.lessonId == target.lessonId }
+                    current != null && expected.all { it in current.sectionsDone }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // 进度读取失败不影响完成页；分数与考点按当时的数据显示
+        }
+    }
+
+    /** 本课 newPointIds 中此刻 mastered 的考点，按大纲顺序取显示名。 */
+    private suspend fun loadLearnedPoints(repo: RepositoriesV2, pointIds: List<String>): List<LearnedPoint> {
+        val states = loadOrNull { repo.study.knowledgeStates().first() } ?: return emptyList()
+        val mastered = pointIds.distinct().filter { states[it]?.mastered == true }
+        if (mastered.isEmpty()) return emptyList()
+        val points = loadOrNull { repo.syllabus.pointsByIds(mastered) } ?: return emptyList()
+        return points.mapNotNull { it.toLearnedPoint() }
+    }
+
+    private companion object {
+        /** 等异步环节完成的时长；超时只影响分数 / 考点是否立刻反映本次作答。 */
+        const val COMPLETION_WAIT_MS = 1_500L
+    }
+}
+
+/** 课程大纲里按单元 order + 课 order 排好，取当前课的下一节；找不到当前课或已是最后一课时为 null。 */
+internal fun nextCourseLesson(outline: CourseOutline, lessonId: String): CourseNextLesson? {
+    val ordered = outline.units.sortedBy { it.order }
+        .flatMap { unit -> unit.lessons.sortedBy { it.order } }
+    val index = ordered.indexOfFirst { it.id == lessonId }
+    if (index < 0) return null
+    return ordered.getOrNull(index + 1)?.let { CourseNextLesson(it.id) }
+}
+
+/**
+ * 本课小测的首轮正确率（0–1），没有可判分的小测题时为 null。
+ * 首轮 = 本次作答；跳过的题不进分母，展示类与不支持的题不算。
+ */
+internal fun quizCorrectRate(state: LessonState, lesson: Lesson, catalog: StepCatalog): Float? {
+    val quiz = lesson.steps.filter { it.section == SectionKind.QUIZ }
+    if (quiz.isEmpty()) return null
+    val answerable = quiz.filter { step ->
+        val skipped = step.skippable?.let { it in state.skippedCategories } == true
+        if (skipped) {
+            false
+        } else {
+            val resolution = StepResolver.resolve(step, catalog, StepMode.Learn)
+            (resolution as? Resolution.Playable)?.plugin?.answerable == true
+        }
+    }
+    if (answerable.isEmpty()) return null
+    val wrong = state.wrongStepIds.toSet()
+    return answerable.count { it.id !in wrong }.toFloat() / answerable.size
+}
+
+/** 考点 → 完成页标签：词 / 字显示汉字，语法显示标题（缺失时退回 pattern）。 */
+internal fun KnowledgePoint.toLearnedPoint(): LearnedPoint? = when (this) {
+    is KnowledgePoint.Word -> LearnedPoint(id = id, hanzi = hanzi)
+    is KnowledgePoint.Char -> LearnedPoint(id = id, hanzi = char)
+    is KnowledgePoint.Grammar -> LearnedPoint(id = id, title = title, fallback = pattern)
+    is KnowledgePoint.Topic -> LearnedPoint(id = id, title = title)
+    is KnowledgePoint.QuestionType -> LearnedPoint(id = id, title = name)
+    is KnowledgePoint.Unknown -> null
+}
+
+/** 按 id 找课；单元与课都按 order 排序，不依赖仓库返回顺序。 */
+private fun findLesson(outline: CourseOutline, lessonId: String): LessonOutline? =
+    outline.units.sortedBy { it.order }
+        .flatMap { unit -> unit.lessons.sortedBy { it.order } }
+        .firstOrNull { it.id == lessonId }
+
+/** 辅助请求失败按 null 降级；协程取消照常抛出，不吞掉。 */
+private suspend fun <T> loadOrNull(block: suspend () -> T): T? = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
+}

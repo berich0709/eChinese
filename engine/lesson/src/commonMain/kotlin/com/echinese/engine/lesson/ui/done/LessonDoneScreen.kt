@@ -68,6 +68,14 @@ fun LessonDoneScreen(
     onNext: (() -> Unit)? = null,
     /** 点词发音；为空时不显示发音图标。 */
     onPlayWord: ((LearnedWord) -> Unit)? = null,
+    /** 本课开始前的预计分数；与 [scoreTo] 同时有值时才显示「预计分数」卡（P14）。 */
+    scoreFrom: Int? = null,
+    /** 本课完成后的预计分数；与 [scoreFrom] 同时有值时才显示。 */
+    scoreTo: Int? = null,
+    /** 本课新考点里已经掌握的（P14「学会的考点」）；为空时不显示这一区块。 */
+    learnedPoints: List<LearnedPoint> = emptyList(),
+    /** 「再练一遍本课」：小测正确率低于 60% 时由宿主传入；为空时次按钮维持原行为。 */
+    onRetryLesson: (() -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     val words = learnedWords.take(MAX_LEARNED_WORDS)
@@ -93,6 +101,12 @@ fun LessonDoneScreen(
             ) {
                 item { DoneHero(stars = state.stars, subtitle = subtitle) }
                 item { StatsRow(state) }
+                if (scoreFrom != null && scoreTo != null) {
+                    item { EstimatedScoreCard(scoreFrom = scoreFrom, scoreTo = scoreTo) }
+                }
+                if (learnedPoints.isNotEmpty()) {
+                    item { LearnedPointsCard(learnedPoints) }
+                }
                 if (words.isNotEmpty()) {
                     item {
                         LearnedWordsTitle(Modifier.padding(top = t.spacing.lg, bottom = t.spacing.xs))
@@ -113,7 +127,7 @@ fun LessonDoneScreen(
                     }
                 }
             }
-            DoneBottom(isGuest, onNext, onContinue, onSignUp)
+            DoneBottom(isGuest, onNext, onContinue, onSignUp, onRetryLesson)
         }
     }
 }
