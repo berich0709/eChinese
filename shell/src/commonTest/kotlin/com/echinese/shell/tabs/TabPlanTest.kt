@@ -15,7 +15,7 @@ class TabPlanTest {
     private val orgStudent = Session("u-1", orgIds = listOf("org-jaya"))
     private val personalStudent = Session("u-2")
 
-    /** 注册表里假设还有练习、AI 老师两个 Tab；默认配置里都没有，所以都不显示。 */
+    /** 注册表里假设还有 AI 老师、班级两个 Tab；默认配置里都没有，所以都不显示。 */
     private val registered = listOf(
         FakeTab("learn"),
         FakeTab("ai"),
@@ -28,20 +28,14 @@ class TabPlanTest {
     private fun types(tabs: List<TabEntry>): List<String> = tabs.map { it.type }
 
     @Test
-    fun `默认配置是学习 考试 班级 我的，练习与 AI 老师不作为 Tab`() {
+    fun `默认配置是学习 练习 备考 我的`() {
         val config = AppConfig().tabs
-        assertEquals(listOf("learn", "exam", "class", "me"), config)
+        assertEquals(listOf("learn", "practice", "exam", "me"), config)
 
         assertEquals(config, types(planTabs(registered, config, orgStudent)))
-        assertEquals(
-            listOf("learn", "exam", "me"),
-            types(planTabs(registered, config, personalStudent)),
-        )
-        assertEquals(
-            listOf("learn", "exam", "me"),
-            types(planTabs(registered, config, null)),
-        )
-        assertTrue(planTabs(registered, config, orgStudent).none { it.type == "practice" || it.type == "ai" })
+        assertEquals(config, types(planTabs(registered, config, personalStudent)))
+        assertEquals(config, types(planTabs(registered, config, null)))
+        assertTrue(planTabs(registered, config, orgStudent).none { it.type == "class" || it.type == "ai" })
     }
 
     @Test
@@ -125,18 +119,11 @@ class TabPlanTest {
     }
 
     @Test
-    fun `练习 Tab 从默认配置去掉后，已注册但未配置的 Tab 不显示`() {
-        val planned = planTabs(registered, AppConfig().tabs, orgStudent)
-        assertTrue(planned.none { it.type == "practice" })
-        assertEquals(listOf("learn", "exam", "class", "me"), types(planned))
-    }
-
-    @Test
-    fun `切换到已移除的练习 Tab 时回退到第一个配置 Tab`() {
+    fun `当前 Tab 是默认配置外的班级时回退到第一个配置 Tab`() {
         val planned = planTabs(registered, AppConfig().tabs, orgStudent)
         val nav = NavState()
-        nav.switchTab("practice")
-        assertEquals("practice", nav.currentTab)
+        nav.switchTab("class")
+        assertEquals("class", nav.currentTab)
 
         fallbackTab(planned, nav.currentTab)?.let(nav::switchTab)
         assertEquals("learn", nav.currentTab)

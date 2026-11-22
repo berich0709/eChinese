@@ -2,13 +2,12 @@ package com.echinese.shell.tabs
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionLevel
@@ -16,141 +15,146 @@ import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
 import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
 import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.model.Langs
-import com.echinese.core.model.account.Session
 import com.echinese.core.model.config.AppConfig
+import com.echinese.core.model.v2.Goal
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.App
 import com.echinese.shell.AppGraph
 import com.echinese.shell.Plugins
 import io.github.takahirom.roborazzi.captureRoboImage
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * TB-01 整机截图与 Tab 断言：
- * - tabbar_new：默认配置（学习 / 考试 / 班级 / 我的），机构学员可见配置里的全部 Tab；
- * - exam_tab_wrongbook：考试 Tab 的错题本行（数量来自 LearningRepository.wrongBook）；
- * - profile_wordbook：「我的」的生词本 / 拼音表两行（数量来自 wordBook）。
- * 另外断言今日复习卡仍在学习页（练习 Tab 归位后复习入口留在学习页）。
- * 本测试按「配置 ∩ 注册表」断言。
+ * V-20：v2 四个 Tab 的整机截图与内容断言。
+ *
+ * - tabBarV2：默认配置（学习 / 练习 / 备考 / 我的）的文案与顺序，截图 tabs_v2；
+ * - learnTabShowsScoreAndToday：学习首页有预计分数卡（P05）与今天卡；
+ * - practiceTabShowsDueAndLibrary：练习首页有「复习到期」入口与知识库；
+ * - prepTabShowsScoreAndParts：备考首页有预计分数与听 / 读 / 写分项；
+ * - meTabShowsGoalAndReport：我的页有目标卡与本周周报入口。
+ *
+ * 演示内容只有 HSK 3 一门课（core/data/mock/v2/courses.json），所以测试统一把目标设在 3 级；
+ * 数据来自 AppGraph 的 v2 仓库，不联网。
  */
 @OptIn(ExperimentalTestApi::class)
 class TabsShotTest {
     private val strings = Strings(Langs.ID, Plugins.strings)
 
     @Test
-    fun tabBarNew() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = AppGraph(fakePlatform())
+    fun tabBarV2() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
+        waitForText(strings["learn.study.score.estimate"])
 
-        val session = graph.repos.account.session.value
-        assertTrue(session?.orgIds?.isNotEmpty() == true, "Mock 演示用户是机构学员")
         val registered = Plugins.tabs(graph)
-        val planned = planTabs(registered, AppConfig().tabs, session)
-        val configured = AppConfig().tabs.filter { type -> registered.any { it.type == type } }
+        val planned = planTabs(registered, AppConfig().tabs, graph.repos.account.session.value)
+        assertEquals(listOf("learn", "practice", "exam", "me"), planned.map { it.type }, "默认配置的 4 个 Tab")
+        assertEquals(
+            listOf(
+                strings["learn.tab"],
+                strings["practice.tab"],
+                strings["exam.tab"],
+                strings["profile.me.tab"],
+            ),
+            tabLabels(),
+            "Tab 栏按默认配置的顺序显示 4 个文案",
+        )
+        onRoot().captureRoboImage("build/outputs/roborazzi/tabs_v2.png")
 
-        assertEquals(configured, planned.map { it.type }, "Tab 顺序跟随配置")
-        assertEquals(planned.map { strings[it.labelKey] }, tabLabels(), "Tab 栏按配置顺序显示")
-        assertTrue(planned.none { it.type == "practice" }, "练习不再作为 Tab")
-
-        onRoot().captureRoboImage("build/outputs/roborazzi/tabbar_new.png")
-
-        // 每个可见 Tab 都能打开；学习是当前页，跳过。Tab 项是唯一的 selectable 节点，按位置点击，
-        // 不依赖标签文字（页面里可能出现同样的词）。
-        planned.drop(1).forEachIndexed { offset, tab ->
-            onAllNodes(isSelectable())[offset + 1].performClick()
+        // 每个 Tab 都能打开：按位置点击 Tab 项，避免和页面标题里的同名文字混淆。
+        planned.forEachIndexed { index, tab ->
+            onAllNodes(isSelectable())[index].performClick()
             waitForIdle()
-            assertEquals(tab.type, graph.nav.currentTab, "点击应切到 ${tab.type}")
+            assertEquals(tab.type, graph.nav.currentTab, "点击第 ${index + 1} 个 Tab 应切到 ${tab.type}")
         }
     }
 
     @Test
-    fun tabBarHidesClassForPersonalStudent() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = AppGraph(fakePlatform())
-        runBlocking { graph.repos.account.signIn(Session("u-personal")) }
+    fun learnTabShowsScoreAndToday() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
 
-        val registered = Plugins.tabs(graph)
-        val planned = planTabs(registered, AppConfig().tabs, graph.repos.account.session.value)
-        assertTrue(planned.none { it.type == "class" }, "非机构用户没有班级 Tab")
-        assertTrue(planned.none { it.type == "practice" }, "练习不再作为 Tab")
-        // 学习 / 考试 / 我的，顺序不变
-        assertEquals(
-            AppConfig().tabs.filter { it != "class" }.filter { type -> registered.any { it.type == type } },
-            planned.map { it.type },
+        waitForText(strings["learn.study.score.estimate"])
+        waitForText(strings["learn.study.today.start"].uppercase())
+        assertTrue(
+            onAllNodesWithText(strings["learn.study.today.title"].substringBefore("{0}").trim(), substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty(),
+            "学习首页有今天卡",
         )
-        assertEquals(planned.map { strings[it.labelKey] }, tabLabels())
-        assertTrue(onAllNodesWithText(strings["class.tab"]).fetchSemanticsNodes().isEmpty(), "Tab 栏没有班级")
+        onRoot().captureRoboImage("build/outputs/roborazzi/tab_learn.png")
     }
 
     @Test
-    fun examTabWrongBook() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = AppGraph(fakePlatform())
+    fun practiceTabShowsDueAndLibrary() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        onAllNodesWithText(strings["exam.tab"])[0].performClick()
-        waitForIdle()
+        openTab(1)
 
-        // 滚到分部练附近，让错题本行和定级测试入口同时在画面里
-        onNode(hasScrollAction()).performScrollToIndex(EXAM_SECTION_INDEX)
-        waitForIdle()
-        val wrongCount = runBlocking { graph.repos.learning.wrongBook().first().size }
-        assertTrue(onAllNodesWithText(strings["exam.wrongbook"]).fetchSemanticsNodes().isNotEmpty(), "考试 Tab 有错题本行")
-        assertTrue(
-            onAllNodesWithText(strings.format("exam.wrongbook_count", wrongCount)).fetchSemanticsNodes().isNotEmpty(),
-            "错题本行显示数量 $wrongCount",
-        )
-        onRoot().captureRoboImage("build/outputs/roborazzi/exam_tab_wrongbook.png")
+        waitForText(strings["practice.home.due.title"])
+        waitForText(strings["practice.home.kb.title"])
+        onRoot().captureRoboImage("build/outputs/roborazzi/tab_practice.png")
     }
 
     @Test
-    fun profileWordBook() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = AppGraph(fakePlatform())
+    fun prepTabShowsScoreAndParts() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        onAllNodesWithText(strings["profile.tab"])[0].performClick()
-        waitForIdle()
+        openTab(2)
 
-        val words = runBlocking { graph.repos.learning.wordBook().first().size }
-        assertTrue(onAllNodesWithText(strings["profile.row.words"]).fetchSemanticsNodes().isNotEmpty(), "「我的」有生词本行")
+        waitForText(strings["exam.prep.title"])
+        waitForText(strings["exam.prep.score_estimate"])
+        waitForText(strings["exam.prep.drills_title"])
         assertTrue(
-            onAllNodesWithText(strings.format("profile.words_count", words)).fetchSemanticsNodes().isNotEmpty(),
-            "生词本行显示数量 $words",
+            onAllNodesWithText(strings["exam.prep.part.listening"]).fetchSemanticsNodes().isNotEmpty(),
+            "备考首页有听 / 读 / 写分项",
         )
-        assertTrue(onAllNodesWithText(strings["profile.row.pinyin"]).fetchSemanticsNodes().isNotEmpty(), "「我的」有拼音表行")
-        onRoot().captureRoboImage("build/outputs/roborazzi/profile_wordbook.png")
+        onRoot().captureRoboImage("build/outputs/roborazzi/tab_exam.png")
     }
 
     @Test
-    fun learnTabShowsReviewDue() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = AppGraph(fakePlatform())
+    fun meTabShowsGoalAndReport() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
+        openTab(3)
 
-        val due = runBlocking { graph.repos.learning.reviewQueue().first().dueToday.size }
-        assertTrue(
-            onAllNodesWithText(strings["learn.home.review.title"]).fetchSemanticsNodes().isNotEmpty(),
-            "学习页有今日复习卡",
-        )
-        assertTrue(
-            onAllNodesWithText(strings.format("learn.home.review.due", due)).fetchSemanticsNodes().isNotEmpty(),
-            "复习卡显示 $due 个到期",
-        )
+        waitForText(strings["profile.me.goal.title"])
+        waitForText(strings["profile.me.row.report"])
+        onRoot().captureRoboImage("build/outputs/roborazzi/tab_me.png")
+    }
+
+    /** 演示内容只有 HSK 3：先把目标设好，首页才有分数、今天与知识库，不走首次使用引导。 */
+    private fun graphWithGoal(): AppGraph {
+        val graph = AppGraph(fakePlatform())
+        runBlocking { graph.v2.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
+        return graph
+    }
+
+    private fun ComposeUiTest.openTab(index: Int) {
+        onAllNodes(isSelectable())[index].performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.waitForText(text: String) {
+        waitUntil(timeoutMillis = 3_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** 底部 Tab 栏的标签，从左到右；Tab 项是唯一的 selectable 节点。 */
-    private fun androidx.compose.ui.test.ComposeUiTest.tabLabels(): List<String> =
+    private fun ComposeUiTest.tabLabels(): List<String> =
         onAllNodes(isSelectable()).fetchSemanticsNodes()
             .sortedBy { it.boundsInRoot.left }
             .map { node -> node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty() }
 
     private companion object {
-        /** exam LazyColumn 里「分部练」标题的 index：header、模考标题、3 张模考、分部练标题。 */
-        const val EXAM_SECTION_INDEX = 5
+        /** 演示内容只有 HSK 3 一门课。 */
+        const val DEMO_LEVEL = 3
     }
 }
