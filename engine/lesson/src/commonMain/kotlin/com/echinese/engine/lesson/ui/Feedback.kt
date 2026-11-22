@@ -44,8 +44,8 @@ import com.echinese.engine.step.api.StepHost
 
 /**
  * 反馈浮层（原型 .fb）：固定在底部按钮上方，覆盖在内容上，不改变页面高度。
- * 对 / 错显示标题（按步骤序号轮换）、标准答案和这道题的讲解；待出分用中性色，不显示对错；
- * 答对时显示 XP，右上角保持「问 AI」入口（没有 AI 服务时隐藏，离线时置灰并提示）。
+ * 对 / 错显示标题（按步骤序号轮换）和这道题的讲解；答错再列标准答案，答对不重复列答案。
+ * 待出分用中性色，不显示对错；答对时显示 XP，右上角保持「问 AI」入口（没有 AI 服务时隐藏，离线时置灰并提示）。
  */
 @Composable
 internal fun FeedbackPanel(
@@ -82,7 +82,13 @@ internal fun FeedbackPanel(
         FeedbackTone.Bad -> EIcons.X
         FeedbackTone.Pending -> EIcons.Clock
     }
-    val answer = answerTextFor(state.resolution as? Resolution.Playable, graded?.detail?.get("expected"))
+    // 答对时讲解已经说明意思，不再重复列正确答案；答错才显示（布尔答案显示「对 / 错」）。
+    // 待出分没有 detail.expected，保持不显示答案。
+    val answer = if (tone == FeedbackTone.Ok) {
+        null
+    } else {
+        answerTextFor(state.resolution as? Resolution.Playable, graded?.detail?.get("expected"), s)
+    }
     val shape = RoundedCornerShape(topStart = t.radii.sheet, topEnd = t.radii.sheet)
 
     Box(
@@ -131,10 +137,6 @@ internal fun FeedbackPanel(
                     EText(s["lesson.answer"], style = TextStyles.Body, color = t.colors.ink2)
                     Spacer(Modifier.width(t.spacing.xs))
                     EText(answer, style = TextStyles.Title, color = t.colors.ink, modifier = Modifier.weight(1f))
-                    if (tone == FeedbackTone.Ok && xpGain > 0) {
-                        Spacer(Modifier.width(t.spacing.sm))
-                        XpBadge(xpGain)
-                    }
                 }
             } else if (tone == FeedbackTone.Ok && xpGain > 0) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { XpBadge(xpGain) }

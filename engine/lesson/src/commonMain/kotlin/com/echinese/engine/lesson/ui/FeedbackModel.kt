@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 /** 反馈浮层的三种语义：答对、答错、待出分。展示类和不认识的判分结果返回 null（不弹浮层）。 */
 internal enum class FeedbackTone { Ok, Bad, Pending }
@@ -57,9 +58,15 @@ private fun rotation(index: Int, count: Int): Int = ((index % count) + count) % 
 /**
  * 标准答案文字：先问插件把 expected 转成人能看懂的文字（单选把选项 id 转成「菜单 càidān」），
  * 插件返回 null 或转换失败时退回通用规则 [expectedAnswerText]。
- * 插件可能对坏数据抛异常（契约要求返回 null），引擎仍然兜底，不能因为展示答案而崩溃。
+ * 判断题这类布尔答案插件不实现 answerText：引擎按期望值的 JSON 类型兜底成「对 / 错」，
+ * 不把 JSON 的 true / false 画到屏幕上。插件可能对坏数据抛异常（契约要求返回 null），
+ * 引擎仍然兜底，不能因为展示答案而崩溃。
  */
-internal fun answerTextFor(playable: Resolution.Playable?, expected: JsonElement?): String? {
+internal fun answerTextFor(
+    playable: Resolution.Playable?,
+    expected: JsonElement?,
+    strings: Strings,
+): String? {
     val fromPlugin = if (playable != null && expected != null && expected !is JsonNull) {
         try {
             playable.plugin.convertAnswerText(playable.payload, expected)
@@ -69,7 +76,23 @@ internal fun answerTextFor(playable: Resolution.Playable?, expected: JsonElement
     } else {
         null
     }
-    return fromPlugin?.takeIf { it.isNotBlank() } ?: expectedAnswerText(expected)
+    return fromPlugin?.takeIf { it.isNotBlank() }
+        ?: booleanAnswerText(expected, strings)
+        ?: expectedAnswerText(expected)
+}
+
+/**
+ * 期望值是 JSON 布尔（不是字符串 "true" / "false"）时用文案 lesson.answer.true / lesson.answer.false。
+ * 只处理布尔：其他类型返回 null，交给 [expectedAnswerText] 的通用显示。
+ */
+private fun booleanAnswerText(expected: JsonElement?, strings: Strings): String? {
+    val primitive = expected as? JsonPrimitive ?: return null
+    if (primitive.isString) return null
+    return when (primitive.booleanOrNull) {
+        true -> strings["lesson.answer.true"]
+        false -> strings["lesson.answer.false"]
+        null -> null
+    }
 }
 
 /** 引擎持有的是 StepPlugin<*, *>；和 engine:step 的 encodeResponse 一样，只在这里做不安全转换。 */

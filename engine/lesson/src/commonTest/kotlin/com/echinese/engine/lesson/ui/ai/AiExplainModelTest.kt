@@ -1,10 +1,12 @@
 package com.echinese.engine.lesson.ui.ai
 
 import androidx.compose.runtime.Composable
+import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.ai.AiFailure
 import com.echinese.core.model.content.Step
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.lesson.LessonStrings
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPhase
@@ -21,6 +23,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AiExplainModelTest {
+    private val strings = Strings("id", listOf(LessonStrings))
+
     @Test fun 没有AI服务时问AI入口隐藏() {
         assertEquals(AskAiState.Hidden, askAiState(available = false, online = true))
         assertEquals(AskAiState.Hidden, askAiState(available = false, online = false))
@@ -53,7 +57,7 @@ class AiExplainModelTest {
     }
 
     @Test fun explain请求带作答JSON标准答案和讲解语言() {
-        val request = aiExplainRequest(state(), "id")
+        val request = aiExplainRequest(state(), "id", strings)
         assertEquals("s1", request.stepId)
         assertEquals("id", request.lang)
         assertEquals("菜单", request.answerText)
@@ -61,7 +65,7 @@ class AiExplainModelTest {
     }
 
     @Test fun 没有作答时explain请求的response为空() {
-        val request = aiExplainRequest(state(response = null), "id")
+        val request = aiExplainRequest(state(response = null), "id", strings)
         assertNull(request.response)
         assertEquals("菜单", request.answerText)
     }

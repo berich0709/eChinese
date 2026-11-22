@@ -1,6 +1,7 @@
 package com.echinese.engine.lesson.ui.ai
 
 import androidx.compose.runtime.Immutable
+import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.ai.AiFailure
 import com.echinese.core.model.ai.AiMessage
@@ -50,9 +51,9 @@ internal data class AiExplainRequest(
 
 /**
  * 从课时状态组装 explain 参数。作答用插件自己的编码（和判分上报同一份 JSON），
- * 标准答案文字复用反馈条的转换规则；插件抛异常时降级为 null，不阻断讲解。
+ * 标准答案文字复用反馈条的转换规则（含判断题布尔答案）；插件抛异常时降级为 null，不阻断讲解。
  */
-internal fun aiExplainRequest(state: LessonState, lang: LangCode): AiExplainRequest {
+internal fun aiExplainRequest(state: LessonState, lang: LangCode, strings: Strings): AiExplainRequest {
     val playable = state.resolution as? Resolution.Playable
     val expected = (state.result as? ScoreResult.Graded)?.detail?.get("expected")
     return AiExplainRequest(
@@ -67,7 +68,7 @@ internal fun aiExplainRequest(state: LessonState, lang: LangCode): AiExplainRequ
                 }
             }
         },
-        answerText = answerTextFor(playable, expected),
+        answerText = answerTextFor(playable, expected, strings),
         lang = lang,
     )
 }

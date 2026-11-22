@@ -3,9 +3,11 @@ package com.echinese.engine.lesson.ui
 import androidx.compose.runtime.Composable
 import com.echinese.core.designsystem.i18n.StringTable
 import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.content.Step
 import com.echinese.core.model.score.Grader
 import com.echinese.core.model.score.ScoreResult
+import com.echinese.engine.lesson.LessonStrings
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPlugin
@@ -20,8 +22,13 @@ import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class FeedbackModelTest {
+    private val zhStrings = Strings("zh", listOf(LessonStrings))
+    private val idStrings = Strings("id", listOf(LessonStrings))
+    private val enStrings = Strings("en", listOf(LessonStrings))
+
     @Test fun 已出分按对错区分() {
         assertEquals(FeedbackTone.Ok, feedbackTone(ScoreResult.Graded(1.0)))
         assertEquals(FeedbackTone.Bad, feedbackTone(ScoreResult.Graded(0.0)))
@@ -105,20 +112,41 @@ class FeedbackModelTest {
     }
 
     @Test fun 插件不提供答案文字时用通用显示() {
-        assertEquals("菜单", answerTextFor(playable(PlainAnswer), JsonPrimitive("菜单")))
-        assertEquals("菜单", answerTextFor(null, JsonPrimitive("菜单")))
+        assertEquals("菜单", answerTextFor(playable(PlainAnswer), JsonPrimitive("菜单"), zhStrings))
+        assertEquals("菜单", answerTextFor(null, JsonPrimitive("菜单"), zhStrings))
     }
 
     @Test fun 插件提供答案文字时优先用插件并保留多行() {
-        assertEquals("菜单 càidān\nbaris kedua", answerTextFor(playable(ChoiceAnswer), JsonPrimitive("菜单")))
+        assertEquals("菜单 càidān\nbaris kedua", answerTextFor(playable(ChoiceAnswer), JsonPrimitive("菜单"), zhStrings))
     }
 
     @Test fun 插件转换抛异常时退回通用显示() {
-        assertEquals("菜单", answerTextFor(playable(BrokenAnswer), JsonPrimitive("菜单")))
+        assertEquals("菜单", answerTextFor(playable(BrokenAnswer), JsonPrimitive("菜单"), zhStrings))
     }
 
     @Test fun 插件返回空白时退回通用显示() {
-        assertEquals("菜单", answerTextFor(playable(BlankAnswer), JsonPrimitive("菜单")))
+        assertEquals("菜单", answerTextFor(playable(BlankAnswer), JsonPrimitive("菜单"), zhStrings))
+    }
+
+    @Test fun 布尔答案用对错文案而不是原始JSON() {
+        assertEquals("对", answerTextFor(playable(PlainAnswer), JsonPrimitive(true), zhStrings))
+        assertEquals("错", answerTextFor(playable(PlainAnswer), JsonPrimitive(false), zhStrings))
+        assertEquals("Benar", answerTextFor(playable(PlainAnswer), JsonPrimitive(true), idStrings))
+        assertEquals("Salah", answerTextFor(playable(PlainAnswer), JsonPrimitive(false), idStrings))
+        assertEquals("True", answerTextFor(playable(PlainAnswer), JsonPrimitive(true), enStrings))
+        assertEquals("False", answerTextFor(playable(PlainAnswer), JsonPrimitive(false), enStrings))
+    }
+
+    @Test fun 插件提供答案文字时优先于布尔兜底() {
+        assertEquals("菜单 càidān\nbaris kedua", answerTextFor(playable(ChoiceAnswer), JsonPrimitive(false), zhStrings))
+    }
+
+    @Test fun 字符串形式的布尔不当作布尔答案() {
+        assertEquals("false", answerTextFor(playable(PlainAnswer), JsonPrimitive("false"), zhStrings))
+    }
+
+    @Test fun 文案表三种语言键完整() {
+        assertTrue(LessonStrings.problems().isEmpty(), LessonStrings.problems().joinToString())
     }
 }
 

@@ -104,6 +104,7 @@ fun LessonScreen(
         cues.play(cue?.sfx, cue?.haptic)
     }
     val t = LocalTokens.current
+    val strings = LocalStrings.current
     val tone = feedbackTone(state.result)
     val feedbackVisible = state.phase == StepPhase.Checked && state.answerable && tone != null
     val progressOffset = LocalLessonProgressOffset.current
@@ -140,8 +141,8 @@ fun LessonScreen(
     InterceptBack { if (showAi) showAi = false else showExit = !showExit }
     // AI 讲解：入口在反馈条上，面板挂在页面根部（遮罩盖住整页）；没有 AI 服务时（考试模式）不组合。
     val ai = LocalLessonAi.current
-    val explainRequest = remember(state, ai) {
-        if (ai != null) aiExplainRequest(state, host.explainLang) else null
+    val explainRequest = remember(state, ai, strings) {
+        if (ai != null) aiExplainRequest(state, host.explainLang, strings) else null
     }
     // 点字查词：整页共用一个控制器，面板挂在根部（遮罩盖住整页）；换题时关闭
     val lookup = rememberLookupController()
