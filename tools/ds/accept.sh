@@ -13,9 +13,11 @@ R=$(ls "$DIR"/review-*.md 2>/dev/null | sort -V | tail -1 || true)
 WT="$(dirname "$ROOT")/echinese-v2-wt/${ID}"
 AUTHOR=(-c user.name=berich0709 -c user.email=xupangpang0709@gmail.com)
 TRAILER="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-( cd "$WT" && git add -A && git "${AUTHOR[@]}" commit -qm "$MSG
+( cd "$WT" && git add -A && { git diff --cached --quiet || git "${AUTHOR[@]}" commit -qm "$MSG
 
-$TRAILER" )
+$TRAILER"; } )
+# 主分支在验收期间可能前进了（Claude 的契约 / 卡片提交）：先把卡的分支变基到最新 main
+( cd "$WT" && git rebase -q main )
 git merge -q --ff-only "ds/${ID}"
 git worktree remove "$WT" 2>/dev/null || true
 if [ -d "$WT" ] && git merge-base --is-ancestor "ds/${ID}" main; then rm -rf "$WT"; git worktree prune; fi
