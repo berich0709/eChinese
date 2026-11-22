@@ -1,6 +1,7 @@
 package com.echinese.feature.profile.me
 
 import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.DemoDataTools
 import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.api.StudyRepository
@@ -102,12 +103,28 @@ internal fun meRepositories(
     report: WeeklyReport = testWeeklyReport(),
     favorites: Set<String> = (1..15).map { "W-$it" }.toSet(),
     week: String = TEST_WEEK,
+    demo: DemoDataTools? = null,
 ): RepositoriesV2 = RepositoriesV2(
     syllabus = EmptySyllabusRepository,
     courses = EmptyCourseRepository,
     study = FakeStudyRepository(goal, history, summaries, report, favorites, week),
     speech = EmptySpeechRepository,
+    demo = demo,
 )
+
+/** 演示数据工具的假实现：只记录调用次数，不写任何数据。 */
+internal class FakeDemoTools : DemoDataTools {
+    var loadCalls = 0
+    var clearCalls = 0
+
+    override suspend fun loadDemoHistory() {
+        loadCalls += 1
+    }
+
+    override suspend fun clearAll() {
+        clearCalls += 1
+    }
+}
 
 private class FakeStudyRepository(
     goal: Goal?,

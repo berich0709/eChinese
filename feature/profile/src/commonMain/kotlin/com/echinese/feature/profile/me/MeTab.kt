@@ -45,6 +45,7 @@ class MeTab(
         MeScreen(
             state = state,
             nav = nav,
+            demo = repos.demo,
             onUiLang = { lang -> scope.launch { model.selectUiLang(lang) } },
             onExplainLang = { lang -> scope.launch { model.selectExplainLang(lang) } },
             onPinyinDisplay = { value -> scope.launch { model.selectPinyinDisplay(value) } },

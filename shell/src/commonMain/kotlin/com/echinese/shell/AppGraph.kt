@@ -26,10 +26,12 @@ import com.echinese.core.data.mock.MockSyncApi
 import com.echinese.core.data.learning.DbLearningRepository
 import com.echinese.core.data.study.AttemptBridge
 import com.echinese.core.data.study.DbStudyStore
+import com.echinese.core.data.study.DemoSeed
 import com.echinese.core.data.study.LocalStudyRepository
 import com.echinese.core.data.study.MemoryStudyStore
 import com.echinese.core.data.study.PaperHistory
 import com.echinese.core.data.study.PaperResultOverlay
+import com.echinese.core.data.study.StudyStore
 import com.echinese.core.data.study.V2CourseBridge
 import com.echinese.core.data.study.V2PaperBridge
 import com.echinese.core.data.db.createDatabase
@@ -81,19 +83,22 @@ class AppGraph(
     private val v2Content = MockContentApiV2()
     private val v2Syllabus = CachedSyllabusRepository(v2Content, db)
     private val v2Courses = CachedCourseRepositoryV2(v2Content, db)
+    /** 学习记录存储：演示数据工具与学习仓库共用同一个实例（DemoSeed 直接写库，仓库通过 observe 刷新）。 */
+    private val v2Store: StudyStore = db?.let(::DbStudyStore) ?: MemoryStudyStore()
     /** zone 用 LocalStudyRepository 的默认值（设备时区）：shell 不直接依赖 kotlinx-datetime。 */
-    private val v2Study = LocalStudyRepository(
-        db?.let(::DbStudyStore) ?: MemoryStudyStore(),
-        v2Courses,
-        v2Syllabus,
-        platform.clock,
-    )
+    private val v2Study = LocalStudyRepository(v2Store, v2Courses, v2Syllabus, platform.clock)
     val v2: RepositoriesV2 = RepositoriesV2(
         syllabus = v2Syllabus,
         // Q-06 ④：备考页的模考行要看到本机交卷成绩（PaperHistory），不只内容里的 lastResult。
         courses = PaperResultOverlay(v2Courses, v2Study),
         study = v2Study,
         speech = MockSpeechRepository(),
+        // Q-02：演示包才提供「载入 3 周 / 清空」工具，Mock / Real 为 null（界面不显示演示专区）。
+        demo = if (mode == DataSourceMode.Demo) {
+            DemoSeed(v2Store, v2Courses, v2Syllabus, platform.clock)
+        } else {
+            null
+        },
     )
     /** P23 模考报告要「和上次比」：本机学习仓库同时保存最近两次交卷成绩。 */
     val paperHistory: PaperHistory = v2Study

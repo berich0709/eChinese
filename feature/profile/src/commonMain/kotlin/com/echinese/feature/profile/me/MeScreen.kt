@@ -17,13 +17,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.echinese.core.data.api.DemoDataTools
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.button.SmallButton
+import com.echinese.core.designsystem.components.overlay.ConfirmSheet
+import com.echinese.core.designsystem.components.overlay.Toast
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -43,18 +47,21 @@ import com.echinese.feature.profile.ReminderSheet
 import com.echinese.feature.profile.SoundSheet
 import com.echinese.feature.profile.languageName
 import com.echinese.feature.profile.reminderValueText
+import kotlinx.coroutines.launch
 
 /** 「我的」页里的面板：语言（界面 / 讲解 / 拼音）、声音与震动、每日提醒。复用 v1 设置页的实现。 */
 private enum class MeSheet { Language, Sound, Reminder }
 
 /**
- * P24 我的：头部、目标卡、本周记录、提分曲线、周报 / 收藏 / 设置入口。
+ * P24 我的：头部、目标卡、本周记录、提分曲线、周报 / 收藏 / 设置入口；
+ * 演示包（[DemoDataTools] 不为 null）还在底部显示演示专区：载入 3 周记录 / 清空记录。
  * 整页一个 LazyColumn；设置面板只存在于页面状态，不走路由（与 v1 设置页一致）。
  */
 @Composable
 internal fun MeScreen(
     state: MeUiState,
     nav: Navigator,
+    demo: DemoDataTools?,
     onUiLang: (LangCode) -> Unit,
     onExplainLang: (LangCode) -> Unit,
     onPinyinDisplay: (String) -> Unit,
@@ -63,7 +70,44 @@ internal fun MeScreen(
     onReminderMinute: (Int?) -> Unit,
 ) {
     val t = LocalTokens.current
+    val s = LocalStrings.current
     var sheet by remember { mutableStateOf<MeSheet?>(null) }
+    var demoBusy by remember { mutableStateOf<DemoAction?>(null) }
+    var demoToast by remember { mutableStateOf<String?>(null) }
+    var confirmClear by remember { mutableStateOf(false) }
+    var openLearnAfterToast by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val demoTools = demo
+    // 演示数据工具只写本机学习记录；成功后仓库的 Flow 会自己刷新，这里只负责忙碌态与提示。
+    val onLoadDemo: () -> Unit = {
+        if (demoTools != null && demoBusy == null) {
+            openLearnAfterToast = false
+            demoBusy = DemoAction.Load
+            scope.launch {
+                val ok = runDemoAction { demoTools.loadDemoHistory() }
+                demoBusy = null
+                demoToast = s[if (ok) "profile.me.demo.loaded" else "profile.me.demo.failed"]
+            }
+        }
+    }
+    val onClearDemo: () -> Unit = {
+        if (demoTools != null && demoBusy == null) confirmClear = true
+    }
+    val onClearConfirmed: () -> Unit = {
+        confirmClear = false
+        if (demoTools != null && demoBusy == null) {
+            openLearnAfterToast = false
+            demoBusy = DemoAction.Clear
+            scope.launch {
+                val ok = runDemoAction { demoTools.clearAll() }
+                demoBusy = null
+                demoToast = s[if (ok) "profile.me.demo.cleared" else "profile.me.demo.failed"]
+                // 清空后学习首页应回到新用户流程（V-10 的「设定目标」引导卡）；
+                // 等提示条播完再切 Tab，保证用户能看到「已清空」。
+                openLearnAfterToast = ok
+            }
+        }
+    }
     Box(Modifier.fillMaxSize().background(t.colors.bg)) {
         if (state.loaded) {
             LazyColumn(
@@ -81,6 +125,16 @@ internal fun MeScreen(
                 item(key = "me-week") { WeekCard(state) }
                 item(key = "me-curve") { CurveCard(state.curve) }
                 item(key = "me-menu") { MeMenu(state, nav, onOpen = { sheet = it }) }
+                if (demoSectionVisible(demoTools)) {
+                    item(key = "me-demo") {
+                        DemoSection(
+                            demo = demoTools,
+                            busy = demoBusy,
+                            onLoad = onLoadDemo,
+                            onClear = onClearDemo,
+                        )
+                    }
+                }
             }
         }
         sheet?.let { kind ->
@@ -110,6 +164,31 @@ internal fun MeScreen(
                 )
             }
         }
+        if (confirmClear) {
+            ConfirmSheet(
+                title = s["profile.me.demo.clear_title"],
+                message = s["profile.me.demo.clear_message"],
+                primaryText = s["profile.me.demo.cancel"],
+                onPrimary = { confirmClear = false },
+                onDismiss = { confirmClear = false },
+                dangerText = s["profile.me.demo.clear_confirm"],
+                onDanger = onClearConfirmed,
+            )
+        }
+        Toast(
+            message = demoToast.orEmpty(),
+            visible = demoToast != null,
+            onDismiss = {
+                demoToast = null
+                if (openLearnAfterToast) {
+                    openLearnAfterToast = false
+                    // 先切到学习 Tab；再调一次让它清空自己的返回栈回到根页
+                    // （NavState：再次点当前 Tab 清空到根），保证看到的是首页的「设定目标」引导卡。
+                    nav.switchTab(LEARN_TAB)
+                    nav.switchTab(LEARN_TAB)
+                }
+            },
+        )
     }
 }
 
@@ -268,3 +347,6 @@ private const val DEFAULT_LEVEL = 1
 
 /** PointsRoute.kind：收藏筛选。 */
 private const val FAVORITE_KIND = "favorite"
+
+/** 学习 Tab 的 id（StudyTab.type）：清空记录后回到新用户流程。 */
+private const val LEARN_TAB = "learn"
