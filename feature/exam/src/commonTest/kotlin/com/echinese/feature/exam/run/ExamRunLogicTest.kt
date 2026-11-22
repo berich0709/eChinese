@@ -98,6 +98,15 @@ class ExamRunLogicTest {
     }
 
     @Test
+    fun 部分序号用分部下标而不是题组序号() {
+        assertEquals(1, partNumber(Position(0, 0, 0)))
+        // 同一个分部里的不同题组仍然是第 1 部分。
+        assertEquals(1, partNumber(Position(0, 2, 5)))
+        assertEquals(2, partNumber(Position(1, 0, 0)))
+        assertEquals(3, partNumber(Position(2, 1, 0)))
+    }
+
+    @Test
     fun 空题组不占题目位置() {
         val sparse = paper(
             section("one", group("g1", "a"), group("empty")),
@@ -120,6 +129,24 @@ class ExamRunLogicTest {
     fun 头部标题组合等级和试卷名() {
         assertEquals("HSK 4 · Simulasi", paperHeading(twoSections.copy(level = "HSK 4"), Langs.ID))
         assertEquals("Simulasi", paperHeading(twoSections, Langs.ID))
+    }
+
+    @Test
+    fun 头部标题已含级别时不再重复拼级别() {
+        val titled = twoSections.copy(
+            level = "HSK 3",
+            title = LocalizedText.of(
+                Langs.ID to "Simulasi 1 · HSK 3",
+                Langs.EN to "Mock test 1 · HSK 3",
+                Langs.ZH to "模考 1 · HSK 3",
+            ),
+        )
+
+        assertEquals("Simulasi 1 · HSK 3", paperHeading(titled, Langs.ID))
+        assertEquals("Mock test 1 · HSK 3", paperHeading(titled, Langs.EN))
+        assertEquals("模考 1 · HSK 3", paperHeading(titled, Langs.ZH))
+        // 标题不含级别时仍然拼上。
+        assertEquals("HSK 3 · Simulasi", paperHeading(twoSections.copy(level = "HSK 3"), Langs.ID))
     }
 
     @Test

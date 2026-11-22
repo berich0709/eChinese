@@ -251,6 +251,14 @@ class ExamRunShotTest {
     @Test
     fun examRun() = shot("exam_run", newSession())
 
+    /** 第二分部（阅读）第一题：正文显示「第 2 部分」，标题里的级别不重复。 */
+    @Test
+    fun examRunPart2() {
+        val harness = newSession()
+        harness.session.submitSection()
+        shot("exam_run_part2", harness)
+    }
+
     @Test
     fun examRunLastMinute() {
         val harness = newSession()

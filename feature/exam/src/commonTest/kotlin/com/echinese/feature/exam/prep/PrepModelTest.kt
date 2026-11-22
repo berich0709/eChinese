@@ -32,6 +32,14 @@ class PrepModelTest {
     }
 
     @Test
+    fun 备考Tab用新文案键且三语齐全() {
+        assertEquals("exam.prep.tab", PrepTab(fullPrepRepositories(), FakeClock(TEST_NOW)).labelKey)
+        assertEquals("Persiapan", PrepStrings.forLang(Langs.ID)["exam.prep.tab"])
+        assertEquals("Prep", PrepStrings.forLang(Langs.EN)["exam.prep.tab"])
+        assertEquals("备考", PrepStrings.forLang(Langs.ZH)["exam.prep.tab"])
+    }
+
+    @Test
     fun 考纲覆盖三行按词语法字顺序() {
         val rows = coverageRows(
             Coverage(
@@ -147,6 +155,33 @@ class PrepModelTest {
         assertEquals(6.0, suggestion.expectedGain)
         assertTrue(suggestion.enabled)
         assertNull(resolveSuggestion(null, testQuestionTypeMap(), SuggestionSource(repos.courses), 3))
+    }
+
+    @Test
+    fun 提分建议题数按实际可练题数显示() = runTest {
+        // 建议要 10 题，但这个题型的卷里只有 4 题：界面应显示 4 题，而不是固定 10 题。
+        val writing = testSectionPapers.getValue("section-Q-3-writing")
+        val shortPaper = writing.copy(
+            parts = writing.parts.map { part ->
+                part.copy(groups = part.groups.map { group -> group.copy(items = group.items.take(4)) })
+            },
+        )
+        val repos = fullPrepRepositories(
+            sectionPapers = testSectionPapers + ("section-Q-3-writing" to shortPaper),
+        )
+
+        val suggestion = assertNotNull(
+            resolveSuggestion(
+                suggestion = testEstimate.suggestion,
+                questionTypes = testQuestionTypeMap(),
+                source = SuggestionSource(repos.courses),
+                level = 3,
+            ),
+        )
+
+        assertEquals(4, suggestion.itemCount)
+        assertEquals(4, suggestion.itemIds.size)
+        assertTrue(suggestion.enabled)
     }
 
     @Test

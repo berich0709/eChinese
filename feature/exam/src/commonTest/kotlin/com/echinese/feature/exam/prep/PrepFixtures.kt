@@ -217,28 +217,30 @@ internal val testSectionPapers: Map<String, PaperV2> = listOf(
     ),
 ).associateBy { it.id }
 
-private val testSectionSummaries: List<PaperSummary> = testSectionPapers.values.map { paper ->
-    PaperSummary(
-        id = paper.id,
-        kind = PAPER_KIND_SECTION,
-        level = 3,
-        title = paper.title,
-        questionCount = paper.parts.sumOf { part -> part.groups.sumOf { it.items.size } },
-    )
-}
+private fun testSectionSummaries(sectionPapers: Map<String, PaperV2>): List<PaperSummary> =
+    sectionPapers.values.map { paper ->
+        PaperSummary(
+            id = paper.id,
+            kind = PAPER_KIND_SECTION,
+            level = 3,
+            title = paper.title,
+            questionCount = paper.parts.sumOf { part -> part.groups.sumOf { it.items.size } },
+        )
+    }
 
 /** 带目标的完整仓库：P20 / P21 两张截图与模型单测共用。 */
 internal fun fullPrepRepositories(
     goal: Goal? = testGoal,
     estimate: ScoreEstimate? = testEstimate,
     history: List<ScoreEstimate> = testScoreHistory,
+    sectionPapers: Map<String, PaperV2> = testSectionPapers,
 ): RepositoriesV2 = RepositoriesV2(
     syllabus = FakeSyllabusRepository(testQuestionTypes),
     courses = FakeCourseRepository(
         course = testCourse,
         mocks = testMockPapers,
-        sections = testSectionSummaries,
-        sectionPapers = testSectionPapers,
+        sections = testSectionSummaries(sectionPapers),
+        sectionPapers = sectionPapers,
     ),
     study = FakeStudyRepository(goal, estimate, history),
     speech = FakeSpeechRepository,

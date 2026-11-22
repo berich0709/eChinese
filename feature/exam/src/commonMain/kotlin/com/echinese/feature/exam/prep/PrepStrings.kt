@@ -9,6 +9,7 @@ import com.echinese.core.designsystem.i18n.StringTable
 object PrepStrings : StringTable {
     override val prefix = "exam.prep."
     override val id = mapOf(
+        "exam.prep.tab" to "Persiapan",
         "exam.prep.title" to "Persiapan ujian",
         "exam.prep.back" to "Kembali",
         "exam.prep.separator" to " · ",
@@ -74,6 +75,7 @@ object PrepStrings : StringTable {
         "exam.prep.report_empty" to "Belum ada nilai untuk ujian ini",
     )
     override val en = mapOf(
+        "exam.prep.tab" to "Prep",
         "exam.prep.title" to "Exam prep",
         "exam.prep.back" to "Back",
         "exam.prep.separator" to " · ",
@@ -139,6 +141,7 @@ object PrepStrings : StringTable {
         "exam.prep.report_empty" to "No result for this paper yet",
     )
     override val zh = mapOf(
+        "exam.prep.tab" to "备考",
         "exam.prep.title" to "备考",
         "exam.prep.back" to "返回",
         "exam.prep.separator" to " · ",

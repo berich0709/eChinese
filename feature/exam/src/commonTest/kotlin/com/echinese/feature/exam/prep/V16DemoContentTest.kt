@@ -55,13 +55,12 @@ class V16DemoContentTest {
         assertTrue(state.loaded)
         assertEquals(listOf(Skill.LISTENING, Skill.READING, Skill.WRITING), state.parts.map { it.part })
         state.parts.forEach { part ->
-            assertNotNull(part.paperId, "部分 ${part.part} 没有分项卷")
             assertTrue(part.wholeSetEnabled)
-            assertTrue(part.qtypes.any { it.enabled }, "部分 ${part.part} 的题型都没有可练的题")
+            assertTrue(part.qtypes.all { it.enabled }, "部分 ${part.part} 有题型没有可练的题")
         }
-        // DrillsModel 目前把同部分的多个分项卷按部分去重（只留最后一张），所以每部分只练到最后一套 6 题；
-        // 「每个题型一套卷」由下一个用例直接查数据校验。
-        assertEquals(listOf(6, 6, 6), state.parts.map { part -> part.qtypes.sumOf { it.itemCount } })
+        // 演示内容每个题型一张 6 题的分项卷：听 3 个题型、读 3 个、写 2 个。
+        assertEquals(listOf(18, 18, 12), state.parts.map { part -> part.qtypes.sumOf { it.itemCount } })
+        assertEquals(listOf(18, 18, 12), state.parts.map { it.questionCount })
     }
 
     @Test

@@ -51,6 +51,9 @@ internal fun footerAction(paper: Paper, position: Position, sectionSubmit: Boole
 internal fun previousEnabled(paper: Paper, position: Position): Boolean =
     positionsOf(paper).indexOf(position) > 0
 
+/** 「第 N 部分」的 N：用分部序号（从 1 开始），与分部内的题组序号无关。 */
+internal fun partNumber(position: Position): Int = position.section + 1
+
 /** 本分部内第几题（从 1 开始）；位置不在试卷里时退回 1。 */
 internal fun sectionQuestionNumber(paper: Paper, position: Position): Int {
     val positions = positionsOf(paper)
@@ -101,11 +104,16 @@ internal fun sectionTabLabel(title: LocalizedText, lang: LangCode): String {
     }
 }
 
-/** 头部标题：等级 · 试卷标题（缺哪个就省略哪个）。 */
-internal fun paperHeading(paper: Paper, lang: LangCode): String = listOfNotNull(
-    paper.level?.trim()?.takeIf { it.isNotEmpty() },
-    paper.title[lang].trim().takeIf { it.isNotEmpty() },
-).joinToString(LABEL_SEPARATOR)
+/** 头部标题：等级 · 试卷标题（缺哪个就省略哪个）；标题已经含级别时不再重复拼级别。 */
+internal fun paperHeading(paper: Paper, lang: LangCode): String {
+    val level = paper.level?.trim().orEmpty()
+    val title = paper.title[lang].trim()
+    return when {
+        title.isEmpty() -> level
+        level.isEmpty() || title.contains(level, ignoreCase = true) -> title
+        else -> "$level$LABEL_SEPARATOR$title"
+    }
+}
 
 /** 题号 + 题干指令；没有指令时只显示题号。 */
 internal fun questionLabel(number: Int, instruction: String?): String {

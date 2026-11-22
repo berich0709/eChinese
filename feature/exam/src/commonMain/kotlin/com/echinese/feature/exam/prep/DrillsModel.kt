@@ -15,37 +15,36 @@ import kotlin.math.roundToInt
  *
  * 数据只来自 RepositoriesV2：
  * - v2.syllabus.questionTypes(级别)：该级要考的题型（名称、所属部分、题量、权重）；
- * - v2.courses.papers(级别, section) + paper(id)：每个部分的分项卷（演示内容按部分各一套），
- *   按 qtypeId 抽出每组可练的题；
+ * - v2.courses.papers(级别, section) + paper(id)：每个题型一张分项卷（section-<qtypeId>），
+ *   按 qtypeId 抽出该卷的题，一个部分的多张卷都保留；
  * - v2.study.scoreEstimate：该题型当前正确率（rate），用来显示「68%」与标出「最弱」；
  * - v2.courses.courseForLevel：练习用 v1 课时页播放，需要 v2 课程 id 拼播放 id。
  * 辅助请求失败一律降级为空，不阻塞整页；界面只渲染 [DrillsUiState]。
  */
 
-/** 一个题型：名称、考纲题量、可练的题、正确率与「最弱」标记。 */
+/** 一个题型：名称、该题型分项卷里的题、正确率与「最弱」标记。 */
 internal data class DrillQtypeUi(
     val qtypeId: String = "",
     val name: LocalizedText = LocalizedText.Empty,
-    /** 考纲里的题量（原型 P22 每行的「10 题」）；为 0 时退回可练题数。 */
-    val questionCount: Int = 0,
     val itemIds: List<String> = emptyList(),
     val rate: Double? = null,
     val weakest: Boolean = false,
 ) {
+    /** 该题型分项卷里的题数（每题型的卷是 section-<qtypeId>）。 */
     val itemCount: Int get() = itemIds.size
     val enabled: Boolean get() = itemIds.isNotEmpty()
     val ratePercent: Int? get() = rate?.let { (it * 100).roundToInt().coerceIn(0, 100) }
 }
 
-/** 一个部分（听 / 读 / 写）：该部分的分项卷、可练题数与题型列表。 */
+/** 一个部分（听 / 读 / 写）：该部分所有分项卷的题与题型列表。 */
 internal data class DrillPartUi(
     val part: String = Skill.LISTENING,
-    /** 该部分的分项卷 id；没有分项卷时为 null（只能按题型练，不能整套练）。 */
-    val paperId: String? = null,
-    val questionCount: Int = 0,
+    /** 该部分所有分项卷的题（卷内顺序、去重）；底部「整套练习」用它播放。 */
+    val itemIds: List<String> = emptyList(),
     val qtypes: List<DrillQtypeUi> = emptyList(),
 ) {
-    val wholeSetEnabled: Boolean get() = paperId != null
+    val questionCount: Int get() = itemIds.size
+    val wholeSetEnabled: Boolean get() = itemIds.isNotEmpty()
 }
 
 /** 分项练习页的不可变状态；[loaded] 为 false 时页面不渲染假数据。 */
@@ -85,6 +84,7 @@ internal fun drillSections(paper: PaperV2): List<DrillSection> = paper.parts.map
 /**
  * 把考纲、分项卷与正确率拼成整页状态（纯函数，单测直接调用）。
  * 部分的顺序固定为听 / 读 / 写；只有一个题型正确率最低时标「最弱」。
+ * 每个题型优先取同名分项卷（section-<qtypeId>）里的题，一个部分有多张分项卷时都能保留下来。
  */
 internal fun drillsState(
     level: Int,
@@ -93,28 +93,27 @@ internal fun drillsState(
     sections: List<DrillSection>,
     rates: List<QtypeRate>,
 ): DrillsUiState {
-    val sectionByPart = sections.associateBy { it.part }
+    val sectionsByPart = sections.groupBy { it.part }
     val rateOf = rates.associate { it.qtypeId to it.rate }
+    fun itemIdsOf(qtypeId: String, part: String): List<String> =
+        drillItemIds(qtypeId, sectionsByPart[part].orEmpty())
     val weakest = questionTypes
-        .filter { qtype -> sectionByPart[qtype.part]?.items?.get(qtype.id)?.isNotEmpty() == true }
+        .filter { qtype -> itemIdsOf(qtype.id, qtype.part).isNotEmpty() }
         .mapNotNull { qtype -> rateOf[qtype.id]?.let { qtype.id to it } }
         .minByOrNull { it.second }
         ?.first
     val parts = PART_ORDER.mapNotNull { part ->
         val qtypes = questionTypes.filter { it.part == part }
         if (qtypes.isEmpty()) return@mapNotNull null
-        val section = sectionByPart[part]
+        val partSections = sectionsByPart[part].orEmpty()
         DrillPartUi(
             part = part,
-            paperId = section?.paperId,
-            questionCount = section?.itemCount ?: 0,
+            itemIds = partSections.flatMap { it.items.values.flatten() }.distinct(),
             qtypes = qtypes.map { qtype ->
-                val itemIds = section?.items?.get(qtype.id).orEmpty()
                 DrillQtypeUi(
                     qtypeId = qtype.id,
                     name = qtype.name,
-                    questionCount = if (qtype.questionCount > 0) qtype.questionCount else itemIds.size,
-                    itemIds = itemIds,
+                    itemIds = drillItemIds(qtype.id, partSections),
                     rate = rateOf[qtype.id],
                     weakest = qtype.id == weakest,
                 )
@@ -124,11 +123,30 @@ internal fun drillsState(
     return DrillsUiState(loaded = true, level = level, courseId = courseId, parts = parts)
 }
 
+/**
+ * 某个题型的可练题：优先取同名分项卷（section-<qtypeId>），
+ * 否则退回任何标了这个题型的卷（兼容一张卷里混多个题型的数据）。
+ */
+internal fun drillItemIds(qtypeId: String, sections: List<DrillSection>): List<String> {
+    val section = sections.firstOrNull { it.paperId == SECTION_PAPER_PREFIX + qtypeId }
+        ?: sections.firstOrNull { it.items.containsKey(qtypeId) }
+    return section?.items?.get(qtypeId).orEmpty()
+}
+
 /** 练一个题型的播放 id（PlayIds.items）；没有题或没有课程 id 时为 null。 */
 internal fun drillPlayId(courseId: String, qtype: DrillQtypeUi): String? {
     if (courseId.isEmpty() || qtype.itemIds.isEmpty()) return null
     return PlayIds.items("drill:${qtype.qtypeId}", qtype.itemIds)
 }
+
+/** 练整个部分的播放 id（PlayIds.items）：该部分所有分项卷的题合起来；没有题或没有课程 id 时为 null。 */
+internal fun drillWholePlayId(courseId: String, part: DrillPartUi): String? {
+    if (courseId.isEmpty() || part.itemIds.isEmpty()) return null
+    return PlayIds.items("drill:${part.part}", part.itemIds)
+}
+
+/** 分项卷 id 的前缀：题型 Q-3-L1 的分项卷是 section-Q-3-L1。 */
+internal const val SECTION_PAPER_PREFIX = "section-"
 
 /** 分项练习的数据来源（一次读完，页面生命周期内不变）。 */
 internal class DrillsModel(private val repos: RepositoriesV2) {

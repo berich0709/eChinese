@@ -36,7 +36,7 @@ import kotlin.math.roundToInt
  * - v2.study.goal / scoreEstimate：目标级别、预计分数（总分 / 分项 / 考纲覆盖 / 提分建议）；
  * - v2.syllabus.questionTypes(级别)：题型名称、所属部分与权重（estimate.qtypes 只给 rate）；
  * - v2.courses.papers(级别, mock)：模考列表与最近一次成绩；
- * - v2.courses.papers(级别, section) + paper(id)：提分建议对应的题（qtypeId 相同，数量取 suggestion.itemCount）。
+ * - v2.courses.papers(级别, section) + paper(id)：提分建议对应的题（qtypeId 相同，最多 suggestion.itemCount 题，按实际可练数封顶）。
  * 日期一律按设备时区算日历日（Dates.kt）；界面只渲染 [PrepHomeUiState]，不含任何仓库调用。
  */
 
@@ -333,7 +333,7 @@ internal class SuggestionSource(private val courses: CourseRepositoryV2) {
     }
 }
 
-/** 把建议的题型名 / 题量转成界面数据，并解析对应的题 id。 */
+/** 把建议的题型名 / 题量转成界面数据，并解析对应的题 id。题数不超过该题型实际可练的题数。 */
 internal suspend fun resolveSuggestion(
     suggestion: ScoreSuggestion?,
     questionTypes: Map<String, KnowledgePoint.QuestionType>,
@@ -342,11 +342,12 @@ internal suspend fun resolveSuggestion(
 ): SuggestionUi? {
     if (suggestion == null) return null
     val info = questionTypes[suggestion.qtypeId]
-    val itemIds = source.items(level, suggestion.qtypeId, suggestion.itemCount)
+    val requested = suggestion.itemCount.coerceAtLeast(0)
+    val itemIds = source.items(level, suggestion.qtypeId, requested)
     return SuggestionUi(
         qtypeId = suggestion.qtypeId,
         qtypeName = info?.name ?: LocalizedText.Empty,
-        itemCount = if (suggestion.itemCount > 0) suggestion.itemCount else itemIds.size,
+        itemCount = if (requested > 0) minOf(requested, itemIds.size) else itemIds.size,
         expectedGain = suggestion.expectedGain,
         itemIds = itemIds,
     )

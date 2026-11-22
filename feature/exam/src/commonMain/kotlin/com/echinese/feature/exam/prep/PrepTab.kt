@@ -23,7 +23,7 @@ class PrepTab(
     private val clock: Clock,
 ) : TabEntry {
     override val type = "exam"
-    override val labelKey = "exam.tab"
+    override val labelKey = "exam.prep.tab"
 
     @Composable
     override fun Icon(selected: Boolean) {

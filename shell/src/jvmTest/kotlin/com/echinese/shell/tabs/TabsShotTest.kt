@@ -57,7 +57,7 @@ class TabsShotTest {
             listOf(
                 strings["learn.tab"],
                 strings["practice.tab"],
-                strings["exam.tab"],
+                strings["exam.prep.tab"],
                 strings["profile.me.tab"],
             ),
             tabLabels(),

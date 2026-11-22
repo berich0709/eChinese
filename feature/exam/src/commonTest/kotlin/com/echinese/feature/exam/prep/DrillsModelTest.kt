@@ -77,10 +77,10 @@ class DrillsModelTest {
         assertEquals(listOf(Skill.LISTENING, Skill.READING, Skill.WRITING), state.parts.map { it.part })
         assertEquals(listOf("Q-3-listening"), state.parts[0].qtypes.map { it.qtypeId })
         assertEquals(3, state.parts[0].questionCount)
-        assertEquals("mock-hsk3-1", state.parts[0].paperId)
+        assertEquals(listOf("it-mock-01", "it-mock-02", "it-mock-03"), state.parts[0].itemIds)
         assertTrue(state.parts[0].wholeSetEnabled)
         assertEquals("Q-3-writing", state.parts.flatMap { it.qtypes }.single { it.weakest }.qtypeId)
-        assertEquals("mock-hsk3-1", state.parts[2].paperId)
+        assertEquals(listOf("it-mock-06"), state.parts[2].itemIds)
     }
 
     @Test
@@ -108,7 +108,7 @@ class DrillsModelTest {
         )
 
         assertEquals(3, state.parts.size)
-        assertNull(state.parts[0].paperId)
+        assertTrue(state.parts.all { it.itemIds.isEmpty() })
         assertFalse(state.parts[0].wholeSetEnabled)
         assertTrue(state.parts.flatMap { it.qtypes }.none { it.enabled })
     }
@@ -126,22 +126,63 @@ class DrillsModelTest {
     }
 
     @Test
-    fun 题型说明带考纲题数与正确率() {
+    fun 题型说明用该题型分项卷的题数() {
         val trained = DrillQtypeUi(
             qtypeId = "Q-3-listening",
-            questionCount = 10,
-            itemIds = listOf("a", "b"),
+            itemIds = listOf("a", "b", "c", "d", "e", "f"),
             rate = 0.68,
         )
-        val untrained = DrillQtypeUi(qtypeId = "Q-3-reading", questionCount = 10, itemIds = listOf("c"))
-        val noCatalog = DrillQtypeUi(qtypeId = "Q-3-writing", itemIds = listOf("d", "e", "f"))
+        val untrained = DrillQtypeUi(qtypeId = "Q-3-reading", itemIds = listOf("c"))
+        val noItems = DrillQtypeUi(qtypeId = "Q-3-writing")
 
-        assertEquals("10 soal · 68%", drillQtypeMeta(trained, strings))
-        assertEquals("10 soal · belum dilatih", drillQtypeMeta(untrained, strings))
-        // 考纲没给题量时退回可练题数。
-        assertEquals("3 soal · belum dilatih", drillQtypeMeta(noCatalog, strings))
+        assertEquals("6 soal · 68%", drillQtypeMeta(trained, strings))
+        assertEquals("1 soal · belum dilatih", drillQtypeMeta(untrained, strings))
+        assertEquals("0 soal · belum dilatih", drillQtypeMeta(noItems, strings))
         assertEquals(68, trained.ratePercent)
         assertNull(untrained.ratePercent)
+    }
+
+    @Test
+    fun 整套练习包含该部分所有分项卷的题() {
+        val qtypes = listOf("Q-3-L1", "Q-3-L2", "Q-3-L3").map { id ->
+            KnowledgePoint.QuestionType(
+                id = id,
+                level = 3,
+                part = Skill.LISTENING,
+                name = testTitle(id, id, id),
+                questionCount = 10,
+                examWeight = 0.142857,
+            )
+        }
+        val sections = listOf(
+            DrillSection("section-Q-3-L1", Skill.LISTENING, mapOf("Q-3-L1" to listOf("l1-a", "l1-b"))),
+            DrillSection("section-Q-3-L2", Skill.LISTENING, mapOf("Q-3-L2" to listOf("l2-a", "l2-b"))),
+            DrillSection("section-Q-3-L3", Skill.LISTENING, mapOf("Q-3-L3" to listOf("l3-a", "l3-b"))),
+        )
+
+        val state = drillsState(
+            level = 3,
+            courseId = "hsk3",
+            questionTypes = qtypes,
+            sections = sections,
+            rates = emptyList(),
+        )
+        val part = state.parts.single()
+
+        // 一个部分三张分项卷时，每个题型各自保留自己的题（不再只剩最后一张）。
+        assertEquals(listOf("Q-3-L1", "Q-3-L2", "Q-3-L3"), part.qtypes.map { it.qtypeId })
+        assertEquals(listOf(2, 2, 2), part.qtypes.map { it.itemCount })
+        assertEquals(6, part.questionCount)
+        assertEquals(
+            listOf("l1-a", "l1-b", "l2-a", "l2-b", "l3-a", "l3-b"),
+            part.itemIds,
+        )
+        assertEquals(
+            "v2:items:drill:listening|l1-a,l1-b,l2-a,l2-b,l3-a,l3-b",
+            assertNotNull(drillWholePlayId("hsk3", part)),
+        )
+        assertNull(drillWholePlayId("", part))
+        assertNull(drillWholePlayId("hsk3", part.copy(itemIds = emptyList())))
     }
 
     @Test
@@ -161,7 +202,8 @@ class DrillsModelTest {
         val weakest = writing.qtypes.single { it.weakest }
         assertEquals("Q-3-writing-2", weakest.qtypeId)
         assertEquals(10, weakest.itemCount)
-        assertEquals("section-Q-3-writing", writing.paperId)
+        assertEquals(10, writing.questionCount)
+        assertTrue(writing.wholeSetEnabled)
     }
 
     @Test

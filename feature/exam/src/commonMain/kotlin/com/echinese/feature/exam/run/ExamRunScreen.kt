@@ -265,7 +265,7 @@ private fun ExamRunBody(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             EText(
-                text = s.format("exam.run.part", position.group + 1),
+                text = s.format("exam.run.part", partNumber(position)),
                 modifier = Modifier.weight(1f),
                 style = TextStyles.Small,
                 color = t.colors.muted,

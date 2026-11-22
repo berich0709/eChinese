@@ -32,13 +32,13 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.v2.PlayIds
-import com.echinese.feature.exam.PAPER_MODE_PRACTICE
 
 /**
  * P22 分项练习：头部说明、听 / 读 / 写三组题型（名称、题数、正确率）、每组底部的「整套练习」。
  *
  * 整页只读 [DrillsUiState]；点击只调 [Navigator]：题型 → LessonRoute(courseId, PlayIds.NODE,
- * PlayIds.items("drill:<qtypeId>", 题 id))，整套 → PaperRoute(该部分分项卷, 练习模式)。
+ * PlayIds.items("drill:<qtypeId>", 该题型分项卷的题))，整套 → LessonRoute(courseId, PlayIds.NODE,
+ * PlayIds.items("drill:<part>", 该部分所有分项卷的题))。
  */
 @Composable
 internal fun DrillsScreen(state: DrillsUiState, nav: Navigator) {
@@ -122,7 +122,10 @@ private fun DrillPartSection(part: DrillPartUi, courseId: String, nav: Navigator
         if (part.wholeSetEnabled) {
             LineButton(
                 text = s["exam.prep.drill_whole"],
-                onClick = { part.paperId?.let { nav.go(Route.PaperRoute(it, PAPER_MODE_PRACTICE)) } },
+                onClick = {
+                    val playId = drillWholePlayId(courseId, part) ?: return@LineButton
+                    nav.go(Route.LessonRoute(courseId, PlayIds.NODE, playId))
+                },
             )
         }
     }
@@ -204,9 +207,9 @@ private fun DrillsEmpty(modifier: Modifier = Modifier) {
     }
 }
 
-/** 一行题型的说明：「10 题 · 41%」；没有正确率时「10 题 · 未练」。题数取考纲（原型 P22）。 */
+/** 一行题型的说明：「6 题 · 41%」；没有正确率时「6 题 · 未练」。题数取该题型分项卷里的题。 */
 internal fun drillQtypeMeta(qtype: DrillQtypeUi, strings: Strings): String {
-    val count = qtype.questionCount.takeIf { it > 0 } ?: qtype.itemCount
+    val count = qtype.itemCount
     val percent = qtype.ratePercent
     return if (percent == null) {
         strings.format("exam.prep.drill_qtype_untrained", count)

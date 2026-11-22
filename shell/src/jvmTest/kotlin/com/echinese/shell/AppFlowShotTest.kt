@@ -167,7 +167,7 @@ class AppFlowShotTest {
         waitUntil(timeoutMillis = 3_000) {
             onAllNodesWithText(zh["learn.tab"]).fetchSemanticsNodes().isNotEmpty()
         }
-        for (label in listOf(zh["learn.tab"], zh["practice.tab"], zh["exam.tab"], zh["profile.me.tab"])) {
+        for (label in listOf(zh["learn.tab"], zh["practice.tab"], zh["exam.prep.tab"], zh["profile.me.tab"])) {
             assertTrue(onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty(), "中文 Tab 文案：$label")
         }
         onRoot().captureRoboImage("build/outputs/roborazzi/app_me_zh.png")
