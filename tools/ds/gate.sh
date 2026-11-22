@@ -10,7 +10,7 @@ DIR="$ROOT/.ds/runs/${ID}"; mkdir -p "$DIR"
 N=1; while [ -e "$DIR/gate-$N.md" ]; do N=$((N+1)); done
 MODS=("$@")
 if [ ${#MODS[@]} -eq 0 ]; then
-  m=$(grep -m1 '^- 模块：' "docs/tasks/${ID}.md" | sed -E 's/.*`([^`]+)`.*/\1/')
+  m=$(grep -m1 '^- 模块：' "docs/tasks/${ID}.md" | sed -E 's/^[^`]*`([^`]+)`.*/\1/')
   [ -n "$m" ] && [ "$m" != ":" ] && MODS=("$m")
 fi
 cd "$WT"
