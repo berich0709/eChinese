@@ -84,7 +84,8 @@
                 "id": "老师 lǎoshī = guru.",
                 "en": "老师 lǎoshī = teacher.",
                 "zh": "老师 lǎoshī：教书的人。"
-              }
+              },
+              "qtypeId": "Q-3-L2"
             }
           ],
           "audioPlays": 2
@@ -163,7 +164,7 @@
                 "C-你"
               ],
               "skill": "reading",
-              "qtypeId": "Q-3-reading",
+              "qtypeId": "Q-3-R3",
               "difficulty": 0.3,
               "explanation": {
                 "id": "名字 míngzi = nama.",
@@ -262,25 +263,14 @@
                 "W-钱"
               ],
               "skill": "reading",
-              "qtypeId": "Q-3-reading",
+              "qtypeId": "Q-3-R2",
               "difficulty": 0.45,
               "explanation": {
                 "id": "米饭 = nasi; 面条 = mi; 茶 = teh; 钱 = uang",
                 "en": "米饭 = rice; 面条 = noodles; 茶 = tea; 钱 = money",
                 "zh": "米饭 = 用米做的主食；面条 = 用面粉做的长条形食物；茶 = 用茶叶泡的饮料；钱 = 买东西用的钱"
               }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "p-writing",
-      "part": "writing",
-      "groups": [
-        {
-          "id": "g-writing-1",
-          "items": [
+            },
             {
               "id": "it-quick-04",
               "version": 1,
@@ -364,15 +354,26 @@
               "pointIds": [
                 "W-米饭"
               ],
-              "skill": "writing",
-              "qtypeId": "Q-3-writing",
+              "skill": "reading",
+              "qtypeId": "Q-3-R1",
               "difficulty": 0.6,
               "explanation": {
                 "id": "Jawaban: 碗 — Saya mau ___ nasi.",
                 "en": "Answer: 碗 — I want a bowl of rice.",
                 "zh": "填「碗」：我要一碗米饭。"
               }
-            },
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p-writing",
+      "part": "writing",
+      "groups": [
+        {
+          "id": "g-writing-1",
+          "items": [
             {
               "id": "it-quick-05",
               "version": 1,
@@ -418,8 +419,7 @@
                   "data": {
                     "text": {
                       "id": "Saya naik MRT ke sekolah.",
-                      "en": "I take the subway to school.",
-                      "zh": "我坐地铁去学校。"
+                      "en": "I take the subway to school."
                     },
                     "bubble": true
                   }
@@ -444,7 +444,7 @@
                 "W-学校"
               ],
               "skill": "writing",
-              "qtypeId": "Q-3-writing",
+              "qtypeId": "Q-3-W1",
               "difficulty": 0.8,
               "explanation": {
                 "id": "Kalimat yang benar: Saya naik MRT ke sekolah.",

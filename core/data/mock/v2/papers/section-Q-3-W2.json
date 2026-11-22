@@ -1,12 +1,12 @@
 {
-  "id": "section-Q-3-writing",
+  "id": "section-Q-3-W2",
   "version": 1,
   "kind": "section",
   "level": 3,
   "title": {
-    "id": "Latihan menulis · HSK 3",
-    "en": "Writing practice · HSK 3",
-    "zh": "书写练习 · HSK 3"
+    "id": "Latihan menulis · Bagian 2 · HSK 3",
+    "en": "Writing practice · Part 2 · HSK 3",
+    "zh": "书写练习 · 第 2 部分 · HSK 3"
   },
   "timing": "untimed",
   "navigation": "free",
@@ -16,189 +16,31 @@
       "part": "writing",
       "groups": [
         {
-          "id": "g-writing-1",
+          "id": "g-1",
           "items": [
             {
-              "id": "it-sec-wri-01",
-              "version": 1,
-              "type": "reorder",
-              "payload": {
-                "tokens": [
-                  {
-                    "id": "t1",
-                    "text": "我",
-                    "pinyin": "wǒ"
-                  },
-                  {
-                    "id": "t4",
-                    "text": "一杯",
-                    "pinyin": "yì bēi"
-                  },
-                  {
-                    "id": "t5",
-                    "text": "茶",
-                    "pinyin": "chá"
-                  },
-                  {
-                    "id": "t3",
-                    "text": "喝",
-                    "pinyin": "hē"
-                  },
-                  {
-                    "id": "t2",
-                    "text": "想",
-                    "pinyin": "xiǎng"
-                  }
-                ]
-              },
-              "primaryPointId": "G-3-量词-01",
-              "instruction": {
-                "id": "Terjemahkan ke bahasa Mandarin",
-                "en": "Translate into Chinese",
-                "zh": "翻译成中文"
-              },
-              "stem": [
-                {
-                  "type": "text",
-                  "data": {
-                    "text": {
-                      "id": "Saya ingin minum segelas teh.",
-                      "en": "I want to drink a cup of tea.",
-                      "zh": "我想喝一杯茶。"
-                    },
-                    "bubble": true
-                  }
-                }
-              ],
-              "scoring": {
-                "rule": "order",
-                "spec": {
-                  "answers": [
-                    [
-                      "t1",
-                      "t2",
-                      "t3",
-                      "t4",
-                      "t5"
-                    ]
-                  ]
-                }
-              },
-              "pointIds": [
-                "W-想",
-                "W-杯"
-              ],
-              "skill": "writing",
-              "qtypeId": "Q-3-writing",
-              "difficulty": 0.4,
-              "explanation": {
-                "id": "Kalimat yang benar: Saya ingin minum segelas teh.",
-                "en": "Correct sentence: I want to drink a cup of tea.",
-                "zh": "正确句子：我想喝一杯茶。"
-              }
-            },
-            {
-              "id": "it-sec-wri-02",
-              "version": 1,
-              "type": "fill_blank",
-              "payload": {
-                "sentence": [
-                  {
-                    "c": "一",
-                    "pinyin": "yí",
-                    "pointId": "W-一共"
-                  },
-                  {
-                    "c": "共",
-                    "pinyin": "gòng",
-                    "pointId": "W-一共"
-                  },
-                  {
-                    "blank": 0
-                  },
-                  {
-                    "c": "钱",
-                    "pinyin": "qián",
-                    "pointId": "W-钱"
-                  },
-                  {
-                    "c": "？"
-                  }
-                ],
-                "translation": {
-                  "id": "___ uangnya seluruhnya?",
-                  "en": "___ money in total?",
-                  "zh": "一共___钱？"
-                },
-                "candidates": [
-                  {
-                    "id": "duoshao",
-                    "text": "多少",
-                    "pinyin": "duō shao"
-                  },
-                  {
-                    "id": "shenme",
-                    "text": "什么",
-                    "pinyin": "shén me"
-                  },
-                  {
-                    "id": "zenme",
-                    "text": "怎么",
-                    "pinyin": "zěn me"
-                  }
-                ]
-              },
-              "primaryPointId": "G-3-多少-01",
-              "instruction": {
-                "id": "Lengkapi kalimatnya",
-                "en": "Complete the sentence",
-                "zh": "把句子补充完整"
-              },
-              "scoring": {
-                "rule": "per_blank",
-                "spec": {
-                  "answers": [
-                    [
-                      "duoshao"
-                    ]
-                  ]
-                }
-              },
-              "pointIds": [
-                "W-钱"
-              ],
-              "skill": "writing",
-              "qtypeId": "Q-3-writing",
-              "difficulty": 0.4,
-              "explanation": {
-                "id": "Jawaban: 多少 — ___ uangnya seluruhnya?",
-                "en": "Answer: 多少 — ___ money in total?",
-                "zh": "填「多少」：一共多少钱？"
-              }
-            },
-            {
-              "id": "it-sec-wri-03",
+              "id": "it-sec-w2-01",
               "version": 1,
               "type": "char_compose",
               "payload": {
                 "structure": "left_right",
-                "result": "钱",
+                "result": "你",
                 "target": {
-                  "pinyin": "qián",
+                  "pinyin": "nǐ",
                   "meaning": {
-                    "id": "钱",
-                    "en": "money",
-                    "zh": "uang"
+                    "id": "你",
+                    "en": "you",
+                    "zh": "kamu"
                   }
                 },
                 "parts": [
                   {
                     "id": "p1",
-                    "text": "钅"
+                    "text": "亻"
                   },
                   {
                     "id": "p2",
-                    "text": "戋"
+                    "text": "尔"
                   },
                   {
                     "id": "p3",
@@ -214,7 +56,7 @@
                   }
                 ]
               },
-              "primaryPointId": "C-钱",
+              "primaryPointId": "C-你",
               "instruction": {
                 "id": "Gabungkan komponen menjadi karakter ini",
                 "en": "Combine components to form this character",
@@ -232,19 +74,153 @@
                 }
               },
               "pointIds": [
-                "W-钱"
+                "W-你好"
               ],
               "skill": "writing",
-              "qtypeId": "Q-3-writing",
+              "qtypeId": "Q-3-W2",
               "difficulty": 0.4,
               "explanation": {
-                "id": "钱 = 钅 + 戋.",
-                "en": "钱 = 钅 + 戋.",
-                "zh": "钱 = 钅 + 戋。"
+                "id": "你 = 亻 + 尔.",
+                "en": "你 = 亻 + 尔.",
+                "zh": "你 = 亻 + 尔。"
               }
             },
             {
-              "id": "it-sec-wri-04",
+              "id": "it-sec-w2-02",
+              "version": 1,
+              "type": "char_compose",
+              "payload": {
+                "structure": "left_right",
+                "result": "叫",
+                "target": {
+                  "pinyin": "jiào",
+                  "meaning": {
+                    "id": "叫",
+                    "en": "to be called",
+                    "zh": "bernama"
+                  }
+                },
+                "parts": [
+                  {
+                    "id": "p1",
+                    "text": "口"
+                  },
+                  {
+                    "id": "p2",
+                    "text": "丩"
+                  },
+                  {
+                    "id": "p3",
+                    "text": "氵"
+                  },
+                  {
+                    "id": "p4",
+                    "text": "可"
+                  },
+                  {
+                    "id": "p5",
+                    "text": "亻"
+                  }
+                ]
+              },
+              "primaryPointId": "C-叫",
+              "instruction": {
+                "id": "Gabungkan komponen menjadi karakter ini",
+                "en": "Combine components to form this character",
+                "zh": "用部件拼出这个字"
+              },
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "p1",
+                      "p2"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-叫"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-W2",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "叫 = 口 + 丩.",
+                "en": "叫 = 口 + 丩.",
+                "zh": "叫 = 口 + 丩。"
+              }
+            },
+            {
+              "id": "it-sec-w2-03",
+              "version": 1,
+              "type": "char_compose",
+              "payload": {
+                "structure": "left_right",
+                "result": "喝",
+                "target": {
+                  "pinyin": "hē",
+                  "meaning": {
+                    "id": "喝",
+                    "en": "drink",
+                    "zh": "minum"
+                  }
+                },
+                "parts": [
+                  {
+                    "id": "p1",
+                    "text": "氵"
+                  },
+                  {
+                    "id": "p2",
+                    "text": "曷"
+                  },
+                  {
+                    "id": "p3",
+                    "text": "口"
+                  },
+                  {
+                    "id": "p4",
+                    "text": "可"
+                  },
+                  {
+                    "id": "p5",
+                    "text": "亻"
+                  }
+                ]
+              },
+              "primaryPointId": "C-喝",
+              "instruction": {
+                "id": "Gabungkan komponen menjadi karakter ini",
+                "en": "Combine components to form this character",
+                "zh": "用部件拼出这个字"
+              },
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "p3",
+                      "p2"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "C-口"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-W2",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "喝 = 口 + 曷.",
+                "en": "喝 = 口 + 曷.",
+                "zh": "喝 = 口 + 曷。"
+              }
+            },
+            {
+              "id": "it-sec-w2-04",
               "version": 1,
               "type": "stroke_trace",
               "payload": {
@@ -338,10 +314,11 @@
                 }
               },
               "pointIds": [
-                "C-喝"
+                "C-喝",
+                "C-吃"
               ],
               "skill": "writing",
-              "qtypeId": "Q-3-writing",
+              "qtypeId": "Q-3-W2",
               "difficulty": 0.4,
               "explanation": {
                 "id": "Urutan goresan: 竖 → 横折 → 横.",
@@ -350,81 +327,137 @@
               }
             },
             {
-              "id": "it-sec-wri-05",
+              "id": "it-sec-w2-05",
               "version": 1,
-              "type": "reorder",
+              "type": "char_compose",
               "payload": {
-                "tokens": [
+                "structure": "top_bottom",
+                "result": "菜",
+                "target": {
+                  "pinyin": "cài",
+                  "meaning": {
+                    "id": "菜",
+                    "en": "dish",
+                    "zh": "masakan"
+                  }
+                },
+                "parts": [
                   {
-                    "id": "t2",
-                    "text": "坐",
-                    "pinyin": "zuò"
+                    "id": "p1",
+                    "text": "艹"
                   },
                   {
-                    "id": "t5",
-                    "text": "机场",
-                    "pinyin": "jī chǎng"
+                    "id": "p2",
+                    "text": "采"
                   },
                   {
-                    "id": "t4",
-                    "text": "去",
-                    "pinyin": "qù"
+                    "id": "p3",
+                    "text": "口"
                   },
                   {
-                    "id": "t1",
-                    "text": "我",
-                    "pinyin": "wǒ"
+                    "id": "p4",
+                    "text": "木"
                   },
                   {
-                    "id": "t3",
-                    "text": "出租车",
-                    "pinyin": "chū zū chē"
+                    "id": "p5",
+                    "text": "氵"
                   }
                 ]
               },
-              "primaryPointId": "G-3-坐车-01",
+              "primaryPointId": "C-菜",
               "instruction": {
-                "id": "Terjemahkan ke bahasa Mandarin",
-                "en": "Translate into Chinese",
-                "zh": "翻译成中文"
+                "id": "Gabungkan komponen menjadi karakter ini",
+                "en": "Combine components to form this character",
+                "zh": "用部件拼出这个字"
               },
-              "stem": [
-                {
-                  "type": "text",
-                  "data": {
-                    "text": {
-                      "id": "Saya naik taksi ke bandara.",
-                      "en": "I take a taxi to the airport.",
-                      "zh": "我坐出租车去机场。"
-                    },
-                    "bubble": true
-                  }
-                }
-              ],
               "scoring": {
                 "rule": "order",
                 "spec": {
                   "answers": [
                     [
-                      "t1",
-                      "t2",
-                      "t3",
-                      "t4",
-                      "t5"
+                      "p1",
+                      "p2"
                     ]
                   ]
                 }
               },
               "pointIds": [
-                "W-机场"
+                "W-菜"
               ],
               "skill": "writing",
-              "qtypeId": "Q-3-writing",
+              "qtypeId": "Q-3-W2",
               "difficulty": 0.4,
               "explanation": {
-                "id": "Kalimat yang benar: Saya naik taksi ke bandara.",
-                "en": "Correct sentence: I take a taxi to the airport.",
-                "zh": "正确句子：我坐出租车去机场。"
+                "id": "菜 = 艹 + 采.",
+                "en": "菜 = 艹 + 采.",
+                "zh": "菜 = 艹 + 采。"
+              }
+            },
+            {
+              "id": "it-sec-w2-06",
+              "version": 1,
+              "type": "char_compose",
+              "payload": {
+                "structure": "left_right",
+                "result": "钱",
+                "target": {
+                  "pinyin": "qián",
+                  "meaning": {
+                    "id": "钱",
+                    "en": "money",
+                    "zh": "uang"
+                  }
+                },
+                "parts": [
+                  {
+                    "id": "p1",
+                    "text": "钅"
+                  },
+                  {
+                    "id": "p2",
+                    "text": "戋"
+                  },
+                  {
+                    "id": "p3",
+                    "text": "口"
+                  },
+                  {
+                    "id": "p4",
+                    "text": "可"
+                  },
+                  {
+                    "id": "p5",
+                    "text": "木"
+                  }
+                ]
+              },
+              "primaryPointId": "C-钱",
+              "instruction": {
+                "id": "Gabungkan komponen menjadi karakter ini",
+                "en": "Combine components to form this character",
+                "zh": "用部件拼出这个字"
+              },
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "p1",
+                      "p2"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-钱"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-W2",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "钱 = 钅 + 戋.",
+                "en": "钱 = 钅 + 戋.",
+                "zh": "钱 = 钅 + 戋。"
               }
             }
           ]

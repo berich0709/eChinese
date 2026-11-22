@@ -1,0 +1,439 @@
+{
+  "id": "section-Q-3-L2",
+  "version": 1,
+  "kind": "section",
+  "level": 3,
+  "title": {
+    "id": "Latihan mendengarkan · Bagian 2 · HSK 3",
+    "en": "Listening practice · Part 2 · HSK 3",
+    "zh": "听力练习 · 第 2 部分 · HSK 3"
+  },
+  "timing": "untimed",
+  "navigation": "free",
+  "parts": [
+    {
+      "id": "p-listening",
+      "part": "listening",
+      "groups": [
+        {
+          "id": "g-1",
+          "items": [
+            {
+              "id": "it-sec-l2-01",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "一杯茶",
+                    "pinyin": "yì bēi chá"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "一杯咖啡",
+                    "pinyin": "yì bēi kāfēi"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "一碗面条",
+                    "pinyin": "yì wǎn miàntiáo"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "一杯水",
+                    "pinyin": "yì bēi shuǐ"
+                  }
+                ]
+              },
+              "primaryPointId": "W-茶",
+              "instruction": {
+                "id": "Dengarkan dialognya, lalu pilih jawaban yang benar",
+                "en": "Listen to the dialogue, then choose the right answer",
+                "zh": "听对话，选出正确答案"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:安妮：你想喝什么？大卫：我想喝一杯茶。大卫想喝什么？"
+                    }
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "W-杯",
+                "G-3-量词-01"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L2",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "大卫说「我想喝一杯茶」。",
+                "en": "David says 我想喝一杯茶.",
+                "zh": "大卫说「我想喝一杯茶」。"
+              }
+            },
+            {
+              "id": "it-sec-l2-02",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "坐出租车",
+                    "pinyin": "zuò chūzūchē"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "坐地铁",
+                    "pinyin": "zuò dìtiě"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "坐火车",
+                    "pinyin": "zuò huǒchē"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "坐飞机",
+                    "pinyin": "zuò fēijī"
+                  }
+                ]
+              },
+              "primaryPointId": "W-出租车",
+              "instruction": {
+                "id": "Dengarkan dialognya, lalu pilih jawaban yang benar",
+                "en": "Listen to the dialogue, then choose the right answer",
+                "zh": "听对话，选出正确答案"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:大卫：你怎么去机场？安妮：我坐出租车去。安妮怎么去机场？"
+                    }
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "W-机场",
+                "G-3-坐车-01"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L2",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "安妮说「我坐出租车去」。",
+                "en": "Ani says 我坐出租车去.",
+                "zh": "安妮说「我坐出租车去」。"
+              }
+            },
+            {
+              "id": "it-sec-l2-03",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "很近",
+                    "pinyin": "hěn jìn"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "很远",
+                    "pinyin": "hěn yuǎn"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "不知道",
+                    "pinyin": "bù zhīdào"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "在医院旁边",
+                    "pinyin": "zài yīyuàn pángbiān"
+                  }
+                ]
+              },
+              "primaryPointId": "W-银行",
+              "instruction": {
+                "id": "Dengarkan dialognya, lalu pilih jawaban yang benar",
+                "en": "Listen to the dialogue, then choose the right answer",
+                "zh": "听对话，选出正确答案"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:安妮：银行远吗？大卫：不远，走路五分钟就到了。银行远吗？"
+                    }
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "W-近",
+                "W-远"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L2",
+              "difficulty": 0.45,
+              "skippable": "listening",
+              "explanation": {
+                "id": "大卫说「不远」，所以银行很近。",
+                "en": "David says 不远, so the bank is close.",
+                "zh": "大卫说「不远」，所以银行很近。"
+              }
+            },
+            {
+              "id": "it-sec-l2-04",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "八点半",
+                    "pinyin": "bā diǎn bàn"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "八点",
+                    "pinyin": "bā diǎn"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "九点半",
+                    "pinyin": "jiǔ diǎn bàn"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "七点半",
+                    "pinyin": "qī diǎn bàn"
+                  }
+                ]
+              },
+              "primaryPointId": "W-时间",
+              "instruction": {
+                "id": "Dengarkan dialognya, lalu pilih jawaban yang benar",
+                "en": "Listen to the dialogue, then choose the right answer",
+                "zh": "听对话，选出正确答案"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:大卫：现在几点？安妮：现在八点半。现在几点？"
+                    }
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "W-时间"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L2",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "安妮说「现在八点半」。",
+                "en": "Ani says 现在八点半.",
+                "zh": "安妮说「现在八点半」。"
+              }
+            },
+            {
+              "id": "it-sec-l2-05",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "头疼",
+                    "pinyin": "tóu téng"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "牙疼",
+                    "pinyin": "yá téng"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "发烧",
+                    "pinyin": "fā shāo"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "肚子疼",
+                    "pinyin": "dùzi téng"
+                  }
+                ]
+              },
+              "primaryPointId": "W-医院",
+              "instruction": {
+                "id": "Dengarkan dialognya, lalu pilih jawaban yang benar",
+                "en": "Listen to the dialogue, then choose the right answer",
+                "zh": "听对话，选出正确答案"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:安妮：你怎么了？大卫：我有点儿头疼。大卫怎么了？"
+                    }
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "W-医院"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L2",
+              "difficulty": 0.45,
+              "skippable": "listening",
+              "explanation": {
+                "id": "大卫说「我有点儿头疼」。",
+                "en": "David says 我有点儿头疼.",
+                "zh": "大卫说「我有点儿头疼」。"
+              }
+            },
+            {
+              "id": "it-sec-l2-06",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "火车",
+                    "pinyin": "huǒchē"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "地铁",
+                    "pinyin": "dìtiě"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "出租车",
+                    "pinyin": "chūzūchē"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "飞机",
+                    "pinyin": "fēijī"
+                  }
+                ]
+              },
+              "primaryPointId": "W-火车",
+              "instruction": {
+                "id": "Dengarkan dialognya, lalu pilih jawaban yang benar",
+                "en": "Listen to the dialogue, then choose the right answer",
+                "zh": "听对话，选出正确答案"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:大卫：你坐地铁去学校吗？安妮：不是，我坐火车去。安妮坐什么去学校？"
+                    }
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "W-地铁",
+                "W-学校",
+                "G-3-坐车-01"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L2",
+              "difficulty": 0.45,
+              "skippable": "listening",
+              "explanation": {
+                "id": "安妮说「我坐火车去」。",
+                "en": "Ani says 我坐火车去.",
+                "zh": "安妮说「我坐火车去」。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

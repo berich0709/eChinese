@@ -9032,47 +9032,122 @@
   },
   {
     "kind": "qtype",
-    "id": "Q-3-listening",
+    "id": "Q-3-L1",
     "level": 3,
     "version": 1,
     "part": "listening",
     "name": {
-      "id": "Mendengarkan",
-      "en": "Listening",
-      "zh": "听力"
+      "id": "Dengarkan kalimat, tentukan benar atau salah",
+      "en": "Listen to the sentence and judge true or false",
+      "zh": "听句子判断对错"
     },
-    "questionCount": 30,
-    "minutes": 23.0,
-    "examWeight": 0.4286
+    "questionCount": 10,
+    "minutes": 7.6667,
+    "examWeight": 0.142857
   },
   {
     "kind": "qtype",
-    "id": "Q-3-reading",
+    "id": "Q-3-L2",
+    "level": 3,
+    "version": 1,
+    "part": "listening",
+    "name": {
+      "id": "Dengarkan dialog, pilih jawaban",
+      "en": "Listen to the dialogue and choose the answer",
+      "zh": "听对话选答案"
+    },
+    "questionCount": 10,
+    "minutes": 7.6667,
+    "examWeight": 0.142857
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-3-L3",
+    "level": 3,
+    "version": 1,
+    "part": "listening",
+    "name": {
+      "id": "Dengarkan dialog panjang, jawab pertanyaan",
+      "en": "Listen to the long dialogue and answer the questions",
+      "zh": "听长对话回答问题"
+    },
+    "questionCount": 10,
+    "minutes": 7.6666,
+    "examWeight": 0.142857
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-3-R1",
     "level": 3,
     "version": 1,
     "part": "reading",
     "name": {
-      "id": "Membaca",
-      "en": "Reading",
-      "zh": "阅读"
+      "id": "Pilih kata untuk melengkapi kalimat",
+      "en": "Fill in the blanks with the right words",
+      "zh": "选词填空"
     },
-    "questionCount": 30,
-    "minutes": 30.0,
-    "examWeight": 0.4286
+    "questionCount": 10,
+    "minutes": 10.0,
+    "examWeight": 0.142857
   },
   {
     "kind": "qtype",
-    "id": "Q-3-writing",
+    "id": "Q-3-R2",
+    "level": 3,
+    "version": 1,
+    "part": "reading",
+    "name": {
+      "id": "Urutkan atau cocokkan kalimat",
+      "en": "Order or match the sentences",
+      "zh": "句子排序 / 匹配"
+    },
+    "questionCount": 10,
+    "minutes": 10.0,
+    "examWeight": 0.142857
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-3-R3",
+    "level": 3,
+    "version": 1,
+    "part": "reading",
+    "name": {
+      "id": "Baca teks pendek, jawab pertanyaan",
+      "en": "Read the short passage and answer",
+      "zh": "短文阅读理解"
+    },
+    "questionCount": 10,
+    "minutes": 10.0,
+    "examWeight": 0.142857
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-3-W1",
     "level": 3,
     "version": 1,
     "part": "writing",
     "name": {
-      "id": "Menulis",
-      "en": "Writing",
-      "zh": "书写"
+      "id": "Susun kata menjadi kalimat",
+      "en": "Arrange the words into a sentence",
+      "zh": "连词成句"
     },
-    "questionCount": 10,
-    "minutes": 20.0,
-    "examWeight": 0.1429
+    "questionCount": 5,
+    "minutes": 10.0,
+    "examWeight": 0.071429
+  },
+  {
+    "kind": "qtype",
+    "id": "Q-3-W2",
+    "level": 3,
+    "version": 1,
+    "part": "writing",
+    "name": {
+      "id": "Tulis karakter dari pinyin",
+      "en": "Write the character from its pinyin",
+      "zh": "看拼音写汉字"
+    },
+    "questionCount": 5,
+    "minutes": 10.0,
+    "examWeight": 0.071429
   }
 ]

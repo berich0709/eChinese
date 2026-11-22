@@ -76,7 +76,7 @@
             "W-医院"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Orang lewat berkata «银行在医院旁边».",
@@ -160,7 +160,7 @@
             "W-走"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Orang lewat berkata «不远，走五分钟» (dekat, lima menit jalan).",
@@ -486,7 +486,7 @@
             }
           },
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "医院 yīyuàn = rumah sakit.",
@@ -557,7 +557,8 @@
             "id": "学校 xuéxiào = sekolah.",
             "en": "学校 xuéxiào = school.",
             "zh": "学校 xuéxiào：学习的地方。"
-          }
+          },
+          "qtypeId": "Q-3-L2"
         }
       ]
     },
@@ -656,8 +657,8 @@
           "pointIds": [
             "W-时间"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 的 — ___ belajar, saya tidak berbicara.",
@@ -710,8 +711,7 @@
               "data": {
                 "text": {
                   "id": "Saat belajar, saya tidak berbicara.",
-                  "en": "When I study, I do not talk.",
-                  "zh": "我学习的时候不说话。"
+                  "en": "When I study, I do not talk."
                 },
                 "bubble": true
               }
@@ -735,7 +735,7 @@
             "W-时间"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Kalimat yang benar: Saat belajar, saya tidak berbicara.",
@@ -815,7 +815,7 @@
             "W-时间"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R2",
           "difficulty": 0.4,
           "explanation": {
             "id": "Pasangkan setiap pertanyaan dengan jawabannya.",
@@ -1013,7 +1013,7 @@
             "W-医院"
           ],
           "skill": "listening",
-          "qtypeId": "Q-3-listening",
+          "qtypeId": "Q-3-L1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Audionya «银行在医院旁边» (di samping rumah sakit).",
@@ -1082,7 +1082,7 @@
             "W-钱"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "买 mǎi = membeli.",
@@ -1162,8 +1162,8 @@
           "pointIds": [
             "W-知道"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 时间 — Apakah kamu punya ___?",

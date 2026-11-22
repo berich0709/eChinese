@@ -72,7 +72,7 @@
             "W-好吃"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Pelayan berkata «很好吃» (enak).",
@@ -163,7 +163,7 @@
             "W-辣"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Tamu berkata «不要辣的» (jangan pedas).",
@@ -560,7 +560,7 @@
             }
           },
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "好吃 hǎochī = enak.",
@@ -631,7 +631,8 @@
             "id": "辣 là = pedas.",
             "en": "辣 là = spicy.",
             "zh": "辣 là：像辣椒的味道。"
-          }
+          },
+          "qtypeId": "Q-3-L2"
         }
       ]
     },
@@ -720,8 +721,8 @@
             "W-茶",
             "W-杯"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 想 — Saya ___ minum segelas teh.",
@@ -774,8 +775,7 @@
               "data": {
                 "text": {
                   "id": "Saya ingin minum segelas teh.",
-                  "en": "I want to drink a cup of tea.",
-                  "zh": "我想喝一杯茶。"
+                  "en": "I want to drink a cup of tea."
                 },
                 "bubble": true
               }
@@ -800,7 +800,7 @@
             "W-茶"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Kalimat yang benar: Saya ingin minum segelas teh.",
@@ -869,7 +869,7 @@
             "W-水"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Minuman memakai 杯: 一杯茶, 一杯水; mi dan nasi memakai 碗.",
@@ -936,7 +936,7 @@
             "W-菜"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W2",
           "difficulty": 0.4,
           "explanation": {
             "id": "菜 = 艹 + 采.",
@@ -1012,7 +1012,7 @@
             "W-菜"
           ],
           "skill": "listening",
-          "qtypeId": "Q-3-listening",
+          "qtypeId": "Q-3-L1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Audionya «这个菜很辣» (pedas).",
@@ -1086,7 +1086,7 @@
             "W-菜"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "点菜 diǎncài = memesan makanan.",
@@ -1176,8 +1176,8 @@
           "pointIds": [
             "W-请"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 给 — Tolong ___ saya secangkir teh.",

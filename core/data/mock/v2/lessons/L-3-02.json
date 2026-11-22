@@ -62,7 +62,7 @@
             "W-姓"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Marga guru adalah Lin; marga Ani adalah Wang.",
@@ -151,7 +151,7 @@
             "W-国家"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Ani berkata «我是印尼人».",
@@ -489,7 +489,7 @@
             }
           },
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "叫 jiào = bernama.",
@@ -560,7 +560,8 @@
             "id": "认识 rènshi = kenal.",
             "en": "认识 rènshi = to know (someone).",
             "zh": "认识 rènshi：知道并见过。"
-          }
+          },
+          "qtypeId": "Q-3-L2"
         }
       ]
     },
@@ -643,8 +644,8 @@
           "pointIds": [
             "W-名字"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 名字 — Ini ___ saya.",
@@ -697,8 +698,7 @@
               "data": {
                 "text": {
                   "id": "Dia teman saya.",
-                  "en": "He is my friend.",
-                  "zh": "他是我的朋友。"
+                  "en": "He is my friend."
                 },
                 "bubble": true
               }
@@ -722,7 +722,7 @@
             "W-朋友"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Kalimat yang benar: Dia teman saya.",
@@ -827,7 +827,7 @@
             "W-高兴"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R2",
           "difficulty": 0.4,
           "explanation": {
             "id": "姓 = marga; 叫 = bernama; 认识 = kenal; 高兴 = senang",
@@ -894,7 +894,7 @@
             "W-叫"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W2",
           "difficulty": 0.4,
           "explanation": {
             "id": "叫 = 口 + 丩.",
@@ -948,7 +948,7 @@
             "W-学生"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "「吗」 di akhir kalimat: 你是学生吗?",
@@ -1014,7 +1014,7 @@
             "W-叫"
           ],
           "skill": "listening",
-          "qtypeId": "Q-3-listening",
+          "qtypeId": "Q-3-L1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Audionya «我叫大明».",
@@ -1104,8 +1104,8 @@
           "pointIds": [
             "G-1-的-01"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 名字 — ___ saya Ani.",

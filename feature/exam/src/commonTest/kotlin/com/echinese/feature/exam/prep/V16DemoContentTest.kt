@@ -59,23 +59,42 @@ class V16DemoContentTest {
             assertTrue(part.wholeSetEnabled)
             assertTrue(part.qtypes.any { it.enabled }, "部分 ${part.part} 的题型都没有可练的题")
         }
-        // 演示内容每个部分一套卷：听力 5 题、阅读 5 题、书写 5 题（部分题没有题型标记，只练有标记的）。
-        assertEquals(listOf(2, 5, 5), state.parts.map { part -> part.qtypes.sumOf { it.itemCount } })
+        // DrillsModel 目前把同部分的多个分项卷按部分去重（只留最后一张），所以每部分只练到最后一套 6 题；
+        // 「每个题型一套卷」由下一个用例直接查数据校验。
+        assertEquals(listOf(6, 6, 6), state.parts.map { part -> part.qtypes.sumOf { it.itemCount } })
+    }
+
+    @Test
+    fun 演示内容每个题型都有一套六题的分项卷() = runTest {
+        val repos = demoRepositories()
+        val qtypes = repos.syllabus.questionTypes(3)
+        val sections = repos.courses.papers(3, PAPER_KIND_SECTION)
+
+        assertEquals(qtypes.map { it.id }.toSet(), sections.map { it.id.removePrefix("section-") }.toSet())
+        sections.forEach { summary ->
+            val qtypeId = summary.id.removePrefix("section-")
+            val paper = assertNotNull(repos.courses.paper(summary.id))
+            val items = paper.parts.flatMap { it.groups }.flatMap { it.items }
+            assertTrue(items.size in 6..8, "${summary.id} 有 ${items.size} 题")
+            assertTrue(items.all { it.qtypeId == qtypeId }, "${summary.id} 混入了别的题型")
+            assertEquals(items.size, summary.questionCount)
+        }
     }
 
     @Test
     fun 演示内容的分项卷能转换成考试引擎的v1试卷() = runTest {
         val bridge = V2PaperBridge(UnusedPaperDelegate, demoRepositories())
 
-        val paper = bridge.paper("section-Q-3-reading")
+        val paper = bridge.paper("section-Q-3-R1")
 
-        assertTrue(bridge.isV2Paper("section-Q-3-reading"))
+        assertTrue(bridge.isV2Paper("section-Q-3-R1"))
         assertEquals("HSK 3", paper.level)
         assertEquals("section", paper.kind)
         assertEquals(1, paper.sections.size)
-        assertEquals("阅读", paper.sections[0].title[Langs.ZH])
+        // v2 的分部没有自己的标题，桥接取该部分考纲里第一个题型的名称（阅读第一个题型 = 选词填空）。
+        assertEquals("选词填空", paper.sections[0].title[Langs.ZH])
         val items = paper.sections[0].groups.flatMap { it.items }
-        assertEquals(5, items.size)
+        assertEquals(6, items.size)
         assertTrue(items.all { it.itemId == it.id && it.knowledge.isNotEmpty() })
         assertEquals(300, paper.scoring.totalMax)
     }
@@ -86,8 +105,10 @@ class V16DemoContentTest {
 
         val paper = bridge.paper("mock-hsk3-1")
 
-        assertEquals(listOf(Skill.LISTENING, Skill.READING, Skill.WRITING), paper.sections.map { it.title[Langs.EN].lowercase() })
-        assertEquals(20, paper.sections.sumOf { section -> section.groups.sumOf { it.items.size } })
+        assertEquals(3, paper.sections.size)
+        // 听 9 题（3 个题型 × 3）、读 9 题、写 6 题：三部分覆盖 8 个题型，共 24 题。
+        assertEquals(listOf(9, 9, 6), paper.sections.map { section -> section.groups.sumOf { it.items.size } })
+        assertEquals(24, paper.sections.sumOf { section -> section.groups.sumOf { it.items.size } })
         // 演示 JSON 的分部没有时长：用试卷列表的整卷时长（30 分钟）计时。
         assertEquals("paper_total", paper.timing)
         assertEquals(1800, paper.durationSec)
@@ -98,12 +119,12 @@ class V16DemoContentTest {
     fun 交卷写v2成绩后报告能读到这次与上次() = runTest {
         val repos = demoRepositories()
         val bridge = V2PaperBridge(UnusedPaperDelegate, repos)
-        val paper = bridge.paper("section-Q-3-reading")
+        val paper = bridge.paper("section-Q-3-R3")
         val catalog = StepCatalog(listOf(FakeChoicePlugin), emptyList(), emptyList())
         val choiceIds = paper.sections[0].groups.flatMap { it.items }
             .filter { it.type == FakeChoicePlugin.type }
             .map { it.id }
-        assertEquals(3, choiceIds.size)
+        assertEquals(6, choiceIds.size)
 
         fun state(atMs: Long): ExamState = ExamState(
             paperId = paper.id,
@@ -129,9 +150,9 @@ class V16DemoContentTest {
             durationSec = 1,
         )
 
-        // 第一次 3 题全对（分项卷只有阅读一个部分，满分 300）；第二次 2 对 1 错。
-        assertTrue(submitPaperToV2(repos, paper, result(3), state(10_000), catalog))
-        assertTrue(submitPaperToV2(repos, paper, result(2), state(20_000), catalog))
+        // 第一次 6 题全对（分项卷只有阅读一个部分，满分 300）；第二次 4 对 2 错。
+        assertTrue(submitPaperToV2(repos, paper, result(6), state(10_000), catalog))
+        assertTrue(submitPaperToV2(repos, paper, result(4), state(20_000), catalog))
 
         val report = PaperReportModel(repos, repos.study as PaperHistory).load(paper.id)
 

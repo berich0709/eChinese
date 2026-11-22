@@ -86,7 +86,7 @@
             "W-机场"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Ani berkata «我坐出租车去».",
@@ -173,7 +173,7 @@
             "W-机场"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Daming berkata «机场很大» (bandaranya besar).",
@@ -537,7 +537,7 @@
             }
           },
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "出租车 chūzūchē = taksi.",
@@ -608,7 +608,8 @@
             "id": "坐 zuò = naik (kendaraan).",
             "en": "坐 zuò = to take (transport).",
             "zh": "坐 zuò：乘坐交通工具。"
-          }
+          },
+          "qtypeId": "Q-3-L2"
         }
       ]
     },
@@ -710,8 +711,8 @@
             "W-出租车",
             "W-机场"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 去 — Saya naik taksi ___ bandara.",
@@ -764,8 +765,7 @@
               "data": {
                 "text": {
                   "id": "Saya naik taksi ke bandara.",
-                  "en": "I take a taxi to the airport.",
-                  "zh": "我坐出租车去机场。"
+                  "en": "I take a taxi to the airport."
                 },
                 "bubble": true
               }
@@ -789,7 +789,7 @@
             "W-机场"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Kalimat yang benar: Saya naik taksi ke bandara.",
@@ -857,7 +857,7 @@
             "W-出租车"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "出租车 dan 飞机 adalah kendaraan; 机场 tempat dan 票 tiket.",
@@ -1066,7 +1066,7 @@
             "W-火车"
           ],
           "skill": "listening",
-          "qtypeId": "Q-3-listening",
+          "qtypeId": "Q-3-L1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Audionya «我坐飞机去北京» (naik pesawat).",
@@ -1135,7 +1135,7 @@
             "W-机场"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "到 dào = tiba.",
@@ -1230,8 +1230,8 @@
           "pointIds": [
             "G-3-坐车-01"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 去 — Kamu naik apa ___ bandara?",

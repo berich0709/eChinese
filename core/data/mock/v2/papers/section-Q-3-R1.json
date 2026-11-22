@@ -1,0 +1,537 @@
+{
+  "id": "section-Q-3-R1",
+  "version": 1,
+  "kind": "section",
+  "level": 3,
+  "title": {
+    "id": "Latihan membaca · Bagian 1 · HSK 3",
+    "en": "Reading practice · Part 1 · HSK 3",
+    "zh": "阅读练习 · 第 1 部分 · HSK 3"
+  },
+  "timing": "untimed",
+  "navigation": "free",
+  "parts": [
+    {
+      "id": "p-reading",
+      "part": "reading",
+      "groups": [
+        {
+          "id": "g-1",
+          "items": [
+            {
+              "id": "it-sec-r1-01",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  {
+                    "c": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "blank": 0
+                  },
+                  {
+                    "c": "学",
+                    "pinyin": "xué",
+                    "pointId": "W-学生"
+                  },
+                  {
+                    "c": "生",
+                    "pinyin": "sheng",
+                    "pointId": "W-学生"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ],
+                "translation": {
+                  "id": "Saya ___ murid.",
+                  "en": "I ___ a student.",
+                  "zh": "我___学生。"
+                },
+                "candidates": [
+                  {
+                    "id": "shi",
+                    "text": "是",
+                    "pinyin": "shì"
+                  },
+                  {
+                    "id": "you",
+                    "text": "有",
+                    "pinyin": "yǒu"
+                  },
+                  {
+                    "id": "jiao",
+                    "text": "叫",
+                    "pinyin": "jiào"
+                  },
+                  {
+                    "id": "zai",
+                    "text": "在",
+                    "pinyin": "zài"
+                  }
+                ]
+              },
+              "primaryPointId": "G-1-是字句-01",
+              "instruction": {
+                "id": "Lengkapi kalimatnya",
+                "en": "Complete the sentence",
+                "zh": "把句子补充完整"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "shi"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-学生"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Jawaban: 是 — Saya ___ murid.",
+                "en": "Answer: 是 — I ___ a student.",
+                "zh": "填「是」：我是学生。"
+              }
+            },
+            {
+              "id": "it-sec-r1-02",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  {
+                    "c": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "c": "叫",
+                    "pinyin": "jiào",
+                    "pointId": "W-叫"
+                  },
+                  {
+                    "blank": 0
+                  },
+                  {
+                    "c": "。"
+                  }
+                ],
+                "translation": {
+                  "id": "Nama saya ___.",
+                  "en": "My name is ___.",
+                  "zh": "我叫___。"
+                },
+                "candidates": [
+                  {
+                    "id": "mingzi",
+                    "text": "名字",
+                    "pinyin": "míng zi"
+                  },
+                  {
+                    "id": "laoshi",
+                    "text": "老师",
+                    "pinyin": "lǎo shī"
+                  },
+                  {
+                    "id": "xuesheng",
+                    "text": "学生",
+                    "pinyin": "xué sheng"
+                  },
+                  {
+                    "id": "zaijian",
+                    "text": "再见",
+                    "pinyin": "zài jiàn"
+                  }
+                ]
+              },
+              "primaryPointId": "W-名字",
+              "instruction": {
+                "id": "Lengkapi kalimatnya",
+                "en": "Complete the sentence",
+                "zh": "把句子补充完整"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "mingzi"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "C-叫"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Jawaban: 名字 — Nama saya ___.",
+                "en": "Answer: 名字 — My name is ___.",
+                "zh": "填「名字」：我叫名字。"
+              }
+            },
+            {
+              "id": "it-sec-r1-03",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  {
+                    "c": "这",
+                    "pinyin": "zhè"
+                  },
+                  {
+                    "c": "是",
+                    "pinyin": "shì"
+                  },
+                  {
+                    "c": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "c": "的",
+                    "pinyin": "de"
+                  },
+                  {
+                    "blank": 0
+                  },
+                  {
+                    "c": "。"
+                  }
+                ],
+                "translation": {
+                  "id": "Ini ___ saya.",
+                  "en": "This is my ___.",
+                  "zh": "这是我的___。"
+                },
+                "candidates": [
+                  {
+                    "id": "mingzi",
+                    "text": "名字",
+                    "pinyin": "míng zi"
+                  },
+                  {
+                    "id": "laoshi",
+                    "text": "老师",
+                    "pinyin": "lǎo shī"
+                  },
+                  {
+                    "id": "xuesheng",
+                    "text": "学生",
+                    "pinyin": "xué sheng"
+                  },
+                  {
+                    "id": "gongzuo",
+                    "text": "工作",
+                    "pinyin": "gōng zuò"
+                  }
+                ]
+              },
+              "primaryPointId": "G-1-的-01",
+              "instruction": {
+                "id": "Lengkapi kalimatnya",
+                "en": "Complete the sentence",
+                "zh": "把句子补充完整"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "mingzi"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-名字"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Jawaban: 名字 — Ini ___ saya.",
+                "en": "Answer: 名字 — This is my ___.",
+                "zh": "填「名字」：这是我的名字。"
+              }
+            },
+            {
+              "id": "it-sec-r1-04",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  {
+                    "c": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "blank": 0
+                  },
+                  {
+                    "c": "说",
+                    "pinyin": "shuō",
+                    "pointId": "W-说"
+                  },
+                  {
+                    "c": "汉",
+                    "pinyin": "Hàn",
+                    "pointId": "W-汉语"
+                  },
+                  {
+                    "c": "语",
+                    "pinyin": "yǔ",
+                    "pointId": "W-汉语"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ],
+                "translation": {
+                  "id": "Saya ___ berbicara bahasa Mandarin.",
+                  "en": "I ___ speak Chinese.",
+                  "zh": "我___说汉语。"
+                },
+                "candidates": [
+                  {
+                    "id": "hui",
+                    "text": "会",
+                    "pinyin": "huì"
+                  },
+                  {
+                    "id": "shi",
+                    "text": "是",
+                    "pinyin": "shì"
+                  },
+                  {
+                    "id": "you",
+                    "text": "有",
+                    "pinyin": "yǒu"
+                  },
+                  {
+                    "id": "jiao",
+                    "text": "叫",
+                    "pinyin": "jiào"
+                  }
+                ]
+              },
+              "primaryPointId": "G-2-会-01",
+              "instruction": {
+                "id": "Lengkapi kalimatnya",
+                "en": "Complete the sentence",
+                "zh": "把句子补充完整"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "hui"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-说",
+                "W-汉语"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Jawaban: 会 — Saya ___ berbicara bahasa Mandarin.",
+                "en": "Answer: 会 — I ___ speak Chinese.",
+                "zh": "填「会」：我会说汉语。"
+              }
+            },
+            {
+              "id": "it-sec-r1-05",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  {
+                    "c": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "c": "要",
+                    "pinyin": "yào",
+                    "pointId": "W-要"
+                  },
+                  {
+                    "c": "一",
+                    "pinyin": "yī"
+                  },
+                  {
+                    "blank": 0
+                  },
+                  {
+                    "c": "面",
+                    "pinyin": "miàn",
+                    "pointId": "W-面条"
+                  },
+                  {
+                    "c": "条",
+                    "pinyin": "tiáo",
+                    "pointId": "W-面条"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ],
+                "translation": {
+                  "id": "Saya mau semangkuk ___.",
+                  "en": "I want a bowl of ___.",
+                  "zh": "我要一___面条。"
+                },
+                "candidates": [
+                  {
+                    "id": "ge",
+                    "text": "个",
+                    "pinyin": "gè"
+                  },
+                  {
+                    "id": "bei",
+                    "text": "杯",
+                    "pinyin": "bēi"
+                  },
+                  {
+                    "id": "ben",
+                    "text": "本",
+                    "pinyin": "běn"
+                  },
+                  {
+                    "id": "wan",
+                    "text": "碗",
+                    "pinyin": "wǎn"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-量词-01",
+              "instruction": {
+                "id": "Lengkapi kalimatnya",
+                "en": "Complete the sentence",
+                "zh": "把句子补充完整"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "wan"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-面条",
+                "W-碗"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Jawaban: 碗 — Saya mau semangkuk ___.",
+                "en": "Answer: 碗 — I want a bowl of ___.",
+                "zh": "填「碗」：我要一碗面条。"
+              }
+            },
+            {
+              "id": "it-sec-r1-06",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  {
+                    "c": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "c": "要",
+                    "pinyin": "yào",
+                    "pointId": "W-要"
+                  },
+                  {
+                    "c": "两",
+                    "pinyin": "liǎng"
+                  },
+                  {
+                    "blank": 0
+                  },
+                  {
+                    "c": "茶",
+                    "pinyin": "chá",
+                    "pointId": "W-茶"
+                  },
+                  {
+                    "c": "。"
+                  }
+                ],
+                "translation": {
+                  "id": "Saya mau dua ___ teh.",
+                  "en": "I want two ___ of tea.",
+                  "zh": "我要两___茶。"
+                },
+                "candidates": [
+                  {
+                    "id": "ge",
+                    "text": "个",
+                    "pinyin": "gè"
+                  },
+                  {
+                    "id": "bei",
+                    "text": "杯",
+                    "pinyin": "bēi"
+                  },
+                  {
+                    "id": "ben",
+                    "text": "本",
+                    "pinyin": "běn"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-量词-01",
+              "instruction": {
+                "id": "Lengkapi kalimatnya",
+                "en": "Complete the sentence",
+                "zh": "把句子补充完整"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "bei"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-茶",
+                "W-杯"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Jawaban: 杯 — Saya mau dua ___ teh.",
+                "en": "Answer: 杯 — I want two ___ of tea.",
+                "zh": "填「杯」：我要两杯茶。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

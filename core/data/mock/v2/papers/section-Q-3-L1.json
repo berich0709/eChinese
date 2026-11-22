@@ -1,0 +1,479 @@
+{
+  "id": "section-Q-3-L1",
+  "version": 1,
+  "kind": "section",
+  "level": 3,
+  "title": {
+    "id": "Latihan mendengarkan · Bagian 1 · HSK 3",
+    "en": "Listening practice · Part 1 · HSK 3",
+    "zh": "听力练习 · 第 1 部分 · HSK 3"
+  },
+  "timing": "untimed",
+  "navigation": "free",
+  "parts": [
+    {
+      "id": "p-listening",
+      "part": "listening",
+      "groups": [
+        {
+          "id": "g-1",
+          "items": [
+            {
+              "id": "it-sec-l1-01",
+              "version": 1,
+              "type": "true_false",
+              "payload": {},
+              "primaryPointId": "W-地铁",
+              "instruction": {
+                "id": "Dengarkan kalimatnya, lalu tentukan benar atau salah",
+                "en": "Listen to the sentence and judge true or false",
+                "zh": "听句子，判断对错"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:我坐地铁去学校。"
+                    }
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "我",
+                        "pinyin": "wǒ"
+                      },
+                      {
+                        "c": "坐",
+                        "pinyin": "zuò"
+                      },
+                      {
+                        "c": "地",
+                        "pinyin": "dì"
+                      },
+                      {
+                        "c": "铁",
+                        "pinyin": "tiě"
+                      },
+                      {
+                        "c": "去",
+                        "pinyin": "qù"
+                      },
+                      {
+                        "c": "学",
+                        "pinyin": "xué"
+                      },
+                      {
+                        "c": "校",
+                        "pinyin": "xiào"
+                      },
+                      {
+                        "c": "。"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": true
+                }
+              },
+              "pointIds": [
+                "G-3-坐车-01"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L1",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "Audionya «我坐地铁去学校», jadi pernyataannya benar.",
+                "en": "The audio says 我坐地铁去学校, so the statement is true.",
+                "zh": "录音是「我坐地铁去学校」，所以句子正确。"
+              }
+            },
+            {
+              "id": "it-sec-l1-02",
+              "version": 1,
+              "type": "true_false",
+              "payload": {},
+              "primaryPointId": "W-一共",
+              "instruction": {
+                "id": "Dengarkan kalimatnya, lalu tentukan benar atau salah",
+                "en": "Listen to the sentence and judge true or false",
+                "zh": "听句子，判断对错"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:一共三十五块。"
+                    }
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "一",
+                        "pinyin": "yí"
+                      },
+                      {
+                        "c": "共",
+                        "pinyin": "gòng"
+                      },
+                      {
+                        "c": "五",
+                        "pinyin": "wǔ"
+                      },
+                      {
+                        "c": "十",
+                        "pinyin": "shí"
+                      },
+                      {
+                        "c": "三",
+                        "pinyin": "sān"
+                      },
+                      {
+                        "c": "块",
+                        "pinyin": "kuài"
+                      },
+                      {
+                        "c": "。"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": false
+                }
+              },
+              "pointIds": [
+                "W-块",
+                "W-钱"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L1",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "Audionya «一共三十五块», bukan «五十三块».",
+                "en": "The audio says 一共三十五块, not 五十三块.",
+                "zh": "录音是「一共三十五块」，不是「五十三块」。"
+              }
+            },
+            {
+              "id": "it-sec-l1-03",
+              "version": 1,
+              "type": "true_false",
+              "payload": {},
+              "primaryPointId": "W-银行",
+              "instruction": {
+                "id": "Dengarkan kalimatnya, lalu tentukan benar atau salah",
+                "en": "Listen to the sentence and judge true or false",
+                "zh": "听句子，判断对错"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:银行在医院旁边。"
+                    }
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "银",
+                        "pinyin": "yín"
+                      },
+                      {
+                        "c": "行",
+                        "pinyin": "háng"
+                      },
+                      {
+                        "c": "在",
+                        "pinyin": "zài"
+                      },
+                      {
+                        "c": "医",
+                        "pinyin": "yī"
+                      },
+                      {
+                        "c": "院",
+                        "pinyin": "yuàn"
+                      },
+                      {
+                        "c": "旁",
+                        "pinyin": "páng"
+                      },
+                      {
+                        "c": "边",
+                        "pinyin": "biān"
+                      },
+                      {
+                        "c": "。"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": true
+                }
+              },
+              "pointIds": [
+                "W-医院"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L1",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "Audionya «银行在医院旁边», jadi pernyataannya benar.",
+                "en": "The audio says 银行在医院旁边, so the statement is true.",
+                "zh": "录音是「银行在医院旁边」，所以句子正确。"
+              }
+            },
+            {
+              "id": "it-sec-l1-04",
+              "version": 1,
+              "type": "true_false",
+              "payload": {},
+              "primaryPointId": "W-辣",
+              "instruction": {
+                "id": "Dengarkan kalimatnya, lalu tentukan benar atau salah",
+                "en": "Listen to the sentence and judge true or false",
+                "zh": "听句子，判断对错"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:这个菜很辣。"
+                    }
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "这",
+                        "pinyin": "zhè"
+                      },
+                      {
+                        "c": "个",
+                        "pinyin": "gè"
+                      },
+                      {
+                        "c": "菜",
+                        "pinyin": "cài"
+                      },
+                      {
+                        "c": "不",
+                        "pinyin": "bù"
+                      },
+                      {
+                        "c": "辣",
+                        "pinyin": "là"
+                      },
+                      {
+                        "c": "。"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": false
+                }
+              },
+              "pointIds": [
+                "W-菜"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L1",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "Audionya «这个菜很辣», jadi «不辣» salah.",
+                "en": "The audio says 这个菜很辣, so 不辣 is false.",
+                "zh": "录音是「这个菜很辣」，所以「不辣」是错的。"
+              }
+            },
+            {
+              "id": "it-sec-l1-05",
+              "version": 1,
+              "type": "true_false",
+              "payload": {},
+              "primaryPointId": "W-飞机",
+              "instruction": {
+                "id": "Dengarkan kalimatnya, lalu tentukan benar atau salah",
+                "en": "Listen to the sentence and judge true or false",
+                "zh": "听句子，判断对错"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:我坐飞机去北京。"
+                    }
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "我",
+                        "pinyin": "wǒ"
+                      },
+                      {
+                        "c": "坐",
+                        "pinyin": "zuò"
+                      },
+                      {
+                        "c": "飞",
+                        "pinyin": "fēi"
+                      },
+                      {
+                        "c": "机",
+                        "pinyin": "jī"
+                      },
+                      {
+                        "c": "去",
+                        "pinyin": "qù"
+                      },
+                      {
+                        "c": "北",
+                        "pinyin": "Běi"
+                      },
+                      {
+                        "c": "京",
+                        "pinyin": "jīng"
+                      },
+                      {
+                        "c": "。"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": true
+                }
+              },
+              "pointIds": [
+                "W-中国"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L1",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "Audionya «我坐飞机去北京», jadi pernyataannya benar.",
+                "en": "The audio says 我坐飞机去北京, so the statement is true.",
+                "zh": "录音是「我坐飞机去北京」，所以句子正确。"
+              }
+            },
+            {
+              "id": "it-sec-l1-06",
+              "version": 1,
+              "type": "true_false",
+              "payload": {},
+              "primaryPointId": "W-机场",
+              "instruction": {
+                "id": "Dengarkan kalimatnya, lalu tentukan benar atau salah",
+                "en": "Listen to the sentence and judge true or false",
+                "zh": "听句子，判断对错"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": {
+                    "audio": {
+                      "url": "tts:他七点去机场。"
+                    }
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "他",
+                        "pinyin": "tā"
+                      },
+                      {
+                        "c": "八",
+                        "pinyin": "bā"
+                      },
+                      {
+                        "c": "点",
+                        "pinyin": "diǎn"
+                      },
+                      {
+                        "c": "去",
+                        "pinyin": "qù"
+                      },
+                      {
+                        "c": "机",
+                        "pinyin": "jī"
+                      },
+                      {
+                        "c": "场",
+                        "pinyin": "chǎng"
+                      },
+                      {
+                        "c": "。"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": false
+                }
+              },
+              "pointIds": [
+                "W-时间"
+              ],
+              "skill": "listening",
+              "qtypeId": "Q-3-L1",
+              "difficulty": 0.4,
+              "skippable": "listening",
+              "explanation": {
+                "id": "Audionya «他七点去机场», bukan «八点».",
+                "en": "The audio says 他七点去机场, not 八点.",
+                "zh": "录音是「他七点去机场」，不是「八点」。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

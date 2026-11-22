@@ -1,0 +1,548 @@
+{
+  "id": "section-Q-3-R2",
+  "version": 1,
+  "kind": "section",
+  "level": 3,
+  "title": {
+    "id": "Latihan membaca · Bagian 2 · HSK 3",
+    "en": "Reading practice · Part 2 · HSK 3",
+    "zh": "阅读练习 · 第 2 部分 · HSK 3"
+  },
+  "timing": "untimed",
+  "navigation": "free",
+  "parts": [
+    {
+      "id": "p-reading",
+      "part": "reading",
+      "groups": [
+        {
+          "id": "g-1",
+          "items": [
+            {
+              "id": "it-sec-r2-01",
+              "version": 1,
+              "type": "match",
+              "payload": {
+                "layout": "pairs",
+                "left": [
+                  {
+                    "id": "l1",
+                    "text": "姓",
+                    "pinyin": "xìng",
+                    "key": "l1"
+                  },
+                  {
+                    "id": "l2",
+                    "text": "叫",
+                    "pinyin": "jiào",
+                    "key": "l2"
+                  },
+                  {
+                    "id": "l3",
+                    "text": "认识",
+                    "pinyin": "rènshi",
+                    "key": "l3"
+                  },
+                  {
+                    "id": "l4",
+                    "text": "高兴",
+                    "pinyin": "gāoxìng",
+                    "key": "l4"
+                  }
+                ],
+                "right": [
+                  {
+                    "id": "r4",
+                    "text": "senang",
+                    "key": "l4"
+                  },
+                  {
+                    "id": "r2",
+                    "text": "bernama",
+                    "key": "l2"
+                  },
+                  {
+                    "id": "r3",
+                    "text": "kenal",
+                    "key": "l3"
+                  },
+                  {
+                    "id": "r1",
+                    "text": "marga",
+                    "key": "l1"
+                  }
+                ]
+              },
+              "primaryPointId": "W-姓",
+              "instruction": {
+                "id": "Ketuk pasangan yang cocok",
+                "en": "Tap the matching pairs",
+                "zh": "点击配对"
+              },
+              "scoring": {
+                "rule": "set",
+                "spec": {
+                  "answer": [
+                    [
+                      "l1",
+                      "r1"
+                    ],
+                    [
+                      "l2",
+                      "r2"
+                    ],
+                    [
+                      "l3",
+                      "r3"
+                    ],
+                    [
+                      "l4",
+                      "r4"
+                    ]
+                  ],
+                  "mode": "all_or_nothing"
+                }
+              },
+              "pointIds": [
+                "W-叫",
+                "W-认识",
+                "W-高兴"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R2",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "姓 = marga; 叫 = bernama; 认识 = kenal; 高兴 = senang",
+                "en": "姓 = surname; 叫 = to be called; 认识 = to know (someone); 高兴 = happy",
+                "zh": "姓 = 家族的名字；叫 = 名字是……；认识 = 知道并见过；高兴 = 心里很快乐"
+              }
+            },
+            {
+              "id": "it-sec-r2-02",
+              "version": 1,
+              "type": "match",
+              "payload": {
+                "layout": "pairs",
+                "left": [
+                  {
+                    "id": "l1",
+                    "text": "菜单",
+                    "pinyin": "càidān",
+                    "key": "l1"
+                  },
+                  {
+                    "id": "l2",
+                    "text": "碗",
+                    "pinyin": "wǎn",
+                    "key": "l2"
+                  },
+                  {
+                    "id": "l3",
+                    "text": "杯",
+                    "pinyin": "bēi",
+                    "key": "l3"
+                  },
+                  {
+                    "id": "l4",
+                    "text": "服务员",
+                    "pinyin": "fúwùyuán",
+                    "key": "l4"
+                  }
+                ],
+                "right": [
+                  {
+                    "id": "r1",
+                    "text": "menu",
+                    "key": "l1"
+                  },
+                  {
+                    "id": "r3",
+                    "text": "cangkir (kata penggolong)",
+                    "key": "l3"
+                  },
+                  {
+                    "id": "r2",
+                    "text": "mangkuk (kata penggolong)",
+                    "key": "l2"
+                  },
+                  {
+                    "id": "r4",
+                    "text": "pelayan",
+                    "key": "l4"
+                  }
+                ]
+              },
+              "primaryPointId": "W-菜单",
+              "instruction": {
+                "id": "Ketuk pasangan yang cocok",
+                "en": "Tap the matching pairs",
+                "zh": "点击配对"
+              },
+              "scoring": {
+                "rule": "set",
+                "spec": {
+                  "answer": [
+                    [
+                      "l1",
+                      "r1"
+                    ],
+                    [
+                      "l2",
+                      "r2"
+                    ],
+                    [
+                      "l3",
+                      "r3"
+                    ],
+                    [
+                      "l4",
+                      "r4"
+                    ]
+                  ],
+                  "mode": "all_or_nothing"
+                }
+              },
+              "pointIds": [
+                "W-碗",
+                "W-杯",
+                "W-服务员"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R2",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "菜单 = menu; 碗 = mangkuk (kata penggolong); 杯 = cangkir (kata penggolong); 服务员 = pelayan",
+                "en": "菜单 = menu; 碗 = bowl (measure word); 杯 = cup (measure word); 服务员 = waiter",
+                "zh": "菜单 = 饭馆里写菜名的单子；碗 = 装饭菜的容器，也是量词；杯 = 装饮料的容器，也是量词；服务员 = 饭馆里为客人服务的人"
+              }
+            },
+            {
+              "id": "it-sec-r2-03",
+              "version": 1,
+              "type": "match",
+              "payload": {
+                "layout": "pairs",
+                "left": [
+                  {
+                    "id": "l1",
+                    "text": "钱",
+                    "pinyin": "qián",
+                    "key": "l1"
+                  },
+                  {
+                    "id": "l2",
+                    "text": "块",
+                    "pinyin": "kuài",
+                    "key": "l2"
+                  },
+                  {
+                    "id": "l3",
+                    "text": "便宜",
+                    "pinyin": "piányi",
+                    "key": "l3"
+                  },
+                  {
+                    "id": "l4",
+                    "text": "贵",
+                    "pinyin": "guì",
+                    "key": "l4"
+                  }
+                ],
+                "right": [
+                  {
+                    "id": "r2",
+                    "text": "yuan (satuan uang)",
+                    "key": "l2"
+                  },
+                  {
+                    "id": "r3",
+                    "text": "murah",
+                    "key": "l3"
+                  },
+                  {
+                    "id": "r1",
+                    "text": "uang",
+                    "key": "l1"
+                  },
+                  {
+                    "id": "r4",
+                    "text": "mahal",
+                    "key": "l4"
+                  }
+                ]
+              },
+              "primaryPointId": "W-钱",
+              "instruction": {
+                "id": "Ketuk pasangan yang cocok",
+                "en": "Tap the matching pairs",
+                "zh": "点击配对"
+              },
+              "scoring": {
+                "rule": "set",
+                "spec": {
+                  "answer": [
+                    [
+                      "l1",
+                      "r1"
+                    ],
+                    [
+                      "l2",
+                      "r2"
+                    ],
+                    [
+                      "l3",
+                      "r3"
+                    ],
+                    [
+                      "l4",
+                      "r4"
+                    ]
+                  ],
+                  "mode": "all_or_nothing"
+                }
+              },
+              "pointIds": [
+                "W-块",
+                "W-便宜",
+                "W-贵"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R2",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "钱 = uang; 块 = yuan (satuan uang); 便宜 = murah; 贵 = mahal",
+                "en": "钱 = money; 块 = yuan (unit of money); 便宜 = cheap; 贵 = expensive",
+                "zh": "钱 = 买东西用的钱；块 = 中国钱的单位；便宜 = 价钱低；贵 = 价钱高"
+              }
+            },
+            {
+              "id": "it-sec-r2-04",
+              "version": 1,
+              "type": "match",
+              "payload": {
+                "layout": "pool",
+                "questions": [
+                  {
+                    "id": "q1",
+                    "text": "银行在哪儿？"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "医院远吗？"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "你什么时候有时间？"
+                  }
+                ],
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "银行在学校旁边。"
+                  },
+                  {
+                    "id": "B",
+                    "text": "不远，走五分钟。"
+                  },
+                  {
+                    "id": "C",
+                    "text": "明天下午三点。"
+                  },
+                  {
+                    "id": "D",
+                    "text": "我坐地铁去。"
+                  }
+                ]
+              },
+              "primaryPointId": "W-银行",
+              "instruction": {
+                "id": "Pilih jawaban yang cocok untuk tiap pertanyaan",
+                "en": "Choose the matching answer for each question",
+                "zh": "为每个问句选出对应的回答"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "A"
+                    ],
+                    [
+                      "B"
+                    ],
+                    [
+                      "C"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-医院",
+                "W-时间"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R2",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Pasangkan setiap pertanyaan dengan jawabannya.",
+                "en": "Match each question with its answer.",
+                "zh": "问句和回答一一对应。"
+              }
+            },
+            {
+              "id": "it-sec-r2-05",
+              "version": 1,
+              "type": "match",
+              "payload": {
+                "layout": "pool",
+                "questions": [
+                  {
+                    "id": "q1",
+                    "text": "你想去哪儿？"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "你怎么去机场？"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "机票多少钱？"
+                  }
+                ],
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "我想去北京。"
+                  },
+                  {
+                    "id": "B",
+                    "text": "我坐出租车去。"
+                  },
+                  {
+                    "id": "C",
+                    "text": "八百块。"
+                  },
+                  {
+                    "id": "D",
+                    "text": "明天下午。"
+                  }
+                ]
+              },
+              "primaryPointId": "W-机场",
+              "instruction": {
+                "id": "Pilih jawaban yang cocok untuk tiap pertanyaan",
+                "en": "Choose the matching answer for each question",
+                "zh": "为每个问句选出对应的回答"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "A"
+                    ],
+                    [
+                      "B"
+                    ],
+                    [
+                      "C"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-出租车",
+                "W-票",
+                "W-地铁"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R2",
+              "difficulty": 0.45,
+              "explanation": {
+                "id": "Pasangkan pertanyaan perjalanan dengan jawabannya.",
+                "en": "Match each travel question with its answer.",
+                "zh": "出行问句和回答一一对应。"
+              }
+            },
+            {
+              "id": "it-sec-r2-06",
+              "version": 1,
+              "type": "match",
+              "payload": {
+                "layout": "pool",
+                "questions": [
+                  {
+                    "id": "q1",
+                    "text": "你想吃什么？"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "一共多少钱？"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "这儿有茶吗？"
+                  }
+                ],
+                "options": [
+                  {
+                    "id": "A",
+                    "text": "我要一碗面条。"
+                  },
+                  {
+                    "id": "B",
+                    "text": "一共八十五块。"
+                  },
+                  {
+                    "id": "C",
+                    "text": "有，请等一下。"
+                  },
+                  {
+                    "id": "D",
+                    "text": "在医院旁边。"
+                  }
+                ]
+              },
+              "primaryPointId": "W-点菜",
+              "instruction": {
+                "id": "Pilih jawaban yang cocok untuk tiap pertanyaan",
+                "en": "Choose the matching answer for each question",
+                "zh": "为每个问句选出对应的回答"
+              },
+              "scoring": {
+                "rule": "per_blank",
+                "spec": {
+                  "answers": [
+                    [
+                      "A"
+                    ],
+                    [
+                      "B"
+                    ],
+                    [
+                      "C"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-面条",
+                "W-茶",
+                "W-钱",
+                "G-3-一共-01"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R2",
+              "difficulty": 0.45,
+              "explanation": {
+                "id": "Pasangkan pertanyaan restoran dengan jawabannya.",
+                "en": "Match each restaurant question with its answer.",
+                "zh": "饭馆问句和回答一一对应。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -87,7 +87,7 @@
             "W-名字"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Di teks keduanya saling berkata «senang berkenalan», jadi ini pertemuan pertama.",
@@ -183,7 +183,7 @@
             "W-名字"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Ani berkata «我叫安妮».",
@@ -572,7 +572,7 @@
             }
           },
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "老师 lǎoshī = guru.",
@@ -643,7 +643,8 @@
             "id": "学生 xuésheng = murid.",
             "en": "学生 xuésheng = student.",
             "zh": "学生 xuésheng：在学校学习的人。"
-          }
+          },
+          "qtypeId": "Q-3-L2"
         }
       ]
     },
@@ -724,8 +725,8 @@
           "pointIds": [
             "W-学生"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 是 — Saya ___ murid.",
@@ -768,8 +769,7 @@
               "data": {
                 "text": {
                   "id": "Saya murid.",
-                  "en": "I am a student.",
-                  "zh": "我是学生。"
+                  "en": "I am a student."
                 },
                 "bubble": true
               }
@@ -791,7 +791,7 @@
             "W-学生"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Kalimat yang benar: Saya murid.",
@@ -861,7 +861,7 @@
             "W-再见"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "你好, 谢谢, 再见 adalah ungkapan sopan; 名字 bukan.",
@@ -928,7 +928,7 @@
             "W-你好"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W2",
           "difficulty": 0.4,
           "explanation": {
             "id": "你 = 亻 + 尔.",
@@ -1006,7 +1006,7 @@
             "W-谢谢"
           ],
           "skill": "listening",
-          "qtypeId": "Q-3-listening",
+          "qtypeId": "Q-3-L1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Audionya «你好，老师！», bukan «谢谢».",
@@ -1080,7 +1080,7 @@
             "C-叫"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "学生 xuésheng = murid.",
@@ -1157,8 +1157,8 @@
           "pointIds": [
             "C-叫"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 名字 — Nama saya ___.",

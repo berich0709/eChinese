@@ -1,0 +1,469 @@
+{
+  "id": "section-Q-3-W1",
+  "version": 1,
+  "kind": "section",
+  "level": 3,
+  "title": {
+    "id": "Latihan menulis · Bagian 1 · HSK 3",
+    "en": "Writing practice · Part 1 · HSK 3",
+    "zh": "书写练习 · 第 1 部分 · HSK 3"
+  },
+  "timing": "untimed",
+  "navigation": "free",
+  "parts": [
+    {
+      "id": "p-writing",
+      "part": "writing",
+      "groups": [
+        {
+          "id": "g-1",
+          "items": [
+            {
+              "id": "it-sec-w1-01",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  {
+                    "id": "t2",
+                    "text": "是",
+                    "pinyin": "shì"
+                  },
+                  {
+                    "id": "t1",
+                    "text": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "id": "t3",
+                    "text": "学生",
+                    "pinyin": "xué sheng"
+                  }
+                ]
+              },
+              "primaryPointId": "G-1-是字句-01",
+              "instruction": {
+                "id": "Terjemahkan ke bahasa Mandarin",
+                "en": "Translate into Chinese",
+                "zh": "翻译成中文"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Saya murid.",
+                      "en": "I am a student."
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "t1",
+                      "t2",
+                      "t3"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-学生"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-W1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Kalimat yang benar: Saya murid.",
+                "en": "Correct sentence: I am a student.",
+                "zh": "正确句子：我是学生。"
+              }
+            },
+            {
+              "id": "it-sec-w1-02",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  {
+                    "id": "t1",
+                    "text": "他",
+                    "pinyin": "tā"
+                  },
+                  {
+                    "id": "t4",
+                    "text": "的",
+                    "pinyin": "de"
+                  },
+                  {
+                    "id": "t5",
+                    "text": "朋友",
+                    "pinyin": "péng you"
+                  },
+                  {
+                    "id": "t3",
+                    "text": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "id": "t2",
+                    "text": "是",
+                    "pinyin": "shì"
+                  }
+                ]
+              },
+              "primaryPointId": "G-1-的-01",
+              "instruction": {
+                "id": "Terjemahkan ke bahasa Mandarin",
+                "en": "Translate into Chinese",
+                "zh": "翻译成中文"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Dia teman saya.",
+                      "en": "He is my friend."
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "t1",
+                      "t2",
+                      "t3",
+                      "t4",
+                      "t5"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-朋友"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-W1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Kalimat yang benar: Dia teman saya.",
+                "en": "Correct sentence: He is my friend.",
+                "zh": "正确句子：他是我的朋友。"
+              }
+            },
+            {
+              "id": "it-sec-w1-03",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  {
+                    "id": "t1",
+                    "text": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "id": "t3",
+                    "text": "说",
+                    "pinyin": "shuō"
+                  },
+                  {
+                    "id": "t5",
+                    "text": "汉语",
+                    "pinyin": "Hàn yǔ"
+                  },
+                  {
+                    "id": "t4",
+                    "text": "一点",
+                    "pinyin": "yì diǎn"
+                  },
+                  {
+                    "id": "t2",
+                    "text": "会",
+                    "pinyin": "huì"
+                  }
+                ]
+              },
+              "primaryPointId": "G-2-会-01",
+              "instruction": {
+                "id": "Terjemahkan ke bahasa Mandarin",
+                "en": "Translate into Chinese",
+                "zh": "翻译成中文"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Saya bisa sedikit bahasa Mandarin.",
+                      "en": "I can speak a little Chinese."
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "t1",
+                      "t2",
+                      "t3",
+                      "t4",
+                      "t5"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-说",
+                "W-一点"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-W1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Kalimat yang benar: Saya bisa sedikit bahasa Mandarin.",
+                "en": "Correct sentence: I can speak a little Chinese.",
+                "zh": "正确句子：我会说一点汉语。"
+              }
+            },
+            {
+              "id": "it-sec-w1-04",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  {
+                    "id": "t2",
+                    "text": "想",
+                    "pinyin": "xiǎng"
+                  },
+                  {
+                    "id": "t1",
+                    "text": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "id": "t4",
+                    "text": "一杯",
+                    "pinyin": "yì bēi"
+                  },
+                  {
+                    "id": "t5",
+                    "text": "茶",
+                    "pinyin": "chá"
+                  },
+                  {
+                    "id": "t3",
+                    "text": "喝",
+                    "pinyin": "hē"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-量词-01",
+              "instruction": {
+                "id": "Terjemahkan ke bahasa Mandarin",
+                "en": "Translate into Chinese",
+                "zh": "翻译成中文"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Saya ingin minum segelas teh.",
+                      "en": "I want to drink a cup of tea."
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "t1",
+                      "t2",
+                      "t3",
+                      "t4",
+                      "t5"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-想",
+                "W-杯",
+                "W-茶"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-W1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Kalimat yang benar: Saya ingin minum segelas teh.",
+                "en": "Correct sentence: I want to drink a cup of tea.",
+                "zh": "正确句子：我想喝一杯茶。"
+              }
+            },
+            {
+              "id": "it-sec-w1-05",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  {
+                    "id": "t4",
+                    "text": "一杯",
+                    "pinyin": "yì bēi"
+                  },
+                  {
+                    "id": "t2",
+                    "text": "想",
+                    "pinyin": "xiǎng"
+                  },
+                  {
+                    "id": "t3",
+                    "text": "喝",
+                    "pinyin": "hē"
+                  },
+                  {
+                    "id": "t1",
+                    "text": "我",
+                    "pinyin": "wǒ"
+                  },
+                  {
+                    "id": "t5",
+                    "text": "茶",
+                    "pinyin": "chá"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-想-01",
+              "instruction": {
+                "id": "Terjemahkan ke bahasa Mandarin",
+                "en": "Translate into Chinese",
+                "zh": "翻译成中文"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Saya ingin minum segelas teh.",
+                      "en": "I want to drink a cup of tea."
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "t1",
+                      "t2",
+                      "t3",
+                      "t4",
+                      "t5"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-杯",
+                "W-茶"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-W1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Kalimat yang benar: Saya ingin minum segelas teh.",
+                "en": "Correct sentence: I want to drink a cup of tea.",
+                "zh": "正确句子：我想喝一杯茶。"
+              }
+            },
+            {
+              "id": "it-sec-w1-06",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  {
+                    "id": "t1",
+                    "text": "一共",
+                    "pinyin": "yí gòng"
+                  },
+                  {
+                    "id": "t3",
+                    "text": "钱",
+                    "pinyin": "qián"
+                  },
+                  {
+                    "id": "t2",
+                    "text": "多少",
+                    "pinyin": "duō shao"
+                  }
+                ]
+              },
+              "primaryPointId": "G-3-一共-01",
+              "instruction": {
+                "id": "Terjemahkan ke bahasa Mandarin",
+                "en": "Translate into Chinese",
+                "zh": "翻译成中文"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Seluruhnya berapa?",
+                      "en": "How much is it in total?"
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "order",
+                "spec": {
+                  "answers": [
+                    [
+                      "t1",
+                      "t2",
+                      "t3"
+                    ]
+                  ]
+                }
+              },
+              "pointIds": [
+                "W-多少",
+                "W-钱"
+              ],
+              "skill": "writing",
+              "qtypeId": "Q-3-W1",
+              "difficulty": 0.4,
+              "explanation": {
+                "id": "Kalimat yang benar: Seluruhnya berapa?",
+                "en": "Correct sentence: How much is it in total?",
+                "zh": "正确句子：一共多少钱？"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

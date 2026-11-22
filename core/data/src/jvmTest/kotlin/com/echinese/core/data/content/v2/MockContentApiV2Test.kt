@@ -16,8 +16,8 @@ class MockContentApiV2Test {
     fun 考纲与考点来自演示内容() = runTest {
         val api = MockContentApiV2()
         assertEquals((1..9).toList(), api.levels().map { it.level })
-        assertEquals(101, api.points(limit = 500).items.size)
-        assertEquals(3, api.questionTypes(3).size)
+        assertEquals(106, api.points(limit = 500).items.size)
+        assertEquals(8, api.questionTypes(3).size)
         assertTrue(api.questionTypes(9).isNotEmpty())
     }
 
@@ -77,6 +77,8 @@ class MockContentApiV2Test {
     fun 试卷与离线包清单() = runTest {
         val api = api()
         assertEquals(listOf("mock-hsk3-1"), api.papers(level = 3, kind = "mock").map { it.id })
+        // Q-03：分项卷按 HSK 3 的 8 个题型各一套。
+        assertEquals(8, api.papers(level = 3, kind = "section").size)
         val quick = api.paper("quick-hsk3")
         assertEquals(5, quick?.parts?.sumOf { part -> part.groups.sumOf { it.items.size } })
         assertEquals(9, api.packageManifest("hsk3")?.lessons?.size)

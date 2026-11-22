@@ -107,7 +107,9 @@ class DemoSeedTest {
         val estimate = assertNotNull(repo.scoreEstimate().first())
         assertEquals(estimate, history.last(), "当天快照必须与 scoreEstimate() 完全一致")
         assertEquals("2026-11-22", history.last().at)
-        assertEquals(142.0, estimate.total, "当前预计分数")
+        // Q-03 把 HSK 3 拆成 8 个题型后，演示数据里没有作答的题型（L2 / L3 / R2 / W1）按先验，
+        // 当前估算从 142 降到 106；Q-06 会按覆盖率重新校准演示数据（目标 140–150），这里只锁当前值。
+        assertEquals(106.0, estimate.total, "当前预计分数")
 
         // 课进度：第 1–3 课 5 个环节完成，第 4 课只完成课文与生词。
         val progress = repo.lessonProgress("hsk3").first().associateBy { it.lessonId }

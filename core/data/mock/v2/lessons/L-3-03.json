@@ -82,7 +82,7 @@
             "W-会"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Ani berkata «我会说一点汉语».",
@@ -181,7 +181,7 @@
             "W-汉语"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Daming berkata «你的汉语很好».",
@@ -528,7 +528,7 @@
             }
           },
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "中国 Zhōngguó = Tiongkok.",
@@ -599,7 +599,8 @@
             "id": "汉语 Hànyǔ = bahasa Mandarin.",
             "en": "汉语 Hànyǔ = Chinese.",
             "zh": "汉语 Hànyǔ：中国的语言。"
-          }
+          },
+          "qtypeId": "Q-3-L2"
         }
       ]
     },
@@ -686,8 +687,8 @@
             "W-说",
             "W-汉语"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 会 — Saya ___ berbicara bahasa Mandarin.",
@@ -740,8 +741,7 @@
               "data": {
                 "text": {
                   "id": "Saya bisa sedikit bahasa Mandarin.",
-                  "en": "I can speak a little Chinese.",
-                  "zh": "我会说一点汉语。"
+                  "en": "I can speak a little Chinese."
                 },
                 "bubble": true
               }
@@ -766,7 +766,7 @@
             "W-一点"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Kalimat yang benar: Saya bisa sedikit bahasa Mandarin.",
@@ -834,7 +834,7 @@
             "W-汉语"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "说汉语, 说英语; 名字 dan 国家 bukan bahasa.",
@@ -1040,7 +1040,8 @@
             "id": "会 dibaca huì, nada ke-4.",
             "en": "会 is huì, the fourth tone.",
             "zh": "「会」读 huì，第四声。"
-          }
+          },
+          "qtypeId": "Q-3-L2"
         },
         {
           "id": "it-3-03-11",
@@ -1111,7 +1112,7 @@
             "W-汉语"
           ],
           "skill": "listening",
-          "qtypeId": "Q-3-listening",
+          "qtypeId": "Q-3-L1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Audionya «我会说汉语» tanpa 不.",
@@ -1196,8 +1197,8 @@
           "pointIds": [
             "G-1-是字句-01"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 是 — Kamu ___ orang negara mana?",

@@ -79,7 +79,7 @@
             "W-面条"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Tamu memesan semangkuk mi dan segelas teh.",
@@ -469,7 +469,7 @@
             "C-单"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "菜单 càidān = menu.",
@@ -562,7 +562,8 @@
             "id": "碗 wǎn = mangkuk (kata penggolong).",
             "en": "碗 wǎn = bowl (measure word).",
             "zh": "碗 wǎn：装饭菜的容器，也是量词。"
-          }
+          },
+          "qtypeId": "Q-3-L2"
         },
         {
           "id": "it-3-04-06",
@@ -662,7 +663,8 @@
             "id": "杯 dibaca bēi, nada ke-1.",
             "en": "杯 is bēi, the first tone.",
             "zh": "「杯」读 bēi，第一声。"
-          }
+          },
+          "qtypeId": "Q-3-L2"
         },
         {
           "id": "it-3-04-08",
@@ -755,7 +757,7 @@
             "W-服务员"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R2",
           "difficulty": 0.4,
           "explanation": {
             "id": "菜单 = menu; 碗 = mangkuk (kata penggolong); 杯 = cangkir (kata penggolong); 服务员 = pelayan",
@@ -852,8 +854,8 @@
             "W-面条",
             "W-碗"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 碗 — Saya mau semangkuk ___.",
@@ -903,7 +905,7 @@
             "W-茶"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "一 + 杯 (kata penggolong) + 茶 (benda).",
@@ -956,8 +958,7 @@
               "data": {
                 "text": {
                   "id": "Saya ingin minum segelas teh.",
-                  "en": "I want to drink a cup of tea.",
-                  "zh": "我想喝一杯茶。"
+                  "en": "I want to drink a cup of tea."
                 },
                 "bubble": true
               }
@@ -983,7 +984,7 @@
             "W-茶"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Kalimat yang benar: Saya ingin minum segelas teh.",
@@ -1052,7 +1053,7 @@
             "W-水"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Minuman memakai 杯: 一杯茶, 一杯水; mi dan nasi memakai 碗.",
@@ -1119,7 +1120,7 @@
             "C-口"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W2",
           "difficulty": 0.4,
           "explanation": {
             "id": "喝 = 口 + 曷.",
@@ -1206,7 +1207,7 @@
             "C-吃"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "Karakter dengan komponen ini: 喝、吃、叫、哪、吗.",
@@ -1313,7 +1314,7 @@
             "C-吃"
           ],
           "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "qtypeId": "Q-3-W2",
           "difficulty": 0.4,
           "explanation": {
             "id": "Urutan goresan: 竖 → 横折 → 横.",
@@ -1496,7 +1497,7 @@
             "W-块"
           ],
           "skill": "listening",
-          "qtypeId": "Q-3-listening",
+          "qtypeId": "Q-3-L1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Audionya «一共三十五块»; 三十五 = 35.",
@@ -1570,7 +1571,7 @@
             "W-钱"
           ],
           "skill": "reading",
-          "qtypeId": "Q-3-reading",
+          "qtypeId": "Q-3-R3",
           "difficulty": 0.4,
           "explanation": {
             "id": "一共 yígòng = seluruhnya.",
@@ -1652,8 +1653,8 @@
             "W-茶",
             "W-杯"
           ],
-          "skill": "writing",
-          "qtypeId": "Q-3-writing",
+          "skill": "reading",
+          "qtypeId": "Q-3-R1",
           "difficulty": 0.4,
           "explanation": {
             "id": "Jawaban: 杯 — Saya mau dua ___ teh.",
@@ -1727,7 +1728,8 @@
             "id": "服务员 fúwùyuán = pelayan.",
             "en": "服务员 fúwùyuán = waiter.",
             "zh": "服务员 fúwùyuán：饭馆里为客人服务的人。"
-          }
+          },
+          "qtypeId": "Q-3-L2"
         }
       ]
     }

@@ -1,0 +1,1954 @@
+{
+  "id": "section-Q-3-R3",
+  "version": 1,
+  "kind": "section",
+  "level": 3,
+  "title": {
+    "id": "Latihan membaca · Bagian 3 · HSK 3",
+    "en": "Reading practice · Part 3 · HSK 3",
+    "zh": "阅读练习 · 第 3 部分 · HSK 3"
+  },
+  "timing": "untimed",
+  "navigation": "free",
+  "parts": [
+    {
+      "id": "p-reading",
+      "part": "reading",
+      "groups": [
+        {
+          "id": "g-1",
+          "items": [
+            {
+              "id": "it-sec-r3-01",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "list",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "小明"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "安妮"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "大卫"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "老师"
+                  }
+                ]
+              },
+              "primaryPointId": "T-3-饮食",
+              "instruction": {
+                "id": "Baca teksnya, lalu jawab pertanyaan",
+                "en": "Read the passage, then answer the question",
+                "zh": "阅读短文，回答问题"
+              },
+              "stem": [
+                {
+                  "type": "passage",
+                  "data": {
+                    "sentences": [
+                      {
+                        "chars": [
+                          {
+                            "c": "今",
+                            "pinyin": "jīn"
+                          },
+                          {
+                            "c": "天",
+                            "pinyin": "tiān"
+                          },
+                          {
+                            "c": "是",
+                            "pinyin": "shì"
+                          },
+                          {
+                            "c": "小",
+                            "pinyin": "xiǎo"
+                          },
+                          {
+                            "c": "明",
+                            "pinyin": "míng"
+                          },
+                          {
+                            "c": "的",
+                            "pinyin": "de"
+                          },
+                          {
+                            "c": "生",
+                            "pinyin": "shēng"
+                          },
+                          {
+                            "c": "日",
+                            "pinyin": "rì"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "晚",
+                            "pinyin": "wǎn"
+                          },
+                          {
+                            "c": "上",
+                            "pinyin": "shàng"
+                          },
+                          {
+                            "c": "，"
+                          },
+                          {
+                            "c": "他",
+                            "pinyin": "tā"
+                          },
+                          {
+                            "c": "和",
+                            "pinyin": "hé"
+                          },
+                          {
+                            "c": "朋",
+                            "pinyin": "péng"
+                          },
+                          {
+                            "c": "友",
+                            "pinyin": "you"
+                          },
+                          {
+                            "c": "去",
+                            "pinyin": "qù"
+                          },
+                          {
+                            "c": "饭",
+                            "pinyin": "fàn"
+                          },
+                          {
+                            "c": "馆",
+                            "pinyin": "guǎn"
+                          },
+                          {
+                            "c": "吃",
+                            "pinyin": "chī"
+                          },
+                          {
+                            "c": "饭",
+                            "pinyin": "fàn"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "小",
+                            "pinyin": "xiǎo"
+                          },
+                          {
+                            "c": "明",
+                            "pinyin": "míng"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "了",
+                            "pinyin": "le"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "碗",
+                            "pinyin": "wǎn"
+                          },
+                          {
+                            "c": "面",
+                            "pinyin": "miàn"
+                          },
+                          {
+                            "c": "条",
+                            "pinyin": "tiáo"
+                          },
+                          {
+                            "c": "和",
+                            "pinyin": "hé"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "杯",
+                            "pinyin": "bēi"
+                          },
+                          {
+                            "c": "茶",
+                            "pinyin": "chá"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "朋",
+                            "pinyin": "péng"
+                          },
+                          {
+                            "c": "友",
+                            "pinyin": "you"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "了",
+                            "pinyin": "le"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "碗",
+                            "pinyin": "wǎn"
+                          },
+                          {
+                            "c": "米",
+                            "pinyin": "mǐ"
+                          },
+                          {
+                            "c": "饭",
+                            "pinyin": "fàn"
+                          },
+                          {
+                            "c": "和",
+                            "pinyin": "hé"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "杯",
+                            "pinyin": "bēi"
+                          },
+                          {
+                            "c": "咖",
+                            "pinyin": "kā"
+                          },
+                          {
+                            "c": "啡",
+                            "pinyin": "fēi"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "共",
+                            "pinyin": "gòng"
+                          },
+                          {
+                            "c": "八",
+                            "pinyin": "bā"
+                          },
+                          {
+                            "c": "十",
+                            "pinyin": "shí"
+                          },
+                          {
+                            "c": "五",
+                            "pinyin": "wǔ"
+                          },
+                          {
+                            "c": "块",
+                            "pinyin": "kuài"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "今",
+                        "pinyin": "jīn"
+                      },
+                      {
+                        "c": "天",
+                        "pinyin": "tiān"
+                      },
+                      {
+                        "c": "是",
+                        "pinyin": "shì"
+                      },
+                      {
+                        "c": "谁",
+                        "pinyin": "shéi"
+                      },
+                      {
+                        "c": "的",
+                        "pinyin": "de"
+                      },
+                      {
+                        "c": "生",
+                        "pinyin": "shēng"
+                      },
+                      {
+                        "c": "日",
+                        "pinyin": "rì"
+                      },
+                      {
+                        "c": "？"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "W-名字"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R3",
+              "difficulty": 0.5,
+              "explanation": {
+                "id": "Teksnya: «今天是小明的生日».",
+                "en": "The passage says 今天是小明的生日.",
+                "zh": "短文说「今天是小明的生日」。"
+              }
+            },
+            {
+              "id": "it-sec-r3-02",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "list",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "一碗面条和一杯茶"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "一碗米饭和一杯咖啡"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "一碗面条和一杯咖啡"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "一碗米饭和一杯茶"
+                  }
+                ]
+              },
+              "primaryPointId": "T-3-饮食",
+              "instruction": {
+                "id": "Baca teksnya, lalu jawab pertanyaan",
+                "en": "Read the passage, then answer the question",
+                "zh": "阅读短文，回答问题"
+              },
+              "stem": [
+                {
+                  "type": "passage",
+                  "data": {
+                    "sentences": [
+                      {
+                        "chars": [
+                          {
+                            "c": "今",
+                            "pinyin": "jīn"
+                          },
+                          {
+                            "c": "天",
+                            "pinyin": "tiān"
+                          },
+                          {
+                            "c": "是",
+                            "pinyin": "shì"
+                          },
+                          {
+                            "c": "小",
+                            "pinyin": "xiǎo"
+                          },
+                          {
+                            "c": "明",
+                            "pinyin": "míng"
+                          },
+                          {
+                            "c": "的",
+                            "pinyin": "de"
+                          },
+                          {
+                            "c": "生",
+                            "pinyin": "shēng"
+                          },
+                          {
+                            "c": "日",
+                            "pinyin": "rì"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "晚",
+                            "pinyin": "wǎn"
+                          },
+                          {
+                            "c": "上",
+                            "pinyin": "shàng"
+                          },
+                          {
+                            "c": "，"
+                          },
+                          {
+                            "c": "他",
+                            "pinyin": "tā"
+                          },
+                          {
+                            "c": "和",
+                            "pinyin": "hé"
+                          },
+                          {
+                            "c": "朋",
+                            "pinyin": "péng"
+                          },
+                          {
+                            "c": "友",
+                            "pinyin": "you"
+                          },
+                          {
+                            "c": "去",
+                            "pinyin": "qù"
+                          },
+                          {
+                            "c": "饭",
+                            "pinyin": "fàn"
+                          },
+                          {
+                            "c": "馆",
+                            "pinyin": "guǎn"
+                          },
+                          {
+                            "c": "吃",
+                            "pinyin": "chī"
+                          },
+                          {
+                            "c": "饭",
+                            "pinyin": "fàn"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "小",
+                            "pinyin": "xiǎo"
+                          },
+                          {
+                            "c": "明",
+                            "pinyin": "míng"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "了",
+                            "pinyin": "le"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "碗",
+                            "pinyin": "wǎn"
+                          },
+                          {
+                            "c": "面",
+                            "pinyin": "miàn"
+                          },
+                          {
+                            "c": "条",
+                            "pinyin": "tiáo"
+                          },
+                          {
+                            "c": "和",
+                            "pinyin": "hé"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "杯",
+                            "pinyin": "bēi"
+                          },
+                          {
+                            "c": "茶",
+                            "pinyin": "chá"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "朋",
+                            "pinyin": "péng"
+                          },
+                          {
+                            "c": "友",
+                            "pinyin": "you"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "了",
+                            "pinyin": "le"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "碗",
+                            "pinyin": "wǎn"
+                          },
+                          {
+                            "c": "米",
+                            "pinyin": "mǐ"
+                          },
+                          {
+                            "c": "饭",
+                            "pinyin": "fàn"
+                          },
+                          {
+                            "c": "和",
+                            "pinyin": "hé"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "杯",
+                            "pinyin": "bēi"
+                          },
+                          {
+                            "c": "咖",
+                            "pinyin": "kā"
+                          },
+                          {
+                            "c": "啡",
+                            "pinyin": "fēi"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "共",
+                            "pinyin": "gòng"
+                          },
+                          {
+                            "c": "八",
+                            "pinyin": "bā"
+                          },
+                          {
+                            "c": "十",
+                            "pinyin": "shí"
+                          },
+                          {
+                            "c": "五",
+                            "pinyin": "wǔ"
+                          },
+                          {
+                            "c": "块",
+                            "pinyin": "kuài"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "小",
+                        "pinyin": "xiǎo"
+                      },
+                      {
+                        "c": "明",
+                        "pinyin": "míng"
+                      },
+                      {
+                        "c": "要",
+                        "pinyin": "yào"
+                      },
+                      {
+                        "c": "了",
+                        "pinyin": "le"
+                      },
+                      {
+                        "c": "什",
+                        "pinyin": "shén"
+                      },
+                      {
+                        "c": "么",
+                        "pinyin": "me"
+                      },
+                      {
+                        "c": "？"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "a"
+                }
+              },
+              "pointIds": [
+                "W-面条",
+                "W-茶",
+                "W-米饭",
+                "W-咖啡"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R3",
+              "difficulty": 0.5,
+              "explanation": {
+                "id": "Teksnya: 小明要一碗面条和一杯茶.",
+                "en": "The passage says 小明要一碗面条和一杯茶.",
+                "zh": "短文说「小明要了一碗面条和一杯茶」。"
+              }
+            },
+            {
+              "id": "it-sec-r3-03",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "list",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "五十八块"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "八十五块"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "十八块"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "一百块"
+                  }
+                ]
+              },
+              "primaryPointId": "T-3-饮食",
+              "instruction": {
+                "id": "Baca teksnya, lalu jawab pertanyaan",
+                "en": "Read the passage, then answer the question",
+                "zh": "阅读短文，回答问题"
+              },
+              "stem": [
+                {
+                  "type": "passage",
+                  "data": {
+                    "sentences": [
+                      {
+                        "chars": [
+                          {
+                            "c": "今",
+                            "pinyin": "jīn"
+                          },
+                          {
+                            "c": "天",
+                            "pinyin": "tiān"
+                          },
+                          {
+                            "c": "是",
+                            "pinyin": "shì"
+                          },
+                          {
+                            "c": "小",
+                            "pinyin": "xiǎo"
+                          },
+                          {
+                            "c": "明",
+                            "pinyin": "míng"
+                          },
+                          {
+                            "c": "的",
+                            "pinyin": "de"
+                          },
+                          {
+                            "c": "生",
+                            "pinyin": "shēng"
+                          },
+                          {
+                            "c": "日",
+                            "pinyin": "rì"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "晚",
+                            "pinyin": "wǎn"
+                          },
+                          {
+                            "c": "上",
+                            "pinyin": "shàng"
+                          },
+                          {
+                            "c": "，"
+                          },
+                          {
+                            "c": "他",
+                            "pinyin": "tā"
+                          },
+                          {
+                            "c": "和",
+                            "pinyin": "hé"
+                          },
+                          {
+                            "c": "朋",
+                            "pinyin": "péng"
+                          },
+                          {
+                            "c": "友",
+                            "pinyin": "you"
+                          },
+                          {
+                            "c": "去",
+                            "pinyin": "qù"
+                          },
+                          {
+                            "c": "饭",
+                            "pinyin": "fàn"
+                          },
+                          {
+                            "c": "馆",
+                            "pinyin": "guǎn"
+                          },
+                          {
+                            "c": "吃",
+                            "pinyin": "chī"
+                          },
+                          {
+                            "c": "饭",
+                            "pinyin": "fàn"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "小",
+                            "pinyin": "xiǎo"
+                          },
+                          {
+                            "c": "明",
+                            "pinyin": "míng"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "了",
+                            "pinyin": "le"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "碗",
+                            "pinyin": "wǎn"
+                          },
+                          {
+                            "c": "面",
+                            "pinyin": "miàn"
+                          },
+                          {
+                            "c": "条",
+                            "pinyin": "tiáo"
+                          },
+                          {
+                            "c": "和",
+                            "pinyin": "hé"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "杯",
+                            "pinyin": "bēi"
+                          },
+                          {
+                            "c": "茶",
+                            "pinyin": "chá"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "朋",
+                            "pinyin": "péng"
+                          },
+                          {
+                            "c": "友",
+                            "pinyin": "you"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "了",
+                            "pinyin": "le"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "碗",
+                            "pinyin": "wǎn"
+                          },
+                          {
+                            "c": "米",
+                            "pinyin": "mǐ"
+                          },
+                          {
+                            "c": "饭",
+                            "pinyin": "fàn"
+                          },
+                          {
+                            "c": "和",
+                            "pinyin": "hé"
+                          },
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "杯",
+                            "pinyin": "bēi"
+                          },
+                          {
+                            "c": "咖",
+                            "pinyin": "kā"
+                          },
+                          {
+                            "c": "啡",
+                            "pinyin": "fēi"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "一",
+                            "pinyin": "yì"
+                          },
+                          {
+                            "c": "共",
+                            "pinyin": "gòng"
+                          },
+                          {
+                            "c": "八",
+                            "pinyin": "bā"
+                          },
+                          {
+                            "c": "十",
+                            "pinyin": "shí"
+                          },
+                          {
+                            "c": "五",
+                            "pinyin": "wǔ"
+                          },
+                          {
+                            "c": "块",
+                            "pinyin": "kuài"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "一",
+                        "pinyin": "yì"
+                      },
+                      {
+                        "c": "共",
+                        "pinyin": "gòng"
+                      },
+                      {
+                        "c": "多",
+                        "pinyin": "duō"
+                      },
+                      {
+                        "c": "少",
+                        "pinyin": "shao"
+                      },
+                      {
+                        "c": "钱",
+                        "pinyin": "qián"
+                      },
+                      {
+                        "c": "？"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "b"
+                }
+              },
+              "pointIds": [
+                "W-钱",
+                "W-块",
+                "G-3-一共-01"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R3",
+              "difficulty": 0.5,
+              "explanation": {
+                "id": "Teksnya: «一共八十五块».",
+                "en": "The passage says 一共八十五块.",
+                "zh": "短文说「一共八十五块」。"
+              }
+            },
+            {
+              "id": "it-sec-r3-04",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "list",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "学校"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "银行"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "北京"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "医院"
+                  }
+                ]
+              },
+              "primaryPointId": "T-3-出行",
+              "instruction": {
+                "id": "Baca teksnya, lalu jawab pertanyaan",
+                "en": "Read the passage, then answer the question",
+                "zh": "阅读短文，回答问题"
+              },
+              "stem": [
+                {
+                  "type": "passage",
+                  "data": {
+                    "sentences": [
+                      {
+                        "chars": [
+                          {
+                            "c": "安",
+                            "pinyin": "ān"
+                          },
+                          {
+                            "c": "妮",
+                            "pinyin": "nī"
+                          },
+                          {
+                            "c": "明",
+                            "pinyin": "míng"
+                          },
+                          {
+                            "c": "天",
+                            "pinyin": "tiān"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "去",
+                            "pinyin": "qù"
+                          },
+                          {
+                            "c": "北",
+                            "pinyin": "Běi"
+                          },
+                          {
+                            "c": "京",
+                            "pinyin": "jīng"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "她",
+                            "pinyin": "tā"
+                          },
+                          {
+                            "c": "早",
+                            "pinyin": "zǎo"
+                          },
+                          {
+                            "c": "上",
+                            "pinyin": "shàng"
+                          },
+                          {
+                            "c": "七",
+                            "pinyin": "qī"
+                          },
+                          {
+                            "c": "点",
+                            "pinyin": "diǎn"
+                          },
+                          {
+                            "c": "坐",
+                            "pinyin": "zuò"
+                          },
+                          {
+                            "c": "出",
+                            "pinyin": "chū"
+                          },
+                          {
+                            "c": "租",
+                            "pinyin": "zū"
+                          },
+                          {
+                            "c": "车",
+                            "pinyin": "chē"
+                          },
+                          {
+                            "c": "去",
+                            "pinyin": "qù"
+                          },
+                          {
+                            "c": "机",
+                            "pinyin": "jī"
+                          },
+                          {
+                            "c": "场",
+                            "pinyin": "chǎng"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "机",
+                            "pinyin": "jī"
+                          },
+                          {
+                            "c": "场",
+                            "pinyin": "chǎng"
+                          },
+                          {
+                            "c": "很",
+                            "pinyin": "hěn"
+                          },
+                          {
+                            "c": "远",
+                            "pinyin": "yuǎn"
+                          },
+                          {
+                            "c": "，"
+                          },
+                          {
+                            "c": "坐",
+                            "pinyin": "zuò"
+                          },
+                          {
+                            "c": "出",
+                            "pinyin": "chū"
+                          },
+                          {
+                            "c": "租",
+                            "pinyin": "zū"
+                          },
+                          {
+                            "c": "车",
+                            "pinyin": "chē"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "四",
+                            "pinyin": "sì"
+                          },
+                          {
+                            "c": "十",
+                            "pinyin": "shí"
+                          },
+                          {
+                            "c": "分",
+                            "pinyin": "fēn"
+                          },
+                          {
+                            "c": "钟",
+                            "pinyin": "zhōng"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "安",
+                            "pinyin": "ān"
+                          },
+                          {
+                            "c": "妮",
+                            "pinyin": "nī"
+                          },
+                          {
+                            "c": "的",
+                            "pinyin": "de"
+                          },
+                          {
+                            "c": "飞",
+                            "pinyin": "fēi"
+                          },
+                          {
+                            "c": "机",
+                            "pinyin": "jī"
+                          },
+                          {
+                            "c": "是",
+                            "pinyin": "shì"
+                          },
+                          {
+                            "c": "早",
+                            "pinyin": "zǎo"
+                          },
+                          {
+                            "c": "上",
+                            "pinyin": "shàng"
+                          },
+                          {
+                            "c": "九",
+                            "pinyin": "jiǔ"
+                          },
+                          {
+                            "c": "点",
+                            "pinyin": "diǎn"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "安",
+                        "pinyin": "ān"
+                      },
+                      {
+                        "c": "妮",
+                        "pinyin": "nī"
+                      },
+                      {
+                        "c": "明",
+                        "pinyin": "míng"
+                      },
+                      {
+                        "c": "天",
+                        "pinyin": "tiān"
+                      },
+                      {
+                        "c": "要",
+                        "pinyin": "yào"
+                      },
+                      {
+                        "c": "去",
+                        "pinyin": "qù"
+                      },
+                      {
+                        "c": "哪",
+                        "pinyin": "nǎr"
+                      },
+                      {
+                        "c": "儿",
+                        "pinyin": "r"
+                      },
+                      {
+                        "c": "？"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "c"
+                }
+              },
+              "pointIds": [
+                "W-机场",
+                "W-飞机"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R3",
+              "difficulty": 0.5,
+              "explanation": {
+                "id": "Teksnya: «安妮明天要去北京».",
+                "en": "The passage says 安妮明天要去北京.",
+                "zh": "短文说「安妮明天要去北京」。"
+              }
+            },
+            {
+              "id": "it-sec-r3-05",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "list",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "坐地铁"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "坐火车"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "坐出租车"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "坐飞机"
+                  }
+                ]
+              },
+              "primaryPointId": "T-3-出行",
+              "instruction": {
+                "id": "Baca teksnya, lalu jawab pertanyaan",
+                "en": "Read the passage, then answer the question",
+                "zh": "阅读短文，回答问题"
+              },
+              "stem": [
+                {
+                  "type": "passage",
+                  "data": {
+                    "sentences": [
+                      {
+                        "chars": [
+                          {
+                            "c": "安",
+                            "pinyin": "ān"
+                          },
+                          {
+                            "c": "妮",
+                            "pinyin": "nī"
+                          },
+                          {
+                            "c": "明",
+                            "pinyin": "míng"
+                          },
+                          {
+                            "c": "天",
+                            "pinyin": "tiān"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "去",
+                            "pinyin": "qù"
+                          },
+                          {
+                            "c": "北",
+                            "pinyin": "Běi"
+                          },
+                          {
+                            "c": "京",
+                            "pinyin": "jīng"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "她",
+                            "pinyin": "tā"
+                          },
+                          {
+                            "c": "早",
+                            "pinyin": "zǎo"
+                          },
+                          {
+                            "c": "上",
+                            "pinyin": "shàng"
+                          },
+                          {
+                            "c": "七",
+                            "pinyin": "qī"
+                          },
+                          {
+                            "c": "点",
+                            "pinyin": "diǎn"
+                          },
+                          {
+                            "c": "坐",
+                            "pinyin": "zuò"
+                          },
+                          {
+                            "c": "出",
+                            "pinyin": "chū"
+                          },
+                          {
+                            "c": "租",
+                            "pinyin": "zū"
+                          },
+                          {
+                            "c": "车",
+                            "pinyin": "chē"
+                          },
+                          {
+                            "c": "去",
+                            "pinyin": "qù"
+                          },
+                          {
+                            "c": "机",
+                            "pinyin": "jī"
+                          },
+                          {
+                            "c": "场",
+                            "pinyin": "chǎng"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "机",
+                            "pinyin": "jī"
+                          },
+                          {
+                            "c": "场",
+                            "pinyin": "chǎng"
+                          },
+                          {
+                            "c": "很",
+                            "pinyin": "hěn"
+                          },
+                          {
+                            "c": "远",
+                            "pinyin": "yuǎn"
+                          },
+                          {
+                            "c": "，"
+                          },
+                          {
+                            "c": "坐",
+                            "pinyin": "zuò"
+                          },
+                          {
+                            "c": "出",
+                            "pinyin": "chū"
+                          },
+                          {
+                            "c": "租",
+                            "pinyin": "zū"
+                          },
+                          {
+                            "c": "车",
+                            "pinyin": "chē"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "四",
+                            "pinyin": "sì"
+                          },
+                          {
+                            "c": "十",
+                            "pinyin": "shí"
+                          },
+                          {
+                            "c": "分",
+                            "pinyin": "fēn"
+                          },
+                          {
+                            "c": "钟",
+                            "pinyin": "zhōng"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "安",
+                            "pinyin": "ān"
+                          },
+                          {
+                            "c": "妮",
+                            "pinyin": "nī"
+                          },
+                          {
+                            "c": "的",
+                            "pinyin": "de"
+                          },
+                          {
+                            "c": "飞",
+                            "pinyin": "fēi"
+                          },
+                          {
+                            "c": "机",
+                            "pinyin": "jī"
+                          },
+                          {
+                            "c": "是",
+                            "pinyin": "shì"
+                          },
+                          {
+                            "c": "早",
+                            "pinyin": "zǎo"
+                          },
+                          {
+                            "c": "上",
+                            "pinyin": "shàng"
+                          },
+                          {
+                            "c": "九",
+                            "pinyin": "jiǔ"
+                          },
+                          {
+                            "c": "点",
+                            "pinyin": "diǎn"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "安",
+                        "pinyin": "ān"
+                      },
+                      {
+                        "c": "妮",
+                        "pinyin": "nī"
+                      },
+                      {
+                        "c": "怎",
+                        "pinyin": "zěn"
+                      },
+                      {
+                        "c": "么",
+                        "pinyin": "me"
+                      },
+                      {
+                        "c": "去",
+                        "pinyin": "qù"
+                      },
+                      {
+                        "c": "机",
+                        "pinyin": "jī"
+                      },
+                      {
+                        "c": "场",
+                        "pinyin": "chǎng"
+                      },
+                      {
+                        "c": "？"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "c"
+                }
+              },
+              "pointIds": [
+                "W-机场",
+                "W-出租车",
+                "G-3-坐车-01"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R3",
+              "difficulty": 0.5,
+              "explanation": {
+                "id": "Teksnya: «她坐出租车去机场».",
+                "en": "The passage says 她坐出租车去机场.",
+                "zh": "短文说「她坐出租车去机场」。"
+              }
+            },
+            {
+              "id": "it-sec-r3-06",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "list",
+                "options": [
+                  {
+                    "id": "a",
+                    "render": "text",
+                    "text": "早上七点"
+                  },
+                  {
+                    "id": "b",
+                    "render": "text",
+                    "text": "早上八点"
+                  },
+                  {
+                    "id": "c",
+                    "render": "text",
+                    "text": "早上九点"
+                  },
+                  {
+                    "id": "d",
+                    "render": "text",
+                    "text": "下午九点"
+                  }
+                ]
+              },
+              "primaryPointId": "T-3-出行",
+              "instruction": {
+                "id": "Baca teksnya, lalu jawab pertanyaan",
+                "en": "Read the passage, then answer the question",
+                "zh": "阅读短文，回答问题"
+              },
+              "stem": [
+                {
+                  "type": "passage",
+                  "data": {
+                    "sentences": [
+                      {
+                        "chars": [
+                          {
+                            "c": "安",
+                            "pinyin": "ān"
+                          },
+                          {
+                            "c": "妮",
+                            "pinyin": "nī"
+                          },
+                          {
+                            "c": "明",
+                            "pinyin": "míng"
+                          },
+                          {
+                            "c": "天",
+                            "pinyin": "tiān"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "去",
+                            "pinyin": "qù"
+                          },
+                          {
+                            "c": "北",
+                            "pinyin": "Běi"
+                          },
+                          {
+                            "c": "京",
+                            "pinyin": "jīng"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "她",
+                            "pinyin": "tā"
+                          },
+                          {
+                            "c": "早",
+                            "pinyin": "zǎo"
+                          },
+                          {
+                            "c": "上",
+                            "pinyin": "shàng"
+                          },
+                          {
+                            "c": "七",
+                            "pinyin": "qī"
+                          },
+                          {
+                            "c": "点",
+                            "pinyin": "diǎn"
+                          },
+                          {
+                            "c": "坐",
+                            "pinyin": "zuò"
+                          },
+                          {
+                            "c": "出",
+                            "pinyin": "chū"
+                          },
+                          {
+                            "c": "租",
+                            "pinyin": "zū"
+                          },
+                          {
+                            "c": "车",
+                            "pinyin": "chē"
+                          },
+                          {
+                            "c": "去",
+                            "pinyin": "qù"
+                          },
+                          {
+                            "c": "机",
+                            "pinyin": "jī"
+                          },
+                          {
+                            "c": "场",
+                            "pinyin": "chǎng"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "机",
+                            "pinyin": "jī"
+                          },
+                          {
+                            "c": "场",
+                            "pinyin": "chǎng"
+                          },
+                          {
+                            "c": "很",
+                            "pinyin": "hěn"
+                          },
+                          {
+                            "c": "远",
+                            "pinyin": "yuǎn"
+                          },
+                          {
+                            "c": "，"
+                          },
+                          {
+                            "c": "坐",
+                            "pinyin": "zuò"
+                          },
+                          {
+                            "c": "出",
+                            "pinyin": "chū"
+                          },
+                          {
+                            "c": "租",
+                            "pinyin": "zū"
+                          },
+                          {
+                            "c": "车",
+                            "pinyin": "chē"
+                          },
+                          {
+                            "c": "要",
+                            "pinyin": "yào"
+                          },
+                          {
+                            "c": "四",
+                            "pinyin": "sì"
+                          },
+                          {
+                            "c": "十",
+                            "pinyin": "shí"
+                          },
+                          {
+                            "c": "分",
+                            "pinyin": "fēn"
+                          },
+                          {
+                            "c": "钟",
+                            "pinyin": "zhōng"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      },
+                      {
+                        "chars": [
+                          {
+                            "c": "安",
+                            "pinyin": "ān"
+                          },
+                          {
+                            "c": "妮",
+                            "pinyin": "nī"
+                          },
+                          {
+                            "c": "的",
+                            "pinyin": "de"
+                          },
+                          {
+                            "c": "飞",
+                            "pinyin": "fēi"
+                          },
+                          {
+                            "c": "机",
+                            "pinyin": "jī"
+                          },
+                          {
+                            "c": "是",
+                            "pinyin": "shì"
+                          },
+                          {
+                            "c": "早",
+                            "pinyin": "zǎo"
+                          },
+                          {
+                            "c": "上",
+                            "pinyin": "shàng"
+                          },
+                          {
+                            "c": "九",
+                            "pinyin": "jiǔ"
+                          },
+                          {
+                            "c": "点",
+                            "pinyin": "diǎn"
+                          },
+                          {
+                            "c": "。"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      {
+                        "c": "安",
+                        "pinyin": "ān"
+                      },
+                      {
+                        "c": "妮",
+                        "pinyin": "nī"
+                      },
+                      {
+                        "c": "的",
+                        "pinyin": "de"
+                      },
+                      {
+                        "c": "飞",
+                        "pinyin": "fēi"
+                      },
+                      {
+                        "c": "机",
+                        "pinyin": "jī"
+                      },
+                      {
+                        "c": "是",
+                        "pinyin": "shì"
+                      },
+                      {
+                        "c": "几",
+                        "pinyin": "jǐ"
+                      },
+                      {
+                        "c": "点",
+                        "pinyin": "diǎn"
+                      },
+                      {
+                        "c": "？"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoring": {
+                "rule": "exact",
+                "spec": {
+                  "answer": "c"
+                }
+              },
+              "pointIds": [
+                "W-时间",
+                "W-飞机"
+              ],
+              "skill": "reading",
+              "qtypeId": "Q-3-R3",
+              "difficulty": 0.5,
+              "explanation": {
+                "id": "Teksnya: «安妮的飞机是早上九点».",
+                "en": "The passage says 安妮的飞机是早上九点.",
+                "zh": "短文说「安妮的飞机是早上九点」。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

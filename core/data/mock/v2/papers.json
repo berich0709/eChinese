@@ -12,39 +12,99 @@
     "durationSec": null
   },
   {
-    "id": "section-Q-3-listening",
+    "id": "section-Q-3-L1",
     "kind": "section",
     "level": 3,
     "title": {
-      "id": "Latihan mendengarkan · HSK 3",
-      "en": "Listening practice · HSK 3",
-      "zh": "听力练习 · HSK 3"
+      "id": "Latihan mendengarkan · Bagian 1 · HSK 3",
+      "en": "Listening practice · Part 1 · HSK 3",
+      "zh": "听力练习 · 第 1 部分 · HSK 3"
     },
-    "questionCount": 5,
+    "questionCount": 6,
     "durationSec": null
   },
   {
-    "id": "section-Q-3-reading",
+    "id": "section-Q-3-L2",
     "kind": "section",
     "level": 3,
     "title": {
-      "id": "Latihan membaca · HSK 3",
-      "en": "Reading practice · HSK 3",
-      "zh": "阅读练习 · HSK 3"
+      "id": "Latihan mendengarkan · Bagian 2 · HSK 3",
+      "en": "Listening practice · Part 2 · HSK 3",
+      "zh": "听力练习 · 第 2 部分 · HSK 3"
     },
-    "questionCount": 5,
+    "questionCount": 6,
     "durationSec": null
   },
   {
-    "id": "section-Q-3-writing",
+    "id": "section-Q-3-L3",
     "kind": "section",
     "level": 3,
     "title": {
-      "id": "Latihan menulis · HSK 3",
-      "en": "Writing practice · HSK 3",
-      "zh": "书写练习 · HSK 3"
+      "id": "Latihan mendengarkan · Bagian 3 · HSK 3",
+      "en": "Listening practice · Part 3 · HSK 3",
+      "zh": "听力练习 · 第 3 部分 · HSK 3"
     },
-    "questionCount": 5,
+    "questionCount": 6,
+    "durationSec": null
+  },
+  {
+    "id": "section-Q-3-R1",
+    "kind": "section",
+    "level": 3,
+    "title": {
+      "id": "Latihan membaca · Bagian 1 · HSK 3",
+      "en": "Reading practice · Part 1 · HSK 3",
+      "zh": "阅读练习 · 第 1 部分 · HSK 3"
+    },
+    "questionCount": 6,
+    "durationSec": null
+  },
+  {
+    "id": "section-Q-3-R2",
+    "kind": "section",
+    "level": 3,
+    "title": {
+      "id": "Latihan membaca · Bagian 2 · HSK 3",
+      "en": "Reading practice · Part 2 · HSK 3",
+      "zh": "阅读练习 · 第 2 部分 · HSK 3"
+    },
+    "questionCount": 6,
+    "durationSec": null
+  },
+  {
+    "id": "section-Q-3-R3",
+    "kind": "section",
+    "level": 3,
+    "title": {
+      "id": "Latihan membaca · Bagian 3 · HSK 3",
+      "en": "Reading practice · Part 3 · HSK 3",
+      "zh": "阅读练习 · 第 3 部分 · HSK 3"
+    },
+    "questionCount": 6,
+    "durationSec": null
+  },
+  {
+    "id": "section-Q-3-W1",
+    "kind": "section",
+    "level": 3,
+    "title": {
+      "id": "Latihan menulis · Bagian 1 · HSK 3",
+      "en": "Writing practice · Part 1 · HSK 3",
+      "zh": "书写练习 · 第 1 部分 · HSK 3"
+    },
+    "questionCount": 6,
+    "durationSec": null
+  },
+  {
+    "id": "section-Q-3-W2",
+    "kind": "section",
+    "level": 3,
+    "title": {
+      "id": "Latihan menulis · Bagian 2 · HSK 3",
+      "en": "Writing practice · Part 2 · HSK 3",
+      "zh": "书写练习 · 第 2 部分 · HSK 3"
+    },
+    "questionCount": 6,
     "durationSec": null
   },
   {
@@ -56,7 +116,7 @@
       "en": "Mock test 1 · HSK 3",
       "zh": "模考 1 · HSK 3"
     },
-    "questionCount": 20,
+    "questionCount": 24,
     "durationSec": 1800
   }
 ]
