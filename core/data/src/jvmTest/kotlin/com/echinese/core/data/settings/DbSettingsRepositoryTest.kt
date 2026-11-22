@@ -18,10 +18,40 @@ class DbSettingsRepositoryTest {
         assertEquals(UserSettings(), repo.settings.value)
     }
 
-    @Test fun 没有记录时使用传入的默认值() = withDatabase { db ->
-        val defaults = UserSettings(uiLang = "zh", explainLang = "en", currentCourseId = "hsk1")
-        val repo = DbSettingsRepository(db, defaults)
-        assertEquals(defaults, repo.settings.value)
+    @Test fun 没有记录时语言跟随系统其余默认值来自传入值() = withDatabase { db ->
+        val base = UserSettings(uiLang = "en", explainLang = "en", currentCourseId = "hsk1")
+        val repo = DbSettingsRepository(db, languageTag = "zh", firstRunBase = base)
+        assertEquals("zh", repo.settings.value.uiLang)
+        assertEquals("id", repo.settings.value.explainLang)
+        assertEquals("hsk1", repo.settings.value.currentCourseId)
+    }
+
+    @Test fun 首次启动中文系统用中文界面印尼语讲解() = withDatabase { db ->
+        val repo = DbSettingsRepository(db, languageTag = "zh")
+        assertEquals("zh", repo.settings.value.uiLang)
+        assertEquals("id", repo.settings.value.explainLang)
+    }
+
+    @Test fun 首次启动英文系统界面与讲解都是英文() = withDatabase { db ->
+        val repo = DbSettingsRepository(db, languageTag = "en")
+        assertEquals("en", repo.settings.value.uiLang)
+        assertEquals("en", repo.settings.value.explainLang)
+    }
+
+    @Test fun 首次启动不支持的语言用印尼语() = withDatabase { db ->
+        for (tag in listOf("id", "in", "fr", "ja", "")) {
+            val repo = DbSettingsRepository(db, languageTag = tag)
+            assertEquals("id", repo.settings.value.uiLang, tag)
+            assertEquals("id", repo.settings.value.explainLang, tag)
+        }
+    }
+
+    @Test fun 已保存的设置不被系统语言覆盖() = withDatabase { db ->
+        val saved = UserSettings(uiLang = "en", explainLang = "en", currentCourseId = "hsk3")
+        db.kvQueries.put("settings", EJson.encodeToString(UserSettings.serializer(), saved))
+
+        val repo = DbSettingsRepository(db, languageTag = "zh")
+        assertEquals(saved, repo.settings.value)
     }
 
     @Test fun 更新只改指定字段并写入数据库() = runTest {

@@ -15,7 +15,9 @@ import com.echinese.core.data.api.RedeemResult
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.model.score.ScoreUpdate
 import com.echinese.core.data.api.SettingsRepository
+import com.echinese.core.data.settings.firstRunSettings
 import com.echinese.core.model.EJson
+import com.echinese.core.model.Langs
 import com.echinese.core.model.account.LearningGoal
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.account.UserSettings
@@ -201,42 +203,60 @@ class MockDownloadRepository : DownloadRepository {
 }
 
 /** 一整套 Mock 仓库（shell 在 DataSourceMode.Mock 下使用）。 */
-fun mockRepositories(clock: Clock, joinedClass: Boolean = true): Repositories {
+fun mockRepositories(clock: Clock, joinedClass: Boolean = true, languageTag: String = Langs.ID): Repositories {
     val courses = MockCourseRepository()
-    return mockRepositoriesWith(clock, joinedClass, courses)
+    return mockRepositoriesWith(clock, joinedClass, courses, languageTag)
 }
 
 /**
  * 真机演示用的 Mock：演示内容（HSK 1 两个单元、20 题试卷）、启动时未登录（先看到登录页，可用演示账号一键登录）、
  * 当前课程 HSK 1、备考目标 HSK 1。
+ *
+ * [languageTag] 是系统语言：本机还没有保存过设置时，界面语言跟随它（Q-09）。
  */
-fun demoRepositories(clock: Clock): Repositories {
+fun demoRepositories(clock: Clock, languageTag: String = Langs.ID): Repositories {
     val courses = MockCourseRepository(demo = true)
     val account = MockAccountRepository(clock, null).apply {
         goal.value = LearningGoal(purpose = "exam", targetLevel = "HSK 1", examDateMs = 1_804_809_600_000)
     }
-    return mockRepositoriesWith(clock, true, courses, account).copy(
+    return mockRepositoriesWith(clock, true, courses, account, languageTag).copy(
         papers = MockPaperRepository(demo = true),
         learning = MockLearningRepository(courses, practiceSource = "ls-u1l5", freshStats = true),
-        settings = MockSettingsRepository(UserSettings(currentCourseId = "hsk1")),
+        settings = MockSettingsRepository(
+            firstRunSettings(languageTag, UserSettings(currentCourseId = "hsk1")),
+        ),
         // 演示阶段全部内容开放：先把内容做全，最后再做权限隔离（讨论记录第 24 轮）
         entitlements = MockEntitlementRepository(listOf(Entitlement("dev-all", ALL_SCOPE, source = "dev"))),
     )
 }
 
-private fun mockRepositoriesWith(clock: Clock, joinedClass: Boolean, courses: MockCourseRepository): Repositories {
+private fun mockRepositoriesWith(
+    clock: Clock,
+    joinedClass: Boolean,
+    courses: MockCourseRepository,
+    languageTag: String = Langs.ID,
+): Repositories {
     // 原型里的演示用户：机构学员（班级 Tab 可见）；joinedClass = false 时是没登录的新用户
     val account = MockAccountRepository(clock, if (joinedClass) Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")) else null)
-    return mockRepositoriesWith(clock, joinedClass, courses, account)
+    return mockRepositoriesWith(clock, joinedClass, courses, account, languageTag)
 }
 
-private fun mockRepositoriesWith(clock: Clock, joinedClass: Boolean, courses: MockCourseRepository, account: MockAccountRepository): Repositories = Repositories(
+private fun mockRepositoriesWith(
+    clock: Clock,
+    joinedClass: Boolean,
+    courses: MockCourseRepository,
+    account: MockAccountRepository,
+    languageTag: String = Langs.ID,
+): Repositories = Repositories(
     courses = courses,
     papers = MockPaperRepository(),
     learning = MockLearningRepository(courses),
     dictionary = MockDictionaryRepository(),
     account = account,
-    settings = MockSettingsRepository(),
+    // 首次启动（本机还没有保存过设置）默认界面语言跟随系统语言，当前课程仍是演示默认的 HSK 2
+    settings = MockSettingsRepository(
+        firstRunSettings(languageTag, UserSettings(currentCourseId = "hsk2")),
+    ),
     entitlements = MockEntitlementRepository(),
     classes = MockClassRepository(joinedClass, account),
     config = MockConfigRepository(),

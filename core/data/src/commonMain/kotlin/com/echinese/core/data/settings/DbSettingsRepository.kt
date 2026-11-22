@@ -3,6 +3,7 @@ package com.echinese.core.data.settings
 import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.model.EJson
+import com.echinese.core.model.Langs
 import com.echinese.core.model.account.UserSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -12,12 +13,18 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * 设置仓库的本地实现：整份 [UserSettings] 以 JSON 存在 kv 表的 "settings" 键下。
- * 启动时读一次；读不到或 JSON 损坏时退回 [defaults]；update 先更新 StateFlow 再写库。
+ * 启动时读一次；读不到或 JSON 损坏时退回首次默认值；update 先更新 StateFlow 再写库。
+ *
+ * 首次默认值按 [languageTag] 生成（Q-09）：界面语言跟随系统语言，讲解语言默认同界面语言，
+ * 中文界面用印尼语讲解。只在本机还没有保存过设置时生效；[firstRunBase] 提供语言以外的默认值
+ * （例如演示包的当前课程）。
  */
 class DbSettingsRepository(
     private val db: EchineseDb,
-    private val defaults: UserSettings = UserSettings(),
+    languageTag: String = Langs.ID,
+    firstRunBase: UserSettings = UserSettings(),
 ) : SettingsRepository {
+    private val firstRun: UserSettings = firstRunSettings(languageTag, firstRunBase)
     private val _settings = MutableStateFlow(load())
 
     override val settings: StateFlow<UserSettings> = _settings.asStateFlow()
@@ -34,8 +41,8 @@ class DbSettingsRepository(
     }
 
     private fun load(): UserSettings {
-        val raw = db.kvQueries.get(KEY).executeAsOneOrNull() ?: return defaults
-        return runCatching { EJson.decodeFromString(UserSettings.serializer(), raw) }.getOrDefault(defaults)
+        val raw = db.kvQueries.get(KEY).executeAsOneOrNull() ?: return firstRun
+        return runCatching { EJson.decodeFromString(UserSettings.serializer(), raw) }.getOrDefault(firstRun)
     }
 
     private companion object {

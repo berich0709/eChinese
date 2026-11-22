@@ -104,9 +104,11 @@ class AppGraph(
     val paperHistory: PaperHistory = v2Study
 
     val repos: Repositories = run {
+        // Q-09：本机还没有保存过设置时，界面语言跟随系统语言（不支持的语言回退印尼语）。
+        val languageTag = platform.device.languageTag
         val base = when (mode) {
-            DataSourceMode.Demo -> demoRepositories(platform.clock)
-            DataSourceMode.Mock, DataSourceMode.Real -> mockRepositories(platform.clock) // Real 在后端联调时接入
+            DataSourceMode.Demo -> demoRepositories(platform.clock, languageTag)
+            DataSourceMode.Mock, DataSourceMode.Real -> mockRepositories(platform.clock, languageTag = languageTag) // Real 在后端联调时接入
         }
         // v2 桥接：v1 页面照旧；播放 id 由 V2CourseBridge 展开、作答由 AttemptBridge 双写、
         // v2 试卷由 V2PaperBridge 转成 v1 Paper 交给考试引擎。
@@ -132,7 +134,8 @@ class AppGraph(
             base.copy(
                 courses = courses,
                 papers = CachedPaperRepository(local, contentApi, appScope, base.papers, platform.clock),
-                settings = DbSettingsRepository(local, base.settings.settings.value),
+                // 首次启动（没有保存过设置）用系统语言；保存过设置后以本机值为准。
+                settings = DbSettingsRepository(local, languageTag, base.settings.settings.value),
                 account = PersistentAccountRepository(local, base.account, appScope),
                 learning = DbLearningRepository(
                     local,

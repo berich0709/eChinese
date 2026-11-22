@@ -9,11 +9,13 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
+import com.echinese.core.model.Langs
 import com.echinese.core.platform.api.DeviceProfile
 import com.echinese.core.platform.api.DeviceTier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.Locale
 
 /**
  * Android 设备档位与网络状态（P-12）。
@@ -21,7 +23,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * - [ramMb]：`ActivityManager.MemoryInfo.totalMem`，系统物理内存总量；
  * - [tier]：系统标记的低端机或 ≤ 3GB 为 Low，≤ 6GB 为 Mid，其余 High；
  * - [online] / [metered]：默认网络回调实时更新，开飞行模式时 `onLost` 把状态置为离线；
- * - [appVersionCode]：`PackageInfo` 的版本号（API 28+ 用 longVersionCode）。
+ * - [appVersionCode]：`PackageInfo` 的版本号（API 28+ 用 longVersionCode）；
+ * - [languageTag]：系统语言主标签（Q-09），只支持 zh / id / en，其余用印尼语。
  *
  * Activity 销毁时调用 [close] 取消网络回调。
  */
@@ -33,6 +36,7 @@ class AndroidDevice(context: Context) : DeviceProfile {
     override val ramMb: Int = readTotalRamMb(activityManager)
     override val tier: DeviceTier = deviceTierFor(ramMb, isLowRamDevice(activityManager))
     override val appVersionCode: Int = readAppVersionCode(appContext)
+    override val languageTag: String = languageTagFor(Locale.getDefault().language)
 
     private val _online = MutableStateFlow(true)
     private val _metered = MutableStateFlow(false)
@@ -125,6 +129,16 @@ internal fun deviceTierFor(ramMb: Int, isLowRamDevice: Boolean): DeviceTier = wh
     isLowRamDevice || ramMb <= LOW_RAM_MAX_MB -> DeviceTier.Low
     ramMb <= MID_RAM_MAX_MB -> DeviceTier.Mid
     else -> DeviceTier.High
+}
+
+/**
+ * 系统语言 → 支持的界面语言（Q-09）：中文 / 英文跟随系统，印尼语（含旧代码 in）和
+ * 其他不支持的语言都用印尼语。首次启动的界面语言由此决定，设置保存后不再覆盖。
+ */
+internal fun languageTagFor(language: String?): String = when (language?.trim()?.lowercase()) {
+    Langs.ZH -> Langs.ZH
+    Langs.EN -> Langs.EN
+    else -> Langs.ID
 }
 
 /** 字节 → MB，向下取整；负数与超大值收敛到合法范围。 */
