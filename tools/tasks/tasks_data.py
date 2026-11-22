@@ -1328,6 +1328,7 @@ t(id="Q-06", ms="M11", title="预计分数、计划倒推、周报与成绩的�
        "② 快照：现在 score:<日期> 只存当天第一次，周报显示「119 → 119」而首页已是 128 → 每次 scoreEstimate 重算都覆盖当天快照；周报 scoreTo 用本周最后一天快照（即最新）",
        "③ 计划倒推（WeekCalc / weeklyPlan）：lessonsPerWeek = 剩余课数 / 剩余周数 向上取整，但受时间上限约束：上限 = floor(dailyMinutes × 7 × 0.6 / 平均每课分钟)（至少 1）；完成比例 f = min(1, lessonsPerWeek × 周数 / 剩余课数)；projectedScoreAtExam = 当前 + (0.85 × totalMax − 当前) × f，取整且 ≤ totalMax；若 projected < 及格线（passLine，null 用 0.6 × totalMax），requiredDailyMinutes = 让 projected ≥ 及格线所需的每天分钟（向上取到 5 的倍数，上限 60），否则 null；删掉 POINTS_PER_LESSON",
        "④ 备考页 P20 模考行「还没做过」：CourseRepositoryV2.papers() 的 lastResult 只来自内容 → 在 study 包加 class PaperResultOverlay(courses: CourseRepositoryV2, history: PaperHistory) : CourseRepositoryV2，papers() 合并本机最近成绩；AppGraph 的 v2.courses 换成它",
+       "⑥ 试卷分部标题（Q-03 验收发现）：study/V2PaperBridge.kt 现在用「该部分第一个题型的名称」当分部标题，拆成 8 个题型后模考三部分显示成「听句子判断对错 / 选词填空 / 连词成句」→ 分部标题按 PaperPart.part 用通用名称（listening / reading / writing / speaking / translation → 三语：Mendengar / Listening / 听力，Membaca / Reading / 阅读，Menulis / Writing / 书写，Berbicara / Speaking / 口语，Menerjemahkan / Translation / 翻译），写成 LocalizedText 常量",
        "⑤ 交卷：未作答的题记 correct = false 的 Attempt（模考漏答不再虚高）；定级：AttemptBridge 已按事件写了 placement 作答，submitPlacement 不再重复写（按 id 去重或不写），只做计算"],
   reqs=["按 ①–⑤（含 ①b、①c）实现；改动集中在 study/ScoreCalc.kt、WeekCalc.kt、LocalStudyRepository.kt、PaperCalc.kt、DemoSeed.kt、新增 PaperResultOverlay.kt",
         "shell/AppGraph.kt 只改 v2.courses 的装配一行",
@@ -1349,7 +1350,9 @@ t(id="Q-08", ms="M11", title="备考 Tab 文案与模考页细节", module=EXF, 
   ctx=[V3DOC, "Tab：PrepTab.labelKey 现为 exam.tab（考试 / Ujian）→ 新键 exam.prep.tab：备考 / Persiapan / Prep",
        "部分序号：ExamRunScreen.kt 第 268 行用 position.group + 1（v2 试卷每部分只有 1 组，所以永远是「第 1 部分」）→ 用部分（section）序号",
        "标题：ExamRunLogic 的标题拼接在已有「HSK 3」时又加了一次级别 → 标题已含级别时不再拼"],
-  reqs=["按上面改；shell 的 TabsShotTest / AppFlowShotTest 里对第三个 Tab 文案的断言同步改"],
+  reqs=["按上面改；shell 的 TabsShotTest / AppFlowShotTest 里对第三个 Tab 文案的断言同步改",
+        "分项练习 P22（Q-03 验收发现）：prep/DrillsModel.kt 用 sections.associateBy { it.part } 按部分去重，一个部分有 3 张分项卷（Q-3-L1/L2/L3 各一套）时只剩最后一张，其余题型显示 0 题 → 每个题型一行，题数 = 该题型分项卷（qtypeId 对应 section-<qtypeId>）的题数，点击播放该卷的题；部分底部「整套练习」= 该部分所有分项卷的题合起来用 PlayIds.items(\"drill:<part>\", …) 播放",
+        "最快提分建议的题数：按实际可练题数显示（min(suggestion.itemCount, 该题型可练题数)），不要固定显示 10"],
   extra_allow=["shell/src/jvmTest/kotlin/com/echinese/shell/**", "shell/src/commonTest/kotlin/com/echinese/shell/**"],
   accept=["截图：exam_run_part2（显示第 2 部分）", "单测：标题拼接、部分序号"], ui=True)
 
