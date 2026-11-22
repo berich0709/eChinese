@@ -69,6 +69,20 @@ class LocalStudyRepository(
     private val _favorites = MutableStateFlow(loadStrings(store, KEY_FAVORITES))
     private val _sectionLog = MutableStateFlow(loadSectionLog(store))
 
+    init {
+        // 学习数据也可能由同进程内的其它写入方改动（演示数据工具直接写 store）；
+        // 收到通知后从 store 重新读目标 / 收藏 / 环节记录，并让依赖作答的流重算。
+        store.observe { reloadFromStore() }
+    }
+
+    private fun reloadFromStore() {
+        _goal.value = loadGoal(store)
+        _familiar.value = loadStrings(store, KEY_FAMILIAR)
+        _favorites.value = loadStrings(store, KEY_FAVORITES)
+        _sectionLog.value = loadSectionLog(store)
+        bumpRevision()
+    }
+
     // ── 目标 ──
 
     override fun goal(): StateFlow<Goal?> = _goal.asStateFlow()

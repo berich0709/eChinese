@@ -34,6 +34,10 @@ internal fun paperResultPrevKey(paperId: String): String = PAPER_RESULT_PREV_PRE
 
 internal fun scoreKey(date: String): String = SCORE_KEY_PREFIX + date
 
+/** 是不是学习记录的 kv（清空学习记录时只删这些，设置 / 会话 / 断点不动）。 */
+internal fun isStudyKey(key: String): Boolean =
+    key.startsWith("study.") || key.startsWith(SCORE_KEY_PREFIX)
+
 internal fun loadGoal(store: StudyStore): Goal? =
     store.get(KEY_GOAL)?.let { raw ->
         runCatching { EJson.decodeFromString(Goal.serializer(), raw) }.getOrNull()

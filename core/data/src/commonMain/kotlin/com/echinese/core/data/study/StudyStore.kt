@@ -28,10 +28,23 @@ interface StudyStore {
     fun get(key: String): String?
     /** 写小数据（覆盖）。 */
     fun put(key: String, value: String)
+    /**
+     * 清空本机学习记录：attempt 表 + 全部 `study.*` / `score:*` kv。
+     * 设置、会话、断点等其它 kv 不属于学习记录，保留。
+     */
+    fun clear()
+    /**
+     * 监听学习数据被写入（同进程内跨仓库实例，例如演示数据工具直接写 store）。
+     * 返回取消监听的函数；实现不支持时返回空操作，此时只影响同一仓库实例内的流。
+     * `score:<日期>` 快照只被 scoreHistory 读取，没有 Flow 依赖它，写入时不通知。
+     */
+    fun observe(listener: () -> Unit): () -> Unit = { }
 }
 
 /** [StudyStore] 的数据库实现：attempt 表 + kv 表。 */
 class DbStudyStore(private val db: EchineseDb) : StudyStore {
+
+    private val listeners = mutableListOf<() -> Unit>()
 
     override fun put(attempt: Attempt) {
         // pointIds 列是逗号分隔的快照（主考点在前）；json 列存整条 Attempt，字段以后扩展不用迁移。
@@ -44,6 +57,7 @@ class DbStudyStore(private val db: EchineseDb) : StudyStore {
             attempt.correct?.let { if (it) 1L else 0L },
             EJson.encodeToString(Attempt.serializer(), attempt),
         )
+        notifyChanged()
     }
 
     override fun all(): List<Attempt> = db.attemptQueries.all().executeAsList().mapNotNull { row ->
@@ -67,6 +81,25 @@ class DbStudyStore(private val db: EchineseDb) : StudyStore {
 
     override fun put(key: String, value: String) {
         db.kvQueries.put(key, value)
+        // score:<日期> 快照只被 scoreHistory 读取，没有 Flow 依赖它；通知反而会让
+        // 「重算并覆盖当天快照」与监听回流互相触发，所以快照写入不通知。
+        if (!key.startsWith(SCORE_KEY_PREFIX)) notifyChanged()
+    }
+
+    override fun clear() {
+        db.transaction {
+            db.attemptQueries.deleteAll()
+            db.kvQueries.all().executeAsList()
+                .filter { isStudyKey(it.key) }
+                .forEach { db.kvQueries.remove(it.key) }
+        }
+        notifyChanged()
+    }
+
+    override fun observe(listener: () -> Unit): () -> Unit = addListener(listeners, listener)
+
+    private fun notifyChanged() {
+        listeners.toList().forEach { it() }
     }
 
     /**
@@ -105,13 +138,17 @@ class MemoryStudyStore(initialAttempts: List<Attempt> = emptyList()) : StudyStor
 
     private val attempts = LinkedHashMap<String, Entry>()
     private val values = mutableMapOf<String, String>()
+    private val listeners = mutableListOf<() -> Unit>()
 
     init {
         initialAttempts.forEach { attempts[it.id] = Entry(it) }
     }
 
     override fun put(attempt: Attempt) {
-        if (attempt.id !in attempts) attempts[attempt.id] = Entry(attempt)
+        if (attempt.id !in attempts) {
+            attempts[attempt.id] = Entry(attempt)
+            notifyChanged()
+        }
     }
 
     override fun all(): List<Attempt> = attempts.values.sortedBy { it.attempt.atMs }.map { it.attempt }
@@ -131,5 +168,24 @@ class MemoryStudyStore(initialAttempts: List<Attempt> = emptyList()) : StudyStor
 
     override fun put(key: String, value: String) {
         values[key] = value
+        if (!key.startsWith(SCORE_KEY_PREFIX)) notifyChanged()
     }
+
+    override fun clear() {
+        attempts.clear()
+        values.keys.filter { isStudyKey(it) }.forEach { values.remove(it) }
+        notifyChanged()
+    }
+
+    override fun observe(listener: () -> Unit): () -> Unit = addListener(listeners, listener)
+
+    private fun notifyChanged() {
+        listeners.toList().forEach { it() }
+    }
+}
+
+/** 注册监听并返回取消函数；监听器在通知时复制，允许在回调里取消。 */
+private fun addListener(listeners: MutableList<() -> Unit>, listener: () -> Unit): () -> Unit {
+    listeners += listener
+    return { listeners -= listener }
 }
