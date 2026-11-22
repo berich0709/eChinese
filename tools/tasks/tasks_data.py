@@ -1341,6 +1341,7 @@ t(id="Q-07", ms="M11", title="结果页与计划提示：达不到及格时告�
   ctx=[V3DOC, "数据：WeeklyPlan.requiredDailyMinutes（契约新增，Q-06 计算）；改每天分钟用 v2.study.setGoal(goal.copy(dailyMinutes = Y))，之后重新取 lastPlacement / weeklyPlan 刷新",
        "缺陷 B-12：结果页按系统返回回到目标页 → 结果页拦截返回，等同「开始第一课」之外的「去首页」（TabRoute(learn)）"],
   reqs=["PlanResultEntry：计划卡按上面显示；按钮「改成每天 Y 分钟」（不超过 60）",
+        "目标页 P02 每天分钟（评审第 1 轮补充）：选项改为 5 / 10 / 15 / 20 / 30 / 45 / 60（OnboardLogic.DAILY_MINUTES_OPTIONS，两行 4 + 3 不截断）；已保存的目标分钟不在选项里（例如 25）时额外显示一个选中的「25′」，不回退成 10、保存时不覆盖",
         "首页 P05 的今天卡不变（V-10）",
         "文案三语加到 OnboardStrings"],
   accept=["截图：plan_result_behind（显示需要每天 Y 分钟）、plan_result_ok", "单测：提示显示条件"], ui=True)
