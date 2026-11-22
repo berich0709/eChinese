@@ -1323,13 +1323,15 @@ t(id="Q-06", ms="M11", title="预计分数、计划倒推、周报与成绩的�
   goal="修 5 个数据问题：考纲覆盖分母、当天快照不更新、计划不按及格线倒推、备考页模考成绩不显示、交卷与定级作答统计。",
   ctx=[V3DOC,
        "① 考纲覆盖：现在分母是演示考点数（词 60），与目标页「约 1000 词」矛盾 → total 用 SyllabusLevel 的 wordCount / grammarCount / charCount（累计到目标级），mastered 仍按考点算",
+       "①b 预计分数不能只看答对率（Q-01 验收发现）：现在作答一多，rate ≈ 最近正确率，学了 3 课、答对率 80% 就会被估到约 240 分，与考纲学了多少无关 → 每个题型 rate = w × 观察正确率 + (1 − w) × prior，其中 w = n / (n + 20) 且 w ≤ 0.6（n 为该题型最近作答数，最多 20）；prior 仍 = 0.25 + 0.65 × 覆盖率。这样覆盖率至少占 40%，没学到的考纲不会被高正确率掩盖",
+       "①c Q-01 的演示数据（study/DemoSeed.kt）为绕开旧公式只保留了少量判分作答：改完公式后把演示数据改回「每次学习有多道判分题、正确率 70%–85%」的真实样子，并重新校准到「今天约 140–150 分，3 周前约 95 分」（DemoSeedTest 的精确断言改为区间）",
        "② 快照：现在 score:<日期> 只存当天第一次，周报显示「119 → 119」而首页已是 128 → 每次 scoreEstimate 重算都覆盖当天快照；周报 scoreTo 用本周最后一天快照（即最新）",
        "③ 计划倒推（WeekCalc / weeklyPlan）：lessonsPerWeek = 剩余课数 / 剩余周数 向上取整，但受时间上限约束：上限 = floor(dailyMinutes × 7 × 0.6 / 平均每课分钟)（至少 1）；完成比例 f = min(1, lessonsPerWeek × 周数 / 剩余课数)；projectedScoreAtExam = 当前 + (0.85 × totalMax − 当前) × f，取整且 ≤ totalMax；若 projected < 及格线（passLine，null 用 0.6 × totalMax），requiredDailyMinutes = 让 projected ≥ 及格线所需的每天分钟（向上取到 5 的倍数，上限 60），否则 null；删掉 POINTS_PER_LESSON",
        "④ 备考页 P20 模考行「还没做过」：CourseRepositoryV2.papers() 的 lastResult 只来自内容 → 在 study 包加 class PaperResultOverlay(courses: CourseRepositoryV2, history: PaperHistory) : CourseRepositoryV2，papers() 合并本机最近成绩；AppGraph 的 v2.courses 换成它",
        "⑤ 交卷：未作答的题记 correct = false 的 Attempt（模考漏答不再虚高）；定级：AttemptBridge 已按事件写了 placement 作答，submitPlacement 不再重复写（按 id 去重或不写），只做计算"],
-  reqs=["按 ①–⑤ 实现；改动集中在 study/ScoreCalc.kt、WeekCalc.kt、LocalStudyRepository.kt、PaperCalc.kt、新增 PaperResultOverlay.kt",
+  reqs=["按 ①–⑤（含 ①b、①c）实现；改动集中在 study/ScoreCalc.kt、WeekCalc.kt、LocalStudyRepository.kt、PaperCalc.kt、DemoSeed.kt、新增 PaperResultOverlay.kt",
         "shell/AppGraph.kt 只改 v2.courses 的装配一行",
-        "单测：覆盖率分母、快照覆盖、倒推（够时间 / 不够时间给 requiredDailyMinutes / 已过线为 null）、overlay 合并、漏答计错、定级不重复"],
+        "单测：w 上限（高正确率 + 低覆盖不超过约 0.6×正确率 + 0.4×prior）、覆盖率分母、快照覆盖、倒推（够时间 / 不够时间给 requiredDailyMinutes / 已过线为 null）、overlay 合并、漏答计错、定级不重复"],
   extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "core/data/src/commonTest/kotlin/com/echinese/core/data/study/**", "core/data/src/jvmTest/kotlin/com/echinese/core/data/study/**", "feature/*/src/commonTest/**", "feature/*/src/jvmTest/**"],
   accept=["单测通过；./ci.sh test 全绿"])
 
