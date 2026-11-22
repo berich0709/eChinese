@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>eChinese 设计与实现</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root {
+    --brand: #16A06B; --brand-ink: #0E6B47; --brand-soft: #E3F5EC;
+    --gold: #F2A81D; --gold-soft: #FFF4DC; --red: #E04848; --red-soft: #FDECEC;
+    --blue: #2F6FE4; --blue-soft: #E8F0FD; --ink: #17211C; --ink2: #4A5550; --mute: #7C8782;
+    --line: #DDE3E0; --bg: #F5F7F6;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+         color: var(--ink); font-size: 10.5pt; line-height: 1.65; margin: 0; background: #fff; }
+  h1 { font-size: 22pt; margin: 0 0 6pt; color: var(--ink); letter-spacing: .5pt; }
+  h2 { font-size: 15pt; margin: 18pt 0 6pt; padding-bottom: 4pt; border-bottom: 2px solid var(--brand); }
+  h3 { font-size: 12pt; margin: 14pt 0 4pt; color: var(--brand-ink); }
+  h4 { font-size: 10.5pt; margin: 10pt 0 2pt; }
+  p { margin: 4pt 0 6pt; }
+  .chapter { page-break-before: always; }
+  .chap-no { color: var(--brand); font-weight: 700; font-size: 11pt; letter-spacing: 1pt; }
+  .lead { color: var(--ink2); font-size: 11pt; margin-bottom: 10pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 4pt 6pt; vertical-align: top; text-align: left; }
+  th { background: var(--bg); font-weight: 600; }
+  code { font-family: "SF Mono", Menlo, monospace; font-size: 8.8pt; background: var(--bg); padding: 0 3px; border-radius: 3px; }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 8pt 10pt; margin: 8pt 0; page-break-inside: avoid; }
+  .box.brand { background: var(--brand-soft); border-color: #bfe6d3; }
+  .box.gold { background: var(--gold-soft); border-color: #f5dca6; }
+  .box.red { background: var(--red-soft); border-color: #f3c3c3; }
+  .box.blue { background: var(--blue-soft); border-color: #c6d8f8; }
+  .box h4 { margin-top: 0; }
+  .quote { font-size: 13pt; font-weight: 700; color: var(--brand-ink); margin: 6pt 0; }
+  .grid { display: flex; flex-wrap: wrap; gap: 8pt; margin: 6pt 0 10pt; page-break-inside: avoid; }
+  .fig { text-align: center; page-break-inside: avoid; }
+  .fig img { border: 1px solid #cfd6d3; border-radius: 10px; display: block; margin: 0 auto 3pt; background: #fff; }
+  .fig .cap { font-size: 8.3pt; color: var(--ink2); line-height: 1.35; }
+  .fig .cap b { color: var(--ink); }
+  .w4 .fig { width: calc(25% - 6pt); } .w4 .fig img { width: 100%; }
+  .w5 .fig { width: calc(20% - 6.4pt); } .w5 .fig img { width: 100%; }
+  .w3 .fig { width: calc(33.3% - 6pt); } .w3 .fig img { width: 82%; }
+  .w6 .fig { width: calc(16.6% - 6.7pt); } .w6 .fig img { width: 100%; }
+  .pair { display: flex; gap: 10pt; align-items: flex-start; page-break-inside: avoid; margin: 6pt 0 10pt; }
+  .pair .side { flex: 0 0 25%; } .pair .side img { width: 100%; border: 1px solid #cfd6d3; border-radius: 10px; }
+  .pair .text { flex: 1; }
+  .tag { display: inline-block; font-size: 8pt; padding: 0 5px; border-radius: 4px; background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+  .tag.gold { background: var(--gold-soft); color: #9a6400; } .tag.red { background: var(--red-soft); color: #b02a2a; } .tag.blue { background: var(--blue-soft); color: #1f4fae; } .tag.gray { background: var(--bg); color: var(--ink2); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4pt; margin: 6pt 0 10pt; page-break-inside: avoid; }
+  .flow .n { border: 1.5px solid var(--brand); border-radius: 7px; padding: 3pt 7pt; font-size: 9pt; background: #fff; text-align: center; line-height: 1.3; }
+  .flow .n.f { background: var(--brand); color: #fff; }
+  .flow .n.g { border-color: var(--gold); background: var(--gold-soft); }
+  .flow .a { color: var(--brand); font-weight: 700; }
+  .stats { display: flex; gap: 8pt; margin: 8pt 0; page-break-inside: avoid; }
+  .stat { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 6pt 8pt; text-align: center; }
+  .stat b { display: block; font-size: 16pt; color: var(--brand-ink); line-height: 1.2; }
+  .stat span { font-size: 8.3pt; color: var(--ink2); }
+  .layers { margin: 6pt 0 10pt; page-break-inside: avoid; }
+  .layer { display: flex; gap: 6pt; align-items: stretch; margin-bottom: 4pt; }
+  .layer .ln { flex: 0 0 74pt; background: var(--ink); color: #fff; border-radius: 6px; padding: 4pt 6pt; font-size: 8.8pt; font-weight: 600; display: flex; align-items: center; }
+  .layer .mods { flex: 1; display: flex; flex-wrap: wrap; gap: 4pt; }
+  .layer .m { border: 1px solid var(--line); border-radius: 6px; padding: 3pt 6pt; font-size: 8.6pt; background: var(--bg); }
+  .layer .m b { color: var(--brand-ink); }
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .top { padding-top: 8mm; }
+  .cover .logo { display: inline-block; width: 40pt; height: 40pt; border-radius: 10pt; background: var(--brand); color: #fff; font-size: 24pt; font-weight: 800; text-align: center; line-height: 40pt; }
+  .cover h1 { font-size: 30pt; margin-top: 12pt; }
+  .cover .sub { font-size: 14pt; color: var(--ink2); margin-top: 2pt; }
+  .cover .phones { display: flex; gap: 10pt; justify-content: center; }
+  .cover .phones img { width: 31%; border-radius: 14px; border: 1px solid #cfd6d3; }
+  .cover .meta { font-size: 9.5pt; color: var(--mute); border-top: 1px solid var(--line); padding-top: 6pt; }
+  .toc li { margin: 2pt 0; } .toc { columns: 2; font-size: 10pt; }
+  .small { font-size: 8.8pt; color: var(--ink2); }
+  .ok { color: var(--brand-ink); font-weight: 700; } .bad { color: var(--red); font-weight: 700; }
+  ul, ol { margin: 3pt 0 6pt; padding-left: 16pt; } li { margin: 1.5pt 0; }
+  .formula { font-family: "SF Mono", Menlo, monospace; font-size: 9pt; background: var(--bg); border-left: 3px solid var(--brand); padding: 5pt 8pt; margin: 5pt 0; white-space: pre-wrap; page-break-inside: avoid; }
+  .two { display: flex; gap: 12pt; } .two > div { flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- ============ 封面 ============ -->
+<section class="cover">
+  <div class="top">
+    <span class="logo">e</span>
+    <h1>eChinese<br>为印尼人做的 HSK 提分 App</h1>
+    <div class="sub">设计思路、产品结构与真机实际运行（v2 · v0.2 真机版）</div>
+    <p class="lead" style="margin-top:14pt">这份文档说明三件事：<b>我们为什么这样设计</b>（定位、用户、竞品与设计决定）、<b>设计具体是什么</b>（信息架构、一节课、提分算法、数据与接口、技术架构），以及<b>现在真机上实际跑成什么样</b>（逐屏截图与已知问题）。最后是开发方式和下一版（v0.3，投资人演示版）计划。</p>
+  </div>
+  <div class="phones">
+    <img src="img/home.jpg" alt="学习首页"><img src="img/pitfall.jpg" alt="答错反馈"><img src="img/result.jpg" alt="测试结果">
+  </div>
+  <div class="meta">2026 年 11 月 22 日 · 仓库 echinese-v2 · 截图均来自 Android 真机（演示数据，HSK 3 课程）· 原型：design/eChinese原型v2.html</div>
+</section>
+
+<!-- ============ 目录 ============ -->
+<section class="chapter">
+  <h1>目录</h1>
+  <ol class="toc">
+    <li>一页看懂</li>
+    <li>为什么做：业务目标与用户</li>
+    <li>竞品与洞察</li>
+    <li>产品定义：定位、对象与循环</li>
+    <li>七个设计决定</li>
+    <li>信息架构：4 个 Tab、25 个页面</li>
+    <li>六条核心流程（真机截图）</li>
+    <li>一节课是怎么设计的</li>
+    <li>「快速提分」背后的算法</li>
+    <li>数据模型与接口</li>
+    <li>技术架构</li>
+    <li>开发方式：产品 SOP 与 AI 协作</li>
+    <li>真机走查：现在跑成什么样</li>
+    <li>下一步：v0.3 与路线图</li>
+    <li>附录：文档索引</li>
+  </ol>
+  <div class="box brand" style="margin-top:18pt">
+    <h4>阅读建议</h4>
+    <ul>
+      <li>只有 5 分钟：看第 1 章「一页看懂」和第 7 章「六条核心流程」。</li>
+      <li>关心产品：第 2–9 章。关心技术与团队效率：第 10–12 章。关心现状与风险：第 13–14 章。</li>
+      <li>文中 <span class="tag">原型</span> 指可点击原型的截图，<span class="tag blue">真机</span> 指 Android 手机上实际运行的截图。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 1 一页看懂 ============ -->
+<section class="chapter">
+  <div class="chap-no">01</div>
+  <h1>一页看懂</h1>
+  <p class="quote">为印尼人做的 HSK 提分 App：告诉你离及格还差多少分，每天只练最能提分的内容。</p>
+  <div class="two">
+    <div>
+      <h3>用户</h3>
+      <ul>
+        <li><b>学员</b>：以 HSK 考级为目标的印尼学生和上班族（目标人群约 4–5 万人）。</li>
+        <li><b>家长</b>：付费者，想知道孩子学没学、分数涨没涨。</li>
+        <li>初期从公司的线下机构和自有渠道获客；产品本身是面向个人的 toC App。</li>
+      </ul>
+      <h3>和多邻国、SuperChinese 的区别</h3>
+      <ul>
+        <li>主线是 <b>考试目标 → 本周计划 → 今天</b>，不是游戏化路径。</li>
+        <li>最显眼的数字是 <b>预计分数 / 及格线</b>，不是 XP。</li>
+        <li>学课、练考点、模考在 <b>同一个 App</b>。</li>
+        <li><b>印尼语讲解</b>，并专门标出 <b>印尼学员常错</b> 的地方。</li>
+      </ul>
+    </div>
+    <div>
+      <h3>「快速提分」落到产品上的三件事</h3>
+      <ol>
+        <li><b>知道差多少</b>：随时看到「如果今天考，预计多少分」，以及听、读、写各差在哪。</li>
+        <li><b>只练最能提分的</b>：「今天」由系统排：快忘的词、常错的考点、分值高的弱题型。</li>
+        <li><b>练完看到分数涨</b>：一课、一组练习做完，预计分数的变化立刻可见。</li>
+      </ol>
+      <h3>现在做到哪</h3>
+      <ul>
+        <li>v2 真机版可运行：<b>6 条核心流程全部走通</b>（首次使用、今天、学一课、知识库、分项与模考、周报分享）。</li>
+        <li>正在开发 <b>v0.3（投资人演示版）</b>：演示数据、真实 HSK 3 题型、计划倒推、若干细节。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>25</b><span>产品页面（原型 + 实现）</span></div>
+    <div class="stat"><b>14</b><span>题型插件</span></div>
+    <div class="stat"><b>38</b><span>后端接口（OpenAPI）</span></div>
+    <div class="stat"><b>20</b><span>代码模块</span></div>
+    <div class="stat"><b>1,586</b><span>自动化测试</span></div>
+  </div>
+  <div class="grid w5">
+    <div class="fig"><img src="img/goal.jpg"><div class="cap"><b>设目标</b><br>级别 · 考期 · 每天分钟</div></div>
+    <div class="fig"><img src="img/result.jpg"><div class="cap"><b>测完知道差多少</b><br>预计 143 / 300，及格约 180</div></div>
+    <div class="fig"><img src="img/home.jpg"><div class="cap"><b>每天打开就知道做什么</b><br>今天 12 分钟 · 预计 +10 分</div></div>
+    <div class="fig"><img src="img/pitfall.jpg"><div class="cap"><b>印尼语讲解 + 常错</b><br>答错马上知道错在哪</div></div>
+    <div class="fig"><img src="img/today_done.jpg"><div class="cap"><b>做完看到分数涨</b><br>117 → 126 +9</div></div>
+  </div>
+</section>
+
+<!-- ============ 2 为什么做 ============ -->
+<section class="chapter">
+  <div class="chap-no">02</div>
+  <h1>为什么做：业务目标与用户</h1>
+  <p class="lead">产品的所有取舍都从这一页出发。内容来自产品负责人对业务问题的回答（docs/sop/01-业务目标.md）。</p>
+  <table>
+    <tr><th style="width:22%">问题</th><th>回答</th><th style="width:30%">对设计的影响</th></tr>
+    <tr><td>最重要的目标</td><td>做一个 toC App，最终形态类似多邻国、SuperChinese；初期靠机构获客；我们的特色是 HSK 快速提分</td><td>围绕「提分」组织一切，而不是围绕「好玩」</td></tr>
+    <tr><td>一年后怎样算成功</td><td>MVP 就是一个可以商用的 App</td><td>MVP 范围按「能卖」来定：学课、练习、模考、计划、周报、账号、离线、付费</td></tr>
+    <tr><td>学员为什么学</td><td>HSK 考级</td><td>考试目标是主线；预计分数是最显眼的数字</td></tr>
+    <tr><td>目标人群</td><td>约 4–5 万人，基本都要考 HSK</td><td>备考功能是核心，不是附属</td></tr>
+    <tr><td>个人用户重要吗</td><td>重要</td><td>先做好自学，班级 / 作业 / 老师以后再加</td></tr>
+    <tr><td>谁付费</td><td>学员和家长</td><td>给家长看的周报（可分享到 WhatsApp）</td></tr>
+    <tr><td>内容</td><td>有专门的内容团队编写，后台下发</td><td>我们负责把接口和数据结构做好、做灵活</td></tr>
+    <tr><td>技术约束</td><td>安卓优先、低端机流畅、包体小</td><td>Kotlin 跨平台、无 Material、动效分级、包体预算</td></tr>
+  </table>
+  <h3>三个用户画像</h3>
+  <table>
+    <tr><th>画像</th><th>描述</th><th>最在意</th><th>我们给的价值</th></tr>
+    <tr><td><b>Rina，17 岁，高中生</b>（主力）</td><td>雅加达，准备申请中国大学的奖学金，需要 HSK 4；家长付费；从合作机构了解到我们</td><td>考过、别浪费时间</td><td>明确的计划、每天 10–15 分钟、看得到提分</td></tr>
+    <tr><td><b>Budi，24 岁，上班族</b></td><td>公司要求 HSK 3，下班后用手机学</td><td>效率</td><td>只练薄弱点、模考</td></tr>
+    <tr><td><b>家长</b>（付费者）</td><td>不一定用 App，想知道钱花得值不值</td><td>孩子学了没有、分数有没有涨</td><td>每周进度报告，WhatsApp 一键分享</td></tr>
+  </table>
+  <h3>北极星指标</h3>
+  <div class="box brand"><b>每周预计分数有提升的活跃用户数。</b> 它同时衡量了「在学」（活跃）和「学得有效」（分数提升），比日活或 XP 更贴近我们的承诺。过程指标：次日 / 7 日留存、每周学习天数、「今天」完成率、模考参与率、家长报告分享次数。</div>
+</section>
+
+<!-- ============ 3 竞品 ============ -->
+<section class="chapter">
+  <div class="chap-no">03</div>
+  <h1>竞品与洞察</h1>
+  <p class="lead">我们在同一台手机上实际使用了多邻国（中文课程，印尼语界面）和 SuperChinese，并调研了科大讯飞「AI 中文」等产品（docs/research/）。下面四张是竞品实拍。</p>
+  <div class="grid w4">
+    <div class="fig"><img src="img/comp_01-home-path.jpg"><div class="cap"><b>多邻国 · 学习路径</b><br>游戏化路径，主角是关卡</div></div>
+    <div class="fig"><img src="img/comp_08-practice-hub.jpg"><div class="cap"><b>多邻国 · 练习中心</b><br>错题、听力独立入口</div></div>
+    <div class="fig"><img src="img/comp_02-learn-path.jpg"><div class="cap"><b>SuperChinese · 学习</b><br>情景课程地图</div></div>
+    <div class="fig"><img src="img/comp_03-knowledge-base.jpg"><div class="cap"><b>SuperChinese · 知识库</b><br>词汇、语法分类浏览</div></div>
+  </div>
+  <table>
+    <tr><th></th><th>多邻国</th><th>SuperChinese</th><th>eChinese（我们）</th></tr>
+    <tr><td>用户为什么来</td><td>兴趣、习惯</td><td>想开口说中文</td><td><b>要考过 HSK</b></td></tr>
+    <tr><td>组织学习的主线</td><td>游戏化路径</td><td>情景课程</td><td><b>考试目标 → 本周计划 → 今天</b></td></tr>
+    <tr><td>最显眼的数字</td><td>XP、连续天数</td><td>学习时长、连续天数</td><td><b>预计分数 / 及格线</b></td></tr>
+    <tr><td>备考</td><td>不对标 HSK</td><td>分到另一个 App</td><td><b>同一个 App：学课 + 练考点 + 模考</b></td></tr>
+    <tr><td>讲解</td><td>通用</td><td>通用</td><td><b>印尼语讲解 + 印尼学员常错</b></td></tr>
+  </table>
+  <h3>我们学到的（采用）</h3>
+  <ul>
+    <li><b>先教后练，一步一题</b>：生词卡之后马上考这个词；每步只有一件事（两家都如此）。</li>
+    <li><b>点选即交</b>：单选、判断选中后自动判分，不用再点「检查」（多邻国）。</li>
+    <li><b>课末错题重做</b>：答错的题在课末再出一遍，当场补上（多邻国）。</li>
+    <li><b>练习独立入口 + 知识库</b>：复习和查词是高频入口（两家都有）。</li>
+    <li><b>体感</b>：按压下沉、反馈条滑入、音效、连对提示（多邻国的「舒服感」来自这些细节，我们写成了《体感规范》）。</li>
+    <li><b>口语逐字反馈</b>：SuperChinese 只标颜色不说原因，用户抱怨「读对了被判错」→ 我们告诉用户错在声调还是声母韵母，并可申诉。</li>
+  </ul>
+  <h3>我们刻意不学的</h3>
+  <ul>
+    <li><b>XP 和排行榜做主线</b>：对考试学员、家长都没意义，最显眼的数字留给预计分数。</li>
+    <li><b>照搬路径地图</b>：我们曾经照着做过一版，体验后结论是「学习页完全照抄，看不出我们是谁」→ 改为「今天」驱动。</li>
+    <li><b>把备考拆到另一个 App</b>：学和考分离是 SuperChinese 用户的痛点。</li>
+  </ul>
+</section>
+
+<!-- ============ 4 产品定义 ============ -->
+<section class="chapter">
+  <div class="chap-no">04</div>
+  <h1>产品定义：定位、对象与循环</h1>
+  <h3>核心对象与关系</h3>
+  <p>整个产品只有一条主线：<b>目标</b>倒推出<b>计划</b>，计划每天取出一份<b>今天</b>；今天里的<b>课 / 练习 / 模考</b>由<b>题</b>组成；每次作答变成<b>记录</b>，按<b>考点</b>累计成<b>掌握度</b>，再按考纲权重算出<b>预计分数</b>，最后回到计划，调整下周学什么、今天练什么。</p>
+  <div class="flow">
+    <div class="n f">目标<br><span class="small" style="color:#e9fff5">级别·考期·每天分钟</span></div><span class="a">→</span>
+    <div class="n">计划（按周）<br><span class="small">几课·几组练习·模考</span></div><span class="a">→</span>
+    <div class="n">今天<br><span class="small">复习·新课环节·提分练习</span></div><span class="a">→</span>
+    <div class="n">课 / 练习 / 模考</div><span class="a">→</span>
+    <div class="n">题<br><span class="small">挂考点</span></div><span class="a">→</span>
+    <div class="n">作答记录</div><span class="a">→</span>
+    <div class="n">考点掌握度</div><span class="a">→</span>
+    <div class="n g">预计分数</div><span class="a">↺ 回到计划</span>
+  </div>
+  <table>
+    <tr><th style="width:16%">对象</th><th>定义</th></tr>
+    <tr><td>目标</td><td>考哪一级、哪天考、每天能学几分钟。首次使用时设定，可随时改。</td></tr>
+    <tr><td>计划</td><td>由目标倒推的每周安排（几课、几组练习、何时模考）；落后时自动调整。</td></tr>
+    <tr><td>今天</td><td>当天的一份「提分清单」：复习（到期的、错过的）→ 新课的一个环节 → 最弱题型的提分练习，一口气做完。</td></tr>
+    <tr><td>课</td><td>以课文为中心，5 个环节：课文、生词、语法、练习、小测；按 HSK 级别 → 单元 → 课组织。</td></tr>
+    <tr><td>练习</td><td>按考点（词、汉字、语法、题型）出题，不属于某一课。</td></tr>
+    <tr><td>模考</td><td>整卷 HSK 模拟，计时，出总分、分项和失分最多的考点。</td></tr>
+    <tr><td>考点</td><td>HSK 3.0 考纲里的词、汉字、语法点、话题、题型；<b>每道题都必须挂主考点</b>。</td></tr>
+    <tr><td>掌握度 / 预计分数</td><td>作答 → 每个考点的掌握度（借鉴间隔重复算法 FSRS）→ 按题型权重和考纲覆盖率算出预计分数（第 9 章）。</td></tr>
+  </table>
+  <h3>核心循环</h3>
+  <table>
+    <tr><th style="width:16%">频率</th><th>用户做什么</th></tr>
+    <tr><td>首次（约 3 分钟）</td><td>选语言 → 设目标 → 5 题快速测试 → 看到「预计 143 分，及格约 180，还差 37 分；从第 4 课开始」</td></tr>
+    <tr><td>每天（10–15 分钟）</td><td>打开 → 「今天 · 12 分钟 · 预计 +10 分」→ 复习 → 新课环节 → 提分练习 → 完成页「117 → 126」</td></tr>
+    <tr><td>每周</td><td>周报：学了几天、几分钟、学会几个词、分数涨了多少 → 分享给家长</td></tr>
+    <tr><td>考前 4 周起</td><td>每两周一次模考 → 校准预计分数 → 失分考点「加入今天」</td></tr>
+  </table>
+  <h3>MVP 范围（可商用的 toC App）</h3>
+  <p><b>做：</b>引导与目标、计划与「今天」、课（5 环节）、按考点练习、模考与报告、预计分数、错题与生词、周报、账号、提醒、离线、付费（最后做权限隔离）。<br>
+  <b>以后再做：</b>班级、作业、老师端、独立的 AI 老师模块（设计已保留）。</p>
+</section>
+
+<!-- ============ 5 设计决定 ============ -->
+<section class="chapter">
+  <div class="chap-no">05</div>
+  <h1>七个设计决定</h1>
+  <p class="lead">产品设计阶段（docs/sop/05-产品设计.md）定下的七条原则。后面每个页面、每个字段都能追溯到其中一条。</p>
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:44%">决定</th><th>理由</th></tr>
+    <tr><td>D1</td><td>主线「<b>目标 → 今天 → 提分</b>」：首页第一屏永远回答「今天做什么、做完能涨几分」</td><td>差异化是 HSK 快速提分；用户打开 App 不需要思考</td></tr>
+    <tr><td>D2</td><td>首页最显眼的数字是<b>预计分数 / 及格线</b>，XP 不出现在首页</td><td>学员和家长都看得懂；新版 HSK 官方分值未公布，所有分数都标「估算」</td></tr>
+    <tr><td>D3</td><td>学习单位是<b>课</b>（课文 / 生词 / 语法 / 练习 / 小测），按「级别 → 单元」组织</td><td>内容由老师编写，与课堂教法、行业标准件一致</td></tr>
+    <tr><td>D4</td><td><b>4 个 Tab：学习 / 练习 / 备考 / 我的</b></td><td>对应功能结构的四组；练习独立是因为知识库与复习是高频入口</td></tr>
+    <tr><td>D5</td><td>所有作答都落到<b>考点</b>上；课页、知识库、预计分数都按考点显示掌握</td><td>数据模型原则：考点是一等实体</td></tr>
+    <tr><td>D6</td><td>讲解用<b>印尼语</b>，语法与反馈带「<b>印尼人易错点</b>」</td><td>差异化；例：印尼语 segelas teh（se- + 容器）vs 中文「一杯茶」（数词 + 量词）</td></tr>
+    <tr><td>D7</td><td>沿用已经做好的底座：题型插件、判分、离线、动效、音效、圆体字体、快速测试</td><td>不重复造轮子，v1 的基础能力全部复用</td></tr>
+  </table>
+  <div class="box gold">
+    <h4>一个例子：D6 怎么落到一屏上</h4>
+    <div class="pair" style="margin:0">
+      <div class="side"><img src="img/grammar.jpg"></div>
+      <div class="text">
+        <p>语法环节的讲解卡（真机）：</p>
+        <ul>
+          <li>标签「HSK 3 · Tata bahasa」+ 大号句型「数词 + 量词 + 名词」；</li>
+          <li>规则用印尼语讲：「Angka harus diikuti kata penggolong」（数词后面要加量词）；</li>
+          <li><b>对比印尼语</b>卡：印尼语 se- + 容器（segelas teh）↔ 中文 数词 + 量词（一杯茶）；</li>
+          <li><b>印尼学员常错</b>黄卡：✗ 我要一茶。✓ 我要一杯茶。</li>
+          <li>例句可点击播放。</li>
+        </ul>
+        <p>同一条「常错」在后面答错这个语法点的题时，会再次出现在反馈条里（见第 8 章）。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6 信息架构 ============ -->
+<section class="chapter">
+  <div class="chap-no">06</div>
+  <h1>信息架构：4 个 Tab、25 个页面</h1>
+  <table>
+    <tr><th style="width:15%">分组</th><th>页面</th></tr>
+    <tr><td><b>启动</b></td><td>P01 欢迎（选界面语言）· P02 目标（级别 + 考纲描述、考期、每天分钟）· P03 快速测试（5 题）· P04 结果与计划 · 登录（WhatsApp 验证码 / 邮箱 / 演示账号）</td></tr>
+    <tr><td><b>学习 Tab</b></td><td>P05 首页（目标条、预计分数、今天、继续学习、本单元）· P06 课程目录 · P07 单元指南 · P08 课页 · P09–P13 课内五环节 · P14 课完成页</td></tr>
+    <tr><td><b>练习 Tab</b></td><td>P15 练习首页（今天清单、到期复习、错题、知识库）· P16–P17 今天连续播放与完成 · P18 知识库 · P19 词条 / 汉字 / 语法详情</td></tr>
+    <tr><td><b>备考 Tab</b></td><td>P20 备考首页（预计分数分项、考纲覆盖、分项练习、模考）· P21 预计分数详情 · P22 分项练习 · P23 模考报告</td></tr>
+    <tr><td><b>我的 Tab</b></td><td>P24 我的（目标、本周记录、提分曲线、周报、收藏、设置）· P25 周报（分享给家长）</td></tr>
+  </table>
+  <h3>原型（部分页面）</h3>
+  <p class="small">原型是可点击的 HTML（design/eChinese原型v2.html），每一屏都标了数据来源；评审通过后才开始写代码。下面是原型截图，与第 7 章的真机截图对照看。</p>
+  <div class="grid w6">
+    <div class="fig"><img src="img/proto_P02.jpg"><div class="cap">P02 目标</div></div>
+    <div class="fig"><img src="img/proto_P04.jpg"><div class="cap">P04 结果与计划</div></div>
+    <div class="fig"><img src="img/proto_P05.jpg"><div class="cap">P05 首页</div></div>
+    <div class="fig"><img src="img/proto_P06.jpg"><div class="cap">P06 课程目录</div></div>
+    <div class="fig"><img src="img/proto_P07.jpg"><div class="cap">P07 单元指南</div></div>
+    <div class="fig"><img src="img/proto_P08.jpg"><div class="cap">P08 课页</div></div>
+  </div>
+<div class="grid w6">
+    <div class="fig"><img src="img/proto_L01-S1.jpg"><div class="cap">课文环节</div></div>
+    <div class="fig"><img src="img/proto_L01-S3.jpg"><div class="cap">生词卡</div></div>
+    <div class="fig"><img src="img/proto_L01-S10.jpg"><div class="cap">语法讲解</div></div>
+    <div class="fig"><img src="img/proto_P14.jpg"><div class="cap">P14 课完成</div></div>
+    <div class="fig"><img src="img/proto_P15.jpg"><div class="cap">P15 练习</div></div>
+    <div class="fig"><img src="img/proto_P18.jpg"><div class="cap">P18 知识库</div></div>
+  </div>
+<div class="grid w6">
+    <div class="fig"><img src="img/proto_P19.jpg"><div class="cap">P19 词条</div></div>
+    <div class="fig"><img src="img/proto_P20.jpg"><div class="cap">P20 备考</div></div>
+    <div class="fig"><img src="img/proto_P21.jpg"><div class="cap">P21 预计分数</div></div>
+    <div class="fig"><img src="img/proto_P23.jpg"><div class="cap">P23 模考报告</div></div>
+    <div class="fig"><img src="img/proto_P24.jpg"><div class="cap">P24 我的</div></div>
+    <div class="fig"><img src="img/proto_P25.jpg"><div class="cap">P25 周报</div></div>
+  </div>
+</section>
+
+<!-- ============ 7 六条流程 ============ -->
+<section class="chapter">
+  <div class="chap-no">07</div>
+  <h1>六条核心流程（真机截图）</h1>
+  <p class="lead">以下截图全部来自 Android 真机上的 v2 版本（2026-11-22 晚），演示内容为 HSK 3 课程（3 单元 9 课）。界面语言为中文，讲解语言为印尼语。</p>
+
+  <h3>F1 首次使用（约 3 分钟）</h3>
+  <p>欢迎（选界面语言）→ 登录 → 目标（HSK 几级、考期、每天几分钟；每级用考纲描述「约 1000 个词、210 个语法点，能……」）→ 5 题快速测试 → 结果：预计分数、及格线、差距、起点课、每周计划。</p>
+  <div class="grid w6">
+    <div class="fig"><img src="img/welcome.jpg"><div class="cap"><b>欢迎</b><br>选界面语言</div></div>
+    <div class="fig"><img src="img/login.jpg"><div class="cap"><b>登录</b><br>WhatsApp 验证码优先</div></div>
+    <div class="fig"><img src="img/goal.jpg"><div class="cap"><b>目标</b><br>级别、考期、每天分钟</div></div>
+    <div class="fig"><img src="img/quick.jpg"><div class="cap"><b>快速测试</b><br>听力题，可「现在不方便听」</div></div>
+    <div class="fig"><img src="img/correct.jpg"><div class="cap"><b>即时反馈</b><br>答对 +10，附讲解</div></div>
+    <div class="fig"><img src="img/result.jpg"><div class="cap"><b>结果与计划</b><br>143 / 300，还差 37 分</div></div>
+  </div>
+
+  <h3>F2 每天（10–15 分钟）</h3>
+  <p>首页「今天 · 12 分钟 · 预计 +10 分」→ ① 复习（到期的考点、上次做错的题，标「复习」）→ ② 新课的一个环节 → ③ 最弱题型的提分练习 → 完成页：用时、学会的考点、预计分数变化。</p>
+  <div class="grid w4">
+    <div class="fig"><img src="img/home.jpg"><div class="cap"><b>首页</b><br>预计分数卡 + 今天卡 + 继续学习</div></div>
+    <div class="fig"><img src="img/review_tag.jpg"><div class="cap"><b>复习题</b><br>带「复习」标签</div></div>
+    <div class="fig"><img src="img/practice.jpg"><div class="cap"><b>练习 Tab</b><br>今天清单、到期、错题、知识库</div></div>
+    <div class="fig"><img src="img/today_done.jpg"><div class="cap"><b>今天完成</b><br>7 分钟 · 117 → 126 +9</div></div>
+  </div>
+</section>
+
+<section class="chapter">
+  <h3>F3 学一课</h3>
+  <p>课程目录 → 单元指南 → 课页（本课学什么、5 个环节）→ 课文 → 生词 → 语法 → 练习 → 小测 → 课末错题重做 → 完成页（星级、预计分数变化、学会的考点、下一课）。</p>
+  <div class="grid w6">
+    <div class="fig"><img src="img/catalog.jpg"><div class="cap"><b>课程目录</b><br>每课 5 个环节点、掌握 x / y</div></div>
+    <div class="fig"><img src="img/unit.jpg"><div class="cap"><b>单元指南</b><br>关键句点读、本单元考点</div></div>
+    <div class="fig"><img src="img/lesson4.jpg"><div class="cap"><b>课页</b><br>场景、本课学什么、5 环节</div></div>
+    <div class="fig"><img src="img/dialogue.jpg"><div class="cap"><b>课文</b><br>对话逐句点读、拼音 / 翻译开关</div></div>
+    <div class="fig"><img src="img/lookup.jpg"><div class="cap"><b>点字查词</b><br>小气泡「菜 cài · sayur」</div></div>
+    <div class="fig"><img src="img/listen.jpg"><div class="cap"><b>听音选词</b><br>环节标签：课文已完成</div></div>
+  </div>
+  <div class="grid w6">
+    <div class="fig"><img src="img/grammar.jpg"><div class="cap"><b>语法讲解</b><br>印尼语对比 + 常错</div></div>
+    <div class="fig"><img src="img/pitfall.jpg"><div class="cap"><b>答错反馈</b><br>正确答案 + 印尼学员常错</div></div>
+    <div class="fig"><img src="img/match.jpg"><div class="cap"><b>配对</b><br>配完自动判分</div></div>
+    <div class="fig"><img src="img/proto_P14.jpg"><div class="cap"><span class="tag">原型</span> <b>完成页</b><br>142 → 146 +4</div></div>
+  </div>
+
+  <h3>F4 练薄弱 / 查词</h3>
+  <p>练习 Tab → 知识库 → 词汇 · 筛「薄弱」→ 词条（掌握度、复习时间、例句、搭配、所属课）→「练这些」→ 练完回来掌握度更新。</p>
+  <div class="grid w5">
+    <div class="fig"><img src="img/points.jpg"><div class="cap"><b>知识库</b><br>按掌握状态 × 课筛选</div></div>
+    <div class="fig"><img src="img/word.jpg"><div class="cap"><b>词条</b><br>发音、掌握度、收藏</div></div>
+    <div class="fig"><img src="img/word2.jpg"><div class="cap"><b>词条（下半）</b><br>例句、搭配、复习状态</div></div>
+    <div class="fig"><img src="img/gpoint.jpg"><div class="cap"><b>语法点</b><br>句型、对比、常错、例句</div></div>
+  </div>
+</section>
+
+<section class="chapter">
+  <h3>F5 备考</h3>
+  <p>备考 Tab：预计分数（听、读、写分项，标「估算」）、考纲覆盖、分项练习、模考 → 计时模考（按部分交卷）→ 报告：总分、分项、失分最多的考点 →「加入今天」。</p>
+  <div class="grid w5">
+    <div class="fig"><img src="img/prep.jpg"><div class="cap"><b>备考首页</b><br>分项、覆盖、模考</div></div>
+    <div class="fig"><img src="img/drills.jpg"><div class="cap"><b>分项练习</b><br>按部分 / 题型</div></div>
+    <div class="fig"><img src="img/mock.jpg"><div class="cap"><b>模考</b><br>倒计时、按部分锁定、标记</div></div>
+    <div class="fig"><img src="img/mock_report.jpg"><div class="cap"><b>模考报告</b><br>失分考点 → 加入今天</div></div>
+  </div>
+
+  <h3>F6 家长</h3>
+  <p>我的 → 本周周报（学习天数、时长、学会的词、预计分数变化、每天分钟）→ 分享给家长（系统分享面板，WhatsApp 优先；家长打开链接即可看，不用装 App）。</p>
+  <div class="grid w5">
+    <div class="fig"><img src="img/me.jpg"><div class="cap"><b>我的</b><br>目标、本周记录、提分曲线</div></div>
+    <div class="fig"><img src="img/weekly.jpg"><div class="cap"><b>周报</b><br>适合截图分享的卡片</div></div>
+    <div class="fig"><img src="img/share.jpg"><div class="cap"><b>分享</b><br>系统分享面板</div></div>
+    <div class="fig"><img src="img/proto_P25.jpg"><div class="cap"><span class="tag">原型</span> <b>周报</b><br>有 3 周数据时的样子</div></div>
+  </div>
+  <div class="box gold small">真机上的周报和曲线目前是「新用户第 1 天」的数据（+0 分、曲线为空），这正是 v0.3 要加「演示数据」的原因（第 14 章）。</div>
+</section>
+
+<!-- ============ 8 一节课 ============ -->
+<section class="chapter">
+  <div class="chap-no">08</div>
+  <h1>一节课是怎么设计的</h1>
+  <p class="lead">以第 4 课《在饭馆》为例（docs/sop/09-一课的详细设计.md 逐步写到了每一步的交互、判分、反馈、数据和接口）。时长约 20–25 分钟，每个环节 3–8 分钟，可从课页单独进入任一环节。</p>
+  <table>
+    <tr><th style="width:12%">环节</th><th style="width:22%">目的</th><th style="width:9%">步骤</th><th>用到的交互</th></tr>
+    <tr><td>① 课文</td><td>在情景里先听懂、看懂</td><td>S1–S2</td><td>情景对话（逐句点读、点字查词、拼音 / 翻译开关、0.6× 慢速）、判断对错</td></tr>
+    <tr><td>② 生词</td><td>先教后练，每个词学完马上考</td><td>S3–S9</td><td>生词卡（发音、笔顺、收藏）、看字选义、听音选词、声调选择、配对汇总</td></tr>
+    <tr><td>③ 语法</td><td>理解一个语法点并用起来</td><td>S10–S13</td><td>讲解卡（印尼语对比、常错、例句）、选词填空、选正确句子、排序</td></tr>
+    <tr><td>④ 练习</td><td>听说读写综合，含汉字和口语</td><td>S14–S18</td><td>多选、部件组字、部件课、描红、跟读逐字反馈</td></tr>
+    <tr><td>⑤ 小测</td><td>检验本课，计入预计分数</td><td>S19–S22</td><td>听力判断、单选、选词填空、听音选词</td></tr>
+    <tr><td>课末</td><td>错的题当场补上</td><td>重做</td><td>过渡屏「把刚才错的再练一遍」+ 本课答错的题（标「之前的错题」）</td></tr>
+    <tr><td>完成</td><td>看到收获</td><td>完成页</td><td>星级、XP / 正确率 / 用时、预计分数变化、学会的考点、下一课</td></tr>
+  </table>
+  <h3>通用规则</h3>
+  <div class="two">
+    <div>
+      <h4>三类提交方式</h4>
+      <table>
+        <tr><th>类别</th><th>题型</th><th>怎么交</th></tr>
+        <tr><td>展示</td><td>对话、生词卡、讲解卡</td><td>点「继续」</td></tr>
+        <tr><td>点选即交</td><td>单选、判断、听音、声调</td><td>选中 0.25 秒后自动判分</td></tr>
+        <tr><td>需要检查</td><td>多选、排序、填空、部件课</td><td>点「检查」</td></tr>
+        <tr><td>自动完成</td><td>配对、部件组字、描红、跟读</td><td>完成即判分</td></tr>
+      </table>
+      <h4>跳过与续学</h4>
+      <ul>
+        <li>「现在不方便听 / 说」：本题记为跳过，15 分钟内同类题自动跳过，不扣分。</li>
+        <li>中途退出：「进度已保存，下次从第 N 步继续」。</li>
+      </ul>
+    </div>
+    <div>
+      <h4>反馈条（作答后从底部滑入）</h4>
+      <ul>
+        <li><b>答对</b>：浅绿底、「答对了！」、讲解、+10 XP、答对音 + 轻震；连续答对 ≥ 3 显示「N 连对」。</li>
+        <li><b>答错</b>：浅红底、选错的选项抖动、<b>正确答案</b> + 讲解 + <b>印尼学员常错</b>（来自语法点的 pitfalls）+「问 AI 为什么」。</li>
+      </ul>
+      <h4>课末错题重做</h4>
+      <ul>
+        <li>首轮答错的题按顺序在课末再出一遍，标「之前的错题」。</li>
+        <li>不加 XP、不计连对、不影响首轮正确率；重做仍错的留在错题本和复习队列。</li>
+        <li>首轮做完就记本课完成，在重做中退出也不丢完成状态。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="grid w6">
+    <div class="fig"><img src="img/dialogue.jpg"><div class="cap"><b>S1 情景对话</b></div></div>
+    <div class="fig"><img src="img/lookup.jpg"><div class="cap"><b>点字查词</b></div></div>
+    <div class="fig"><img src="img/wordcard.jpg"><div class="cap"><b>S3 生词卡</b></div></div>
+    <div class="fig"><img src="img/listen.jpg"><div class="cap"><b>S6 听音选词</b></div></div>
+    <div class="fig"><img src="img/grammar.jpg"><div class="cap"><b>S10 讲解卡</b></div></div>
+    <div class="fig"><img src="img/pitfall.jpg"><div class="cap"><b>答错 + 常错</b></div></div>
+  </div>
+  <h3>14 种交互（题型插件）</h3>
+  <p class="small">每种交互是一个独立插件，新增题型只需「新增文件 + 注册一行」，引擎与页面不改：情景对话 dialogue · 判断 true_false · 生词卡 word_card · 单选 single_choice（文字 / 音频 / 声调 / 图片 / 短文）· 配对 match · 讲解卡 explain_card · 选词填空 fill_blank · 排序 reorder · 多选 multi_choice · 部件组字 char_compose · 部件课 component_pick · 描红 stroke_trace · 跟读 record（逐字反馈、申诉）· 句子 sentence。</p>
+</section>
+
+<!-- ============ 9 算法 ============ -->
+<section class="chapter">
+  <div class="chap-no">09</div>
+  <h1>「快速提分」背后的算法</h1>
+  <p class="lead">离线时手机本地按同一套规则计算，联网后以服务端为准。所有分数都标「估算」：新版 HSK 的官方分值与及格线尚未公布（考纲研究见 docs/research/hsk/）。</p>
+  <h3>① 考点掌握度（借鉴 FSRS 间隔重复）</h3>
+  <p>每次作答对它挂的全部考点（主考点在前）生效。每个考点维护稳定性、难度、下次复习时间：</p>
+  <div class="formula">答对：stability = 首次 1 天，之后 ×2.5（上限 365 天）；difficulty −0.3
+答错：stability = max(0.2, stability × 0.3)；difficulty +1；lapses +1
+due（下次复习）= 最后作答时间 + stability 天
+mastery（展示用 0–1）= 0.7 × 最近 5 次正确率 + 0.3 × min(1, stability / 7)
+mastery ≥ 0.8 或用户标记「已熟悉」= 已掌握</div>
+  <h3>② 预计分数</h3>
+  <div class="formula">考纲覆盖率 = 目标级别以内的词 / 语法 已掌握数 ÷ 总数
+先验 prior = 0.25 + 0.65 × 覆盖率
+每个题型 rate = (该题型最近 20 次答对数 + 5 × prior) / (次数 + 5)      ← 作答少时靠先验，作答多时靠真实正确率
+每部分（听 / 读 / 写）0–100 = Σ(题型权重 × rate) / Σ权重 × 100      ← 权重 = 该题型在本级考卷中的题数占比
+总分 = 各部分平均 × 满分（HSK 3：300）
+最快提分建议 = 权重 × (1 − rate) 最大的题型</div>
+  <div class="pair">
+    <div class="side"><img src="img/prep.jpg"></div>
+    <div class="text">
+      <p>备考页把这套计算直接展示给用户：总分与及格线、「最弱：听力」、听读写三项、考纲覆盖，以及「最快提分：练 10 题××，预计 +6 分」。</p>
+      <p>设计上的考虑：</p>
+      <ul>
+        <li><b>可解释</b>：每个数字都能追到考点和题型，用户知道分数为什么涨、为什么跌。</li>
+        <li><b>冷启动</b>：快速测试只有 5 题，先验让第一天的分数不至于乱跳。</li>
+        <li><b>可替换</b>：算法在数据层，服务端上线后可以换成 IRT 等更好的模型，界面不改。</li>
+      </ul>
+    </div>
+  </div>
+  <h3>③ 今天的提分清单</h3>
+  <ol>
+    <li><b>复习</b>：到期的考点 + 最近答错的题（最多「每天分钟 ÷ 2」题）。</li>
+    <li><b>新内容</b>：从定级起点开始，第一个没完成的课的第一个没完成的环节。</li>
+    <li><b>提分练习</b>：预计分数里「最快提分」那个题型的 3 题。</li>
+  </ol>
+  <p>分钟数 = 复习和练习每题 0.5 分钟 + 环节预计时长；「预计 +x 分」= 做完后的估算增量。</p>
+  <h3>④ 周计划（v0.3 改为按及格线倒推）</h3>
+  <div class="formula">每周课数 = 剩余课数 ÷ 剩余周数（向上取整），但不超过 每天分钟 × 7 × 0.6 ÷ 每课分钟
+按计划完成比例 f = min(1, 每周课数 × 周数 ÷ 剩余课数)
+考前预计 = 当前 + (0.85 × 满分 − 当前) × f
+若考前预计 &lt; 及格线 → 提示「每天 Y 分钟可以达到及格线」，一键调整</div>
+</section>
+
+<!-- ============ 10 数据与接口 ============ -->
+<section class="chapter">
+  <div class="chap-no">10</div>
+  <h1>数据模型与接口</h1>
+  <h3>原则</h3>
+  <ul>
+    <li><b>考点是一等实体</b>：词 <code>W-</code>、汉字 <code>C-</code>、语法 <code>G-</code>、话题 <code>T-</code>、题型 <code>Q-</code>。课程、题、作答、掌握度都只引用考点 id。</li>
+    <li><b>内容、呈现、调度分离</b>：课程大纲只描述结构；题在题库里可在课与试卷间复用；「今天」由调度生成。</li>
+    <li><b>每道题必须挂主考点</b>（可加辅考点、题型、技能、难度）。</li>
+    <li><b>原始作答永久保留</b>：掌握度、复习、预计分数都由作答算出，算法升级时可以重算。</li>
+    <li><b>开放集合 + 降级</b>：题型、来源、状态都用字符串；客户端不认识的题型按降级链换一种题，不崩溃。</li>
+  </ul>
+  <h3>主要实体</h3>
+  <table>
+    <tr><th style="width:22%">实体</th><th>关键字段</th></tr>
+    <tr><td>KnowledgePoint（考点）</td><td>id、kind、level；词：汉字、拼音、词性（含跨级用法）、释义（多语言）、例句、搭配、构成字；语法：句型、讲解、<b>与印尼语对比</b>、<b>常错（错句 / 对句 / 说明 / 适用人群）</b>；题型：部分、题数、时长、权重</td></tr>
+    <tr><td>Course → Unit → Lesson</td><td>级别课程 → 单元（主题、指南、跳过测试卷）→ 课（场景、本课新考点、5 个环节、时长、解锁规则）</td></tr>
+    <tr><td>Item（题）</td><td>type（对应插件）、题干、payload、判分规则、讲解、<b>primaryPointId</b>、辅考点、qtypeId、技能、难度、可跳过、降级链</td></tr>
+    <tr><td>Paper（试卷）</td><td>kind（快速 / 分项 / 模考 / 单元测）、计时方式、翻页方式、部分 → 题组 → 题</td></tr>
+    <tr><td>Goal / WeeklyPlan / TodayPlan</td><td>级别、考期、每天分钟、起点课；每周课数、练习、模考、考前预计、是否落后、所需每天分钟；今天各段（复习 / 新内容 / 练习）及原因</td></tr>
+    <tr><td>Attempt（作答）</td><td>客户端 id（幂等）、时间、题与版本、考点快照、结构化作答、对错、用时、来源（课 / 今天 / 复习 / 试卷 / 定级 / 练习）、环节、标签（复习 / 重做）</td></tr>
+    <tr><td>KnowledgeState</td><td>掌握度、稳定性、难度、下次复习、状态（新 / 学习中 / 复习 / 重学）、次数、遗忘次数、已熟悉、最近答错的题</td></tr>
+    <tr><td>ScoreEstimate</td><td>级别、总分、满分、及格线、是否估算、分项、各题型正确率、考纲覆盖、提分建议</td></tr>
+  </table>
+  <h3>接口（OpenAPI 3.1，38 个接口、41 个数据结构，已通过校验）</h3>
+  <table>
+    <tr><th style="width:18%">组</th><th>接口</th><th style="width:28%">App 怎么用</th></tr>
+    <tr><td>内容 · 考纲</td><td>GET /syllabus/levels、/syllabus/points（增量）、/syllabus/points/{id}</td><td>只读、按版本缓存、可离线</td></tr>
+    <tr><td>内容 · 课程</td><td>GET /courses、/courses/{id}、/lessons/{id}、/items?ids=、/packages/{courseId}</td><td>声明支持的题型，服务端下发降级题</td></tr>
+    <tr><td>内容 · 试卷</td><td>GET /papers、/papers/{id}、/question-types</td><td>只读</td></tr>
+    <tr><td>账号</td><td>POST /auth/otp、/auth/verify（可合并游客进度）、/auth/refresh、/redeem；GET /me、/me/entitlements</td><td>—</td></tr>
+    <tr><td>目标与计划</td><td>GET/PUT /me/goal、POST /placement/results、GET /me/plan、/me/today</td><td>离线时本地生成同结构计划</td></tr>
+    <tr><td>学习记录</td><td>POST /me/attempts（批量、幂等）、PUT /me/lessons/{id}/progress、POST /me/papers/{id}/results</td><td>先存本机，联网批量上传</td></tr>
+    <tr><td>进度与分数</td><td>GET /me/knowledge-states（增量）、/me/progress、/me/score-estimate(s)</td><td>离线本地估算，联网以服务端为准</td></tr>
+    <tr><td>口语</td><td>POST /speech/assessments、GET …/{id}、POST …/appeals</td><td>同步或异步取结果</td></tr>
+    <tr><td>记录与周报</td><td>GET /me/daily-summaries、/me/weekly-reports/{week}、/share/weekly/{token}（家长免登录）</td><td>—</td></tr>
+    <tr><td>收藏与设置</td><td>GET/PUT/DELETE /me/favorites/{id}、GET/PUT /me/settings</td><td>—</td></tr>
+  </table>
+  <div class="box blue small"><b>内容团队怎么用：</b>考纲（可批量导入）→ 课程（级别 → 单元 → 课）→ 题（选题型模板、填内容、挂主考点）→ 试卷（按题型结构组卷）→ 发布（版本号 +1，App 自动更新，正在学的课学完再换新版）。App 不需要改。</div>
+</section>
+
+<!-- ============ 11 技术架构 ============ -->
+<section class="chapter">
+  <div class="chap-no">11</div>
+  <h1>技术架构</h1>
+  <p class="lead">Kotlin Multiplatform + Compose Multiplatform：安卓优先，iOS 可以复用全部业务代码。不依赖 Material 组件库，用自己的设计系统，包体与低端机性能可控。</p>
+  <h3>分层与模块（20 个）</h3>
+  <div class="layers">
+    <div class="layer"><div class="ln">组装</div><div class="mods"><div class="m"><b>shell</b> 注册插件、导航、4 个 Tab</div><div class="m"><b>androidApp</b> 安卓壳：音频、录音、分享、提醒</div></div></div>
+    <div class="layer"><div class="ln">板块 feature</div><div class="mods"><div class="m"><b>learn</b> 首页、目录、课页、课时</div><div class="m"><b>practice</b> 练习、知识库、词条</div><div class="m"><b>exam</b> 备考、分项、模考</div><div class="m"><b>profile</b> 我的、周报</div><div class="m"><b>account</b> 登录、目标、测试结果</div><div class="m"><b>commerce</b> 解锁、兑换</div><div class="m"><b>class</b> 班级（暂停用）</div></div></div>
+    <div class="layer"><div class="ln">引擎 engine</div><div class="mods"><div class="m"><b>lesson</b> 课时播放器：进度、反馈、重做、续学</div><div class="m"><b>exam</b> 考试引擎：计时、翻页、交卷</div><div class="m"><b>scoring</b> 判分规则</div><div class="m"><b>step</b> 插件接口、题干、公共组件</div></div></div>
+    <div class="layer"><div class="ln">题型 interactions</div><div class="mods"><div class="m"><b>objective</b> 单选、判断、配对、填空、排序、多选、部件、描红</div><div class="m"><b>cards</b> 对话、生词卡、讲解卡、句子</div><div class="m"><b>speaking</b> 跟读</div></div></div>
+    <div class="layer"><div class="ln">基础</div><div class="mods"><div class="m"><b>core:model</b> 协议模型（契约）</div><div class="m"><b>core:data</b> 仓库、本地数据库、同步、Mock</div><div class="m"><b>core:designsystem</b> 颜色、字号、组件、动效分级、多语言</div><div class="m"><b>core:platform</b> 平台服务接口</div></div></div>
+  </div>
+  <h3>关键设计</h3>
+  <table>
+    <tr><th style="width:20%">设计</th><th>做法</th><th style="width:28%">带来什么</th></tr>
+    <tr><td>插件化题型</td><td>每个题型一个插件，只负责自己的界面和作答；判分、计时、进度、反馈由引擎统一做；学习模式和考试模式用同一个插件</td><td>内容团队加新题型 = 新增文件 + 注册一行</td></tr>
+    <tr><td>契约先行</td><td>模型、接口、仓库先写成可编译的代码并设为只读；页面只依赖接口；演示阶段用 Mock 实现同一套接口</td><td>后端没好也能做完整 App；接后端只换实现</td></tr>
+    <tr><td>本地优先</td><td>内容按版本缓存；作答先写本机数据库再批量上传；离线时本地算掌握度、计划、预计分数</td><td>印尼网络不稳定也能学</td></tr>
+    <tr><td>降级</td><td>不认识的题型 / 字段 / 状态降级为 Unknown 或换降级题</td><td>老版本 App 不会因新内容崩溃</td></tr>
+    <tr><td>换肤换语言零改动</td><td>颜色、字号、间距只从设计令牌取；界面文案只从三语文案表取（印尼语 / 英语 / 中文）</td><td>多国平台化时只加文案表</td></tr>
+    <tr><td>低端机与包体</td><td>不用 Material；动效按机型分级（低端机关闭）；列表懒加载；包体预算 10MB（release）</td><td>目标用户的千元机也流畅</td></tr>
+  </table>
+  <h3>质量门禁（一条命令 ./ci.sh）</h3>
+  <table>
+    <tr><th>检查</th><th>拦什么</th></tr>
+    <tr><td>rules</td><td>模块间违规依赖（例如板块之间互相引用）</td></tr>
+    <tr><td>build / test</td><td>编译、1,586 个单测与截图测试</td></tr>
+    <tr><td>lint</td><td>硬编码颜色、硬编码界面文案、单文件超过 400 行、调试输出、包名与目录不一致、跨平台代码里用安卓 API、用 Material</td></tr>
+    <tr><td>shot</td><td>截图测试：每张卡的界面截图，与原型对照</td></tr>
+    <tr><td>scope</td><td>改动是否超出任务卡允许的路径、是否改了只读的接口文件</td></tr>
+    <tr><td>size</td><td>包体超预算</td></tr>
+  </table>
+</section>
+
+<!-- ============ 12 开发方式 ============ -->
+<section class="chapter">
+  <div class="chap-no">12</div>
+  <h1>开发方式：产品 SOP 与 AI 协作</h1>
+  <p class="lead">团队由产品负责人、Claude（产品设计、架构、契约、拆任务、验收）和 DeepSeek（按任务卡写代码）组成。一开始我们直接「看竞品 → 拆任务 → 开发」，结果功能堆叠、互不服务；于是建立了产品 SOP，先把问题和方案想清楚再开发。</p>
+  <h3>产品 SOP：六个阶段、五道关卡</h3>
+  <div class="flow">
+    <div class="n">① 发现</div><span class="a">→ A →</span><div class="n">② 定义</div><span class="a">→ B →</span><div class="n">③ 设计</div><span class="a">→ C →</span><div class="n">④ 验证</div><span class="a">→ D →</span><div class="n f">⑤ 开发</div><span class="a">→ E →</span><div class="n g">⑥ 上线与复盘</div>
+  </div>
+  <table>
+    <tr><th style="width:8%">步</th><th>产出（本项目）</th></tr>
+    <tr><td>1–3</td><td>业务目标（产品负责人回答 10 个问题）、现状诊断、痛点清单</td></tr>
+    <tr><td>4–6</td><td>竞品拆解（真机使用多邻国、SuperChinese）、产品定义 v0.2、功能结构（5 组 14 个模块）</td></tr>
+    <tr><td>7–8</td><td>数据模型、产品设计（25 页 + 6 条流程）、可点击原型（含 18 页交互演示与「完整一课」）、接口（OpenAPI）、一课的逐步设计</td></tr>
+    <tr><td>9</td><td>产品负责人评审通过（2026-11-21）</td></tr>
+    <tr><td>10</td><td>开发：契约 v2 → 20 张任务卡 → 实现与验收 → 切换到 4 个 Tab</td></tr>
+    <tr><td>11</td><td>真机走查 → 问题分类 → v0.3</td></tr>
+  </table>
+  <h3>每轮体验后，问题从哪一步改起</h3>
+  <table>
+    <tr><th style="width:18%">类型</th><th>判断</th><th style="width:22%">回到</th></tr>
+    <tr><td>A 缺陷</td><td>做出来的和设计不一致</td><td>⑤ 开发，直接修</td></tr>
+    <tr><td>B 体验细节</td><td>流程没变，只是看起来 / 用起来不舒服</td><td>③ 设计（改规范或原型）</td></tr>
+    <tr><td>C 流程问题</td><td>用户卡住、绕路、找不到入口</td><td>③ 设计（改流程图）</td></tr>
+    <tr><td>D 方向问题</td><td>功能没问题但「没用」「乱」「不像我们」</td><td>② 定义</td></tr>
+    <tr><td>E / F</td><td>新想法 / 竞品启发</td><td>进需求池，不插队</td></tr>
+  </table>
+  <h3>一个需求从提出到上线（11 步）</h3>
+  <div class="flow">
+    <div class="n">登记</div><span class="a">→</span><div class="n">分级</div><span class="a">→</span><div class="n">定义</div><span class="a">→</span><div class="n">设计</div><span class="a">→</span><div class="n">契约</div><span class="a">→</span><div class="n">拆卡</div><span class="a">→</span><div class="n f">实现</div><span class="a">→</span><div class="n">卡验收</div><span class="a">→</span><div class="n">集成走查</div><span class="a">→</span><div class="n">发版</div><span class="a">→</span><div class="n g">复盘</div>
+  </div>
+  <p>产品负责人参与 4 处：确认分级、评审定义、评审设计、看真机。需求、用户故事、页面、接口字段、任务卡、代码提交、缺陷都有编号，可以互相追溯。</p>
+</section>
+
+<section class="chapter">
+  <h3>Claude 与 DeepSeek 怎么分工</h3>
+  <table>
+    <tr><th style="width:18%">角色</th><th>负责</th><th style="width:30%">不负责</th></tr>
+    <tr><td>产品负责人</td><td>拍板产品问题；每个版本在真机上看；决定范围</td><td>逐行看代码</td></tr>
+    <tr><td>Claude</td><td>产品设计、原型、工程骨架、契约（只读接口）、任务卡、独立门禁、评审、集成接线、真机走查</td><td>大量重复性实现</td></tr>
+    <tr><td>DeepSeek</td><td>按任务卡在独立的工作区实现代码与测试，如实报告每项检查的退出码</td><td>改接口、改依赖、加依赖、改别的模块、提交主分支</td></tr>
+  </table>
+  <p><b>原则：DeepSeek 只填空，不定规矩。</b> 每张任务卡写清：目标、背景、对应的页面与参考图、允许修改的路径、要求、验收标准、必须运行的检查。一张卡只动一个模块、约 300 行以内。</p>
+  <h3>评审与返工回路（v0.3 起执行）</h3>
+  <div class="flow">
+    <div class="n">① 派单前预检<br><span class="small">基线全绿、前置完成</span></div><span class="a">→</span>
+    <div class="n f">② DeepSeek 实现<br><span class="small" style="color:#e9fff5">自检 + 报告</span></div><span class="a">→</span>
+    <div class="n">③ 独立门禁<br><span class="small">gate-N.md</span></div><span class="a">→</span>
+    <div class="n">④ 评审分类<br><span class="small">review-N.md</span></div><span class="a">→</span>
+    <div class="n g">合并</div>
+  </div>
+  <table>
+    <tr><th style="width:22%">问题类型</th><th>谁修</th><th>怎么处理</th></tr>
+    <tr><td>A 实现不符卡</td><td>DeepSeek</td><td>写评审意见，<b>退回同一会话</b>继续实现（上下文还在），最多 2 轮</td></tr>
+    <tr><td>B 卡 / 契约缺陷</td><td>Claude</td><td>改卡或契约，让 DeepSeek 按新版继续；不计入返工轮次</td></tr>
+    <tr><td>C 集成接线</td><td>Claude</td><td>当场做并计数；同类出现第 2 次就改进任务卡模板</td></tr>
+  </table>
+  <p class="small">这条回路是 DeepSeek 在复盘中提出的：上一批 20 张卡里，验收时由 Claude 顺手改掉的比例偏高，问题没有回到执行者手里，同类问题也没有沉淀进模板。现在没有门禁记录和评审意见的卡不能合并（tools/ds/accept.sh 强制检查），记录入库可追溯。</p>
+  <h3>v2 这一批的实际数据</h3>
+  <div class="stats">
+    <div class="stat"><b>20</b><span>任务卡（M10）</span></div>
+    <div class="stat"><b>约 6.3 小时</b><span>20:39 → 02:58 全部合并</span></div>
+    <div class="stat"><b>0</b><span>整张打回重做</span></div>
+    <div class="stat"><b>12</b><span>验收发现并登记的缺陷</span></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>5.6 万行</b><span>正式代码（Kotlin）</span></div>
+    <div class="stat"><b>3.7 万行</b><span>测试代码</span></div>
+    <div class="stat"><b>1,586</b><span>测试</span></div>
+    <div class="stat"><b>351</b><span>提交（2026-11-19 起）</span></div>
+  </div>
+  <p class="small">DeepSeek 在执行中还发现了设计本身的问题，例如：播放编号里的 key 含冒号会被截断（会挡住分项练习与快速测试）、「今天」播完不记环节完成（今日计划会一直排同一个环节）、首页「继续学习」与今日计划的起点不一致——都在验收时修正并补了测试。</p>
+</section>
+
+<!-- ============ 13 真机走查 ============ -->
+<section class="chapter">
+  <div class="chap-no">13</div>
+  <h1>真机走查：现在跑成什么样</h1>
+  <p class="lead">2026-11-22 在 Android 真机上从新用户开始完整走了 F1–F6。结论：<b class="ok">六条流程都能走通</b>；有一些缺陷和细节问题，已经分类并安排进 v0.3。如实列出如下。</p>
+  <h3>已经做好的</h3>
+  <ul>
+    <li>首次使用：目标页用考纲描述每一级；5 题测试后给出预计分数、及格线、差距、起点课和每周计划。</li>
+    <li>一节课 5 个环节、14 种交互都在真实内容里运行：环节标签、「环节 k / 5」、点字查词小气泡、拼音 / 翻译开关、慢速、「现在不方便听」15 分钟暂停、答错反馈带印尼学员常错、课末错题重做、续学。</li>
+    <li>今天：复习（标「复习」）→ 新内容 → 提分练习 → 完成页（117 → 126）。</li>
+    <li>知识库与词条：掌握状态筛选、按课筛选、复习时间、收藏、已熟悉。</li>
+    <li>备考：预计分数分项、考纲覆盖、分项练习、30 分钟计时模考（按部分锁定、标记、未答提醒）、模考报告与失分考点。</li>
+    <li>周报与分享：系统分享面板可分享到 WhatsApp 等。</li>
+  </ul>
+  <h3>发现的问题（节选）</h3>
+  <table>
+    <tr><th style="width:8%">类型</th><th>现象</th><th style="width:22%">处理</th></tr>
+    <tr><td><span class="tag red">A</span></td><td>判断题答错时「正确答案：false」（应为「错」）</td><td>v0.3 Q-05</td></tr>
+    <tr><td><span class="tag red">A</span></td><td>翻译 / 排序题看不到要翻译的原句：内容里有，但没有对应的题干渲染器，被静默丢弃</td><td>v0.3 Q-03、Q-04</td></tr>
+    <tr><td><span class="tag red">A</span></td><td>题型只有「听 / 读 / 写」三大类、听力题只有 12 道；模考页部分序号不变、标题重复</td><td>v0.3 Q-03、Q-08</td></tr>
+    <tr><td><span class="tag red">A</span></td><td>考纲覆盖分母 60 与目标页「约 1000 词」矛盾；周报分数不随当天学习更新；做过模考备考页仍显示「还没做过」</td><td>v0.3 Q-06</td></tr>
+    <tr><td><span class="tag blue">C</span></td><td>结果页「每周 1 课，考前预计 137 分」低于及格线，会让用户泄气——计划没有按目标倒推</td><td>v0.3 Q-06、Q-07</td></tr>
+    <tr><td><span class="tag gold">B</span></td><td>首次打开不跟随系统语言；课页「杯」出现两次；答对时反馈重复列答案；Tab 写「考试」应为「备考」</td><td>v0.3 Q-05、Q-08、Q-09、Q-10</td></tr>
+    <tr><td><span class="tag gray">E</span></td><td>演示账号数据全空（周报 +0、曲线空），给投资人看不出价值</td><td>v0.3 Q-01、Q-02 演示数据</td></tr>
+    <tr><td><span class="tag gold">B</span></td><td>界面为中文时，部分翻译也显示成中文（应按讲解语言，即印尼语）；填空题句号单独换行</td><td>下一版</td></tr>
+  </table>
+  <div class="grid w4">
+    <div class="fig"><img src="img/tf_wrong.jpg"><div class="cap"><span class="tag red">A</span> 正确答案显示 false</div></div>
+    <div class="fig"><img src="img/reorder.jpg"><div class="cap"><span class="tag red">A</span> 只有「翻译成中文」，看不到原句</div></div>
+    <div class="fig"><img src="img/drills.jpg"><div class="cap"><span class="tag red">A</span> 每部分只有 1 个题型</div></div>
+    <div class="fig"><img src="img/weekly.jpg"><div class="cap"><span class="tag gray">E</span> 新用户周报全是 0</div></div>
+  </div>
+</section>
+
+<!-- ============ 14 下一步 ============ -->
+<section class="chapter">
+  <div class="chap-no">14</div>
+  <h1>下一步：v0.3 与路线图</h1>
+  <h3>v0.3：投资人演示版（开发中）</h3>
+  <p>目标：6 条主流程在真机上顺畅、看起来像真产品，配一份 5 分钟演示脚本。</p>
+  <table>
+    <tr><th style="width:10%">卡</th><th>内容</th></tr>
+    <tr><td>Q-01 / Q-02</td><td>「我的」页演示专区：一键载入「已学 3 周」的学习记录（首页、曲线、周报、模考报告都有真实感的数据），或清空回到新用户</td></tr>
+    <tr><td>Q-03</td><td>演示内容：新版 HSK 3 的 8 个真实题型（听力 3、阅读 3、书写 2），补足听力题，分项练习按题型</td></tr>
+    <tr><td>Q-04</td><td>翻译题原句的题干渲染</td></tr>
+    <tr><td>Q-05</td><td>判断题答案显示「对 / 错」，答对不重复列答案</td></tr>
+    <tr><td>Q-06</td><td>考纲覆盖分母、当天分数快照、计划按及格线倒推、备考页成绩、漏答计错、定级不重复</td></tr>
+    <tr><td>Q-07</td><td>结果页：达不到及格时告诉用户「每天 Y 分钟可以达到」并一键调整</td></tr>
+    <tr><td>Q-08 – Q-10</td><td>Tab「备考」与模考页细节、首次打开跟随系统语言、课页词与字去重</td></tr>
+    <tr><td>Q-11</td><td>集成走查、投资人演示脚本、发版</td></tr>
+  </table>
+  <h3>之后（到可商用 MVP）</h3>
+  <table>
+    <tr><th style="width:24%">事项</th><th>说明</th><th style="width:22%">依赖</th></tr>
+    <tr><td>后端联调</td><td>按 OpenAPI 实现服务端；App 只把 Mock 换成真实实现</td><td>后端排期与人员</td></tr>
+    <tr><td>内容生产</td><td>内容团队按考纲 → 课程 → 题 → 试卷的顺序录入；用演示内容的引用完整性检查做成校验工具</td><td>内容交付格式</td></tr>
+    <tr><td>付费与权限</td><td>兑换码、应用内购买、按课程 / 级别开通（底座已有，最后做权限隔离）</td><td>定价</td></tr>
+    <tr><td>用户调研</td><td>MVP 后 5 人可用性测试，验证「预计分数代替 XP」「印尼人易错点」等假设</td><td>合作机构学员</td></tr>
+    <tr><td>体验打磨</td><td>口语申诉落库、笔顺、讲解语言设置、错题重做进度条等</td><td>—</td></tr>
+    <tr><td>iOS</td><td>业务代码已跨平台，补 iOS 壳与平台服务</td><td>—</td></tr>
+  </table>
+  <h3>需要产品负责人决定的事</h3>
+  <ol>
+    <li>v0.3 之后每一版先给谁用（内部 / 合作机构的几名学员），用什么方式安装。</li>
+    <li>后端何时按接口开始实现、由谁来做。</li>
+    <li>内容团队用什么格式交付、由谁校验。</li>
+  </ol>
+</section>
+
+<!-- ============ 附录 ============ -->
+<section class="chapter">
+  <div class="chap-no">附录</div>
+  <h1>文档索引</h1>
+  <table>
+    <tr><th style="width:40%">文档</th><th>内容</th></tr>
+    <tr><td>docs/产品SOP.md</td><td>六阶段、五关卡；每轮体验后问题从哪一步改起</td></tr>
+    <tr><td>docs/sop/01-业务目标.md</td><td>产品负责人对 10 个业务问题的回答</td></tr>
+    <tr><td>docs/sop/02、03</td><td>现状诊断、痛点清单</td></tr>
+    <tr><td>docs/sop/04-产品定义.md</td><td>定位、用户、核心对象、核心循环、指标、MVP 范围</td></tr>
+    <tr><td>docs/sop/05-产品设计.md</td><td>设计决定 D1–D7、信息架构、页面数据来源、核心流程</td></tr>
+    <tr><td>docs/sop/06-功能结构.md</td><td>5 组 14 个模块、优先级、数据流</td></tr>
+    <tr><td>docs/sop/07-数据模型.md</td><td>概念与逻辑数据模型、与旧代码的映射</td></tr>
+    <tr><td>docs/sop/08-接口设计.md、docs/api/openapi.yaml</td><td>接口分组、页面 → 接口、离线同步规则</td></tr>
+    <tr><td>docs/sop/09-一课的详细设计.md</td><td>一课 22 步逐步说明</td></tr>
+    <tr><td>docs/sop/10-开发SOP-需求到实现.md</td><td>一个需求从登记到上线的 11 步</td></tr>
+    <tr><td>docs/sop/11-评审与返工回路.md</td><td>门禁、评审、返工的规则与记录</td></tr>
+    <tr><td>docs/sop/迭代记录.md、docs/缺陷清单.md、docs/需求池.md</td><td>每轮体验的问题分类、缺陷、需求</td></tr>
+    <tr><td>docs/体感规范.md</td><td>动效、音效、按压、反馈的数值规范</td></tr>
+    <tr><td>docs/research/</td><td>竞品拆解截图、桌面调研、HSK 考纲研究</td></tr>
+    <tr><td>design/eChinese原型v2.html</td><td>可点击原型（25 页 + 交互演示 + 完整一课）</td></tr>
+    <tr><td>docs/tasks/</td><td>全部任务卡与看板</td></tr>
+  </table>
+</section>
+
+</body>
+</html>
