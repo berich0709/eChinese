@@ -9,7 +9,9 @@ WT="$(dirname "$ROOT")/echinese-v2-wt/${ID}"
 DIR="$ROOT/.ds/runs/${ID}"; mkdir -p "$DIR"
 N=1; while [ -e "$DIR/gate-$N.md" ]; do N=$((N+1)); done
 MODS=("$@")
-if [ ${#MODS[@]} -eq 0 ]; then
+# 没有界面的卡（任务卡 ui=False）不跑截图检查
+UI=$(python3 -c "import sys;sys.path.insert(0,'tools/tasks');from tasks_data import T;print([x for x in T if x['id']=='${ID}'][0]['ui'])" 2>/dev/null || echo True)
+if [ ${#MODS[@]} -eq 0 ] && [ "$UI" = "True" ]; then
   m=$(grep -m1 '^- 模块：' "docs/tasks/${ID}.md" | sed -E 's/^[^`]*`([^`]+)`.*/\1/')
   [ -n "$m" ] && [ "$m" != ":" ] && MODS=("$m")
 fi
