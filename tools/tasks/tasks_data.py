@@ -1260,6 +1260,115 @@ t(id="V-20", ms="M10", title="shell 端到端测试按 v2 的 4 个 Tab 重写",
   extra_allow=["shell/src/commonTest/kotlin/com/echinese/shell/**", "shell/src/jvmTest/kotlin/com/echinese/shell/**"],
   accept=["./ci.sh test :shell 全部通过；截图：tabs_v2 及 4 个 Tab 各一张"], ui=True)
 
+# ---------------- M11 v0.3（投资人演示版）：v2 第 1 轮真机走查问题（docs/sop/迭代记录.md「v2-第 1 轮」） ----------------
+V3DOC = ("v0.3 目标：给投资人演示，6 条主流程（docs/sop/05-产品设计.md F1–F6）在真机上顺、看起来像真产品。"
+         "问题来源：docs/sop/迭代记录.md「v2-第 1 轮」与 docs/缺陷清单.md；契约 v2 见 core:model v2、core:data api/ApiV2.kt、api/RepositoriesV2.kt（只读）")
+
+t(id="Q-01", ms="M11", title="演示数据：一键载入「已学 3 周」与清空", module=DATA, pkg="study", pre=["V-20"],
+  goal="实现 RepositoriesV2.demo（DemoDataTools，契约已加）：载入约 3 周的学习记录让首页、曲线、周报、模考报告有真实感的数据；清空回到新用户状态。",
+  ctx=[V3DOC, "现状：演示时账号是全新的，周报「+0 分」、曲线为空、掌握 0 / 60，投资人看不到产品价值；学习记录是整台设备一份（StudyStore，不分账号），所以用显式按钮",
+       "数据写入走 study/StudyStore（作答表 + kv），kv 键见 study/StudyStorage.kt（目标、课进度、收藏、已熟悉、score:<日期> 快照、section_log、成绩历史 PaperHistory）",
+       "演示内容：core/data/mock/v2（HSK 3，9 课；题 id 与考点见各课 JSON）；时间用注入的 Clock，日期按设备时区"],
+  reqs=["study/DemoSeed.kt：class DemoSeed(store, courses: CourseRepositoryV2, syllabus: SyllabusRepository, clock, zone) : DemoDataTools",
+        "clearAll：清空作答表与全部 study.* / score:* / 成绩历史 kv（StudyStore 加 clear 能力，Db 与 Memory 两个实现都要）",
+        "loadDemoHistory：先 clearAll；目标 Goal(level = 3, examDate = 今天 + 111 天, dailyMinutes = 15, startLessonId = L-3-01)；过去 21 天里 17 天有学习（最近 6 天连续）：第 1–3 课 5 个环节全部完成（小测正确率 0.9 / 0.8 / 0.85）、第 4 课完成课文与生词；每次学习写真实的 Attempt（用课程内容里真实的题 id 与 pointIds，正确率 70%–85% 随天数缓慢上升，durationMs 合理，每天 8–20 分钟）；每天一份预计分数快照，从 96 平滑升到约 142（按日期写 score:<yyyy-MM-dd>，内容用当时的掌握度重新计算或线性插值都可，但当天快照必须与 scoreEstimate() 当前值一致）；收藏 5 个词；模考 mock-hsk3-1 两次成绩（14 天前约 121、3 天前约 138，分项合理）",
+        "写完后 goal / knowledgeStates / scoreEstimate / lessonProgress 等 Flow 立即更新（不需要重启）",
+        "单测：载入后首页需要的数据都有（目标、连续天数 ≥ 6、本周分钟 > 0、快照 ≥ 15 天且单调不降为主、第 1–3 课 done、收藏 5、模考两次）；clearAll 后全部为空、goal 为 null；重复载入结果一致（幂等）"],
+  extra_allow=["core/data/src/commonTest/kotlin/com/echinese/core/data/study/**", "core/data/src/jvmTest/kotlin/com/echinese/core/data/study/**"],
+  accept=["单测通过"])
+
+t(id="Q-02", ms="M11", title="「我的」演示专区 + 接线", module=PRF, pkg="me", pre=["Q-01"],
+  goal="「我的」页底部加演示专区（只在 RepositoriesV2.demo 不为 null 时显示）：「载入 3 周学习记录」「清空记录，体验新用户」；AppGraph 的 Demo 数据源装上 DemoSeed。",
+  ctx=[V3DOC, "MeTab（feature/profile/me）；确认用 designsystem 的 BottomSheet / 对话框组件：「将清空本机学习记录，确定吗？」；完成后 Toast「已载入」/「已清空」",
+       "清空后应回到新用户流程：清空后切回学习 Tab，学习首页显示「设定目标」引导卡（V-10 已有）"],
+  reqs=["me/DemoSection.kt：两行操作 + 说明小字「仅演示版：学习记录保存在本机」；执行中按钮显示加载态",
+        "shell/AppGraph.kt：Demo 模式 v2 = RepositoriesV2(…, demo = DemoSeed(…))（Mock / Real 为 null）",
+        "文案加到 MeStrings 三语"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt"],
+  accept=["截图：me_demo_section", "单测：demo 为 null 时不显示演示专区"], ui=True)
+
+t(id="Q-03", ms="M11", title="演示内容：HSK 3 八个真实题型与更多听力题", module=DATA, pkg="mock", pre=["V-20"],
+  goal="把演示内容的题型从「听力 / 阅读 / 书写」三大类改成新版 HSK 3 的 8 个题型，补足听力题，让备考页、分项练习、模考像真的。",
+  ctx=[V3DOC, "新版 HSK 3 结构（docs/research/hsk/HSK考纲结构.md 第 4 节）：听力 30 题（3 部分 × 10）、阅读 30 题（3 × 10）、书写 10 题（2 × 5），共约 83 分钟",
+       "现状：points-hsk3.json 每级只有 Q-<级>-listening / reading / writing 三个题型；全部题只有 12 道听力题；分项练习每部分只有 1 个题型、可练 2–5 题",
+       "题型命名（考点 id 用 Q-3-L1 / Q-3-L2 / Q-3-L3 / Q-3-R1 / Q-3-R2 / Q-3-R3 / Q-3-W1 / Q-3-W2，三语名称），建议：L1 听句子看图判断、L2 听对话选答案、L3 听长对话回答问题；R1 选词填空、R2 句子排序 / 匹配、R3 短文阅读理解；W1 连词成句、W2 看拼音写汉字；examWeight = 该题型题数 / 70（同部分加总等于部分占比）",
+       "题 payload 格式照 core/model/src/commonTest/resources/steps/*.json；听力题 skippable = listening，音频 tts:<文本>",
+       "翻译 / 排序题的题干原句用 stem type = text（data.text 只写学习者语言 id / en，不要写 zh——zh 就是答案；渲染器由 Q-04 加）"],
+  reqs=["points-hsk3.json：去掉 Q-3-listening / reading / writing，换成上面 8 个 HSK 3 题型（HSK 1、2 级的三大类题型可以保留）；levels.json 的 examStructure 同步",
+        "所有题的 qtypeId 改成 8 个题型之一（按题的实际形式归类）；新增听力题使每个听力题型 ≥ 6 题（课内小测与试卷都可放）",
+        "papers：section 卷改为每个题型一套（section-Q-3-L1 … section-Q-3-W2，各 6–8 题，papers.json 同步）；mock-hsk3-1 三部分覆盖全部 8 个题型（总题数 20–30）；quick-hsk3 仍 5 题",
+        "排序 / 翻译题的 stem.text 去掉 zh",
+        "更新 V2MockContentTest：8 个题型都有题、每个听力题型 ≥ 6 题、section 卷与题型一一对应、stem text 不含 zh；core:data 现有测试同步修正"],
+  extra_allow=["core/data/mock/v2/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/**", "core/data/src/jvmTest/kotlin/com/echinese/core/data/**", "feature/exam/src/commonTest/kotlin/com/echinese/feature/exam/**"],
+  accept=["单测通过（含 V2MockContentTest 新断言）"])
+
+t(id="Q-04", ms="M11", title="题干块 text：翻译题原句气泡", module=":engine:step", pkg="stem/text", pre=["V-20"],
+  goal="新增题干渲染器 type = text：显示一句学习者语言的原句（翻译 / 排序题「Saya naik MRT ke sekolah.」），现在这种题干没有渲染器被静默丢掉，用户看不到要翻译什么。",
+  ctx=[V3DOC, "现状：builtInStems()（engine/step/.../stem/TextOption.kt）只有 AudioStem；内容里的 {type: text, data: {text: LocalizedText, audio?, bubble?}} 没有渲染器；参考原型 #L01 的 S13 排序题题干",
+       "取文：按 host.explainLang 取，没有就 id → en；永远不取 zh（zh 通常就是答案）；有 audio 时左侧 🔊 可点播放；bubble = true 时用说话气泡样式（品牌浅底圆角），否则普通段落"],
+  reqs=["stem/text/PromptTextStem.kt（object，type = \"text\"），加进 builtInStems()",
+        "解析容错：data.text 缺失 / 只有 zh 时不渲染、不崩溃"],
+  accept=["截图：stem_text_bubble、stem_text_audio", "单测：取文顺序（explainLang → id → en，不取 zh）、缺字段"], ui=True)
+
+t(id="Q-05", ms="M11", title="反馈条：判断题答案文字、答对不重复列答案", module=LES, pkg="ui", pre=["V-20"],
+  goal="答错判断题时「正确答案：false」改成「正确答案：错」；答对时反馈条不再列「正确答案」（和讲解重复）。",
+  ctx=[V3DOC, "现状：TrueFalsePlugin 没实现 answerText，引擎直接显示原始 JSON（false）；答对时 Feedback 也显示正确答案行",
+       "判断题答案文字由引擎按插件类型兜底：answerText 为 null 且期望值是布尔时，用文案 lesson.answer.true / lesson.answer.false（三语：Benar / Salah、True / False、对 / 错）"],
+  reqs=["engine/lesson/ui/Feedback*.kt：答对时隐藏正确答案行（讲解照常显示）；答错且 answerText 为 null、期望值为 JSON 布尔时用上面的文案",
+        "文案加到 LessonStrings 三语"],
+  extra_allow=["engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonStrings.kt", "engine/lesson/src/jvmTest/kotlin/com/echinese/engine/lesson/**", "engine/lesson/src/commonTest/kotlin/com/echinese/engine/lesson/**"],
+  accept=["截图：feedback_true_false_wrong（显示「错」）、feedback_correct_no_answer", "单测：布尔答案文案"], ui=True)
+
+t(id="Q-06", ms="M11", title="预计分数、计划倒推、周报与成绩的数据修正", module=DATA, pkg="study", pre=["Q-01"],
+  goal="修 5 个数据问题：考纲覆盖分母、当天快照不更新、计划不按及格线倒推、备考页模考成绩不显示、交卷与定级作答统计。",
+  ctx=[V3DOC,
+       "① 考纲覆盖：现在分母是演示考点数（词 60），与目标页「约 1000 词」矛盾 → total 用 SyllabusLevel 的 wordCount / grammarCount / charCount（累计到目标级），mastered 仍按考点算",
+       "② 快照：现在 score:<日期> 只存当天第一次，周报显示「119 → 119」而首页已是 128 → 每次 scoreEstimate 重算都覆盖当天快照；周报 scoreTo 用本周最后一天快照（即最新）",
+       "③ 计划倒推（WeekCalc / weeklyPlan）：lessonsPerWeek = 剩余课数 / 剩余周数 向上取整，但受时间上限约束：上限 = floor(dailyMinutes × 7 × 0.6 / 平均每课分钟)（至少 1）；完成比例 f = min(1, lessonsPerWeek × 周数 / 剩余课数)；projectedScoreAtExam = 当前 + (0.85 × totalMax − 当前) × f，取整且 ≤ totalMax；若 projected < 及格线（passLine，null 用 0.6 × totalMax），requiredDailyMinutes = 让 projected ≥ 及格线所需的每天分钟（向上取到 5 的倍数，上限 60），否则 null；删掉 POINTS_PER_LESSON",
+       "④ 备考页 P20 模考行「还没做过」：CourseRepositoryV2.papers() 的 lastResult 只来自内容 → 在 study 包加 class PaperResultOverlay(courses: CourseRepositoryV2, history: PaperHistory) : CourseRepositoryV2，papers() 合并本机最近成绩；AppGraph 的 v2.courses 换成它",
+       "⑤ 交卷：未作答的题记 correct = false 的 Attempt（模考漏答不再虚高）；定级：AttemptBridge 已按事件写了 placement 作答，submitPlacement 不再重复写（按 id 去重或不写），只做计算"],
+  reqs=["按 ①–⑤ 实现；改动集中在 study/ScoreCalc.kt、WeekCalc.kt、LocalStudyRepository.kt、PaperCalc.kt、新增 PaperResultOverlay.kt",
+        "shell/AppGraph.kt 只改 v2.courses 的装配一行",
+        "单测：覆盖率分母、快照覆盖、倒推（够时间 / 不够时间给 requiredDailyMinutes / 已过线为 null）、overlay 合并、漏答计错、定级不重复"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "core/data/src/commonTest/kotlin/com/echinese/core/data/study/**", "core/data/src/jvmTest/kotlin/com/echinese/core/data/study/**", "feature/*/src/commonTest/**", "feature/*/src/jvmTest/**"],
+  accept=["单测通过；./ci.sh test 全绿"])
+
+t(id="Q-07", ms="M11", title="结果页与计划提示：达不到及格时告诉用户怎么办", module=ACC, pkg="onboard", pre=["Q-06"], proto=["v2-P04"],
+  goal="P04 结果页：按计划到不了及格线时显示「按每天 15 分钟，考前约 X 分；每天 Y 分钟可到及格线」并给「改成每天 Y 分钟」按钮；结果页是终态（返回不回目标页）。",
+  ctx=[V3DOC, "数据：WeeklyPlan.requiredDailyMinutes（契约新增，Q-06 计算）；改每天分钟用 v2.study.setGoal(goal.copy(dailyMinutes = Y))，之后重新取 lastPlacement / weeklyPlan 刷新",
+       "缺陷 B-12：结果页按系统返回回到目标页 → 结果页拦截返回，等同「开始第一课」之外的「去首页」（TabRoute(learn)）"],
+  reqs=["PlanResultEntry：计划卡按上面显示；按钮「改成每天 Y 分钟」（不超过 60）",
+        "首页 P05 的今天卡不变（V-10）",
+        "文案三语加到 OnboardStrings"],
+  accept=["截图：plan_result_behind（显示需要每天 Y 分钟）、plan_result_ok", "单测：提示显示条件"], ui=True)
+
+t(id="Q-08", ms="M11", title="备考 Tab 文案与模考页细节", module=EXF, pkg="", pre=["V-20"],
+  goal="底部第三个 Tab 显示「备考」（设计 D4），模考页「第 1 部分」随部分变化、标题不重复「HSK 3」。",
+  ctx=[V3DOC, "Tab：PrepTab.labelKey 现为 exam.tab（考试 / Ujian）→ 新键 exam.prep.tab：备考 / Persiapan / Prep",
+       "部分序号：ExamRunScreen.kt 第 268 行用 position.group + 1（v2 试卷每部分只有 1 组，所以永远是「第 1 部分」）→ 用部分（section）序号",
+       "标题：ExamRunLogic 的标题拼接在已有「HSK 3」时又加了一次级别 → 标题已含级别时不再拼"],
+  reqs=["按上面改；shell 的 TabsShotTest / AppFlowShotTest 里对第三个 Tab 文案的断言同步改"],
+  extra_allow=["shell/src/jvmTest/kotlin/com/echinese/shell/**", "shell/src/commonTest/kotlin/com/echinese/shell/**"],
+  accept=["截图：exam_run_part2（显示第 2 部分）", "单测：标题拼接、部分序号"], ui=True)
+
+t(id="Q-09", ms="M11", title="首次打开跟随系统语言", module=APP, pkg="platform", pre=["V-20"],
+  goal="手机系统是中文时，首次打开 App 界面就是中文（现在固定印尼语）；不支持的语言用印尼语。",
+  ctx=[V3DOC, "契约已加：core:platform DeviceProfile.languageTag（默认 id）；Android 用 Locale.getDefault().language（zh / id / in→id / en），其余返回 id",
+       "首次默认界面语言在设置仓库初始化处（core/data/settings/DbSettingsRepository.kt 与 mock 的初始 UserSettings(uiLang = \"id\")）：只在本机还没有保存过设置时用 languageTag；讲解语言默认同界面语言，中文界面时讲解语言用 id（学习者是印尼人）"],
+  reqs=["androidApp：DeviceProfile 实现加 languageTag", "settings：首次初始化用 languageTag（AppGraph 把 platform.device.languageTag 传进去）", "单测：zh / en / id / in / 其他 的映射与「已保存设置不覆盖」"],
+  extra_allow=["androidApp/src/main/kotlin/com/echinese/app/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/MockUser.kt", "core/data/src/jvmTest/kotlin/com/echinese/core/data/settings/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/settings/**", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt"],
+  accept=["单测通过；./ci.sh build 通过"])
+
+t(id="Q-10", ms="M11", title="课页「本课学什么」词与字去重", module=LRN, pkg="lessonpage", pre=["V-20"], proto=["v2-P08"],
+  goal="课页「本课学什么」里「杯」出现两次（词考点 W- 和字考点 C- 各一个）→ 词一行、汉字单独一行，同一个字是词时不在汉字行重复。",
+  ctx=[V3DOC, "数据：LessonOutline.newPointIds 含 W- / C- / G-；pointKindOf(id) 判断类别"],
+  reqs=["词标签行（汉字 + 拼音）、「汉字」行（只列不是本课单字词的字）、语法行", "文案（「汉字」小标题）加到 LessonPageStrings 三语"],
+  accept=["截图：course_lesson_dedup", "单测：分组与去重"], ui=True)
+
+t(id="Q-11", ms="M11", owner="Claude", title="v0.3 集成走查与演示脚本", module=":", pre=["Q-02", "Q-03", "Q-04", "Q-05", "Q-07", "Q-08", "Q-09", "Q-10"],
+  goal="真机走 F1–F6（新用户 + 载入演示数据两种状态），写 docs/演示脚本-v0.3.md（投资人演示 5 分钟路线），发版 v0.3。",
+  accept=["真机 F1–F6 通过；演示脚本完成；标签 v0.3"])
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册

@@ -93,10 +93,23 @@ interface SpeechRepository {
     suspend fun appeal(assessmentId: String, charIndexes: List<Int>)
 }
 
+/**
+ * 演示数据（只在演示包提供）：给投资人 / 合作方演示时一键载入「已学 3 周」的学习记录，或清空后演示新用户流程。
+ * 学习记录是整台设备一份（不分账号），所以用显式按钮而不是按登录账号自动切换。
+ */
+interface DemoDataTools {
+    /** 清空本机学习记录后，写入约 3 周的目标、作答、课进度、预计分数快照、收藏、模考成绩。 */
+    suspend fun loadDemoHistory()
+    /** 清空本机全部 v2 学习记录（目标、作答、课进度、快照、收藏、成绩），回到新用户状态。 */
+    suspend fun clearAll()
+}
+
 /** v2 仓库集合（AppGraph 按数据源组装；与 v1 [Repositories] 过渡期并存）。 */
 data class RepositoriesV2(
     val syllabus: SyllabusRepository,
     val courses: CourseRepositoryV2,
     val study: StudyRepository,
     val speech: SpeechRepository,
+    /** 演示数据工具；正式包为 null（界面不显示演示专区）。 */
+    val demo: DemoDataTools? = null,
 )

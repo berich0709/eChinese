@@ -47,6 +47,8 @@ interface DeviceProfile {
     val metered: StateFlow<Boolean>
     val online: StateFlow<Boolean>
     val appVersionCode: Int
+    /** 系统语言（BCP 47 主标签，如 zh / id / en）：首次启动的界面语言跟随它，不支持的语言用 id。 */
+    val languageTag: String get() = "id"
 }
 
 /** 时钟：业务代码不要直接取系统时间（便于测试与跨平台）。 */

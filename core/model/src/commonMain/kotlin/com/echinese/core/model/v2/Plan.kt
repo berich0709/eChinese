@@ -37,6 +37,8 @@ data class WeeklyPlan(
     val projectedScoreAtExam: Int? = null,
     /** 是否落后于计划。 */
     val behind: Boolean = false,
+    /** 按计划考前到不了及格线时，为达到及格线每天需要学多少分钟（5 的倍数）；能达到或无法估算时为 null。 */
+    val requiredDailyMinutes: Int? = null,
 )
 
 @Serializable
