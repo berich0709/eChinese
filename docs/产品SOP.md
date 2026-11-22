@@ -139,7 +139,7 @@
 
 | 类别 | 位置 |
 |---|---|
-| SOP 阶段文档 | `docs/sop/01…07`、`sop/迭代记录.md` |
+| SOP 阶段文档 | `docs/sop/01…09`、`sop/10-开发SOP-需求到实现.md`、`sop/11-评审与返工回路.md`、`sop/迭代记录.md` |
 | 需求池 | `docs/需求池.md` |
 | 竞品与资料 | `docs/体验对比.md`、`docs/竞品优化报告.md`、`docs/research/`（teardown、desk、hsk） |
 | 原型 | `design/eChinese原型v2.html`（旧版 `eChinese原型.html` 保留作历史） |
