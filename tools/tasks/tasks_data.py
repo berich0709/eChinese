@@ -1306,9 +1306,9 @@ t(id="Q-04", ms="M11", title="题干块 text：翻译题原句气泡", module=":
   goal="新增题干渲染器 type = text：显示一句学习者语言的原句（翻译 / 排序题「Saya naik MRT ke sekolah.」），现在这种题干没有渲染器被静默丢掉，用户看不到要翻译什么。",
   ctx=[V3DOC, "现状：builtInStems()（engine/step/.../stem/TextOption.kt）只有 AudioStem；内容里的 {type: text, data: {text: LocalizedText, audio?, bubble?}} 没有渲染器；参考原型 #L01 的 S13 排序题题干",
        "取文：按 host.explainLang 取，没有就 id → en；永远不取 zh（zh 通常就是答案）；有 audio 时左侧 🔊 可点播放；bubble = true 时用说话气泡样式（品牌浅底圆角），否则普通段落"],
-  reqs=["stem/text/PromptTextStem.kt（object，type = \"text\"），加进 builtInStems()",
+  reqs=["stem/text/PromptTextStem.kt（object，type = \"text\"），在 shell/Plugins.kt 的 stems 列表追加一行注册（只增行，不改 builtInStems()）",
         "解析容错：data.text 缺失 / 只有 zh 时不渲染、不崩溃"],
-  accept=["截图：stem_text_bubble、stem_text_audio", "单测：取文顺序（explainLang → id → en，不取 zh）、缺字段"], ui=True)
+  accept=["截图：stem_text_bubble、stem_text_audio", "单测：取文顺序（explainLang → id → en，不取 zh）、缺字段"], ui=True, register=True)
 
 t(id="Q-05", ms="M11", title="反馈条：判断题答案文字、答对不重复列答案", module=LES, pkg="ui", pre=["V-20"],
   goal="答错判断题时「正确答案：false」改成「正确答案：错」；答对时反馈条不再列「正确答案」（和讲解重复）。",
