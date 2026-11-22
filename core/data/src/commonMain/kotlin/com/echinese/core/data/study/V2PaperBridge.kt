@@ -3,6 +3,7 @@ package com.echinese.core.data.study
 import com.echinese.core.data.api.PaperRepository
 import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.model.EJson
+import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.content.MediaRef
 import com.echinese.core.model.content.StemBlock
@@ -13,11 +14,11 @@ import com.echinese.core.model.exam.PaperScoring
 import com.echinese.core.model.exam.PaperSummary
 import com.echinese.core.model.exam.PlacementOutcome
 import com.echinese.core.model.exam.Section
-import com.echinese.core.model.v2.KnowledgePoint
 import com.echinese.core.model.v2.Material
 import com.echinese.core.model.v2.MaterialLine
 import com.echinese.core.model.v2.PaperPart
 import com.echinese.core.model.v2.PaperV2
+import com.echinese.core.model.v2.Skill
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -37,8 +38,8 @@ import kotlinx.serialization.json.put
  *   navigation：free / part_locked → free / section_locked
  *
  * 取卷时先按 id 问 v2 内容仓库：找到就转换，找不到（v1 卷、404、离线且无缓存）原样交给被包裹的 v1 仓库，
- * v1 的列表、成绩回写、预估分、定级都不受影响。分部标题取该级考纲里该部分题型的名称（内容数据，多语言）；
- * 满分 / 及格线取考纲级别（官方未公布及格线时为 null，界面显示估算）。
+ * v1 的列表、成绩回写、预估分、定级都不受影响。分部标题按 [PaperPart.part] 用通用名称（Q-06 ⑥，
+ * 三语与考纲的分部名称一致）；满分 / 及格线取考纲级别（官方未公布及格线时为 null，界面显示估算）。
  */
 
 class V2PaperBridge(
@@ -59,14 +60,12 @@ class V2PaperBridge(
         // 不是 v2 卷（v1 内容 / 网络失败 / 内容缺失）时整条链路退回 v1，行为与之前一致。
         val paper = tryOrNull { v2.courses.paper(paperId) } ?: return delegate.paper(paperId)
         val levelInfo = tryOrNull { v2.syllabus.levels() }?.firstOrNull { it.level == paper.level }
-        val questionTypes = tryOrNull { v2.syllabus.questionTypes(paper.level) }.orEmpty()
         // 整卷时长在试卷列表（PaperSummary.durationSec）里；分部没写时长时用它计时。
         val summaryDuration = tryOrNull { v2.courses.papers(paper.level) }
             ?.firstOrNull { it.id == paperId }?.durationSec
         val converted = paper.toV1Paper(
             totalMax = levelInfo?.totalMax ?: 0,
             passLine = levelInfo?.passLine,
-            questionTypes = questionTypes,
             totalDurationSec = summaryDuration,
         )
         served.update { it + paperId }
@@ -88,7 +87,6 @@ class V2PaperBridge(
 internal fun PaperV2.toV1Paper(
     totalMax: Int,
     passLine: Int?,
-    questionTypes: List<KnowledgePoint.QuestionType> = emptyList(),
     /** 试卷列表给的整卷时长；分部都没写时长时，paper_total 用它计时。 */
     totalDurationSec: Int? = null,
 ): Paper {
@@ -107,7 +105,7 @@ internal fun PaperV2.toV1Paper(
         timing = v1Timing,
         navigation = v1Navigation,
         durationSec = durationSec(v1Timing, totalDurationSec),
-        sections = parts.map { part -> part.toV1Section(partMax, questionTypes) },
+        sections = parts.map { part -> part.toV1Section(partMax) },
         scoring = PaperScoring(
             sectionMax = parts.associate { it.id to partMax },
             totalMax = max,
@@ -116,11 +114,11 @@ internal fun PaperV2.toV1Paper(
     )
 }
 
-private fun PaperPart.toV1Section(partMax: Int, questionTypes: List<KnowledgePoint.QuestionType>): Section =
+private fun PaperPart.toV1Section(partMax: Int): Section =
     Section(
         id = id,
-        // v2 的分部没有自己的标题：用该级考纲里同一部分题型的名称（例如「听力」），查不到时留空。
-        title = questionTypes.firstOrNull { it.part == part }?.name ?: LocalizedText.Empty,
+        // v2 的分部没有自己的标题：按分部类型用通用名称，不拿「第一个题型的名称」当代替。
+        title = sectionTitle(part),
         durationSec = durationSec,
         groups = groups.map { group ->
             Group(
@@ -222,6 +220,23 @@ private fun PaperV2.durationSec(v1Timing: String, totalDurationSec: Int?): Int? 
     if (v1Timing != TIMING_PAPER_TOTAL) return null
     return parts.sumOf { it.durationSec ?: 0 }.takeIf { it > 0 } ?: totalDurationSec?.takeIf { it > 0 }
 }
+
+/** 分部通用标题（Q-06 ⑥）：按技能给名称，与该级考纲的分部名称一致；不认识的技能留空。 */
+private fun sectionTitle(part: String): LocalizedText = when (part) {
+    Skill.LISTENING -> TITLE_LISTENING
+    Skill.READING -> TITLE_READING
+    Skill.WRITING -> TITLE_WRITING
+    Skill.SPEAKING -> TITLE_SPEAKING
+    Skill.TRANSLATION -> TITLE_TRANSLATION
+    else -> LocalizedText.Empty
+}
+
+private val TITLE_LISTENING = LocalizedText.of(Langs.ID to "Mendengar", Langs.EN to "Listening", Langs.ZH to "听力")
+private val TITLE_READING = LocalizedText.of(Langs.ID to "Membaca", Langs.EN to "Reading", Langs.ZH to "阅读")
+private val TITLE_WRITING = LocalizedText.of(Langs.ID to "Menulis", Langs.EN to "Writing", Langs.ZH to "书写")
+private val TITLE_SPEAKING = LocalizedText.of(Langs.ID to "Berbicara", Langs.EN to "Speaking", Langs.ZH to "口语")
+private val TITLE_TRANSLATION =
+    LocalizedText.of(Langs.ID to "Menerjemahkan", Langs.EN to "Translation", Langs.ZH to "翻译")
 
 private const val SUBJECT_ID = "hsk"
 private const val LEVEL_PREFIX = "HSK "

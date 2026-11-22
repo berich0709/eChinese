@@ -6,6 +6,7 @@ import com.echinese.core.model.v2.DailySummaries
 import com.echinese.core.model.v2.DaySummary
 import com.echinese.core.model.v2.Goal
 import com.echinese.core.model.v2.KnowledgePoint
+import com.echinese.core.model.v2.LessonOutline
 import com.echinese.core.model.v2.LessonProgress
 import com.echinese.core.model.v2.LessonState
 import com.echinese.core.model.v2.ScoreEstimate
@@ -22,6 +23,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlin.time.Instant
 
 /*
@@ -33,11 +35,19 @@ import kotlin.time.Instant
  */
 
 internal const val SHARE_URL_PREFIX = "https://echinese.app/share/weekly/"
-internal const val POINTS_PER_LESSON = 3
 internal const val DEFAULT_PASS_RATE = 0.6
 
 private const val MS_PER_MINUTE = 60_000L
 private const val MAX_RANGE_DAYS = 3_660
+
+/** 计划倒推（Q-06 ③）。 */
+private const val PROJECTED_SCORE_RATIO = 0.85
+private const val DAILY_MINUTE_SHARE = 0.6
+private const val MINUTES_PER_WEEK = 7
+private const val DAILY_MINUTES_STEP = 5
+private const val MAX_REQUIRED_DAILY_MINUTES = 60
+private const val DEFAULT_LESSON_MINUTES = 20
+private const val DEFAULT_DAILY_MINUTES = 10
 
 /** 一次环节完成（用于每日汇总里的「当天完成的环节所属的课数」）。 */
 @Serializable
@@ -140,10 +150,14 @@ private fun streakLength(activeDays: Set<LocalDate>, today: LocalDate): Int {
 }
 
 /**
- * 本周计划：
- * - 考试日期到今天的周数（至少 1）→ 剩余课数 / 周数向上取整 = 本周课数；
- * - lessonIds 取从 startLessonId 开始、还没完成的课；
- * - projectedScoreAtExam = 当前预计分数 + 剩余课数 × 3，不超过 totalMax；
+ * 本周计划（Q-06 ③ 按及格线倒推）：
+ * - 考试日期到今天的周数（至少 1）→ 剩余课数 / 周数向上取整 = 本周课数，
+ *   但不超过每天可支配时间带来的上限：floor(dailyMinutes × 7 × 0.6 / 平均每课分钟)（至少 1）；
+ * - lessonIds 取从 startLessonId 开始、还没完成的课里本周该学的前几课；
+ * - 完成比例 f = min(1, 本周课数 × 周数 / 剩余课数)；
+ *   projectedScoreAtExam = 当前 + (0.85 × totalMax − 当前) × f，取整且不超过 totalMax；
+ * - projected 到不了及格线时，requiredDailyMinutes = 每天需要学多少分钟（5 的倍数，最多 60），
+ *   否则为 null；没有考纲及格线时用 totalMax 的 60%；
  * - behind = 本周已完成课数 < 本周课数 × 已过天数 / 7。
  *
  * [currentScore] 为 null（没有目标 / 没有考纲）时 projectedScoreAtExam 为 null。
@@ -155,6 +169,7 @@ internal fun buildWeeklyPlan(
     progress: Map<String, LessonProgress>,
     currentScore: Int?,
     totalMax: Int,
+    passLine: Double? = null,
     zone: TimeZone,
 ): WeeklyPlan {
     val allLessons = outline?.units.orEmpty()
@@ -169,10 +184,16 @@ internal fun buildWeeklyPlan(
     val examDate = goal?.examDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     val daysToExam = examDate?.let { it.toEpochDays() - today.toEpochDays() }
     val weeks = if (daysToExam == null) 1 else maxOf(1, ceil(daysToExam / 7.0).toInt())
+    val dailyMinutes = goal?.dailyMinutes?.takeIf { it > 0 } ?: DEFAULT_DAILY_MINUTES
+    val lessonMinutes = averageLessonMinutes(remaining)
+    val weeklyTimeCap = maxOf(
+        1,
+        (dailyMinutes * MINUTES_PER_WEEK * DAILY_MINUTE_SHARE / lessonMinutes).toInt(),
+    )
     val targetThisWeek = if (remaining.isEmpty()) {
         0
     } else {
-        ceil(remaining.size.toDouble() / weeks).toInt()
+        minOf(ceil(remaining.size.toDouble() / weeks).toInt(), weeklyTimeCap)
     }
 
     val weekStart = isoWeekStart(isoWeekOf(today)) ?: today
@@ -184,7 +205,28 @@ internal fun buildWeeklyPlan(
     val elapsedDays = today.dayOfWeek.isoDayNumber
     val behind = completedThisWeek.toDouble() < targetThisWeek.toDouble() * elapsedDays / 7.0
     val projected = currentScore?.let { score ->
-        (score + remaining.size * POINTS_PER_LESSON).coerceAtMost(totalMax)
+        val fraction = if (remaining.isEmpty()) {
+            1.0
+        } else {
+            minOf(1.0, targetThisWeek.toDouble() * weeks / remaining.size)
+        }
+        val fullScore = PROJECTED_SCORE_RATIO * totalMax
+        (score + (fullScore - score) * fraction)
+            .roundToInt()
+            .coerceIn(0, totalMax.coerceAtLeast(0))
+    }
+    val pass = passLine ?: (DEFAULT_PASS_RATE * totalMax)
+    val requiredDailyMinutes = if (projected != null && projected < pass) {
+        requiredMinutesToPass(
+            current = currentScore ?: 0,
+            totalMax = totalMax,
+            passLine = pass,
+            remainingLessons = remaining.size,
+            weeks = weeks,
+            lessonMinutes = lessonMinutes,
+        )
+    } else {
+        null
     }
 
     return WeeklyPlan(
@@ -192,7 +234,41 @@ internal fun buildWeeklyPlan(
         lessonIds = remaining.take(targetThisWeek).map { it.id },
         projectedScoreAtExam = projected,
         behind = behind,
+        requiredDailyMinutes = requiredDailyMinutes,
     )
+}
+
+/** 剩余课的平均每课分钟：先用课时的 estMinutes，缺失时用各环节 estMinutes 之和，再缺失给默认值。 */
+private fun averageLessonMinutes(lessons: List<LessonOutline>): Double {
+    val minutes = lessons.map { lesson ->
+        lesson.estMinutes.takeIf { it > 0 }
+            ?: lesson.sections.sumOf { it.estMinutes }
+    }.filter { it > 0 }
+    return if (minutes.isEmpty()) DEFAULT_LESSON_MINUTES.toDouble() else minutes.average()
+}
+
+/**
+ * 到及格线还差多少：f 是 projected 要走的完成比例（0–1），需要的每周课数
+ * = ceil(f × 剩余课数 / 周数)，再反推每天分钟（上限 60，取 5 的倍数）。
+ * 连 0.85 × totalMax 都追不上及格线时直接给上限 60；没有剩余课时无法靠计划提分，返回 null。
+ */
+private fun requiredMinutesToPass(
+    current: Int,
+    totalMax: Int,
+    passLine: Double,
+    remainingLessons: Int,
+    weeks: Int,
+    lessonMinutes: Double,
+): Int? {
+    if (remainingLessons <= 0 || totalMax <= 0) return null
+    val fullScore = PROJECTED_SCORE_RATIO * totalMax
+    if (fullScore <= current) return MAX_REQUIRED_DAILY_MINUTES
+    val fraction = (passLine - current) / (fullScore - current)
+    if (fraction > 1.0) return MAX_REQUIRED_DAILY_MINUTES
+    val lessonsNeeded = ceil(fraction * remainingLessons / weeks).toInt().coerceAtLeast(1)
+    val minutes = ceil(lessonsNeeded * lessonMinutes / (MINUTES_PER_WEEK * DAILY_MINUTE_SHARE)).toInt()
+    val stepped = ((minutes + DAILY_MINUTES_STEP - 1) / DAILY_MINUTES_STEP) * DAILY_MINUTES_STEP
+    return stepped.coerceIn(DAILY_MINUTES_STEP, MAX_REQUIRED_DAILY_MINUTES)
 }
 
 /**
@@ -246,9 +322,8 @@ internal fun buildWeeklyReport(
     val scoreFrom = weekSnapshots[start.toString()]?.total
         ?: weekSnapshots.values.firstOrNull()?.total
         ?: 0.0
-    val scoreTo = weekSnapshots[end.toString()]?.total
-        ?: weekSnapshots.values.lastOrNull()?.total
-        ?: 0.0
+    // Q-06 ②：scoreTo 用本周最后一天（最新）的快照，而不是只认周日那一天。
+    val scoreTo = weekSnapshots.values.lastOrNull()?.total ?: 0.0
 
     return WeeklyReport(
         week = week,

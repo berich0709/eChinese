@@ -15,10 +15,12 @@ import kotlin.math.roundToInt
  * 预计分数（本机估算，V-04）。
  *
  * 纯函数：不读时钟、不碰数据库，输入是考纲、考点、掌握状态与本机作答。
- * 算法照任务卡（docs/tasks/V-04.md「预计分数」）实现：
- * - 覆盖率 = 目标级别及以下的词 / 语法 / 字考点里 mastered 的比例；
+ * 算法照任务卡（docs/tasks/V-04.md「预计分数」、Q-06）实现：
+ * - 覆盖率 = 目标级别及以下的词 / 语法 / 字考点里 mastered 的数量，分母用 [SyllabusLevel]
+ *   的 wordCount / grammarCount / charCount（累计到目标级，Q-06 ①）；
  * - 先验 prior = 0.25 + 0.65 ×（词覆盖率与语法覆盖率的平均）；
- * - 每个题型 rate =（该题型最近 20 次作答的答对数 + 5 × prior）/（次数 + 5）；
+ * - 每个题型 rate = w × 观察正确率 + (1 − w) × prior，w = n / (n + 20) 且 ≤ 0.6，
+ *   n 是该题型最近作答数（最多 20）；覆盖率至少占 40%，没学到的考纲不会被高正确率掩盖（Q-06 ①b）；
  * - 每个部分 0–100 = Σ(题型权重 × rate) / Σ 题型权重 × 100；
  * - 总分 = Σ 部分分 / 100 ×（totalMax / 部分数），四舍五入到整数；
  * - 提分建议 = 权重 ×（1 − rate）最大的题型，10 题，提分 = 该题型 rate +0.1 带来的总分增量。
@@ -30,7 +32,11 @@ import kotlin.math.roundToInt
 private const val PRIOR_FLOOR = 0.25
 private const val PRIOR_SPAN = 0.65
 private const val ATTEMPT_WINDOW = 20
-private const val PRIOR_ATTEMPTS = 5
+
+/** 平滑项：w = n / (n + 20)，作答再多也只让观察正确率占一半左右。 */
+private const val RATE_SMOOTHING = 20.0
+private const val RATE_MAX_WEIGHT = 0.6
+
 private const val SUGGESTED_ITEM_COUNT = 10
 private const val SUGGESTED_RATE_GAIN = 0.1
 private const val PASS_LINE_RATIO = 0.6
@@ -49,7 +55,7 @@ fun computeScoreEstimate(
     qtypeOfItem: Map<String, String?>,
     at: String,
 ): ScoreEstimate {
-    val coverage = coverageOf(level.level, points, states)
+    val coverage = coverageOf(level, points, states)
     val prior = priorOf(coverage)
     val rates = qtypeRates(level, attempts, qtypeOfItem, prior)
     val partScores = partScores(level, rates)
@@ -70,26 +76,25 @@ fun computeScoreEstimate(
     )
 }
 
-/** 级别及以下的词 / 语法 / 字考点覆盖率。 */
+/** 级别及以下的词 / 语法 / 字考点覆盖率：mastered 按考点算，分母用考纲的累计数量。 */
 private fun coverageOf(
-    level: Int,
+    level: SyllabusLevel,
     points: List<KnowledgePoint>,
     states: Map<String, KnowledgeState>,
 ): Coverage {
-    val scoped = points.filter { it.level <= level }.distinctBy { it.id }
+    val scoped = points.filter { it.level <= level.level }.distinctBy { it.id }
 
-    fun count(predicate: (KnowledgePoint) -> Boolean): CoverageCount {
-        val ids = scoped.filter(predicate).map { it.id }
-        return CoverageCount(
-            mastered = ids.count { states[it]?.mastered == true },
-            total = ids.size,
-        )
+    fun count(denominator: Int, predicate: (KnowledgePoint) -> Boolean): CoverageCount {
+        val mastered = scoped.filter(predicate).count { states[it.id]?.mastered == true }
+        val total = denominator.coerceAtLeast(0)
+        // 内容里的考点可能比考纲数量多（演示数据、版本差异）：覆盖率先夹到 100%。
+        return CoverageCount(mastered = mastered.coerceAtMost(total), total = total)
     }
 
     return Coverage(
-        words = count { it is KnowledgePoint.Word },
-        grammar = count { it is KnowledgePoint.Grammar },
-        chars = count { it is KnowledgePoint.Char },
+        words = count(level.wordCount) { it is KnowledgePoint.Word },
+        grammar = count(level.grammarCount) { it is KnowledgePoint.Grammar },
+        chars = count(level.charCount) { it is KnowledgePoint.Char },
     )
 }
 
@@ -105,7 +110,10 @@ private fun priorOf(coverage: Coverage): Double {
 
 /**
  * 每个题型的正确率：只取最近 [ATTEMPT_WINDOW] 次有判分结果的作答；
- * 没有作答时退化为先验（先验的 5 次虚拟作答）。
+ * 有作答时与先验按 w = n / (n + 20) 混合（w ≤ 0.6），没有作答时退化为先验。
+ *
+ * Q-06 ①b：不能只看答对率——学了 3 课、答对率 80% 不该被估到接近满分；
+ * 覆盖率（先验）始终占 40% 以上，没学到的考纲不会被高正确率掩盖。
  */
 private fun qtypeRates(
     level: SyllabusLevel,
@@ -123,9 +131,10 @@ private fun qtypeRates(
     val rates = LinkedHashMap<String, Double>()
     for (qtype in level.examStructure) {
         val history = histories[qtype.id].orEmpty().takeLast(ATTEMPT_WINDOW)
-        val correct = history.count { it }
-        val rate = (correct + PRIOR_ATTEMPTS * prior) / (history.size + PRIOR_ATTEMPTS).toDouble()
-        rates[qtype.id] = rate.coerceIn(0.0, 1.0)
+        val count = history.size
+        val accuracy = if (count == 0) 0.0 else history.count { it }.toDouble() / count
+        val weight = minOf(RATE_MAX_WEIGHT, count / (count + RATE_SMOOTHING))
+        rates[qtype.id] = (weight * accuracy + (1.0 - weight) * prior).coerceIn(0.0, 1.0)
     }
     return rates
 }

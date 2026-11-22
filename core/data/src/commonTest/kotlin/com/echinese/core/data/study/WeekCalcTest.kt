@@ -129,7 +129,7 @@ class WeekCalcTest {
     fun 周计划按考试周数分摊剩余课_落后判定与预计分数() {
         val outline = testOutline(TEST_COURSE_ID, listOf("L-3-01", "L-3-02", "L-3-03", "L-3-04", "L-3-05", "L-3-06"), unitSize = 3)
         val today = LocalDate(2026, 11, 18) // 周三
-        // 11-18 → 12-16 是 4 周；剩余 6 课 → 本周 2 课。
+        // 11-18 → 12-16 是 4 周；剩余 6 课 → 本周 2 课（时间上限也是 2）。
         val plan = buildWeeklyPlan(
             today = today,
             goal = Goal(level = 3, examDate = "2026-12-16", dailyMinutes = 10),
@@ -142,7 +142,9 @@ class WeekCalcTest {
 
         assertEquals("2026-W47", plan.week)
         assertEquals(listOf("L-3-01", "L-3-02"), plan.lessonIds)
-        assertEquals(118, plan.projectedScoreAtExam)
+        // 够时间：f = 1 → projected = 0.85 × 300 = 255；已过及格线，不需要额外分钟。
+        assertEquals(255, plan.projectedScoreAtExam)
+        assertNull(plan.requiredDailyMinutes)
         // 0 < 2 × 3 / 7 → 落后。
         assertTrue(plan.behind)
     }
@@ -166,7 +168,66 @@ class WeekCalcTest {
         )
 
         assertFalse(plan.behind)
-        assertEquals(300, plan.projectedScoreAtExam)
+        // 剩余 4 课、4 周 → f = 1；投影收敛到 0.85 × 300，且不超过满分、不低于 0。
+        assertEquals(255, plan.projectedScoreAtExam)
+        assertTrue(plan.projectedScoreAtExam!! <= 300)
+    }
+
+    @Test
+    fun 时间不够时按上限排课并给出每天需要多少分钟() {
+        val outline = testOutline(TEST_COURSE_ID, listOf("L-3-01", "L-3-02", "L-3-03", "L-3-04", "L-3-05", "L-3-06"), unitSize = 3)
+        // 11-18 → 12-02 是 2 周；每天 5 分钟、每课 21 分钟 → 每周上限 1 课，学不完 6 课。
+        val plan = buildWeeklyPlan(
+            today = LocalDate(2026, 11, 18),
+            goal = Goal(level = 3, examDate = "2026-12-02", dailyMinutes = 5),
+            outline = outline,
+            progress = emptyMap(),
+            currentScore = 75,
+            totalMax = 300,
+            zone = utc,
+        )
+
+        assertEquals(listOf("L-3-01"), plan.lessonIds)
+        // f = 1 × 2 / 6 = 1/3 → projected = 75 + (255 − 75) / 3 = 135。
+        assertEquals(135, plan.projectedScoreAtExam)
+        // 到 180 分需要每周 2 课 → 每天 10 分钟（5 的倍数）。
+        assertEquals(10, plan.requiredDailyMinutes)
+        assertTrue(plan.behind)
+    }
+
+    @Test
+    fun 已过及格线时不需要额外分钟() {
+        val outline = testOutline(TEST_COURSE_ID, listOf("L-3-01", "L-3-02", "L-3-03", "L-3-04", "L-3-05", "L-3-06"), unitSize = 3)
+        val plan = buildWeeklyPlan(
+            today = LocalDate(2026, 11, 18),
+            goal = Goal(level = 3, examDate = "2026-12-02", dailyMinutes = 5),
+            outline = outline,
+            progress = emptyMap(),
+            currentScore = 200,
+            totalMax = 300,
+            zone = utc,
+        )
+
+        assertEquals(218, plan.projectedScoreAtExam)
+        assertNull(plan.requiredDailyMinutes)
+    }
+
+    @Test
+    fun 考纲及格线高到追不上时给上限六十分钟() {
+        val outline = testOutline(TEST_COURSE_ID, listOf("L-3-01", "L-3-02", "L-3-03", "L-3-04", "L-3-05", "L-3-06"), unitSize = 3)
+        val plan = buildWeeklyPlan(
+            today = LocalDate(2026, 11, 18),
+            goal = Goal(level = 3, examDate = "2026-12-02", dailyMinutes = 5),
+            outline = outline,
+            progress = emptyMap(),
+            currentScore = 75,
+            totalMax = 300,
+            passLine = 270.0,
+            zone = utc,
+        )
+
+        // 0.85 × 300 = 255 < 270：再多课也追不上，按上限 60 分钟提示。
+        assertEquals(60, plan.requiredDailyMinutes)
     }
 
     @Test
@@ -183,6 +244,7 @@ class WeekCalcTest {
         )
 
         assertEquals(listOf("L-3-03"), plan.lessonIds)
+        assertEquals(255, plan.projectedScoreAtExam)
     }
 
     // ── 周报 ──

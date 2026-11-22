@@ -91,8 +91,8 @@ class V16DemoContentTest {
         assertEquals("HSK 3", paper.level)
         assertEquals("section", paper.kind)
         assertEquals(1, paper.sections.size)
-        // v2 的分部没有自己的标题，桥接取该部分考纲里第一个题型的名称（阅读第一个题型 = 选词填空）。
-        assertEquals("选词填空", paper.sections[0].title[Langs.ZH])
+        // v2 的分部没有自己的标题：桥接按分部类型给通用名称（Q-06 ⑥），阅读卷就是「阅读」。
+        assertEquals("阅读", paper.sections[0].title[Langs.ZH])
         val items = paper.sections[0].groups.flatMap { it.items }
         assertEquals(6, items.size)
         assertTrue(items.all { it.itemId == it.id && it.knowledge.isNotEmpty() })

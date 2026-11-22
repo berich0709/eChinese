@@ -86,7 +86,7 @@ class DemoSeedTest {
         assertTrue(report.scoreTo > report.scoreFrom, "本周分数应上升：${report.scoreFrom} → ${report.scoreTo}")
         assertTrue(report.newWords > 0)
 
-        // 作答：真实的题 id / 考点 id，判分正确率 70%–85%，时长合理。
+        // 作答：真实的题 id / 考点 id，每次学习多道判分题，整体正确率 70%–85%。
         val attempts = store.all()
         assertTrue(attempts.isNotEmpty())
         val itemIds = attempts.map { it.itemId }.distinct()
@@ -95,21 +95,20 @@ class DemoSeedTest {
         assertTrue(attempts.all { it.pointIds.isNotEmpty() && it.durationMs > 0 })
         assertTrue(attempts.all { contentItems.getValue(it.itemId).allPointIds == it.pointIds })
         val judged = attempts.filter { it.correct != null }
-        assertEquals(15, judged.size)
+        assertTrue(judged.size >= 17 * 2, "每次学习不止一道判分题：${judged.size}")
         val accuracy = judged.count { it.correct == true }.toDouble() / judged.size
         assertTrue(accuracy in 0.70..0.85, "判分正确率 $accuracy")
 
-        // 预计分数快照：21 天、从 96 单调升到当前估算，当天快照与 scoreEstimate() 一致。
+        // 预计分数快照：21 天、约 95 → 140–150 单调升，当天快照与 scoreEstimate() 一致。
         val history = repo.scoreHistory("2026-11-02", "2026-11-22")
         assertEquals(21, history.size)
-        assertEquals(96.0, history.first().total)
+        assertTrue(history.first().total in 90.0..100.0, "3 周前约 95 分：${history.first().total}")
         assertTrue(history.zipWithNext().all { (before, after) -> after.total >= before.total })
         val estimate = assertNotNull(repo.scoreEstimate().first())
         assertEquals(estimate, history.last(), "当天快照必须与 scoreEstimate() 完全一致")
         assertEquals("2026-11-22", history.last().at)
-        // Q-03 把 HSK 3 拆成 8 个题型后，演示数据里没有作答的题型（L2 / L3 / R2 / W1）按先验，
-        // 当前估算从 142 降到 106；Q-06 会按覆盖率重新校准演示数据（目标 140–150），这里只锁当前值。
-        assertEquals(106.0, estimate.total, "当前预计分数")
+        // Q-06 ①b/①c：rate 由覆盖率兜底（至少 40%），演示数据重新校准到今天 140–150。
+        assertTrue(estimate.total in 140.0..150.0, "当前预计分数 ${estimate.total}")
 
         // 课进度：第 1–3 课 5 个环节完成，第 4 课只完成课文与生词。
         val progress = repo.lessonProgress("hsk3").first().associateBy { it.lessonId }

@@ -17,6 +17,7 @@ import com.echinese.core.model.v2.CourseSummary
 import com.echinese.core.model.v2.CourseUnit
 import com.echinese.core.model.v2.Item
 import com.echinese.core.model.v2.LessonOutline
+import com.echinese.core.model.v2.PaperResult
 import com.echinese.core.model.v2.PaperSummary
 import com.echinese.core.model.v2.PaperV2
 import com.echinese.core.model.v2.SectionKind
@@ -39,6 +40,8 @@ internal class FakeCourses(
     private val lessons: Map<String, CourseLesson> = emptyMap(),
     private val itemList: List<Item> = emptyList(),
     private val paperList: List<PaperV2> = emptyList(),
+    /** 内容接口自带的最近成绩（PaperSummary.lastResult），按卷 id。 */
+    private val paperResults: Map<String, PaperResult> = emptyMap(),
 ) : CourseRepositoryV2 {
 
     private val itemIndex: Map<String, Item> by lazy { itemList.associateBy { it.id } }
@@ -76,6 +79,7 @@ internal class FakeCourses(
                     level = paper.level,
                     title = paper.title,
                     questionCount = paper.parts.sumOf { part -> part.groups.sumOf { it.items.size } },
+                    lastResult = paperResults[paper.id],
                 )
             }
 

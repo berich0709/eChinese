@@ -38,11 +38,13 @@ import kotlin.math.roundToInt
  * 写入全部走 [StudyStore]（作答表 + kv），不依赖界面；日期按注入的 [zone] 算日历日，
  * 「今天」与时刻用注入的 [clock]，所以单测可以用固定的时钟与时区复现同一份数据。
  *
- * 数据口径（docs/tasks/Q-01.md）：
+ * 数据口径（docs/tasks/Q-01.md、Q-06.md）：
  * - 过去 21 天里 17 天有学习，最近 6 天连续；
  * - 第 1–3 课 5 个环节全部完成，第 4 课完成课文与生词；
- * - 每个学习日写真实题 id / 考点 id 的 Attempt，全天 9–13 分钟；15 道有判分结果的题里 11 道答对（73%）；
- * - 每天一份预计分数快照（96 → 当前估算），当前快照与 scoreEstimate() 用同一个纯函数算，保证一致；
+ * - 每次学习先复习几道已学过的题，再做当天环节的题：每次 3–17 道有判分结果的题，
+ *   正确率先 75%、再 80%、最后约 83% 缓慢上升；全天 9–13 分钟；
+ * - 每天一份预计分数快照（3 周前 95 → 当前估算 140–150）；当前快照与 scoreEstimate()
+ *   用同一个纯函数算，保证一致；
  * - 收藏 5 个词；模考 mock-hsk3-1 两次成绩（14 天前 121、3 天前 138）。
  *
  * 演示内容的题 id 是 core/data/mock/v2 里的真实 id；内容升级后找不到的题会跳过，不影响其余数据。
@@ -54,14 +56,14 @@ private const val DEMO_COURSE_LESSON = "L-3-01"
 private const val DEMO_MOCK_PAPER = "mock-hsk3-1"
 
 /** 快照从多少分开始、覆盖过去多少天（含今天）。 */
-private const val START_SCORE = 96.0
+private const val START_SCORE = 95.0
 private const val SNAPSHOT_DAYS = 20
+
+/** 每天先复习几道已学过的题（从已学环节的判分题里轮换）。 */
+private const val REVIEW_PER_DAY = 14
 
 /** 收藏的 5 个词（真实考点 id）。 */
 private val DEMO_FAVORITES = listOf("W-你好", "W-老师", "W-名字", "W-中国", "W-菜单")
-
-/** 答错的题：第 1 课对话题 / 语法题，第 2、3 课小测听力。其余有判分的题答对。 */
-private val WRONG_ITEMS = setOf("it-3-01-02", "it-3-01-06", "it-3-02-11", "it-3-03-11")
 
 /**
  * 演示数据工具。
@@ -93,17 +95,21 @@ class DemoSeed(
             ?: tryOrNull { courses.courses() }?.firstOrNull { it.level == DEMO_LEVEL }
             ?: return
         val outline = tryOrNull { courses.outline(course.id) } ?: return
-        val items = loadItems()
+        val lessons = loadLessons()
 
         store.put(KEY_GOAL, EJson.encodeToString(Goal.serializer(), demoGoal(today)))
 
         val completedAt = LinkedHashMap<Pair<String, String>, Long>()
         val completions = mutableListOf<SectionCompletion>()
+        // 已经学过的判分题：后面每天从这里抽几道复习，作答量接近真实「复习 + 新课」的节奏。
+        val studied = mutableListOf<Item>()
         DEMO_DAYS.forEachIndexed { index, plan ->
             val date = today.minus(plan.daysAgo, DateTimeUnit.DAY)
             val finish = sessionEnd(date, now)
             val start = sessionStart(finish, date, demoMinutes(plan.daysAgo), now)
-            writeAttempts(plan, outline, items, start, finish, index)
+            val section = lessons[plan.lessonId]?.section(plan.sectionKind).orEmpty()
+            writeAttempts(plan, reviewItems(studied, index), section, outline, start, finish, index)
+            studied += section.filter { it.qtypeId != null }
             completedAt[plan.lessonId to plan.sectionKind] = finish
             completions += SectionCompletion(plan.lessonId, plan.sectionKind, finish)
         }
@@ -112,7 +118,7 @@ class DemoSeed(
         writeLessonProgress(completedAt)
         store.put(KEY_FAVORITES, encodeStrings(DEMO_FAVORITES))
         writePaperResults(today, level.totalMax.toDouble())
-        writeScoreSnapshots(today, level, items)
+        writeScoreSnapshots(today, level, lessons.values.allItems())
     }
 
     // ── 目标 / 进度 ──
@@ -160,26 +166,32 @@ class DemoSeed(
 
     // ── 作答 ──
 
+    /**
+     * 一个学习日的作答：先 [review]（复习，来源 review），再当天环节的题（来源 lesson）。
+     * 判分题按 [wrongEvery] 的节奏答错（正确率随天数上升），词卡 / 跟读等展示类 correct 为 null。
+     */
     private fun writeAttempts(
         plan: DemoDay,
+        review: List<Item>,
+        section: List<Item>,
         outline: CourseOutline,
-        items: Map<String, Item>,
         start: Long,
         finish: Long,
         dayIndex: Int,
     ) {
-        val graded = plan.gradedItemId?.let(items::get)
-        val views = plan.viewItemIds.mapNotNull(items::get)
-        val script = listOfNotNull(graded) + views
+        val script = review + section
         if (script.isEmpty()) return
         val date = localDateString(start, zone)
         val totalMs = (finish - start).coerceAtLeast(1)
         val base = totalMs / script.size
+        val everyWrong = wrongEvery(dayIndex)
         var at = start
+        var sequence = 0
         script.forEachIndexed { index, item ->
+            sequence += 1
+            val fromReview = index < review.size
             val last = index == script.lastIndex
             val duration = if (last) finish - at else base
-            val correct = if (item.id == graded?.id) item.id !in WRONG_ITEMS else null
             store.put(
                 Attempt(
                     id = "demo-$date-${dayIndex.toString().padStart(2, '0')}-$index",
@@ -187,13 +199,13 @@ class DemoSeed(
                     itemId = item.id,
                     itemVersion = item.version,
                     pointIds = item.allPointIds,
-                    correct = correct,
+                    correct = if (item.qtypeId == null) null else sequence % everyWrong != 0,
                     durationMs = duration.coerceAtLeast(1),
                     context = AttemptContext(
-                        source = AttemptSource.LESSON,
+                        source = if (fromReview) AttemptSource.REVIEW else AttemptSource.LESSON,
                         id = plan.lessonId,
                         courseId = outline.id,
-                        sectionKind = plan.sectionKind,
+                        sectionKind = if (fromReview) null else plan.sectionKind,
                     ),
                 ),
             )
@@ -201,15 +213,31 @@ class DemoSeed(
         }
     }
 
-    private suspend fun loadItems(): Map<String, Item> {
-        val lessonIds = DEMO_DAYS.map { it.lessonId }.distinct()
-        val lessons: Map<String, CourseLesson> = lessonIds.associateWith { lessonId ->
+    /** 判错节奏：前 6 次学习每 4 题错 1（75%），之后每 5 题（80%），最后每 6 题（约 83%）。 */
+    private fun wrongEvery(dayIndex: Int): Int = when {
+        dayIndex < 6 -> 4
+        dayIndex < 12 -> 5
+        else -> 6
+    }
+
+    /** 当天的复习题：从已学环节的判分题里按天轮换，同一天不重复抽同一道题。 */
+    private fun reviewItems(studied: List<Item>, dayIndex: Int): List<Item> {
+        val pool = studied.distinctBy { it.id }
+        if (pool.isEmpty()) return emptyList()
+        val startIndex = dayIndex * REVIEW_PER_DAY
+        return (0 until minOf(REVIEW_PER_DAY, pool.size)).map { pool[(startIndex + it) % pool.size] }
+    }
+
+    private suspend fun loadLessons(): Map<String, CourseLesson> =
+        DEMO_DAYS.map { it.lessonId }.distinct().associateWith { lessonId ->
             tryOrNull { courses.lesson(lessonId) } ?: CourseLesson(id = lessonId)
         }
-        return lessons.values
-            .flatMap { lesson -> lesson.sections.flatMap { it.items } }
-            .associateBy { it.id }
-    }
+
+    private fun CourseLesson.section(kind: String): List<Item> =
+        sections.firstOrNull { it.kind == kind }?.items.orEmpty()
+
+    private fun Collection<CourseLesson>.allItems(): Map<String, Item> =
+        flatMap { lesson -> lesson.sections.flatMap { it.items } }.associateBy { it.id }
 
     // ── 模考成绩 / 预计分数快照 ──
 
@@ -338,35 +366,33 @@ class DemoSeed(
     }
 }
 
-/** 一天的学习安排：完成哪个环节、哪道题有判分结果、哪些题只是查看。 */
+/** 一天的学习安排：哪天学了哪一课的哪个环节（题从真实内容里取）。 */
 private data class DemoDay(
     val daysAgo: Int,
     val lessonId: String,
     val sectionKind: String,
-    val gradedItemId: String?,
-    val viewItemIds: List<String>,
 )
 
 /**
  * 17 个学习日（最近 6 天连续）：第 1–3 课各 5 个环节，第 4 课课文 / 生词。
- * 有判分结果的题分布在第 1–3 课每个环节各一道，其余为查看类 Attempt（correct = null，不计正确率）。
+ * 每个环节的判分题全做，另外复习已学过的题（见 [reviewItems]），展示类题 correct = null。
  */
 private val DEMO_DAYS = listOf(
-    DemoDay(20, "L-3-01", SectionKind.DIALOGUE, "it-3-01-02", listOf("it-3-01-01", "it-3-01-03")),
-    DemoDay(18, "L-3-01", SectionKind.WORDS, "it-3-01-04", listOf("it-3-01-03", "it-3-01-05", "it-3-01-01")),
-    DemoDay(17, "L-3-01", SectionKind.GRAMMAR, "it-3-01-06", listOf("it-3-01-07", "it-3-01-04", "it-3-01-05")),
-    DemoDay(16, "L-3-01", SectionKind.PRACTICE, "it-3-01-08", listOf("it-3-01-09", "it-3-01-06", "it-3-01-03")),
-    DemoDay(15, "L-3-01", SectionKind.QUIZ, "it-3-01-10", listOf("it-3-01-11", "it-3-01-12", "it-3-01-01")),
-    DemoDay(13, "L-3-02", SectionKind.DIALOGUE, "it-3-02-02", listOf("it-3-02-01", "it-3-01-02", "it-3-01-03")),
-    DemoDay(11, "L-3-02", SectionKind.WORDS, "it-3-02-04", listOf("it-3-02-03", "it-3-02-05", "it-3-01-04")),
-    DemoDay(10, "L-3-02", SectionKind.GRAMMAR, "it-3-02-06", listOf("it-3-02-07", "it-3-01-06", "it-3-02-04")),
-    DemoDay(9, "L-3-02", SectionKind.PRACTICE, "it-3-02-09", listOf("it-3-02-08", "it-3-01-08", "it-3-02-03")),
-    DemoDay(8, "L-3-02", SectionKind.QUIZ, "it-3-02-11", listOf("it-3-02-10", "it-3-02-12", "it-3-02-04")),
-    DemoDay(6, "L-3-03", SectionKind.DIALOGUE, "it-3-03-02", listOf("it-3-03-01", "it-3-02-02", "it-3-02-03")),
-    DemoDay(5, "L-3-03", SectionKind.WORDS, "it-3-03-04", listOf("it-3-03-03", "it-3-03-05", "it-3-03-02")),
-    DemoDay(4, "L-3-03", SectionKind.GRAMMAR, "it-3-03-06", listOf("it-3-03-07", "it-3-02-06", "it-3-03-03")),
-    DemoDay(3, "L-3-03", SectionKind.PRACTICE, "it-3-03-08", listOf("it-3-03-09", "it-3-01-08", "it-3-03-05")),
-    DemoDay(2, "L-3-03", SectionKind.QUIZ, "it-3-03-11", listOf("it-3-03-10", "it-3-03-12", "it-3-03-04")),
-    DemoDay(1, "L-3-04", SectionKind.DIALOGUE, null, listOf("it-3-04-01", "it-3-04-02", "it-3-03-08")),
-    DemoDay(0, "L-3-04", SectionKind.WORDS, null, listOf("it-3-04-03", "it-3-04-04", "it-3-04-05", "it-3-04-06")),
+    DemoDay(20, "L-3-01", SectionKind.DIALOGUE),
+    DemoDay(18, "L-3-01", SectionKind.WORDS),
+    DemoDay(17, "L-3-01", SectionKind.GRAMMAR),
+    DemoDay(16, "L-3-01", SectionKind.PRACTICE),
+    DemoDay(15, "L-3-01", SectionKind.QUIZ),
+    DemoDay(13, "L-3-02", SectionKind.DIALOGUE),
+    DemoDay(11, "L-3-02", SectionKind.WORDS),
+    DemoDay(10, "L-3-02", SectionKind.GRAMMAR),
+    DemoDay(9, "L-3-02", SectionKind.PRACTICE),
+    DemoDay(8, "L-3-02", SectionKind.QUIZ),
+    DemoDay(6, "L-3-03", SectionKind.DIALOGUE),
+    DemoDay(5, "L-3-03", SectionKind.WORDS),
+    DemoDay(4, "L-3-03", SectionKind.GRAMMAR),
+    DemoDay(3, "L-3-03", SectionKind.PRACTICE),
+    DemoDay(2, "L-3-03", SectionKind.QUIZ),
+    DemoDay(1, "L-3-04", SectionKind.DIALOGUE),
+    DemoDay(0, "L-3-04", SectionKind.WORDS),
 )

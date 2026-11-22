@@ -38,7 +38,7 @@ class LocalStudyRepositoryV04Test {
     // ── 预计分数与快照 ──
 
     @Test
-    fun 没有目标时预计分数为null_有目标后按先验算并每天存一份快照() = runTest {
+    fun 没有目标时预计分数为null_有目标后按先验算并覆盖当天快照() = runTest {
         val store = MemoryStudyStore()
         val clock = FakeClock(t)
         val repo = repository(store = store, clock = clock)
@@ -52,22 +52,23 @@ class LocalStudyRepositoryV04Test {
         assertEquals(180.0, prior.passLine)
         assertNotNull(store.get(scoreKey("2026-11-21")))
 
-        // 答对一道阅读题：分数上升；当天的第一份快照不被覆盖。
+        // 答对一道阅读题：分数上升；Q-06 ② 当天快照跟着覆盖成最新值。
         repo.record(listOf(attempt("a1", listOf("W-1"), t, true, itemId = "it-w1")))
         val after = assertNotNull(repo.scoreEstimate().first())
-        assertEquals(88.0, after.total)
+        assertEquals(79.0, after.total)
         val sameDay = repo.scoreHistory("2026-11-21", "2026-11-21")
         assertEquals(1, sameDay.size)
-        assertEquals(75.0, sameDay.single().total)
+        assertEquals(79.0, sameDay.single().total)
 
         // 第二天再算：新增一份快照。
         clock.now = epoch(2026, 11, 22, 9, zone = utc)
         repo.record(listOf(attempt("a2", listOf("W-1"), clock.now, true, itemId = "it-w1")))
         val nextDay = assertNotNull(repo.scoreEstimate().first())
-        assertTrue(nextDay.total > after.total)
+        assertEquals(82.0, nextDay.total)
         val history = repo.scoreHistory("2026-11-21", "2026-11-22")
         assertEquals(listOf("2026-11-21", "2026-11-22"), history.map { it.at })
         assertEquals(2, history.size)
+        assertEquals(79.0, history.first().total, "昨天的快照保持当天最后一次的结果")
     }
 
     @Test
@@ -77,7 +78,7 @@ class LocalStudyRepositoryV04Test {
 
         assertEquals(75.0, repo.scoreEstimate().first()?.total)
         repo.record(listOf(attempt("a1", listOf("W-1"), t, true, itemId = "it-w1")))
-        assertEquals(88.0, repo.scoreEstimate().first()?.total)
+        assertEquals(79.0, repo.scoreEstimate().first()?.total)
     }
 
     // ── 今日计划 / 周计划 / 周报 ──
@@ -169,6 +170,12 @@ class LocalStudyRepositoryV04Test {
                 itemId = "q$index",
             )
         }
+        // 播放时 AttemptBridge 已按事件写过这些作答（id 是播放事件 id，与交卷时还原的不同）。
+        val bridged = attempts.map { it.copy(id = "v2:items:placement:quick-hsk3|${it.id}") }
+        repo.record(
+            bridged.map { it.copy(context = it.context.copy(source = AttemptSource.PLACEMENT, id = "quick-hsk3")) },
+        )
+
         val result = repo.submitPlacement("quick-hsk3", attempts)
 
         assertEquals("L-3-04", result.startLessonId)
@@ -176,7 +183,11 @@ class LocalStudyRepositoryV04Test {
         assertEquals("L-3-04", repo.lastPlacement()?.startLessonId)
         assertNotNull(result.plan)
         assertEquals("2026-W47", result.plan?.week)
-        assertEquals(listOf(AttemptSource.PLACEMENT), store.all().map { it.context.source }.distinct())
+        // Q-06 ⑤：定级只做计算，不再写库——store 里还是桥接写的那 5 条，没有重复计入。
+        val stored = store.all()
+        assertEquals(5, stored.size)
+        assertEquals(listOf(AttemptSource.PLACEMENT), stored.map { it.context.source }.distinct())
+        assertTrue(stored.all { it.id.startsWith("v2:items:placement:") })
         assertEquals(result, repo.lastPlacement())
         // 新实例从 kv 读回定级结果。
         assertEquals(result, repository(fixture = fixture, store = store).lastPlacement())
@@ -233,6 +244,35 @@ class LocalStudyRepositoryV04Test {
         assertEquals(t + 5_000, result.atMs)
         assertEquals(result, loadPaperResult(store, "mock-hsk3-1"))
         assertEquals(5, store.all().size)
+    }
+
+    @Test
+    fun 漏答的题计错_成绩不再虚高() = runTest {
+        val store = MemoryStudyStore()
+        val repo = repository(store = store)
+        // mock-hsk3-1 共 5 题：只答了 m1 / m3 / m5，m2（听力）和 m4（阅读）漏答。
+        val attempts = listOf(
+            attempt("m1", listOf("W-1"), t, true, itemId = "m1"),
+            attempt("m3", listOf("W-3"), t + 2, true, itemId = "m3"),
+            attempt("m5", listOf("G-2"), t + 4, true, itemId = "m5"),
+        )
+
+        val result = repo.submitPaper("mock-hsk3-1", attempts, startedAt = t - 1_000, finishedAt = t + 5_000)
+
+        // 补成 2/2、2/2、1/1 之后：听 50、读 50、写 100，总分 200（漏答不再各自算满分 300）。
+        assertEquals(200.0, result.total)
+        assertEquals(50.0, result.parts.getValue("listening"))
+        assertEquals(50.0, result.parts.getValue("reading"))
+        assertEquals(100.0, result.parts.getValue("writing"))
+        assertEquals(listOf("W-2", "G-1"), result.weakPointIds)
+        // 漏答的两条也写进作答表：correct = false、考点取题目的考点、来源 paper。
+        val stored = store.all()
+        assertEquals(5, stored.size)
+        val missing = stored.filter { it.correct == false }.associateBy { it.itemId }
+        assertEquals(setOf("m2", "m4"), missing.keys)
+        assertEquals(listOf("W-2"), missing.getValue("m2").pointIds)
+        assertEquals(listOf("G-1"), missing.getValue("m4").pointIds)
+        assertTrue(stored.filter { it.itemId in setOf("m2", "m4") }.all { it.context.source == AttemptSource.PAPER })
     }
 
     private fun epoch(year: Int, month: Int, day: Int, hour: Int, minute: Int = 0, zone: TimeZone = utc): Long =

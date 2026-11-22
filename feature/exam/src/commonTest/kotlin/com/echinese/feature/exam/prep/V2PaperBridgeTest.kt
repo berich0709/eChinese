@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
  * V-16：v2 试卷 → v1 Paper 的转换（考试引擎只认 v1 结构）。
  *
  * 覆盖：分部 / 题组 / 题映射、考点与题版本、计时与翻页字段改名、满分与分部满分、
- * 分部标题取考纲题型名、题组材料转题干块，以及 v1 卷原样交给被包裹的仓库。
+ * 分部标题用分部通用名称、题组材料转题干块，以及 v1 卷原样交给被包裹的仓库。
  */
 class V2PaperBridgeTest {
 
@@ -52,9 +52,11 @@ class V2PaperBridgeTest {
         assertEquals(300, paper.scoring.totalMax)
         assertNull(paper.scoring.passLine)
         assertEquals(100, paper.scoring.sectionMax.getValue("p-listening"))
-        // 分部标题取考纲里同一部分题型的名称（内容数据，多语言）。
+        // 分部标题按分部类型用通用名称（Q-06 ⑥，不再取第一个题型的名称）。
         assertEquals("听力", paper.sections[0].title[Langs.ZH])
         assertEquals("Membaca", paper.sections[1].title[Langs.ID])
+        assertEquals("Writing", paper.sections[2].title[Langs.EN])
+        assertEquals("书写", paper.sections[2].title[Langs.ZH])
     }
 
     @Test

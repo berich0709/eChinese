@@ -43,9 +43,8 @@ import kotlin.math.roundToInt
  * - 作答写 attempt 表，掌握度从本机作答现算；知识库、课页、预计分数都吃这口数据；
  * - 目标 / 已熟悉 / 收藏 / 每课环节进度 / 环节完成时间 / 预计分数快照存 kv（JSON）；
  * - 预计分数、今日计划、周计划、每日汇总、周报都是本机估算，结构与服务端一致；
- *   预计分数在每天第一次算出时存一份快照（score:<yyyy-MM-dd>），作为提分曲线与周报的来源；
- * - 内容读取与缓存见 [StudyContentLoader]；日期按注入的 [zone]（生产用设备时区），
- *   [clock] 只在写快照 / 判断「今天」时用。
+ *   每次重算都覆盖当天快照（score:<yyyy-MM-dd>），作为提分曲线与周报的来源；
+ * - 内容读取与缓存见 [StudyContentLoader]；日期按注入的 [zone]，[clock] 只管快照与「今天」。
  */
 
 class LocalStudyRepository(
@@ -184,7 +183,8 @@ class LocalStudyRepository(
         val existing = _goal.value
         val paper = tryOrNull { courses.paper(paperId) }
         val level = existing?.level ?: paper?.level ?: DEFAULT_LEVEL
-        // 快速测试的作答统一标成 placement（保留原题的来源 id 之外的上下文）。
+        // 快速测试的作答统一标成 placement；Q-06 ⑤：AttemptBridge 已在播放时按事件写过这些作答
+        // （id 不同），这里只用来计算起点课，不再写库，避免题型正确率重复计入。
         val stamped = attempts.map { attempt ->
             attempt.copy(
                 context = attempt.context.copy(
@@ -193,7 +193,6 @@ class LocalStudyRepository(
                 ),
             )
         }
-        record(stamped)
 
         val judged = stamped.count { it.correct != null }
         val correct = stamped.count { it.correct == true }
@@ -224,10 +223,12 @@ class LocalStudyRepository(
         startedAt: Long,
         finishedAt: Long,
     ): PaperResult {
-        record(attempts)
         val paper = courses.paper(paperId)
+        // Q-06 ⑤：漏答的题补成 correct = false，按卷面题数算正确率。
+        val answered = completePaperAttempts(paper, attempts, finishedAt)
+        record(answered)
         val totalMax = content.level(paper.level)?.totalMax ?: 0
-        val result = computePaperResult(paper, attempts, totalMax, finishedAt)
+        val result = computePaperResult(paper, answered, totalMax, finishedAt)
         lock.withLock { savePaperResult(store, paperId, result) }
         return result
     }
@@ -284,6 +285,7 @@ class LocalStudyRepository(
             progress = progress,
             currentScore = estimate?.total?.roundToInt(),
             totalMax = totalMax,
+            passLine = level?.passLine?.toDouble(),
             zone = zone,
         )
     }
@@ -332,7 +334,7 @@ class LocalStudyRepository(
 
     /**
      * 当前预计分数。没有考纲级别时返回 null（界面按「暂无估算」处理）；
-     * 每天第一次算出时写入快照，之后同一天的计算不覆盖。
+     * Q-06 ②：每次重算都覆盖当天快照，周报 / 曲线读到的就是当天最新值。
      */
     private suspend fun currentEstimate(goal: Goal): ScoreEstimate? {
         val level = content.level(goal.level) ?: return null
@@ -345,9 +347,7 @@ class LocalStudyRepository(
             qtypeOfItem = content.qtypeIndex(attempts),
             at = localDateString(clock.nowMs(), zone),
         )
-        lock.withLock {
-            if (store.get(scoreKey(estimate.at)) == null) saveScoreSnapshot(store, estimate)
-        }
+        lock.withLock { saveScoreSnapshot(store, estimate) }
         return estimate
     }
 

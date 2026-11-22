@@ -29,6 +29,7 @@ import com.echinese.core.data.study.DbStudyStore
 import com.echinese.core.data.study.LocalStudyRepository
 import com.echinese.core.data.study.MemoryStudyStore
 import com.echinese.core.data.study.PaperHistory
+import com.echinese.core.data.study.PaperResultOverlay
 import com.echinese.core.data.study.V2CourseBridge
 import com.echinese.core.data.study.V2PaperBridge
 import com.echinese.core.data.db.createDatabase
@@ -89,7 +90,8 @@ class AppGraph(
     )
     val v2: RepositoriesV2 = RepositoriesV2(
         syllabus = v2Syllabus,
-        courses = v2Courses,
+        // Q-06 ④：备考页的模考行要看到本机交卷成绩（PaperHistory），不只内容里的 lastResult。
+        courses = PaperResultOverlay(v2Courses, v2Study),
         study = v2Study,
         speech = MockSpeechRepository(),
     )
