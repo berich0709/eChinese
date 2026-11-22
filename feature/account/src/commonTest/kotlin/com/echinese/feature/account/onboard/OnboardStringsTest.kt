@@ -29,6 +29,8 @@ class OnboardStringsTest {
             "account.onboard.plan_week",
             "account.onboard.plan_week_drills",
             "account.onboard.plan_projected",
+            "account.onboard.plan_behind",
+            "account.onboard.plan_change_minutes",
             "account.onboard.start_first",
             "account.onboard.start_learning",
         )

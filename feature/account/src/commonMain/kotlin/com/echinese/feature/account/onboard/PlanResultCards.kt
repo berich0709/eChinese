@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.basic.MiniBar
+import com.echinese.core.designsystem.components.button.SmallButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -205,9 +206,12 @@ private fun StatCard(cell: StatCell, state: PlanResultUiState, modifier: Modifie
 
 /** 你的计划卡（原型 P04）：起点课、每周 n 课（+ 分项练习）、按计划考前预计分数。 */
 @Composable
-internal fun PlanCard(state: PlanResultUiState) {
+internal fun PlanCard(state: PlanResultUiState, onChangeMinutes: (Int) -> Unit) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
+    val hint = state.minutesHint()
+    val behindLine = planBehindLine(state, strings)
+    val changeLabel = planChangeMinutesLabel(state, strings)
     ECard(
         modifier = Modifier.fillMaxWidth(),
         radius = t.radii.xl,
@@ -233,6 +237,25 @@ internal fun PlanCard(state: PlanResultUiState) {
                     style = TextStyles.Body,
                     color = t.colors.ink2,
                 )
+            }
+            // 计划到不了及格线：在计划卡里直接说清「现在多少、每天要多少」，并给出可点的改法。
+            if (hint != null && behindLine != null && changeLabel != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = t.spacing.xs)
+                        .clip(RoundedCornerShape(t.radii.md))
+                        .background(t.colors.goldSoft)
+                        .padding(t.spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(t.spacing.sm),
+                ) {
+                    EText(text = behindLine, style = TextStyles.Small, color = t.colors.ink)
+                    SmallButton(
+                        text = changeLabel,
+                        onClick = { onChangeMinutes(hint.requiredDailyMinutes) },
+                        primary = true,
+                    )
+                }
             }
         }
     }

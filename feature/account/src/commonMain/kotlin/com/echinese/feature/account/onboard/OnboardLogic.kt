@@ -28,7 +28,12 @@ internal const val DEFAULT_LEVEL = 3
 /** 和契约 Goal.dailyMinutes 的默认值一致。 */
 internal const val DEFAULT_DAILY_MINUTES = 10
 
-internal val DAILY_MINUTES_OPTIONS: List<Int> = listOf(5, 10, 15, 20)
+/**
+ * 目标页的每天分钟快捷项（P02）：5–60 共七档。
+ * 默认值 10 也在其中；结果页「改成每天 Y 分钟」可能写入 25 这类不在快捷项里的值，
+ * 由 [GoalPlanUiState.minuteOptions] 补成选中项，不能回退成 10。
+ */
+internal val DAILY_MINUTES_OPTIONS: List<Int> = listOf(5, 10, 15, 20, 30, 45, 60)
 internal val LEVEL_OPTIONS: List<Int> = (1..9).toList()
 
 /** 目标页「继续」之后跳转的学习 Tab。 */
@@ -67,11 +72,23 @@ internal data class GoalPlanUiState(
     /** 当前等级在考纲里的概况；考纲还没加载或没有这一级时为 null。 */
     val selectedLevel: SyllabusLevel? get() = levels.firstOrNull { it.level == level }
     val dateSheetOpen: Boolean get() = dateDraft != null
+
+    /**
+     * 目标页要显示的分钟选项：七个快捷项；已保存的分钟不在快捷项里（结果页可能写入 25）时
+     * 按大小插进去并保持选中，而不是改回默认值。
+     */
+    val minuteOptions: List<Int>
+        get() = if (dailyMinutes > 0 && dailyMinutes !in DAILY_MINUTES_OPTIONS) {
+            (DAILY_MINUTES_OPTIONS + dailyMinutes).sorted()
+        } else {
+            DAILY_MINUTES_OPTIONS
+        }
 }
 
 /**
  * 考纲与已有目标 → 目标页状态。目标为空（首次使用）时用默认等级 / 10 分钟 / 不选日期；
  * 目标里的日期是 yyyy-MM-dd，按设备时区还原成当天 00:00 的毫秒值，显示交给 i18n/Dates.kt。
+ * 已保存的分钟只要为正就保留（可能是结果页写入的 25），由 [GoalPlanUiState.minuteOptions] 补选项。
  */
 internal fun goalPlanUiState(
     levels: List<SyllabusLevel>,
@@ -83,7 +100,7 @@ internal fun goalPlanUiState(
     levels = levels,
     level = goal?.level?.takeIf { it in LEVEL_OPTIONS } ?: DEFAULT_LEVEL,
     examDateMs = goal?.examDate?.let { examDateMsOf(it, zone) },
-    dailyMinutes = goal?.dailyMinutes?.takeIf { it in DAILY_MINUTES_OPTIONS } ?: DEFAULT_DAILY_MINUTES,
+    dailyMinutes = goal?.dailyMinutes?.takeIf { it > 0 } ?: DEFAULT_DAILY_MINUTES,
     nowMs = nowMs,
 )
 
@@ -185,17 +202,22 @@ private const val DAYS_PER_WEEK = 7
 /** 一个考试部分的分数卡：部分（listening / reading …）与 0–100 分。 */
 internal data class PartScoreUi(val part: String, val score: Double)
 
-/** 本周计划的显示数据：n 课、分项练习组数、考前预计分数。 */
+/** 本周计划的显示数据：n 课、分项练习组数、考前预计分数、达不到及格线时需要的每天分钟。 */
 internal data class WeekPlanUi(
     val lessons: Int = 0,
     val drills: Int = 0,
     val projectedScore: Int? = null,
     val behind: Boolean = false,
+    val requiredDailyMinutes: Int? = null,
 )
+
+/** 计划提示里允许的每天分钟上限（契约 WeeklyPlan.requiredDailyMinutes 也是 ≤ 60）。 */
+internal const val MAX_PLAN_DAILY_MINUTES = 60
 
 /**
  * 结果页的不可变状态（P04）。[startUnitTitle] / [startLessonTitle] 是起点课所在单元与课名（内容多语言），
- * [gap] 是离及格线还差多少分（已过线为 0，没有及格线为 null）。
+ * [gap] 是离及格线还差多少分（已过线为 0，没有及格线为 null）；[dailyMinutes] 是当前目标里的每天分钟，
+ * 用于「按每天 n 分钟……」的计划提示。
  */
 internal data class PlanResultUiState(
     val loaded: Boolean = false,
@@ -213,6 +235,7 @@ internal data class PlanResultUiState(
     val coverMastered: Int = 0,
     val coverTotal: Int = 0,
     val plan: WeekPlanUi = WeekPlanUi(),
+    val dailyMinutes: Int? = null,
 ) {
     /** 还差多少分及格；已过线 0，没有及格线 null。 */
     val gap: Int? get() = pointsToPass(total, passLine)
@@ -220,6 +243,40 @@ internal data class PlanResultUiState(
     /** 起点课已知（能拼出 CourseLessonRoute）时才让主按钮直接进课。 */
     val hasStartLesson: Boolean get() = courseId.isNotEmpty() && startLessonId.isNotEmpty()
 }
+
+/**
+ * 计划提示的三个数字：当前每天分钟、考前预计分数、为到及格线需要的每天分钟（已夹到 ≤ 60）。
+ * 只有计划明确「到不了及格线」（契约给出 requiredDailyMinutes）且数字齐全时才非空。
+ */
+internal data class PlanMinutesHint(val dailyMinutes: Int, val projectedScore: Int, val requiredDailyMinutes: Int)
+
+/** 计划到不了及格线时的提示数据；能达到、无法估算或数字缺失时为 null（不编造提示）。 */
+internal fun PlanResultUiState.minutesHint(): PlanMinutesHint? {
+    val projected = plan.projectedScore ?: return null
+    val current = dailyMinutes?.takeIf { it > 0 } ?: return null
+    val required = plan.requiredDailyMinutes
+        ?.takeIf { it > 0 }
+        ?.coerceAtMost(MAX_PLAN_DAILY_MINUTES)
+        ?: return null
+    return PlanMinutesHint(dailyMinutes = current, projectedScore = projected, requiredDailyMinutes = required)
+}
+
+/** 计划提示一行：「按每天 15 分钟，考前约 137 分；每天 20 分钟可到及格线」。 */
+internal fun planBehindLine(state: PlanResultUiState, strings: Strings): String? =
+    state.minutesHint()?.let {
+        strings.format(
+            "account.onboard.plan_behind",
+            it.dailyMinutes,
+            it.projectedScore,
+            it.requiredDailyMinutes,
+        )
+    }
+
+/** 改成需要的每天分钟：「改成每天 20 分钟」；没有提示时为 null。 */
+internal fun planChangeMinutesLabel(state: PlanResultUiState, strings: Strings): String? =
+    state.minutesHint()?.let {
+        strings.format("account.onboard.plan_change_minutes", it.requiredDailyMinutes)
+    }
 
 /** 还差分数：及格线 − 当前预计分数，向下取整到 0；及格线未知返回 null。 */
 internal fun pointsToPass(total: Double, passLine: Double?): Int? =
@@ -231,6 +288,7 @@ internal fun weekPlanUi(plan: WeeklyPlan?): WeekPlanUi = WeekPlanUi(
     drills = plan?.drills?.size ?: 0,
     projectedScore = plan?.projectedScoreAtExam,
     behind = plan?.behind == true,
+    requiredDailyMinutes = plan?.requiredDailyMinutes,
 )
 
 /** 本周计划一行：「每周 3 课 + 1 组提分练习」；没有排课时提示先复习。 */
@@ -285,13 +343,17 @@ internal fun partLabel(part: String, strings: Strings): String {
 
 /**
  * 快速测试结果 + 起点课信息 → 结果页状态（纯函数，单测直接调用）。
- * [courseId] 是起点课所属的 v2 课程；考试部分按听 / 读 / 写 / 说 / 译的固定顺序显示，未知部分排在后面。
+ * [courseId] 是起点课所属的 v2 课程；[dailyMinutes] 是当前目标的每天分钟；
+ * [plan] 默认用定级结果里的本周计划，改过每天分钟后由调用方传入重新取到的计划。
+ * 考试部分按听 / 读 / 写 / 说 / 译的固定顺序显示，未知部分排在后面。
  */
 internal fun planResultState(
     result: PlacementResult,
     courseId: String = "",
     unitTitle: LocalizedText = LocalizedText.Empty,
     lessonTitle: LocalizedText = LocalizedText.Empty,
+    dailyMinutes: Int? = null,
+    plan: WeeklyPlan? = result.plan,
 ): PlanResultUiState {
     val estimate = result.estimate
     val parts = estimate.parts
@@ -311,6 +373,7 @@ internal fun planResultState(
         parts = ordered.map { PartScoreUi(part = it, score = parts.getValue(it)) },
         coverMastered = estimate.coverage.words.mastered,
         coverTotal = estimate.coverage.words.total,
-        plan = weekPlanUi(result.plan),
+        plan = weekPlanUi(plan),
+        dailyMinutes = dailyMinutes,
     )
 }

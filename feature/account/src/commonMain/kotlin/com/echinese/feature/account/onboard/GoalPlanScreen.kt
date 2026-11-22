@@ -27,7 +27,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 /**
- * P02 目标页（原型 #P02）：等级 1–9 + 该级考纲描述、考试日期（可选）、每天 5 / 10 / 15 / 20 分钟。
+ * P02 目标页（原型 #P02）：等级 1–9 + 该级考纲描述、考试日期（可选）、每天 5–60 分钟（每行 4 格）。
  *
  * 只读 [GoalPlanUiState]，所有事件通过回调往上送；日期面板的内容见 GoalDatePicker.kt。
  * 正文可滚动、底部「继续」固定，低端机也只组合这些固定数量的卡片。
@@ -89,7 +89,11 @@ internal fun GoalPlanScreen(
                 Spacer(Modifier.height(t.spacing.sm))
                 ExamDateQuickRow(state, onPick = onPickExamDate, onClear = onClearDate)
                 SectionTitle(strings["account.onboard.minutes_title"])
-                DailyMinutesRow(selected = state.dailyMinutes, onSelect = onDailyMinutes)
+                DailyMinutesRow(
+                    options = state.minuteOptions,
+                    selected = state.dailyMinutes,
+                    onSelect = onDailyMinutes,
+                )
                 Spacer(Modifier.height(t.spacing.xl))
                 // 与原型 P02 一致：主按钮跟在内容后面，随正文一起滚动。
                 PrimaryButton(

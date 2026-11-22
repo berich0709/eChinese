@@ -110,7 +110,16 @@ class OnboardLogicTest {
         assertEquals(3, ui.lessons)
         assertEquals(1, ui.drills)
         assertEquals(195, ui.projectedScore)
+        assertNull(ui.requiredDailyMinutes)
         assertFalse(ui.behind)
+    }
+
+    @Test
+    fun 达不到及格线的计划带上需要的每天分钟() {
+        val ui = weekPlanUi(WeeklyPlan(projectedScoreAtExam = 137, requiredDailyMinutes = 20))
+
+        assertEquals(137, ui.projectedScore)
+        assertEquals(20, ui.requiredDailyMinutes)
     }
 
     @Test
@@ -133,6 +142,83 @@ class OnboardLogicTest {
             "本周先把学过的复习一遍",
             weekLine(WeekPlanUi(lessons = 0), strings),
         )
+    }
+
+    // ── 达不到及格线的计划提示（P04） ──
+
+    @Test
+    fun 计划到不了及格线时给出当前分数与需要的每天分钟() {
+        val state = planResultState(
+            result = PlacementResult(
+                estimate = estimate(),
+                startLessonId = "L-3-01",
+                plan = WeeklyPlan(projectedScoreAtExam = 137, requiredDailyMinutes = 20),
+            ),
+            dailyMinutes = 15,
+        )
+
+        val hint = state.minutesHint()
+        assertEquals(15, hint?.dailyMinutes)
+        assertEquals(137, hint?.projectedScore)
+        assertEquals(20, hint?.requiredDailyMinutes)
+        val line = planBehindLine(state, strings).orEmpty()
+        assertTrue(line.contains("15"), line)
+        assertTrue(line.contains("137"), line)
+        assertTrue(line.contains("20"), line)
+        assertEquals("改成每天 20 分钟", planChangeMinutesLabel(state, strings))
+    }
+
+    @Test
+    fun 计划能达到及格线时不显示需要的每天分钟() {
+        val state = planResultState(
+            result = PlacementResult(
+                estimate = estimate(),
+                startLessonId = "L-3-01",
+                plan = WeeklyPlan(projectedScoreAtExam = 195, requiredDailyMinutes = null),
+            ),
+            dailyMinutes = 15,
+        )
+
+        assertNull(state.minutesHint())
+        assertNull(planBehindLine(state, strings))
+        assertNull(planChangeMinutesLabel(state, strings))
+    }
+
+    @Test
+    fun 缺少当前分钟或预计分数时不显示计划提示() {
+        val noMinutes = planResultState(
+            result = PlacementResult(
+                estimate = estimate(),
+                startLessonId = "L-3-01",
+                plan = WeeklyPlan(projectedScoreAtExam = 137, requiredDailyMinutes = 20),
+            ),
+        )
+        val noProjection = planResultState(
+            result = PlacementResult(
+                estimate = estimate(),
+                startLessonId = "L-3-01",
+                plan = WeeklyPlan(projectedScoreAtExam = null, requiredDailyMinutes = 20),
+            ),
+            dailyMinutes = 15,
+        )
+
+        assertNull(noMinutes.minutesHint())
+        assertNull(noProjection.minutesHint())
+    }
+
+    @Test
+    fun 需要的每天分钟最多显示六十() {
+        val state = planResultState(
+            result = PlacementResult(
+                estimate = estimate(),
+                startLessonId = "L-3-01",
+                plan = WeeklyPlan(projectedScoreAtExam = 137, requiredDailyMinutes = 90),
+            ),
+            dailyMinutes = 15,
+        )
+
+        assertEquals(60, state.minutesHint()?.requiredDailyMinutes)
+        assertEquals("改成每天 60 分钟", planChangeMinutesLabel(state, strings))
     }
 
     // ── 近期考试日（P02） ──
@@ -178,6 +264,33 @@ class OnboardLogicTest {
         assertEquals(5, state.level)
         assertEquals(15, state.dailyMinutes)
         assertEquals(epoch(LocalDate(2027, 3, 13)), state.examDateMs)
+    }
+
+    @Test
+    fun 每天分钟选项是五到六十的七档且包含六十() {
+        assertEquals(listOf(5, 10, 15, 20, 30, 45, 60), DAILY_MINUTES_OPTIONS)
+        assertTrue(60 in DAILY_MINUTES_OPTIONS)
+
+        val state = goalPlanUiState(
+            levels = emptyList(),
+            goal = Goal(level = 3, dailyMinutes = 60),
+            nowMs = 0L,
+            zone = jakarta,
+        )
+        assertEquals(60, state.dailyMinutes)
+        assertEquals(DAILY_MINUTES_OPTIONS, state.minuteOptions)
+    }
+
+    @Test
+    fun 已保存的二十五分钟显示为选中项且保存仍是二十五() {
+        val goal = Goal(level = 3, dailyMinutes = 25)
+        val state = goalPlanUiState(levels = emptyList(), goal = goal, nowMs = 0L, zone = jakarta)
+
+        // 25 不在快捷项里：仍保持选中，按大小补进选项，不回退成默认的 10。
+        assertEquals(25, state.dailyMinutes)
+        assertEquals(listOf(5, 10, 15, 20, 25, 30, 45, 60), state.minuteOptions)
+        // 直接点「继续」保存：没有改动分钟时原样写回 25。
+        assertEquals(25, state.toGoal(goal, jakarta).dailyMinutes)
     }
 
     @Test

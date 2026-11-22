@@ -25,10 +25,15 @@ import com.echinese.core.designsystem.tokens.LocalTokens
  * P04 快速测试结果与计划（原型 #P04）：预计分数、及格线与差距、分项分数、起点课与本周计划。
  *
  * 整页只读 [PlanResultUiState]；主按钮「开始第一课」由调用方决定去哪（学习 Tab + 起点课）。
+ * 计划到不了及格线时，计划卡里显示「每天 Y 分钟可到及格线」并把改动交给 [onChangeDailyMinutes]。
  * 没有结果时显示空状态，不编造分数。
  */
 @Composable
-internal fun PlanResultScreen(state: PlanResultUiState, onStart: () -> Unit) {
+internal fun PlanResultScreen(
+    state: PlanResultUiState,
+    onStart: () -> Unit,
+    onChangeDailyMinutes: (Int) -> Unit,
+) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
     Column(
@@ -63,7 +68,7 @@ internal fun PlanResultScreen(state: PlanResultUiState, onStart: () -> Unit) {
                 Spacer(Modifier.height(t.spacing.md))
                 StatGrid(state)
                 Spacer(Modifier.height(t.spacing.md))
-                PlanCard(state)
+                PlanCard(state, onChangeMinutes = onChangeDailyMinutes)
                 Spacer(Modifier.height(t.spacing.xl))
                 PrimaryButton(
                     text = if (state.hasStartLesson) {

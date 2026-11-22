@@ -65,6 +65,7 @@ private suspend fun courseIdFor(repos: RepositoriesV2, level: Int): String {
 
 /**
  * 结果页：最近一次快速测试结果 + 起点课所在的单元 / 课名（考纲与课程大纲）。
+ * 本周计划单独重新取一次：改过每天分钟后定级结果里存的是旧计划，刷新要用当前目标重算。
  * 没做过快速测试时返回 loaded = true、hasResult = false 的空状态，页面显示引导文案。
  */
 internal suspend fun loadPlanResultState(repos: RepositoriesV2): PlanResultUiState {
@@ -72,11 +73,14 @@ internal suspend fun loadPlanResultState(repos: RepositoriesV2): PlanResultUiSta
     val course = loadOrNull { repos.courses.courseForLevel(placement.estimate.level) }
     val outline = course?.let { loadOrNull { repos.courses.outline(it.id) } }
     val found = outline?.let { findLesson(it, placement.startLessonId) }
+    val plan = loadOrNull { repos.study.weeklyPlan() } ?: placement.plan
     return planResultState(
         result = placement,
         courseId = course?.id.orEmpty(),
         unitTitle = found?.first?.title ?: LocalizedText.Empty,
         lessonTitle = found?.second?.title ?: LocalizedText.Empty,
+        dailyMinutes = repos.study.goal().value?.dailyMinutes,
+        plan = plan,
     )
 }
 

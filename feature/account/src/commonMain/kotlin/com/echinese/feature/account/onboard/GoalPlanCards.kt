@@ -39,6 +39,9 @@ import kotlinx.datetime.atStartOfDayIn
 /** 等级网格每行 5 个：1–5 一行，6–9 一行。 */
 private const val LEVELS_PER_ROW = 5
 
+/** 每日分钟每行 4 个：七个快捷项排成 4 + 3 两行，390dp 宽度下不截断。 */
+private const val MINUTES_PER_ROW = 4
+
 @Composable
 internal fun SectionTitle(text: String) {
     val t = LocalTokens.current
@@ -211,31 +214,40 @@ internal fun ExamDateQuickRow(state: GoalPlanUiState, onPick: (LocalDate) -> Uni
     }
 }
 
-/** 每日分钟数四格（原型 P02 的 5′ / 10′ / 15′ / 20′）。 */
+/**
+ * 每日分钟数（原型 P02 的 5′ / 10′ / 15′ / 20′，扩展为 5–60 七档）：每行 4 个，排成 4 + 3 两行。
+ * [options] 由 [GoalPlanUiState.minuteOptions] 给出，已保存但不在快捷项里的值也是其中一项。
+ */
 @Composable
-internal fun DailyMinutesRow(selected: Int, onSelect: (Int) -> Unit) {
+internal fun DailyMinutesRow(options: List<Int>, selected: Int, onSelect: (Int) -> Unit) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
-    Row(horizontalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
-        DAILY_MINUTES_OPTIONS.forEach { minutes ->
-            val isSelected = minutes == selected
-            ECard(
-                modifier = Modifier.weight(1f),
-                onClick = { onSelect(minutes) },
-                raised = true,
-                borderColor = if (isSelected) t.colors.brand else t.colors.line,
-                background = if (isSelected) t.colors.brandSoft else t.colors.card,
-                radius = t.radii.md,
-                padding = PaddingValues(horizontal = t.spacing.xs, vertical = 12.dp),
-            ) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    EText(
-                        text = strings.format("account.onboard.minutes", minutes),
-                        style = TextStyles.Title,
-                        color = if (isSelected) t.colors.brandInk else t.colors.ink,
-                        maxLines = 1,
-                    )
+    Column(verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
+        options.chunked(MINUTES_PER_ROW).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
+                row.forEach { minutes ->
+                    val isSelected = minutes == selected
+                    ECard(
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSelect(minutes) },
+                        raised = true,
+                        borderColor = if (isSelected) t.colors.brand else t.colors.line,
+                        background = if (isSelected) t.colors.brandSoft else t.colors.card,
+                        radius = t.radii.md,
+                        padding = PaddingValues(horizontal = t.spacing.xs, vertical = 12.dp),
+                    ) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            EText(
+                                text = strings.format("account.onboard.minutes", minutes),
+                                style = TextStyles.Title,
+                                color = if (isSelected) t.colors.brandInk else t.colors.ink,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
+                // 最后一行不满 4 个时空出等宽的格子，保证两行卡片宽度一致。
+                repeat(MINUTES_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

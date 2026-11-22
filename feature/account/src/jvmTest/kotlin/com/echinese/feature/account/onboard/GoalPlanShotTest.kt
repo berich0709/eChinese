@@ -18,7 +18,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test
 
-/** V-18 截图：P02 目标页（等级 3、近期考试日、每天 15 分钟）。 */
+/**
+ * V-18 / Q-07 截图：P02 目标页。
+ * - goal_plan：等级 3、近期考试日、每天 15 分钟（七个快捷项）；
+ * - goal_plan_minutes：七个每天分钟快捷项排成 4 + 3 两行，选中 30。
+ */
 @OptIn(ExperimentalTestApi::class)
 class GoalPlanShotTest {
     private val zone = TimeZone.currentSystemDefault()
@@ -87,6 +91,19 @@ class GoalPlanShotTest {
             level = 3,
             examDateMs = examDate.atStartOfDayIn(zone).toEpochMilliseconds(),
             dailyMinutes = 15,
+            nowMs = now.atStartOfDayIn(zone).toEpochMilliseconds(),
+        ),
+    )
+
+    @Test
+    fun goalPlanMinutes() = run(
+        "goal_plan_minutes",
+        GoalPlanUiState(
+            loaded = true,
+            levels = levels,
+            level = 3,
+            examDateMs = examDate.atStartOfDayIn(zone).toEpochMilliseconds(),
+            dailyMinutes = 30,
             nowMs = now.atStartOfDayIn(zone).toEpochMilliseconds(),
         ),
     )

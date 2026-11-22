@@ -20,10 +20,14 @@ import com.echinese.core.model.v2.WeeklyPlan
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 
-/** V-18 截图：P04 快速测试结果与计划（预计 96 / 300、及格约 180、从第 1 课开始、每周 3 课）。 */
+/**
+ * Q-07 截图：P04 结果页的两种计划状态。
+ * - plan_result_behind：按每天 15 分钟考前约 137 分，计划卡提示每天 20 分钟可到及格线；
+ * - plan_result_ok：按计划考前可到 195 分（已过线），不显示需要每天多少分钟的提示。
+ */
 @OptIn(ExperimentalTestApi::class)
 class PlanResultShotTest {
-    private fun state(): PlanResultUiState = planResultState(
+    private fun state(plan: WeeklyPlan): PlanResultUiState = planResultState(
         result = PlacementResult(
             estimate = ScoreEstimate(
                 level = 3,
@@ -35,28 +39,41 @@ class PlanResultShotTest {
                 coverage = Coverage(words = CoverageCount(mastered = 310, total = 1000)),
             ),
             startLessonId = "L-3-01",
-            plan = WeeklyPlan(
-                week = "2026-W47",
-                lessonIds = listOf("L-3-01", "L-3-02", "L-3-03"),
-                drills = listOf(DrillQuota(qtypeId = "Q-3-listening", count = 10)),
-                projectedScoreAtExam = 195,
-            ),
+            plan = plan,
         ),
         courseId = "hsk3",
         unitTitle = LocalizedText.of(Langs.ID to "Perkenalan diri", Langs.ZH to "自我介绍"),
         lessonTitle = LocalizedText.of(Langs.ID to "Halo", Langs.ZH to "你好"),
+        dailyMinutes = 15,
     )
 
-    @Test
-    fun planResult() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+    private fun weeklyPlan(projectedScore: Int, requiredDailyMinutes: Int?): WeeklyPlan = WeeklyPlan(
+        week = "2026-W47",
+        lessonIds = listOf("L-3-01", "L-3-02", "L-3-03"),
+        drills = listOf(DrillQuota(qtypeId = "Q-3-listening", count = 10)),
+        projectedScoreAtExam = projectedScore,
+        requiredDailyMinutes = requiredDailyMinutes,
+    )
+
+    private fun shot(name: String, plan: WeeklyPlan) = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         setContent {
             PhoneFrame {
                 ETheme(strings = Strings(Langs.ID, listOf(OnboardStrings, DesignStrings))) {
-                    PlanResultScreen(state = state(), onStart = {})
+                    PlanResultScreen(
+                        state = state(plan),
+                        onStart = {},
+                        onChangeDailyMinutes = {},
+                    )
                 }
             }
         }
         waitForIdle()
-        onRoot().captureRoboImage("build/outputs/roborazzi/plan_result.png")
+        onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
+
+    @Test
+    fun planResultBehind() = shot("plan_result_behind", weeklyPlan(projectedScore = 137, requiredDailyMinutes = 20))
+
+    @Test
+    fun planResultOk() = shot("plan_result_ok", weeklyPlan(projectedScore = 195, requiredDailyMinutes = null))
 }
