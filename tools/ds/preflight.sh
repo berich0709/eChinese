@@ -6,7 +6,13 @@ cd "$(dirname "$0")/../.."
 dirty=$(git status --porcelain --untracked-files=no)
 [ -z "$dirty" ] || { echo "主分支有未提交改动，先提交：$dirty"; exit 1; }
 base=""
-for c in rules build test lint; do ./ci.sh $c >/tmp/preflight-$c.log 2>&1; rc=$?; base+="| \`./ci.sh $c\` | $rc |"$'\n'; [ $rc -eq 0 ] || fail=1; done
+for c in rules build test lint; do ./ci.sh $c >/tmp/preflight-$c.log 2>&1; rc=$?
+  # Kotlin 增量编译缓存损坏（"FqNames can't be derived"）与代码无关：清掉出错模块后重试一次
+  if [ $rc -ne 0 ] && grep -q "FqNames can't be derived" /tmp/preflight-$c.log; then
+    for t in $(grep -o "Execution failed for task ':[^']*'" /tmp/preflight-$c.log | sed -E "s/.*'(:[^']*):[^:']*'/\1/" | sort -u); do ./gradlew -q "$t:clean" >/dev/null 2>&1; done
+    ./ci.sh $c >/tmp/preflight-$c.log 2>&1; rc=$?
+  fi
+  base+="| \`./ci.sh $c\` | $rc |"$'\n'; [ $rc -eq 0 ] || fail=1; done
 for ID in "$@"; do
   mkdir -p ".ds/runs/${ID}"
   pre=$(python3 - "${ID}" <<'PY'
