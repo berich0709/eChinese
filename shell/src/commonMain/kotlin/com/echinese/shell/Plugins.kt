@@ -86,6 +86,7 @@ import com.echinese.engine.step.stem.lookup.LookupStrings
 import com.echinese.engine.step.stem.passage.PassageStem
 import com.echinese.engine.step.stem.passage.PassageStrings
 import com.echinese.engine.step.stem.text.HanziTextStem
+import com.echinese.engine.step.stem.text.PromptTextStem
 import com.echinese.engine.step.stem.tone.ToneContourOption
 import com.echinese.interactions.cards.dialogue.DialoguePlugin
 import com.echinese.interactions.cards.dialogue.DialogueStrings
@@ -144,6 +145,7 @@ object Plugins {
         HanziTextStem(),
         ImageStem,
         PassageStem,
+        PromptTextStem,
     )
 
     val options: List<OptionRenderer> = builtInOptions() + listOf(
