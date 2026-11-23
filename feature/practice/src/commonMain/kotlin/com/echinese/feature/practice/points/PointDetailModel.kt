@@ -8,6 +8,7 @@ import com.echinese.core.model.v2.KnowledgePoint
 import com.echinese.core.model.v2.KnowledgeState
 import com.echinese.core.model.v2.PointKind
 import com.echinese.core.model.v2.Sentence
+import com.echinese.core.model.v2.StrokeShape
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -70,6 +71,8 @@ internal data class PointDetailUiState(
     // 字
     val readLevel: Int? = null,
     val writeLevel: Int? = null,
+    /** 笔顺（与描红题型同构）；空表示没有笔顺数据，字详情不显示笔顺卡。 */
+    val strokes: List<StrokeShape> = emptyList(),
     val components: List<RelatedPointUi> = emptyList(),
     // 语法
     val pattern: String = "",
@@ -181,6 +184,7 @@ internal fun pointDetailBase(
             pinyin = point.pinyin.filter { it.isNotBlank() }.joinToString(PINYIN_SEPARATOR),
             readLevel = point.readLevel,
             writeLevel = point.writeLevel,
+            strokes = point.strokeOrder,
             components = relatedPoints(related),
         )
 

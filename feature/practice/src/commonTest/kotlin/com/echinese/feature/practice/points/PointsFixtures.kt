@@ -32,6 +32,7 @@ import com.echinese.core.model.v2.Section
 import com.echinese.core.model.v2.Sentence
 import com.echinese.core.model.v2.SentenceChar
 import com.echinese.core.model.v2.SpeechAssessment
+import com.echinese.core.model.v2.StrokeShape
 import com.echinese.core.model.v2.SyllabusLevel
 import com.echinese.core.model.v2.TodayPlanV2
 import com.echinese.core.model.v2.WeeklyPlan
@@ -92,6 +93,7 @@ internal fun testChar(
     readLevel: Int? = null,
     writeLevel: Int? = null,
     components: List<String> = emptyList(),
+    strokes: List<StrokeShape> = emptyList(),
 ): KnowledgePoint.Char = KnowledgePoint.Char(
     id = id,
     level = 3,
@@ -99,7 +101,27 @@ internal fun testChar(
     pinyin = pinyin,
     readLevel = readLevel,
     writeLevel = writeLevel,
+    strokeOrder = strokes,
     componentIds = components,
+)
+
+/** 「口」的笔顺：竖 → 横折 → 横，与 points-hsk3.json / L-3-04 的 stroke_trace 数据一致。 */
+internal fun kouStrokes(): List<StrokeShape> = listOf(
+    StrokeShape(
+        name = "竖",
+        path = "M28 22V82",
+        median = listOf(listOf(28f, 22f), listOf(28f, 52f), listOf(28f, 82f)),
+    ),
+    StrokeShape(
+        name = "横折",
+        path = "M28 22H76V82",
+        median = listOf(listOf(28f, 22f), listOf(52f, 22f), listOf(76f, 22f), listOf(76f, 52f), listOf(76f, 82f)),
+    ),
+    StrokeShape(
+        name = "横",
+        path = "M28 82H76",
+        median = listOf(listOf(28f, 82f), listOf(52f, 82f), listOf(76f, 82f)),
+    ),
 )
 
 internal fun testGrammar(
@@ -213,6 +235,7 @@ internal fun pointsChars(): List<KnowledgePoint> = listOf(
     testChar("C-3", "宛", listOf("wǎn")),
     testChar("C-4", "杯", listOf("bēi"), readLevel = 2, writeLevel = 1),
     testChar("C-5", "菜", listOf("cài")),
+    testChar("C-6", "口", listOf("kǒu"), readLevel = 1, writeLevel = 1, strokes = kouStrokes()),
 )
 
 internal fun pointsGrammar(): List<KnowledgePoint> = listOf(

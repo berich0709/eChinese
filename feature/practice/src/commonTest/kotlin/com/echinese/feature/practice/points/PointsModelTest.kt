@@ -228,7 +228,7 @@ class PointsModelTest {
         model.selectKind(PointKind.CHAR)
         val charState = model.state.first()
         assertNull(charState.lessonId)
-        assertEquals(listOf("C-1", "C-2", "C-3", "C-4", "C-5"), charState.rows.map { it.id })
+        assertEquals(listOf("C-1", "C-2", "C-3", "C-4", "C-5", "C-6"), charState.rows.map { it.id })
 
         model.selectKind(PointKind.GRAMMAR)
         val grammarState = model.state.first()

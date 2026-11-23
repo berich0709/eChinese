@@ -106,6 +106,20 @@ class PointDetailModelTest {
     }
 
     @Test
+    fun 字详情带笔顺_没有数据时为空() = runTest {
+        val state = detail("C-6")
+
+        assertTrue(state.char)
+        assertEquals("口", state.hanzi)
+        assertEquals(3, state.strokes.size)
+        assertEquals(listOf("竖", "横折", "横"), state.strokes.map { it.name })
+        assertEquals("M28 22V82", state.strokes.first().path)
+        assertTrue(state.strokes.all { stroke -> stroke.median.size >= 2 })
+        // 没有笔顺数据的字保持为空，字详情不显示笔顺卡。
+        assertTrue(detail("C-1").strokes.isEmpty())
+    }
+
+    @Test
     fun 语法详情有句型讲解对比常错与例句() = runTest {
         val state = detail("G-1")
 

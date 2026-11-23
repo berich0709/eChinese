@@ -30,7 +30,7 @@ import com.echinese.core.model.content.MediaRef
 
 /**
  * P19 词条 / 字 / 语法点详情：顶栏收藏、所属课与等级、大字 / 句型 + 掌握度、释义 / 例句 / 搭配、
- * 字的读写等级与部件、语法的讲解 / 印尼语对比 / 常错 / 例句、掌握度条与下次复习、所属课入口。
+ * 字的笔顺 / 读写等级 / 部件、语法的讲解 / 印尼语对比 / 常错 / 例句、掌握度条与下次复习、所属课入口。
  *
  * 整页只读 [PointDetailUiState]；点击只回调，收藏、已熟悉与播放由 [PointEntry] 调仓库和平台音频。
  */
@@ -142,6 +142,9 @@ private fun PointBody(
             }
         }
         if (state.char) {
+            if (state.strokes.isNotEmpty()) {
+                item(key = "strokes") { PointStrokeOrderCard(state.strokes) }
+            }
             if (state.readLevel != null || state.writeLevel != null) {
                 item(key = "levels") { PointCharLevelCard(state) }
             }

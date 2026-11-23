@@ -20,6 +20,7 @@ import com.echinese.core.designsystem.components.basic.Chip
 import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.basic.MiniBar
+import com.echinese.core.designsystem.components.hanzi.StrokeOrderView
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalExplainLang
@@ -30,10 +31,11 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.v2.StrokeShape
 
 /*
  * P19 的卡片：例句（逐字拼音 + 点击播放）、释义 / 讲解 / 印尼语对比、常见搭配、构成的字 / 部件、
- * 读写等级、常错、复习（掌握度条 + 下次复习）与所属课。全部用 designsystem 的组件与 token。
+ * 笔顺、读写等级、常错、复习（掌握度条 + 下次复习）与所属课。全部用 designsystem 的组件与 token。
  */
 
 /** 带小标题的卡片（原型 .card 里的 .m 标签 + 内容）。 */
@@ -188,6 +190,20 @@ internal fun PointRelatedCard(title: String, points: List<RelatedPointUi>, onPoi
                 )
             }
         }
+    }
+}
+
+/** 字的笔顺：田字格 + 逐笔播放；没有笔顺数据（strokes 为空）时整张卡不显示。 */
+@Composable
+internal fun PointStrokeOrderCard(strokes: List<StrokeShape>) {
+    if (strokes.isEmpty()) return
+    val s = LocalStrings.current
+    PointSectionCard(s["practice.points.detail.strokes"]) {
+        StrokeOrderView(
+            strokes = strokes,
+            playLabel = s["practice.points.detail.strokes_play"],
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
