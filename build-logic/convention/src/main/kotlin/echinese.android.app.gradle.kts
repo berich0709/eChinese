@@ -14,8 +14,9 @@ android {
         applicationId = "com.echinese.app"
         minSdk = version("android-minSdk").toInt()
         targetSdk = version("android-targetSdk").toInt()
-        versionCode = 1
-        versionName = "2.0.0-dev"
+        // 每次发版（docs/发版说明.md）同时改这两行：versionCode 递增，versionName 与 git 标签一致
+        versionCode = 3
+        versionName = "0.3.0"
     }
     buildTypes {
         debug {
