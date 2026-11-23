@@ -1399,7 +1399,7 @@ t(id="Z-02", ms="M12", title="B-20 备考页模考行加「看报告」", module
        "报告页：PaperReportEntry / PaperReportModel 按 paperId 读 PaperHistory.results(paperId, 2)；没有本机记录时显示 report_empty（可接受：taken 来自 PaperResultOverlay，内容自带成绩但本机无记录时会进空报告，报告里写明）",
        "改法：MockListCard 加 onReport: (String) -> Unit；MockRow 在 mock.taken 时于副标题与 ChevR 之间放 designsystem 的 Chip(text = s[\"exam.prep.mock_report\"], tone = ChipTone.Brand, onClick = { onReport(mock.id) })，整行点击照旧开考；不要把副标题做成可点（命中区域太小）",
        "PrepHomeScreen：MockListCard(state.mocks, onOpen = { nav.go(Route.PaperRoute(it)) }, onReport = { nav.go(Route.PaperReportRoute(it)) })",
-       "PrepStrings 三语：exam.prep.mock_report = Lihat laporan / View report / 看报告"],
+       "PrepStrings 三语：exam.prep.mock_report = Laporan / Report / 报告（短标签；评审第 1 轮：Lihat laporan 会把副标题挤掉）；副标题 maxLines = 2，保证「上次 138 分 · 日期」完整"],
   reqs=["按上面改 3 个文件", "单测：只有 taken 的行有报告入口（抽成纯函数 showReport(mock)）；三语键一致", "重录 prep_home 截图（mock-hsk3-1 是做过的卷）"],
   accept=["截图：prep_home（模考行带「看报告」）", "单测通过；./ci.sh 六项 0"], ui=True)
 
