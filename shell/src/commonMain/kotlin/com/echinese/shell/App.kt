@@ -96,6 +96,9 @@ fun App(
                 if (graph.repos.account.session.value == null) welcomeAgain = true else graph.nav.back()
             }
             override fun switchTab(tab: String) = graph.nav.switchTab(tab)
+            override fun replaceAll(tab: String, routes: List<Route>) = graph.nav.replaceAll(tab, routes)
+            override fun popTo(inclusive: Boolean, predicate: (Route) -> Boolean) =
+                graph.nav.popTo(inclusive, predicate)
         }
     }
     // 欢迎页的「开始」：onboarding/done 已由 WelcomeEntry 写入，这里只关掉整屏门（不往导航栈压登录页）。
@@ -108,6 +111,9 @@ fun App(
                 welcomeAgain = false
             }
             override fun switchTab(tab: String) = graph.nav.switchTab(tab)
+            override fun replaceAll(tab: String, routes: List<Route>) = graph.nav.replaceAll(tab, routes)
+            override fun popTo(inclusive: Boolean, predicate: (Route) -> Boolean) =
+                graph.nav.popTo(inclusive, predicate)
         }
     }
     CompositionLocalProvider(

@@ -38,6 +38,7 @@ data class NavSnapshot(
  * 无法同时存在于一个类上（Kotlin 不允许只改返回类型的覆写）。这里保留 `Navigator` 实现，
  * 布尔结果放在 [backOrExit]；平台返回键应调用它，`Navigator.back()` 只做导航转发。
  * - [switchTab] 保留各 Tab 自己的返回栈；再次点当前 Tab 时清空到根页。
+ * - [replaceAll] 一次更新清空所有 Tab 的返回栈，再压入新的栈；[popTo] 在栈里找到目标页后截断。
  *
  * 首个 Tab 固定为 [initialTab]（学习），这是 H-01 返回规则的基准；
  * Tab 是否出现、顺序如何由上层根据 AppConfig 决定（B-02）。
@@ -110,6 +111,38 @@ class NavState(
         update { current ->
             val targetStack = if (tab == current.currentTab) emptyList() else current.stack(tab)
             current.copy(currentTab = tab, stacks = current.stacks + (tab to targetStack))
+        }
+    }
+
+    /**
+     * 终态页「回首页 / 从首页打开某页」：清空所有 Tab 的返回栈，切到 [tab] 并依次压入 [routes]。
+     *
+     * 只做一次 [update]：导航宿主按前后两个快照只算一次过渡，不会连播「回首页 + 开课」两次动画。
+     * [routes] 里的 [Route.TabRoute] 会改变当前 Tab，与 [tab] 冲突，这里直接过滤掉。
+     */
+    override fun replaceAll(tab: String, routes: List<Route>) {
+        update {
+            NavSnapshot(
+                currentTab = tab,
+                stacks = mapOf(tab to routes.filterNot { route -> route is Route.TabRoute }),
+            )
+        }
+    }
+
+    /**
+     * 当前 Tab 回退到栈顶满足 [predicate] 的那一页（[inclusive] 为 true 时连它一起弹掉）；
+     * 找不到时清到根页。其他 Tab 的栈不动。
+     */
+    override fun popTo(inclusive: Boolean, predicate: (Route) -> Boolean) {
+        update { current ->
+            val stack = current.stack
+            val index = stack.indexOfLast(predicate)
+            val kept = when {
+                index < 0 -> emptyList()
+                inclusive -> stack.take(index)
+                else -> stack.take(index + 1)
+            }
+            current.copy(stacks = current.stacks + (current.currentTab to kept))
         }
     }
 

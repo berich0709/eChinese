@@ -229,6 +229,14 @@ private class NavGate(private val delegate: Navigator) : Navigator {
     override fun switchTab(tab: String) {
         if (!locked) delegate.switchTab(tab)
     }
+
+    override fun replaceAll(tab: String, routes: List<Route>) {
+        if (!locked) delegate.replaceAll(tab, routes)
+    }
+
+    override fun popTo(inclusive: Boolean, predicate: (Route) -> Boolean) {
+        if (!locked) delegate.popTo(inclusive, predicate)
+    }
 }
 
 /** 未注册 Route / Tab 的兜底页。文案来自 [NavStrings]。 */

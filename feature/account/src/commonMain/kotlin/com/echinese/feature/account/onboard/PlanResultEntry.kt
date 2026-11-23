@@ -19,12 +19,12 @@ import kotlin.reflect.KClass
  * P04 快速测试结果与计划（[Route.PlanResultRoute]）：读 StudyRepository 的最近一次定级结果。
  *
  * 只依赖 [RepositoriesV2]，数据由 [loadPlanResultState] 一次读完（结果 + 起点课名 + 本周计划）；
- * 主按钮「开始第一课」先切到学习 Tab（[Route.TabRoute]），再打开起点课的课页；
- * 起点课未知（没有结果 / 没有课程）时只回到学习页。
+ * 主按钮「开始第一课」用 [Navigator.replaceAll] 清空所有 Tab 的返回栈并回到学习页，有起点课时
+ * 同时压入起点课；起点课未知（没有结果 / 没有课程）时只回到学习页。
  *
  * 计划到不了及格线时，计划卡里的「改成每天 Y 分钟」写回目标（Y 不超过 60），再重新取
  * lastPlacement / weeklyPlan 刷新整页。系统返回键由 [InterceptBack] 拦截：结果页是终态，
- * 返回直接回学习首页，不回到目标页（缺陷 B-12）。
+ * 返回也用 [Navigator.replaceAll] 回学习首页，不回到目标页、原 Tab 的栈里也不留结果页（缺陷 B-12 / B-18）。
  */
 class PlanResultEntry(private val repos: RepositoriesV2) : ScreenEntry {
     override val route: KClass<out Route> = Route.PlanResultRoute::class
@@ -37,15 +37,22 @@ class PlanResultEntry(private val repos: RepositoriesV2) : ScreenEntry {
         var changing by remember(repos) { mutableStateOf(false) }
         LaunchedEffect(repos) { state = loadPlanResultState(repos) }
 
-        InterceptBack { nav.go(Route.TabRoute(LEARN_TAB)) }
+        InterceptBack { nav.replaceAll(LEARN_TAB) }
 
         PlanResultScreen(
             state = state,
+            // 结果页是终态：清空所有 Tab 的返回栈（含「我的」Tab 里本页的位置），一次更新回学习页 / 开起点课。
             onStart = {
-                nav.go(Route.TabRoute(LEARN_TAB))
-                if (state.hasStartLesson) {
-                    nav.go(Route.CourseLessonRoute(state.courseId, state.startLessonId))
-                }
+                nav.replaceAll(
+                    tab = LEARN_TAB,
+                    routes = listOfNotNull(
+                        if (state.hasStartLesson) {
+                            Route.CourseLessonRoute(state.courseId, state.startLessonId)
+                        } else {
+                            null
+                        },
+                    ),
+                )
             },
             onChangeDailyMinutes = { minutes ->
                 if (!changing) {

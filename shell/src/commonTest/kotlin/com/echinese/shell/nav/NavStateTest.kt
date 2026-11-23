@@ -134,6 +134,82 @@ class NavStateTest {
         assertNull(state.top)
     }
 
+    @Test
+    fun `replaceAll 清空所有 Tab 的栈并压入 routes`() {
+        val state = NavState()
+        state.go(course)
+        state.switchTab("profile")
+        state.go(Route.PlanResultRoute)
+        state.switchTab("practice")
+        state.go(lesson)
+
+        val start = Route.CourseLessonRoute("course-1", "lesson-1")
+        state.replaceAll(NavState.LEARN_TAB, listOf(start, downloads))
+
+        assertEquals(NavState.LEARN_TAB, state.currentTab)
+        assertEquals(listOf(start, downloads), state.stack)
+        assertTrue(state.stack("profile").isEmpty(), "其他 Tab 的栈一并清掉")
+        assertTrue(state.stack("practice").isEmpty(), "其他 Tab 的栈一并清掉")
+        // 其他 Tab 的条目整个消失，不是留一个空栈。
+        assertEquals(mapOf(NavState.LEARN_TAB to listOf(start, downloads)), state.stacks)
+    }
+
+    @Test
+    fun `replaceAll 不带 routes 回到 Tab 根页`() {
+        val state = NavState()
+        state.go(course)
+        state.switchTab("profile")
+        state.go(Route.PlanResultRoute)
+
+        state.replaceAll(NavState.LEARN_TAB)
+
+        assertEquals(NavState.LEARN_TAB, state.currentTab)
+        assertTrue(state.stack.isEmpty())
+        assertTrue(state.stack("profile").isEmpty())
+    }
+
+    @Test
+    fun `replaceAll 过滤 TabRoute`() {
+        val state = NavState()
+        val start = Route.CourseLessonRoute("course-1", "lesson-1")
+
+        state.replaceAll(
+            NavState.LEARN_TAB,
+            listOf(Route.TabRoute("practice"), start, Route.TabRoute("exam")),
+        )
+
+        assertEquals(NavState.LEARN_TAB, state.currentTab, "栈里的 TabRoute 不能把当前 Tab 改掉")
+        assertEquals(listOf(start), state.stack)
+    }
+
+    @Test
+    fun `popTo 截断到匹配页 inclusive 连它一起弹掉`() {
+        val state = NavState()
+        state.go(course)
+        state.go(lesson)
+        state.go(downloads)
+
+        state.popTo { it == lesson }
+        assertEquals(listOf(course, lesson), state.stack, "不含匹配页时保留到匹配页为止")
+
+        state.popTo(inclusive = true) { it == lesson }
+        assertEquals(listOf(course), state.stack, "inclusive 把匹配页也弹掉")
+    }
+
+    @Test
+    fun `popTo 找不到时清空当前 Tab 的栈`() {
+        val state = NavState()
+        state.go(course)
+        state.go(lesson)
+        state.switchTab("profile")
+        state.go(Route.PlanResultRoute)
+
+        state.popTo { it == downloads }
+
+        assertTrue(state.stack.isEmpty(), "找不到目标页时清到根页")
+        assertEquals(listOf(course, lesson), state.stack("learn"), "只影响当前 Tab")
+    }
+
     @Test fun 返回拦截优先于出栈且页面主动返回不受拦截() {
         val nav = NavState()
         nav.go(Route.PaperRoute("p1"))

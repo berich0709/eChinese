@@ -5,6 +5,9 @@ import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -173,6 +176,31 @@ class NavTransitionTest {
         assertEquals(Route.DownloadsRoute, frame.page.route)
         assertTrue(frame.page.fullScreen)
         assertNull(frame.sheet)
+    }
+
+    @Test
+    fun `replaceAll 只发一次状态更新只播一次过渡`() = runTest {
+        val state = NavState()
+        state.switchTab("profile")
+        state.go(Route.PlanResultRoute)
+        val screens = listOf(
+            NavTestScreen(Route.PlanResultRoute::class, fullScreen = false),
+            NavTestScreen(Route.CourseLessonRoute::class),
+        )
+        val before = navFrameOf(state.snapshot, screens)
+
+        val frames = mutableListOf<NavFrame>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            state.state.collect { frames += navFrameOf(it, screens) }
+        }
+        frames.clear() // 丢掉订阅时立即收到的当前帧
+        state.replaceAll(NavState.LEARN_TAB, listOf(Route.CourseLessonRoute("course-1", "lesson-1")))
+        job.cancel()
+
+        assertEquals(1, frames.size, "replaceAll 必须一次更新完，导航宿主只按前后两帧播一次过渡")
+        val transition = navTransition(before, frames.single())
+        assertEquals(NavPageDirection.Tab, transition.page, "从「我的」Tab 清栈回学习 Tab：只有一次 Tab 淡入淡出")
+        assertEquals(NavSheetDirection.None, transition.sheet)
     }
 }
 
