@@ -71,9 +71,10 @@ internal fun testWord(
     examples: List<Sentence> = emptyList(),
     collocations: List<String> = emptyList(),
     audio: MediaRef? = null,
+    level: Int = 3,
 ): KnowledgePoint.Word = KnowledgePoint.Word(
     id = id,
-    level = 3,
+    level = level,
     hanzi = hanzi,
     pinyin = pinyin,
     meaning = idText(meaning),
@@ -195,6 +196,17 @@ internal fun pointsWords(): List<KnowledgePoint> = listOf(
     testWord(id = "W-5", hanzi = "一共", pinyin = "yígòng", meaning = "semuanya", pos = listOf("副词")),
 )
 
+/** 低级别收藏：HSK 3 学员收藏了 HSK 2 的「你好」，收藏页必须跨级别显示。 */
+internal const val LOW_LEVEL_WORD_ID = "W-6"
+
+internal fun lowLevelWord(): KnowledgePoint.Word = testWord(
+    id = LOW_LEVEL_WORD_ID,
+    hanzi = "你好",
+    pinyin = "nǐ hǎo",
+    meaning = "halo",
+    level = 2,
+)
+
 internal fun pointsChars(): List<KnowledgePoint> = listOf(
     testChar("C-1", "碗", listOf("wǎn"), readLevel = 1, writeLevel = 2, components = listOf("C-2", "C-3")),
     testChar("C-2", "石", listOf("shí")),
@@ -292,13 +304,13 @@ internal fun pointsStates(dueAt: Long = POINTS_NOW + 2 * DAY_MS): Map<String, Kn
     "C-1" to KnowledgeState(pointId = "C-1", mastery = 0.90),
 )
 
-/** 截图数据：词 / 字 / 语法三类 + 掌握度 + 收藏（碗、语法）。 */
+/** 截图数据：词 / 字 / 语法三类 + 掌握度 + 收藏（碗、语法、HSK 2 的「你好」）。 */
 internal fun fullPointsRepositories(): RepositoriesV2 = pointsRepositories(
-    words = pointsWords(),
+    words = pointsWords() + listOf(lowLevelWord()),
     chars = pointsChars(),
     grammar = pointsGrammar(),
     states = pointsStates(),
-    favorites = setOf("W-1", "G-1"),
+    favorites = setOf("W-1", "G-1", LOW_LEVEL_WORD_ID),
 )
 
 /** 测试数据：可自定义考点、掌握状态、收藏、大纲与课程内容。 */

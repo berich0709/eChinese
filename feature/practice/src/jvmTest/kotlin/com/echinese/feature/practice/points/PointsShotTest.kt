@@ -1,7 +1,9 @@
 package com.echinese.feature.practice.points
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import com.echinese.core.designsystem.i18n.DesignStrings
@@ -21,9 +23,10 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
 /**
- * V-14 截图：
+ * V-14 / Z-01 截图：
  * - points_words：知识库词汇列表（全部）：碗 35%、杯 63%、菜单 80%、服务员 72%、一共 20%，底部「练这些（5）」；
  * - points_weak_filter：筛「薄弱」后只剩碗、一共，底部「练这些（2）」；
+ * - points_favorites：收藏页跨级别（碗、语法、HSK 2 的「你好」），不显示「HSK 3」等级标签；
  * - point_word：碗的词条详情（拼音、量词、释义、例句、搭配、构成的字、复习、所属课）；
  * - point_grammar：语法点「因为……所以……」的详情（句型、讲解、印尼语对比、常错、例句）。
  * 数据用 [fullPointsRepositories] 的假仓库，不联网。
@@ -37,38 +40,54 @@ class PointsShotTest {
     fun pointsWeakFilter() = capturePoints("points_weak_filter", status = PointStatus.Weak)
 
     @Test
+    fun pointsFavorites() = capturePoints(
+        name = "points_favorites",
+        status = null,
+        kind = FAVORITE_KIND,
+    ) {
+        // 收藏页跨级别：低级别收藏可见，且不显示目标级别的「HSK 3」等级标签。
+        onNodeWithText(lowLevelWord().hanzi).assertExists()
+        onNodeWithText("HSK 3").assertDoesNotExist()
+    }
+
+    @Test
     fun pointWord() = capturePoint("point_word", pointId = "W-1")
 
     @Test
     fun pointGrammar() = capturePoint("point_grammar", pointId = "G-1")
 
-    private fun pointsState(status: PointStatus?): PointsUiState = runBlocking {
-        val model = PointsModel(fullPointsRepositories(), 3, PointKind.WORD)
+    private fun pointsState(status: PointStatus?, kind: String = PointKind.WORD): PointsUiState = runBlocking {
+        val model = PointsModel(fullPointsRepositories(), 3, kind)
         status?.let(model::selectStatus)
         model.state.first()
     }
 
-    private fun capturePoints(name: String, status: PointStatus?) =
-        runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-            val state = pointsState(status)
-            setContent {
-                PhoneFrame {
-                    TestTheme {
-                        PointsScreen(
-                            state = state,
-                            onBack = {},
-                            onKind = {},
-                            onStatus = {},
-                            onLesson = {},
-                            onPoint = {},
-                            onPractice = {},
-                        )
-                    }
+    private fun capturePoints(
+        name: String,
+        status: PointStatus?,
+        kind: String = PointKind.WORD,
+        verify: DesktopComposeUiTest.() -> Unit = {},
+    ) = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val state = pointsState(status, kind)
+        setContent {
+            PhoneFrame {
+                TestTheme {
+                    PointsScreen(
+                        state = state,
+                        onBack = {},
+                        onKind = {},
+                        onStatus = {},
+                        onLesson = {},
+                        onPoint = {},
+                        onPractice = {},
+                    )
                 }
             }
-            waitForIdle()
-            onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
         }
+        waitForIdle()
+        verify()
+        onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
 
     private fun capturePoint(name: String, pointId: String) =
         runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {

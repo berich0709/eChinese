@@ -179,7 +179,7 @@ private fun StatusFilters(state: PointsUiState, onStatus: (PointStatus) -> Unit,
     }
 }
 
-/** 课筛选：全部课 + 当前类别里有考点的课（按课顺序）。 */
+/** 课筛选：全部课 + 当前类别里有考点的课（按课顺序）；收藏页跨级别，不显示目标级别的等级标签。 */
 @Composable
 private fun LessonFilters(state: PointsUiState, onLesson: (String?) -> Unit) {
     val t = LocalTokens.current
@@ -189,9 +189,11 @@ private fun LessonFilters(state: PointsUiState, onLesson: (String?) -> Unit) {
         contentPadding = PaddingValues(horizontal = t.spacing.page, vertical = t.spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
     ) {
-        item(key = LEVEL_KEY) {
-            // 等级由 PointsRoute 决定（P18 从目标级别进入），这里只标示当前范围。
-            Chip(text = s.format("practice.points.level", state.level), tone = ChipTone.Prem)
+        if (state.showLevelChip) {
+            item(key = LEVEL_KEY) {
+                // 等级由 PointsRoute 决定（P18 从目标级别进入），这里只标示当前范围。
+                Chip(text = s.format("practice.points.level", state.level), tone = ChipTone.Prem)
+            }
         }
         item(key = ALL_LESSONS_KEY) {
             Chip(

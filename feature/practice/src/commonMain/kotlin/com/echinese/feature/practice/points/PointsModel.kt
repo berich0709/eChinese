@@ -16,16 +16,18 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 
 /*
  * P18 知识库的状态与数据。
  *
- * 数据只来自 RepositoriesV2：syllabus.points(等级, 类别) 提供考点，study.knowledgeStates() 提供掌握状态，
- * study.favorites() 提供收藏；所属课来自 courses.outline(级别课程) 里每课的 newPointIds。
+ * 数据只来自 RepositoriesV2：syllabus.points(等级, 类别) 提供目标级别的考点，收藏（FAVORITE_KIND）按收藏 id
+ * 用 pointsByIds 跨级别取；study.knowledgeStates() 提供掌握状态，study.favorites() 提供收藏；
+ * 所属课来自 courses.outline(级别课程) 里每课的 newPointIds。
  * 筛选（类别 / 课 / 掌握状态）是页面自己的状态：用户点筛选条只改这三个值，仓库数据一变整页重算。
  * 「练这些」在点击时才算题：用当前筛选结果的前 10 个考点，从课程内容里找主考点对应的可判分题，
- * 播放 id 用 PlayIds.items("points", 题 id)。
+ * 播放 id 用 PlayIds.items("points", 题 id)。按钮是否可点同样要求至少找到一道题（不是列表非空即可）。
  */
 
 /** 页面自己的筛选状态（不可变，单向数据流）。 */
@@ -48,13 +50,16 @@ internal data class PointsUiState(
     val lessons: List<LessonFilterUi> = emptyList(),
     val lessonId: String? = null,
     val rows: List<PointRowUi> = emptyList(),
+    /** 当前筛选下能否「练这些」：至少找到一道可判分的题（由 [PointsModel.state] 计算）。 */
+    val practiceEnabled: Boolean = false,
 ) {
     val favorite: Boolean get() = kind == FAVORITE_KIND
 
     /** 当前筛选的考点数（底部「练这些（n）」的 n）。 */
     val count: Int get() = rows.size
 
-    val practiceEnabled: Boolean get() = rows.isNotEmpty() && courseId.isNotEmpty()
+    /** 收藏页跨级别展示，不标示目标级别的「HSK n」标签（否则会误导成只有这一级）。 */
+    val showLevelChip: Boolean get() = !favorite
 
     fun countOf(status: PointStatus): Int = counts[status] ?: 0
 }
@@ -74,13 +79,20 @@ internal class PointsModel(
         val courseId = loadPointsOrNull { repos.courses.courseForLevel(level) }?.id.orEmpty()
         val outline = if (courseId.isEmpty()) null else loadPointsOrNull { repos.courses.outline(courseId) }
         val lessons = pointLessons(outline)
+        val outlineLessons = lessonsOf(outline)
         combine(
             filters.flatMapLatest { pointFlow(it.kind) },
             pointsFlowOf { repos.study.knowledgeStates() },
             pointsFlowOf { repos.study.favorites() },
             filters,
         ) { points, states, favorites, filter ->
-            pointsUiState(level, courseId, filter, lessons, points, states, favorites)
+            val view = pointsUiState(level, courseId, filter, lessons, points, states, favorites)
+            // 「练这些」要求当前筛选里至少有一个考点能在目标级别课程里找到可判分的题。
+            val itemIds = itemIdsForPoints(
+                pointIds = view.rows.map { it.id }.distinct().take(MAX_PRACTICE_POINTS),
+                lessons = outlineLessons,
+            )
+            view.copy(practiceEnabled = itemIds.isNotEmpty())
         }
             .distinctUntilChanged()
             .collect { emit(it) }
@@ -122,14 +134,13 @@ internal class PointsModel(
         return PointsPracticeTarget(courseId, PlayIds.items(PRACTICE_KEY, itemIds))
     }
 
-    /** 当前类别（收藏 = 三类合并）的考点流。 */
+    /** 当前类别（收藏 = 按收藏 id 跨级别取的考点）的考点流。 */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun pointFlow(kind: String): Flow<List<KnowledgePoint>> = when (kind) {
-        FAVORITE_KIND -> combine(
-            pointsFlowOf { repos.syllabus.points(level, PointKind.WORD) },
-            pointsFlowOf { repos.syllabus.points(level, PointKind.CHAR) },
-            pointsFlowOf { repos.syllabus.points(level, PointKind.GRAMMAR) },
-        ) { words, chars, grammar -> words + chars + grammar }
+        // 收藏跨级别：低级别收藏也要显示，不能再按目标级别的 points(level, …) 过滤。
+        FAVORITE_KIND -> pointsFlowOf { repos.study.favorites() }
+            .distinctUntilChanged()
+            .mapLatest { ids -> loadPointsOrNull { repos.syllabus.pointsByIds(ids.toList()) }.orEmpty() }
 
         else -> pointsFlowOf { repos.syllabus.points(level, kind) }
     }

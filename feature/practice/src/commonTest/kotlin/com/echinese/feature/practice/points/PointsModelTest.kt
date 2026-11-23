@@ -241,8 +241,35 @@ class PointsModelTest {
 
         assertTrue(state.favorite)
         assertEquals(FAVORITE_KIND, state.kind)
-        assertEquals(listOf("W-1", "G-1"), state.rows.map { it.id })
+        assertEquals(listOf("W-1", "G-1", LOW_LEVEL_WORD_ID), state.rows.map { it.id })
+        assertEquals(3, state.count)
         assertTrue(state.practiceEnabled)
+    }
+
+    @Test
+    fun 收藏页跨级别显示低级别的词() = runTest {
+        val repos = fullPointsRepositories()
+
+        // 目标级别 HSK 3 的词汇列表里没有 HSK 2 的「你好」。
+        val words = PointsModel(repos, 3, PointKind.WORD).state.first()
+        assertFalse(words.rows.any { it.id == LOW_LEVEL_WORD_ID })
+
+        // 收藏页按收藏 id 取考点（pointsByIds），低级别收藏也要显示。
+        val favorites = PointsModel(repos, 3, FAVORITE_KIND).state.first()
+        val low = assertNotNull(favorites.rows.firstOrNull { it.id == LOW_LEVEL_WORD_ID })
+        assertEquals("你好", low.label)
+        assertEquals("nǐ hǎo", low.hint)
+    }
+
+    @Test
+    fun 收藏页不显示级别标签() = runTest {
+        val repos = fullPointsRepositories()
+
+        val favorite = PointsModel(repos, 3, FAVORITE_KIND).state.first()
+        val words = PointsModel(repos, 3, PointKind.WORD).state.first()
+
+        assertFalse(favorite.showLevelChip)
+        assertTrue(words.showLevelChip)
     }
 
     @Test
@@ -295,7 +322,7 @@ class PointsModelTest {
     }
 
     @Test
-    fun 没有可判分的题时不播放() = runTest {
+    fun 没有可判分的题时练这些置灰且不播放() = runTest {
         val repos = pointsRepositories(
             words = listOf(testWord("W-1", "碗", "wǎn", "mangkuk")),
             lessons = mapOf("L-3-04" to testLesson("L-3-04", listOf(testShowItem("Q-demo", "W-1")))),
@@ -303,7 +330,21 @@ class PointsModelTest {
         val model = PointsModel(repos, 3, PointKind.WORD)
 
         val state = model.state.first()
-        assertTrue(state.practiceEnabled)
+        assertFalse(state.practiceEnabled)
+        assertNull(model.practice())
+    }
+
+    @Test
+    fun 收藏只有低级别时练这些置灰() = runTest {
+        val repos = pointsRepositories(
+            words = listOf(lowLevelWord()),
+            favorites = setOf(LOW_LEVEL_WORD_ID),
+        )
+        val model = PointsModel(repos, 3, FAVORITE_KIND)
+
+        val state = model.state.first()
+        assertEquals(listOf(LOW_LEVEL_WORD_ID), state.rows.map { it.id })
+        assertFalse(state.practiceEnabled)
         assertNull(model.practice())
     }
 
