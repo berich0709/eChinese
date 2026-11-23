@@ -75,7 +75,11 @@ private fun PrepHomeList(state: PrepHomeUiState, nav: Navigator) {
         }
         item(key = "mock_title") { MockHeader(state.mocks, s) }
         item(key = "mock") {
-            MockListCard(state.mocks) { paperId -> nav.go(Route.PaperRoute(paperId)) }
+            MockListCard(
+                mocks = state.mocks,
+                onOpen = { paperId -> nav.go(Route.PaperRoute(paperId)) },
+                onReport = { paperId -> nav.go(Route.PaperReportRoute(paperId)) },
+            )
         }
         if (state.showMockTip) {
             item(key = "mock_tip") { MockTip(s["exam.prep.mock_tip"]) }

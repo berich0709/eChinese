@@ -18,6 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.basic.Chip
+import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.basic.MiniBar
 import com.echinese.core.designsystem.components.button.PrimaryButton
@@ -140,9 +142,12 @@ internal fun MockHeader(mocks: List<MockPaperUi>, strings: Strings) {
     }
 }
 
-/** 模考列表卡：每行标题 + 上次成绩 / 题数与时长；点一行去对应模考卷。 */
+/** 做过的卷才有「看报告」入口（要有上次分数和交卷时间）；没做过的卷只能整行点进去开考。 */
+internal fun showReport(mock: MockPaperUi): Boolean = mock.taken
+
+/** 模考列表卡：每行标题 + 上次成绩 / 题数与时长；点一行去对应模考卷，做过的卷可点「看报告」。 */
 @Composable
-internal fun MockListCard(mocks: List<MockPaperUi>, onOpen: (String) -> Unit) {
+internal fun MockListCard(mocks: List<MockPaperUi>, onOpen: (String) -> Unit, onReport: (String) -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     ECard(
@@ -161,7 +166,7 @@ internal fun MockListCard(mocks: List<MockPaperUi>, onOpen: (String) -> Unit) {
             } else {
                 mocks.forEachIndexed { index, mock ->
                     if (index > 0) Divider()
-                    MockRow(mock, onOpen)
+                    MockRow(mock, onOpen, onReport)
                 }
             }
         }
@@ -169,7 +174,7 @@ internal fun MockListCard(mocks: List<MockPaperUi>, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun MockRow(mock: MockPaperUi, onOpen: (String) -> Unit) {
+private fun MockRow(mock: MockPaperUi, onOpen: (String) -> Unit, onReport: (String) -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     Row(
@@ -193,7 +198,14 @@ private fun MockRow(mock: MockPaperUi, onOpen: (String) -> Unit) {
                 text = mockSubtitle(mock, s),
                 style = TextStyles.Small,
                 color = t.colors.muted,
-                maxLines = 1,
+                maxLines = 2,
+            )
+        }
+        if (showReport(mock)) {
+            Chip(
+                text = s["exam.prep.mock_report"],
+                tone = ChipTone.Brand,
+                onClick = { onReport(mock.id) },
             )
         }
         EIcon(EIcons.ChevR, t.colors.muted, size = 18.dp)
