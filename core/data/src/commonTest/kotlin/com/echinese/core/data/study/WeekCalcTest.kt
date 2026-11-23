@@ -313,4 +313,51 @@ class WeekCalcTest {
         assertEquals(0.0, report.scoreTo)
         assertEquals(7, report.dailyMinutes.size)
     }
+
+    @Test
+    fun 周报基线取周一前一天的快照_周一当天的快照只算周末() {
+        // 2026-W48 是 11-23（周一）到 11-29（周日）；11-22 是周一前一天。
+        val snapshots = mapOf(
+            "2026-11-22" to ScoreEstimate(level = 3, total = 100.0, totalMax = 300.0),
+            "2026-11-23" to ScoreEstimate(level = 3, total = 120.0, totalMax = 300.0),
+        )
+        val report = buildWeeklyReport(
+            week = "2026-W48",
+            goal = Goal(level = 3),
+            level = testLevel(),
+            points = testPoints(),
+            attempts = emptyList(),
+            completions = emptyList(),
+            familiar = emptySet(),
+            snapshots = snapshots,
+            nowMs = epoch(2026, 11, 23, 21),
+            zone = utc,
+        )
+
+        assertEquals(100.0, report.scoreFrom)
+        assertEquals(120.0, report.scoreTo)
+    }
+
+    @Test
+    fun 没有前一天快照时周报基线退回周一() {
+        val snapshots = mapOf(
+            "2026-11-23" to ScoreEstimate(level = 3, total = 120.0, totalMax = 300.0),
+            "2026-11-25" to ScoreEstimate(level = 3, total = 135.0, totalMax = 300.0),
+        )
+        val report = buildWeeklyReport(
+            week = "2026-W48",
+            goal = Goal(level = 3),
+            level = testLevel(),
+            points = testPoints(),
+            attempts = emptyList(),
+            completions = emptyList(),
+            familiar = emptySet(),
+            snapshots = snapshots,
+            nowMs = epoch(2026, 11, 23, 21),
+            zone = utc,
+        )
+
+        assertEquals(120.0, report.scoreFrom)
+        assertEquals(135.0, report.scoreTo)
+    }
 }

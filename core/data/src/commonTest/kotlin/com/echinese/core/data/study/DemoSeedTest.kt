@@ -137,6 +137,20 @@ class DemoSeedTest {
     }
 
     @Test
+    fun 周一载入后本周分数仍有可比基线() = runTest {
+        val store = MemoryStudyStore()
+        val (courses, syllabus) = demoContent()
+        // 周一 21:00：周初快照就是今天的，基线必须取前一天（周日）的快照。
+        val clock = FakeClock(demoEpoch(2026, 11, 23, 21, 0))
+        val repo = LocalStudyRepository(store, courses, syllabus, clock, demoZone)
+        DemoSeed(store, courses, syllabus, clock, demoZone).loadDemoHistory()
+
+        val report = repo.weeklyReport("2026-W48")
+        assertTrue(report.scoreFrom > 0.0, "周日快照应存在：${report.scoreFrom}")
+        assertTrue(report.scoreTo > report.scoreFrom, "周一也要有可比基线：${report.scoreFrom} → ${report.scoreTo}")
+    }
+
+    @Test
     fun clearAll清空学习记录且goal为空() = runTest {
         val store = MemoryStudyStore()
         val (courses, syllabus) = demoContent()

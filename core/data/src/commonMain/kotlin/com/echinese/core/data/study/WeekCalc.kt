@@ -273,7 +273,8 @@ private fun requiredMinutesToPass(
 
 /**
  * 周报：学习天数、分钟、本周首次掌握的词、周初 / 周末预计分数快照、7 天分钟。
- * [snapshots] 是本周内已有的预计分数快照（yyyy-MM-dd → ScoreEstimate）。
+ * [snapshots] 是本周内（外加周一前一天）的预计分数快照（yyyy-MM-dd → ScoreEstimate）；
+ * scoreFrom 优先取周一前一天的快照（B-22），scoreTo 只取本周最后一天。
  * newWords 用「周初状态未掌握、周末状态已掌握」的词数；familiar 的词周初就掌握，不算新学。
  */
 internal fun buildWeeklyReport(
@@ -319,7 +320,10 @@ internal fun buildWeeklyReport(
 
     val weekDates = dates.map { it.toString() }
     val weekSnapshots = snapshots.filterKeys { it in weekDates }.toSortedMap()
-    val scoreFrom = weekSnapshots[start.toString()]?.total
+    // B-22：周一当天的快照就是今天的，不能当基线；优先用周一前一天（周日）的快照。
+    // 没有前一天快照时退回周一快照，再退回本周第一条；scoreTo 仍只从本周取。
+    val scoreFrom = snapshots[start.minus(1, DateTimeUnit.DAY).toString()]?.total
+        ?: weekSnapshots[start.toString()]?.total
         ?: weekSnapshots.values.firstOrNull()?.total
         ?: 0.0
     // Q-06 ②：scoreTo 用本周最后一天（最新）的快照，而不是只认周日那一天。

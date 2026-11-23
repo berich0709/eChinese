@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
  * 学习 Tab 首页（P05）的状态与计算。
  *
  * 数据只来自 RepositoriesV2：goal / scoreEstimate / today / lessonProgress / dailySummaries /
- * courseForLevel + outline。日期一律按设备时区算日历日（Dates.kt），「本周」从周一的分数快照算增量；
+ * courseForLevel + outline。日期一律按设备时区算日历日（Dates.kt），「本周」从周一前一天（周日）的分数快照算增量；
  * 界面只渲染 [StudyHomeUiState]，不含任何仓库调用。
  */
 
@@ -154,10 +154,12 @@ internal class StudyHomeModel(
     ): StudyHomeUiState {
         val nowMs = clock.nowMs()
         val todayDate = localDate(nowMs, zone).toString()
-        val weekStart = weekStartDate(nowMs, zone).toString()
+        val weekStart = weekStartDate(nowMs, zone)
+        // B-22：基线取周一前一天的快照，所以历史多取一天；没有时 weekBaseline 退回周一。
+        val baselineFrom = weekStart.minus(1, DateTimeUnit.DAY).toString()
         val plan = orNull { repos.study.today(todayDate) } ?: TodayPlanV2(date = todayDate, minutes = 0)
-        val summaries = orNull { repos.study.dailySummaries(weekStart, todayDate) } ?: DailySummaries()
-        val history = orNull { repos.study.scoreHistory(weekStart, todayDate) }.orEmpty()
+        val summaries = orNull { repos.study.dailySummaries(weekStart.toString(), todayDate) } ?: DailySummaries()
+        val history = orNull { repos.study.scoreHistory(baselineFrom, todayDate) }.orEmpty()
         val progressById = progress.associateBy { it.lessonId }
         val lesson = firstUnfinishedLesson(outline, progressById, goal.startLessonId)
         val unit = currentUnit(outline, lesson)
@@ -168,7 +170,7 @@ internal class StudyHomeModel(
             examDaysLeft = examDaysLeft(goal.examDate, nowMs, zone),
             streakDays = summaries.streakDays,
             score = score,
-            weekGain = weeklyGain(score, history.firstOrNull { it.at == weekStart }),
+            weekGain = weeklyGain(score, weekBaseline(history, weekStart)),
             today = TodayCardUi(
                 date = plan.date.ifBlank { todayDate },
                 minutes = plan.minutes,
@@ -264,10 +266,20 @@ internal fun passFraction(estimate: ScoreEstimate): Float? {
     return (passLine / estimate.totalMax).toFloat().coerceIn(0f, 1f)
 }
 
-/** 本周增量：当前预计分数减本周第一天快照；缺任一端时不显示。 */
+/** 本周增量：当前预计分数减本周基线快照（周一前一天，没有则周一）；缺任一端时不显示。 */
 internal fun weeklyGain(current: ScoreEstimate?, weekStart: ScoreEstimate?): Int? {
     if (current == null || weekStart == null) return null
     return (current.total - weekStart.total).roundToInt()
+}
+
+/**
+ * 本周基线快照（B-22）：优先周一前一天（周日）的快照，没有时退回周一当天的快照；
+ * 都没有时为 null（首页不显示本周增量）。
+ */
+internal fun weekBaseline(history: List<ScoreEstimate>, weekStart: LocalDate): ScoreEstimate? {
+    val previousDay = weekStart.minus(1, DateTimeUnit.DAY).toString()
+    return history.firstOrNull { it.at == previousDay }
+        ?: history.firstOrNull { it.at == weekStart.toString() }
 }
 
 /**

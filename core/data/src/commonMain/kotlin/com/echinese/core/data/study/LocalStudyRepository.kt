@@ -306,13 +306,13 @@ class LocalStudyRepository(
     override suspend fun weeklyReport(week: String): WeeklyReport {
         val goal = _goal.value
         val todayDate = localDateOf(clock.nowMs(), zone)
-        // 本周的 scoreTo 需要今天的快照：没有 collector 时也在这里补一次。
+        // scoreTo 需要今天的快照（没有 collector 时也补一次）；基线多读周一前一天（B-22）。
         if (weekContains(week, todayDate)) goal?.let { currentEstimate(it) }
         val start = isoWeekStart(week)
         val snapshots = if (start == null) {
             emptyMap()
         } else {
-            dateRange(start, start.plus(6, DateTimeUnit.DAY))
+            dateRange(start.plus(-1, DateTimeUnit.DAY), start.plus(6, DateTimeUnit.DAY))
                 .mapNotNull { date -> loadScoreSnapshot(store, date.toString())?.let { date.toString() to it } }
                 .toMap()
         }

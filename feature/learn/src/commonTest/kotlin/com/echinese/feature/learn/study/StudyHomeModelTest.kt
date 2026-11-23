@@ -10,6 +10,7 @@ import com.echinese.core.model.v2.TodayReason
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -53,6 +54,27 @@ class StudyHomeModelTest {
     fun 本周没有周初快照时不显示增量() {
         assertNull(weeklyGain(testScore(142.0, "2026-11-25"), null))
         assertNull(weeklyGain(null, testScore(131.0, "2026-11-23")))
+    }
+
+    @Test
+    fun 本周基线优先用周一前一天的快照() {
+        val history = listOf(
+            testScore(120.0, "2026-11-22"),
+            testScore(131.0, "2026-11-23"),
+            testScore(142.0, "2026-11-25"),
+        )
+        assertEquals(testScore(120.0, "2026-11-22"), weekBaseline(history, LocalDate(2026, 11, 23)))
+    }
+
+    @Test
+    fun 没有前一天快照时本周基线退回周一() {
+        val history = listOf(
+            testScore(131.0, "2026-11-23"),
+            testScore(142.0, "2026-11-25"),
+        )
+        assertEquals(testScore(131.0, "2026-11-23"), weekBaseline(history, LocalDate(2026, 11, 23)))
+        // 本周之前也没有快照时不显示增量。
+        assertNull(weekBaseline(history, LocalDate(2026, 11, 30)))
     }
 
     @Test
