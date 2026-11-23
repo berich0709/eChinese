@@ -219,9 +219,9 @@
             {
               "kind": "dialogue",
               "summary": {
-                "id": "Teks · 2 soal",
-                "en": "Text · 2 tasks",
-                "zh": "课文 · 2 题"
+                "id": "5 kalimat dialog · pemahaman",
+                "en": "5-line dialogue · comprehension",
+                "zh": "情景对话 5 句 · 理解判断"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -229,9 +229,9 @@
             {
               "kind": "words",
               "summary": {
-                "id": "Kata baru · 3 soal",
-                "en": "New words · 3 tasks",
-                "zh": "生词 · 3 题"
+                "id": "halo, guru, murid …",
+                "en": "hello, teacher, student …",
+                "zh": "你好、老师、学生 …"
               },
               "itemCount": 3,
               "estMinutes": 6
@@ -239,9 +239,9 @@
             {
               "kind": "grammar",
               "summary": {
-                "id": "Tata bahasa · 2 soal",
-                "en": "Grammar · 2 tasks",
-                "zh": "语法 · 2 题"
+                "id": "Kalimat 是",
+                "en": "The 是 sentence",
+                "zh": "是字句"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -249,9 +249,9 @@
             {
               "kind": "practice",
               "summary": {
-                "id": "Latihan · 2 soal",
-                "en": "Practice · 2 tasks",
-                "zh": "练习 · 2 题"
+                "id": "pilih ganda · susun aksara",
+                "en": "multiple choice · build characters",
+                "zh": "多选 · 组字"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -259,9 +259,9 @@
             {
               "kind": "quiz",
               "summary": {
-                "id": "Kuis · 3 soal",
-                "en": "Quiz · 3 tasks",
-                "zh": "小测 · 3 题"
+                "id": "menyimak · arti · isian",
+                "en": "listening · meaning · fill-in",
+                "zh": "听力判断 · 选义 · 填空"
               },
               "itemCount": 3,
               "estMinutes": 3
@@ -301,9 +301,9 @@
             {
               "kind": "dialogue",
               "summary": {
-                "id": "Teks · 2 soal",
-                "en": "Text · 2 tasks",
-                "zh": "课文 · 2 题"
+                "id": "5 kalimat dialog · pemahaman",
+                "en": "5-line dialogue · comprehension",
+                "zh": "情景对话 5 句 · 理解判断"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -311,9 +311,9 @@
             {
               "kind": "words",
               "summary": {
-                "id": "Kata baru · 3 soal",
-                "en": "New words · 3 tasks",
-                "zh": "生词 · 3 题"
+                "id": "marga, bernama, kenal …",
+                "en": "surname, named, know …",
+                "zh": "姓、叫、认识 …"
               },
               "itemCount": 3,
               "estMinutes": 6
@@ -321,9 +321,9 @@
             {
               "kind": "grammar",
               "summary": {
-                "id": "Tata bahasa · 2 soal",
-                "en": "Grammar · 2 tasks",
-                "zh": "语法 · 2 题"
+                "id": "的: kepemilikan",
+                "en": "的: possession",
+                "zh": "的：所属关系"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -331,9 +331,9 @@
             {
               "kind": "practice",
               "summary": {
-                "id": "Latihan · 2 soal",
-                "en": "Practice · 2 tasks",
-                "zh": "练习 · 2 题"
+                "id": "mencocokkan · susun aksara",
+                "en": "matching · build characters",
+                "zh": "配对 · 组字"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -341,9 +341,9 @@
             {
               "kind": "quiz",
               "summary": {
-                "id": "Kuis · 3 soal",
-                "en": "Quiz · 3 tasks",
-                "zh": "小测 · 3 题"
+                "id": "kalimat · menyimak · isian",
+                "en": "sentence · listening · fill-in",
+                "zh": "选句 · 听力判断 · 填空"
               },
               "itemCount": 3,
               "estMinutes": 3
@@ -385,9 +385,9 @@
             {
               "kind": "dialogue",
               "summary": {
-                "id": "Teks · 2 soal",
-                "en": "Text · 2 tasks",
-                "zh": "课文 · 2 题"
+                "id": "5 kalimat dialog · pemahaman",
+                "en": "5-line dialogue · comprehension",
+                "zh": "情景对话 5 句 · 理解判断"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -395,9 +395,9 @@
             {
               "kind": "words",
               "summary": {
-                "id": "Kata baru · 3 soal",
-                "en": "New words · 3 tasks",
-                "zh": "生词 · 3 题"
+                "id": "negara, Tiongkok, bahasa Mandarin …",
+                "en": "country, China, Chinese …",
+                "zh": "国家、中国、汉语 …"
               },
               "itemCount": 3,
               "estMinutes": 6
@@ -405,9 +405,9 @@
             {
               "kind": "grammar",
               "summary": {
-                "id": "Tata bahasa · 2 soal",
-                "en": "Grammar · 2 tasks",
-                "zh": "语法 · 2 题"
+                "id": "会: kemampuan",
+                "en": "会: ability",
+                "zh": "会：能力"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -415,9 +415,9 @@
             {
               "kind": "practice",
               "summary": {
-                "id": "Latihan · 2 soal",
-                "en": "Practice · 2 tasks",
-                "zh": "练习 · 2 题"
+                "id": "pilih ganda · baca ulang",
+                "en": "multiple choice · read aloud",
+                "zh": "多选 · 跟读"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -425,9 +425,9 @@
             {
               "kind": "quiz",
               "summary": {
-                "id": "Kuis · 3 soal",
-                "en": "Quiz · 3 tasks",
-                "zh": "小测 · 3 题"
+                "id": "nada · menyimak · isian",
+                "en": "tones · listening · fill-in",
+                "zh": "辨调 · 听力判断 · 填空"
               },
               "itemCount": 3,
               "estMinutes": 3
@@ -674,9 +674,9 @@
             {
               "kind": "dialogue",
               "summary": {
-                "id": "Teks · 1 soal",
-                "en": "Text · 1 tasks",
-                "zh": "课文 · 1 题"
+                "id": "5 kalimat dialog · pemahaman",
+                "en": "5-line dialogue · comprehension",
+                "zh": "情景对话 5 句 · 理解判断"
               },
               "itemCount": 1,
               "estMinutes": 4
@@ -684,9 +684,9 @@
             {
               "kind": "words",
               "summary": {
-                "id": "Kata baru · 7 soal",
-                "en": "New words · 7 tasks",
-                "zh": "生词 · 7 题"
+                "id": "menu, nasi, mi …",
+                "en": "menu, rice, noodles …",
+                "zh": "菜单、米饭、面条 …"
               },
               "itemCount": 7,
               "estMinutes": 7
@@ -694,9 +694,9 @@
             {
               "kind": "grammar",
               "summary": {
-                "id": "Tata bahasa · 3 soal",
-                "en": "Grammar · 3 tasks",
-                "zh": "语法 · 3 题"
+                "id": "一 + kata penggolong + kata benda",
+                "en": "Number + measure word + noun",
+                "zh": "一 + 量词 + 名词"
               },
               "itemCount": 3,
               "estMinutes": 5
@@ -704,9 +704,9 @@
             {
               "kind": "practice",
               "summary": {
-                "id": "Latihan · 5 soal",
-                "en": "Practice · 5 tasks",
-                "zh": "练习 · 5 题"
+                "id": "pilih ganda · susun aksara · komponen · jiplak · baca",
+                "en": "multiple choice · characters · components · tracing · reading",
+                "zh": "多选 · 组字 · 部件 · 描红 · 跟读"
               },
               "itemCount": 5,
               "estMinutes": 5
@@ -714,9 +714,9 @@
             {
               "kind": "quiz",
               "summary": {
-                "id": "Kuis · 4 soal",
-                "en": "Quiz · 4 tasks",
-                "zh": "小测 · 4 题"
+                "id": "menyimak · arti · isian",
+                "en": "listening · meaning · fill-in",
+                "zh": "听力判断 · 选义 · 填空"
               },
               "itemCount": 4,
               "estMinutes": 4
@@ -764,9 +764,9 @@
             {
               "kind": "dialogue",
               "summary": {
-                "id": "Teks · 2 soal",
-                "en": "Text · 2 tasks",
-                "zh": "课文 · 2 题"
+                "id": "5 kalimat dialog · pemahaman",
+                "en": "5-line dialogue · comprehension",
+                "zh": "情景对话 5 句 · 理解判断"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -774,9 +774,9 @@
             {
               "kind": "words",
               "summary": {
-                "id": "Kata baru · 3 soal",
-                "en": "New words · 3 tasks",
-                "zh": "生词 · 3 题"
+                "id": "masakan, enak, pedas …",
+                "en": "dish, tasty, spicy …",
+                "zh": "菜、好吃、辣 …"
               },
               "itemCount": 3,
               "estMinutes": 6
@@ -784,9 +784,9 @@
             {
               "kind": "grammar",
               "summary": {
-                "id": "Tata bahasa · 2 soal",
-                "en": "Grammar · 2 tasks",
-                "zh": "语法 · 2 题"
+                "id": "想 + kata kerja",
+                "en": "想 + verb: wanting to",
+                "zh": "想 + 动词"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -794,9 +794,9 @@
             {
               "kind": "practice",
               "summary": {
-                "id": "Latihan · 2 soal",
-                "en": "Practice · 2 tasks",
-                "zh": "练习 · 2 题"
+                "id": "pilih ganda · susun aksara",
+                "en": "multiple choice · build characters",
+                "zh": "多选 · 组字"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -804,9 +804,9 @@
             {
               "kind": "quiz",
               "summary": {
-                "id": "Kuis · 3 soal",
-                "en": "Quiz · 3 tasks",
-                "zh": "小测 · 3 题"
+                "id": "menyimak · arti · isian",
+                "en": "listening · meaning · fill-in",
+                "zh": "听力判断 · 选义 · 填空"
               },
               "itemCount": 3,
               "estMinutes": 3
@@ -850,9 +850,9 @@
             {
               "kind": "dialogue",
               "summary": {
-                "id": "Teks · 2 soal",
-                "en": "Text · 2 tasks",
-                "zh": "课文 · 2 题"
+                "id": "5 kalimat dialog · pemahaman",
+                "en": "5-line dialogue · comprehension",
+                "zh": "情景对话 5 句 · 理解判断"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -860,9 +860,9 @@
             {
               "kind": "words",
               "summary": {
-                "id": "Kata baru · 3 soal",
-                "en": "New words · 3 tasks",
-                "zh": "生词 · 3 题"
+                "id": "uang, yuan, berapa …",
+                "en": "money, yuan, how much …",
+                "zh": "钱、块、多少 …"
               },
               "itemCount": 3,
               "estMinutes": 6
@@ -870,9 +870,9 @@
             {
               "kind": "grammar",
               "summary": {
-                "id": "Tata bahasa · 2 soal",
-                "en": "Grammar · 2 tasks",
-                "zh": "语法 · 2 题"
+                "id": "多少 / 几: menanyakan jumlah",
+                "en": "多少 / 几: asking quantity",
+                "zh": "多少 / 几：问数量"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -880,9 +880,9 @@
             {
               "kind": "practice",
               "summary": {
-                "id": "Latihan · 2 soal",
-                "en": "Practice · 2 tasks",
-                "zh": "练习 · 2 题"
+                "id": "mencocokkan · susun aksara",
+                "en": "matching · build characters",
+                "zh": "配对 · 组字"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -890,9 +890,9 @@
             {
               "kind": "quiz",
               "summary": {
-                "id": "Kuis · 3 soal",
-                "en": "Quiz · 3 tasks",
-                "zh": "小测 · 3 题"
+                "id": "menyimak · arti · isian",
+                "en": "listening · meaning · fill-in",
+                "zh": "听力判断 · 选义 · 填空"
               },
               "itemCount": 3,
               "estMinutes": 3
@@ -1108,9 +1108,9 @@
             {
               "kind": "dialogue",
               "summary": {
-                "id": "Teks · 2 soal",
-                "en": "Text · 2 tasks",
-                "zh": "课文 · 2 题"
+                "id": "5 kalimat dialog · pemahaman",
+                "en": "5-line dialogue · comprehension",
+                "zh": "情景对话 5 句 · 理解判断"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -1118,9 +1118,9 @@
             {
               "kind": "words",
               "summary": {
-                "id": "Kata baru · 3 soal",
-                "en": "New words · 3 tasks",
-                "zh": "生词 · 3 题"
+                "id": "bandara, taksi, naik …",
+                "en": "airport, taxi, take …",
+                "zh": "机场、出租车、坐 …"
               },
               "itemCount": 3,
               "estMinutes": 6
@@ -1128,9 +1128,9 @@
             {
               "kind": "grammar",
               "summary": {
-                "id": "Tata bahasa · 2 soal",
-                "en": "Grammar · 2 tasks",
-                "zh": "语法 · 2 题"
+                "id": "坐 + kendaraan + 去",
+                "en": "坐 + transport + 去",
+                "zh": "坐 + 交通工具 + 去"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -1138,9 +1138,9 @@
             {
               "kind": "practice",
               "summary": {
-                "id": "Latihan · 2 soal",
-                "en": "Practice · 2 tasks",
-                "zh": "练习 · 2 题"
+                "id": "pilih ganda · baca ulang",
+                "en": "multiple choice · read aloud",
+                "zh": "多选 · 跟读"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -1148,9 +1148,9 @@
             {
               "kind": "quiz",
               "summary": {
-                "id": "Kuis · 3 soal",
-                "en": "Quiz · 3 tasks",
-                "zh": "小测 · 3 题"
+                "id": "menyimak · arti · isian",
+                "en": "listening · meaning · fill-in",
+                "zh": "听力判断 · 选义 · 填空"
               },
               "itemCount": 3,
               "estMinutes": 3
@@ -1190,9 +1190,9 @@
             {
               "kind": "dialogue",
               "summary": {
-                "id": "Teks · 2 soal",
-                "en": "Text · 2 tasks",
-                "zh": "课文 · 2 题"
+                "id": "5 kalimat dialog · pemahaman",
+                "en": "5-line dialogue · comprehension",
+                "zh": "情景对话 5 句 · 理解判断"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -1200,9 +1200,9 @@
             {
               "kind": "words",
               "summary": {
-                "id": "Kata baru · 3 soal",
-                "en": "New words · 3 tasks",
-                "zh": "生词 · 3 题"
+                "id": "kereta bawah tanah, kereta, jalan …",
+                "en": "subway, train, walk …",
+                "zh": "地铁、火车、走 …"
               },
               "itemCount": 3,
               "estMinutes": 6
@@ -1210,9 +1210,9 @@
             {
               "kind": "grammar",
               "summary": {
-                "id": "Tata bahasa · 2 soal",
-                "en": "Grammar · 2 tasks",
-                "zh": "语法 · 2 题"
+                "id": "坐 + kendaraan + 去",
+                "en": "坐 + transport + 去",
+                "zh": "坐 + 交通工具 + 去"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -1220,9 +1220,9 @@
             {
               "kind": "practice",
               "summary": {
-                "id": "Latihan · 2 soal",
-                "en": "Practice · 2 tasks",
-                "zh": "练习 · 2 题"
+                "id": "pilih ganda · baca ulang",
+                "en": "multiple choice · read aloud",
+                "zh": "多选 · 跟读"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -1230,9 +1230,9 @@
             {
               "kind": "quiz",
               "summary": {
-                "id": "Kuis · 3 soal",
-                "en": "Quiz · 3 tasks",
-                "zh": "小测 · 3 题"
+                "id": "nada · arti · isian",
+                "en": "tones · meaning · fill-in",
+                "zh": "辨调 · 选义 · 填空"
               },
               "itemCount": 3,
               "estMinutes": 3
@@ -1272,9 +1272,9 @@
             {
               "kind": "dialogue",
               "summary": {
-                "id": "Teks · 2 soal",
-                "en": "Text · 2 tasks",
-                "zh": "课文 · 2 题"
+                "id": "5 kalimat dialog · pemahaman",
+                "en": "5-line dialogue · comprehension",
+                "zh": "情景对话 5 句 · 理解判断"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -1282,9 +1282,9 @@
             {
               "kind": "words",
               "summary": {
-                "id": "Kata baru · 3 soal",
-                "en": "New words · 3 tasks",
-                "zh": "生词 · 3 题"
+                "id": "bank, rumah sakit, sekolah …",
+                "en": "bank, hospital, school …",
+                "zh": "银行、医院、学校 …"
               },
               "itemCount": 3,
               "estMinutes": 6
@@ -1292,9 +1292,9 @@
             {
               "kind": "grammar",
               "summary": {
-                "id": "Tata bahasa · 2 soal",
-                "en": "Grammar · 2 tasks",
-                "zh": "语法 · 2 题"
+                "id": "……的时候: ketika",
+                "en": "……的时候: when",
+                "zh": "……的时候"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -1302,9 +1302,9 @@
             {
               "kind": "practice",
               "summary": {
-                "id": "Latihan · 2 soal",
-                "en": "Practice · 2 tasks",
-                "zh": "练习 · 2 题"
+                "id": "mencocokkan · baca ulang",
+                "en": "matching · read aloud",
+                "zh": "配对 · 跟读"
               },
               "itemCount": 2,
               "estMinutes": 4
@@ -1312,9 +1312,9 @@
             {
               "kind": "quiz",
               "summary": {
-                "id": "Kuis · 3 soal",
-                "en": "Quiz · 3 tasks",
-                "zh": "小测 · 3 题"
+                "id": "menyimak · arti · isian",
+                "en": "listening · meaning · fill-in",
+                "zh": "听力判断 · 选义 · 填空"
               },
               "itemCount": 3,
               "estMinutes": 3

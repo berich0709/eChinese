@@ -75,6 +75,17 @@ class V2MockContentTest {
     }
 
     @Test
+    fun 环节摘要写内容描述且不再重复题数() {
+        // B-21：环节行副标题已有「N 题 · 约 M 分钟」，summary 再写题数会重复。
+        val placeholder = Regex("""^\S+ · \d+ (题|soal|tasks)$""")
+        val sections = outline.units.flatMap { it.lessons }.flatMap { it.sections }
+        val summaries = sections.flatMap { section -> section.summary.values.map { it.value } }
+        assertEquals(sections.size * 3, summaries.size, "每个环节的 summary 要有印尼语、英语、中文")
+        assertTrue(summaries.none { it.isBlank() }, "环节 summary 不能为空")
+        assertEquals(emptyList(), summaries.filter { placeholder.matches(it) })
+    }
+
+    @Test
     fun itemIdsAreUnique() {
         val ids = (lessonItems + paperItems).map { it.id }
         assertEquals(emptyList(), ids.groupBy { it }.filter { it.value.size > 1 }.keys.toList())
