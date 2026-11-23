@@ -1,13 +1,17 @@
 package com.echinese.engine.lesson
 
 import androidx.compose.runtime.Composable
+import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.mock.MockLearningRepository
+import com.echinese.core.data.mock.v2.MockSpeechRepository
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.content.ScoringSpec
 import com.echinese.core.model.content.Step
 import com.echinese.core.model.score.ScoreResult
+import com.echinese.core.model.score.ScoreUpdate
 import com.echinese.core.platform.fake.FakeClock
+import com.echinese.engine.scoring.api.PendingScoreService
 import com.echinese.engine.scoring.api.ScoringEngine
 import com.echinese.engine.scoring.rules.builtInRules
 import com.echinese.engine.step.api.Resolution
@@ -17,6 +21,9 @@ import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -26,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** 假插件：作答是选项 id，编码成 {"answer": id}。 */
@@ -47,6 +55,23 @@ private object FakeCard : StepPlugin<Unit, Unit> {
     @Composable override fun Content(payload: Unit, state: StepUiState<Unit>, host: StepHost) {}
 }
 
+/** 记录提交的待出分服务；测试用 [backfill] 手动回填工单。 */
+private class FakePendingScores : PendingScoreService {
+    // 发一条回填后关闭：会话里的订阅协程随之结束，测试不会留下长期挂起的子协程。
+    private val updatesChannel = Channel<ScoreUpdate>(Channel.BUFFERED)
+    override val updates: Flow<ScoreUpdate> = updatesChannel.receiveAsFlow()
+    val submitted = mutableListOf<ScoreResult.Pending>()
+
+    override fun submit(pending: ScoreResult.Pending, spec: JsonObject, response: JsonObject) {
+        submitted += pending
+    }
+
+    suspend fun backfill(ticket: String, result: ScoreResult = ScoreResult.Graded(score = 1.0)) {
+        updatesChannel.send(ScoreUpdate(ticket, result))
+        updatesChannel.close()
+    }
+}
+
 class LessonSessionTest {
     private fun q(id: String, answer: String = "b", skippable: String? = null) = Step(
         id = id, type = "single_choice", skippable = skippable,
@@ -60,6 +85,8 @@ class LessonSessionTest {
         mode: StepMode = StepMode.Learn,
         progressBefore: Int = 0,
         retry: Boolean = false,
+        pending: PendingScoreService? = null,
+        speech: SpeechRepository? = null,
     ) = LessonSession(
         Lesson("ls-1", steps = steps.toList()),
         catalog,
@@ -70,6 +97,8 @@ class LessonSessionTest {
         mode = mode,
         progressBefore = progressBefore,
         retry = retry,
+        pending = pending,
+        speech = speech,
     )
 
     @Test fun 没有作答不能检查() = runTest {
@@ -188,6 +217,77 @@ class LessonSessionTest {
         advanceUntilIdle()
         assertEquals(listOf("answer", "complete"), learning.events.map { it.kind })
         assertEquals(JsonObject(mapOf("answer" to JsonPrimitive("b"))), learning.events.first().response)
+    }
+
+    @Test fun 跟读申诉用待出分票据落库并记事件() = runTest {
+        val speech = MockSpeechRepository()
+        val pending = FakePendingScores()
+        val s = session(
+            Step("p1", "single_choice", scoring = ScoringSpec("remote")),
+            pending = pending,
+            speech = speech,
+        )
+        s.onResponse("b"); s.check()
+        val ticket = assertNotNull(assertIs<ScoreResult.Pending>(s.state.value.result).ticket)
+        assertEquals(ticket, pending.submitted.single().ticket)
+
+        // Mock 评分回填后仍停在这一题：申诉要能被认到（评测 id 用待出分票据兜底）。
+        pending.backfill(ticket)
+        advanceUntilIdle()
+        assertIs<ScoreResult.Graded>(s.state.value.result)
+
+        s.event("appeal", mapOf("index" to "3"))
+        advanceUntilIdle()
+
+        assertEquals(listOf(MockSpeechRepository.Appeal(ticket, listOf(3))), speech.appeals)
+        val appeal = learning.events.single { it.kind == "appeal" }
+        assertEquals(JsonPrimitive("3"), appeal.extra?.get("index"))
+    }
+
+    @Test fun 跟读申诉优先用事件里的评测id() = runTest {
+        val speech = MockSpeechRepository()
+        val s = session(q("1"), speech = speech)
+        s.event("appeal", mapOf("assessmentId" to "mock-speech-1f", "index" to "0"))
+        advanceUntilIdle()
+        assertEquals(listOf(MockSpeechRepository.Appeal("mock-speech-1f", listOf(0))), speech.appeals)
+    }
+
+    @Test fun Preview模式不上报申诉也不记事件() = runTest {
+        val speech = MockSpeechRepository()
+        val s = session(
+            Step("p1", "single_choice", scoring = ScoringSpec("remote")),
+            mode = StepMode.Preview,
+            speech = speech,
+        )
+        s.onResponse("b"); s.check()
+        s.event("appeal", mapOf("index" to "3"))
+        advanceUntilIdle()
+        assertTrue(speech.appeals.isEmpty())
+        assertTrue(learning.events.isEmpty())
+    }
+
+    @Test fun 换题后票据清空申诉不落库() = runTest {
+        val speech = MockSpeechRepository()
+        val pending = FakePendingScores()
+        val s = session(
+            Step("p1", "single_choice", scoring = ScoringSpec("remote")),
+            q("2"),
+            pending = pending,
+            speech = speech,
+        )
+        s.onResponse("b"); s.check()
+        val ticket = assertNotNull(assertIs<ScoreResult.Pending>(s.state.value.result).ticket)
+        pending.backfill(ticket)
+        advanceUntilIdle()
+        assertIs<ScoreResult.Graded>(s.state.value.result)
+
+        s.next()
+        assertEquals("2", s.state.value.step.id)
+        s.event("appeal", mapOf("index" to "3"))
+        advanceUntilIdle()
+
+        assertTrue(speech.appeals.isEmpty())
+        assertEquals("appeal", learning.events.single { it.kind == "appeal" }.kind)
     }
 
     @Test fun 三种语言的文案键完整() = assertEquals(emptyList(), LessonStrings.problems())

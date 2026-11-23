@@ -161,7 +161,7 @@ class AppGraph(
     /** AI 老师：演示阶段用 Mock（预设回复逐字流出），接入服务端代理后只换实现。 */
     val ai: AiService = MockAiService(platform.device.online, platform.clock)
     /** 课时播放器入口：学习、复习、班级作业共用。 */
-    val lessons = LessonRuntime(catalog, scoring, repos, platform, pendingScores, ai)
+    val lessons = LessonRuntime(catalog, scoring, repos, platform, pendingScores, ai, speech = v2.speech)
     /** 考试引擎入口：模考、分部练、定级测试、班级统一考试共用。 */
     val exams = ExamRuntime(catalog, scoring, repos, platform)
     /** 导航状态：App 渲染它，平台壳的系统返回键调 [NavState.backOrExit]。 */

@@ -25,6 +25,7 @@ class LessonHost(
     override val mode: StepMode get() = session.mode
     override fun onResponse(response: Any?) = session.onResponse(response)
     override fun requestSubmit() = session.check()
+    override fun event(kind: String, extra: Map<String, String>) = session.event(kind, extra)
     override suspend fun lookup(char: String): DictEntry? = dictionary.lookup(char)
     override fun optionRenderer(type: String): OptionRenderer? = catalog.options[type]
 }
