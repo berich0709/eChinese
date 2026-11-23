@@ -7,7 +7,9 @@ import com.echinese.core.model.v2.KnowledgePoint
 import com.echinese.core.model.v2.KnowledgeState
 import com.echinese.core.model.v2.LessonOutline
 import com.echinese.core.model.v2.LessonProgress
+import com.echinese.core.model.v2.PointKind
 import com.echinese.core.model.v2.SectionKind
+import com.echinese.core.model.v2.pointKindOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -63,6 +65,7 @@ internal data class CourseLessonUiState(
     val mastered: Int = 0,
     val pointCount: Int = 0,
     val words: List<CoursePointUi> = emptyList(),
+    val chars: List<CoursePointUi> = emptyList(),
     val grammar: List<CoursePointUi> = emptyList(),
     val sections: List<CourseSectionUi> = emptyList(),
     val action: CourseLessonAction = CourseLessonAction(CourseLessonActionKind.Start),
@@ -127,6 +130,10 @@ internal fun courseLessonState(
     val pointIds = lesson.newPointIds.distinct()
     val byId = points.associateBy { it.id }
     val tagged = pointIds.mapNotNull { id -> byId[id]?.let(::coursePointUi) }
+    // 词一行、汉字一行：本课单字词已经占用的字（如 W-杯 与 C-杯 同时出现）只在词行显示，汉字行不再重复。
+    val words = tagged.filter { !it.grammar && pointKindOf(it.id) != PointKind.CHAR }
+    val singleCharWords = words.map { it.hanzi }.filter { it.length == 1 }.toSet()
+    val chars = tagged.filter { pointKindOf(it.id) == PointKind.CHAR && it.hanzi !in singleCharWords }
     return CourseLessonUiState(
         loaded = true,
         order = lesson.order,
@@ -135,7 +142,8 @@ internal fun courseLessonState(
         estMinutes = lesson.estMinutes,
         mastered = pointIds.count { states[it]?.mastered == true },
         pointCount = pointIds.size,
-        words = tagged.filterNot { it.grammar },
+        words = words,
+        chars = chars,
         grammar = tagged.filter { it.grammar },
         sections = sections,
         action = courseLessonAction(done),

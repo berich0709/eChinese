@@ -180,7 +180,7 @@ internal fun heroMeta(state: CourseLessonUiState, strings: Strings): String =
         strings.format("learn.lessonpage.mastery", state.mastered, state.pointCount)
     }
 
-/** 「本课学什么」：新词标签（汉字 + 拼音，可点去词条）与语法标签。 */
+/** 「本课学什么」：词标签（汉字 + 拼音，可点去词条）、汉字标签（不是本课单字词的字）与语法标签。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CourseLearnCard(state: CourseLessonUiState, onPoint: (String) -> Unit) {
@@ -192,7 +192,7 @@ private fun CourseLearnCard(state: CourseLessonUiState, onPoint: (String) -> Uni
         padding = PaddingValues(t.spacing.lg),
     ) {
         Column {
-            if (state.words.isEmpty() && state.grammar.isEmpty()) {
+            if (state.words.isEmpty() && state.chars.isEmpty() && state.grammar.isEmpty()) {
                 EText(
                     text = s["learn.lessonpage.no_points"],
                     style = TextStyles.Small,
@@ -210,6 +210,28 @@ private fun CourseLearnCard(state: CourseLessonUiState, onPoint: (String) -> Uni
                         Chip(
                             text = pointLabel(point, s.lang),
                             tone = ChipTone.Brand,
+                            onClick = { onPoint(point.id) },
+                        )
+                    }
+                }
+            }
+            if (state.chars.isNotEmpty()) {
+                EText(
+                    text = s["learn.lessonpage.hanzi"],
+                    modifier = Modifier.padding(top = t.spacing.md),
+                    style = TextStyles.Small,
+                    color = t.colors.muted,
+                    maxLines = 1,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(top = t.spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(t.spacing.sm),
+                ) {
+                    state.chars.forEach { point ->
+                        Chip(
+                            text = pointLabel(point, s.lang),
+                            tone = ChipTone.Grey,
                             onClick = { onPoint(point.id) },
                         )
                     }

@@ -102,9 +102,31 @@ class CourseLessonModelTest {
         val state = courseLessonState(lesson, progress = null, states = states, points = points)
 
         assertEquals(listOf("菜单", "碗"), state.words.map { it.hanzi })
+        assertTrue(state.chars.isEmpty())
         assertEquals(listOf("一 + 量词 + 名词"), state.grammar.map { it.title[Langs.ZH] })
         assertEquals("菜单 càidān", pointLabel(state.words.first(), Langs.ID))
         assertEquals("一 + 量词 + 名词", pointLabel(state.grammar.first(), Langs.ID))
+    }
+
+    @Test
+    fun 汉字行只列不是本课单字词的字() {
+        val lesson = lesson.copy(
+            newPointIds = listOf("W-杯", "W-菜单", "C-杯", "C-菜", "C-茶", "C-喝", "G-3-量词-01"),
+        )
+        val points = points + listOf(
+            KnowledgePoint.Word(id = "W-杯", level = 3, hanzi = "杯", pinyin = "bēi"),
+            KnowledgePoint.Char(id = "C-杯", level = 3, char = "杯", pinyin = listOf("bēi")),
+            KnowledgePoint.Char(id = "C-菜", level = 3, char = "菜", pinyin = listOf("cài")),
+            KnowledgePoint.Char(id = "C-茶", level = 3, char = "茶", pinyin = listOf("chá")),
+            KnowledgePoint.Char(id = "C-喝", level = 3, char = "喝", pinyin = listOf("hē")),
+        )
+
+        val state = courseLessonState(lesson, progress = null, states = states, points = points)
+
+        assertEquals(listOf("杯", "菜单"), state.words.map { it.hanzi })
+        assertEquals(listOf("菜", "茶", "喝"), state.chars.map { it.hanzi })
+        assertEquals("喝 hē", pointLabel(state.chars.last(), Langs.ID))
+        assertEquals(listOf("一 + 量词 + 名词"), state.grammar.map { it.title[Langs.ZH] })
     }
 
     @Test
