@@ -87,7 +87,7 @@
   <div class="top">
     <span class="logo">e</span>
     <h1>eChinese<br>为印尼人做的 HSK 提分 App</h1>
-    <div class="sub">设计思路、产品结构与真机实际运行（v2 · v0.2 真机版）</div>
+    <div class="sub">设计思路、产品结构与真机实际运行（v2 · v0.3 投资人演示版）</div>
     <p class="lead" style="margin-top:14pt">这份文档说明三件事：<b>我们为什么这样设计</b>（定位、用户、竞品与设计决定）、<b>设计具体是什么</b>（信息架构、一节课、提分算法、数据与接口、技术架构），以及<b>现在真机上实际跑成什么样</b>（逐屏截图与已知问题）。最后是开发方式和下一版（v0.3，投资人演示版）计划。</p>
   </div>
   <div class="phones">
@@ -157,7 +157,7 @@
       <h3>现在做到哪</h3>
       <ul>
         <li>v2 真机版可运行：<b>6 条核心流程全部走通</b>（首次使用、今天、学一课、知识库、分项与模考、周报分享）。</li>
-        <li>正在开发 <b>v0.3（投资人演示版）</b>：演示数据、真实 HSK 3 题型、计划倒推、若干细节。</li>
+        <li><b>v0.3（投资人演示版）已完成</b>（2026-11-23）：演示数据一键载入、新版 HSK 3 八个题型、计划按及格线倒推、结果页「每天 Y 分钟可到及格线」、跟随系统语言等；真机集成走查无 P0 / P1，配 5 分钟演示脚本（<code>docs/演示脚本-v0.3.md</code>）。</li>
       </ul>
     </div>
   </div>
@@ -358,21 +358,21 @@
 <section class="chapter">
   <div class="chap-no">07</div>
   <h1>六条核心流程（真机截图）</h1>
-  <p class="lead">以下截图全部来自 Android 真机上的 v2 版本（2026-11-22 晚），演示内容为 HSK 3 课程（3 单元 9 课）。界面语言为中文，讲解语言为印尼语。</p>
+  <p class="lead">以下截图全部来自 Android 真机上的 v0.3（2026-11-23），演示内容为 HSK 3 课程（3 单元 9 课）。界面语言为中文，讲解语言为印尼语。F2、F4–F6 为「我的 → 演示专区 → 载入 3 周学习记录」之后的状态；F1 为清空记录后的新用户。</p>
 
   <h3>F1 首次使用（约 3 分钟）</h3>
   <p>欢迎（选界面语言）→ 登录 → 目标（HSK 几级、考期、每天几分钟；每级用考纲描述「约 1000 个词、210 个语法点，能……」）→ 5 题快速测试 → 结果：预计分数、及格线、差距、起点课、每周计划。</p>
   <div class="grid w6">
     <div class="fig"><img src="img/welcome.jpg"><div class="cap"><b>欢迎</b><br>选界面语言</div></div>
     <div class="fig"><img src="img/login.jpg"><div class="cap"><b>登录</b><br>WhatsApp 验证码优先</div></div>
-    <div class="fig"><img src="img/goal.jpg"><div class="cap"><b>目标</b><br>级别、考期、每天分钟</div></div>
+    <div class="fig"><img src="img/goal.jpg"><div class="cap"><b>目标</b><br>级别、考期（还有 20 天）、每天分钟</div></div>
     <div class="fig"><img src="img/quick.jpg"><div class="cap"><b>快速测试</b><br>听力题，可「现在不方便听」</div></div>
     <div class="fig"><img src="img/correct.jpg"><div class="cap"><b>即时反馈</b><br>答对 +10，附讲解</div></div>
-    <div class="fig"><img src="img/result.jpg"><div class="cap"><b>结果与计划</b><br>143 / 300，还差 37 分</div></div>
+    <div class="fig"><img src="img/result.jpg"><div class="cap"><b>结果与计划</b><br>80 / 300；按每天 5 分钟到不了及格 → 「每天 15 分钟可到」一键改</div></div>
   </div>
 
   <h3>F2 每天（10–15 分钟）</h3>
-  <p>首页「今天 · 12 分钟 · 预计 +10 分」→ ① 复习（到期的考点、上次做错的题，标「复习」）→ ② 新课的一个环节 → ③ 最弱题型的提分练习 → 完成页：用时、学会的考点、预计分数变化。</p>
+  <p>首页「预计分数 145 / 300 · 还差 35 分」「今天 · 10 分钟 · 预计 +3.3 分」→ ① 复习（到期的考点、上次做错的题，标「复习」）→ ② 新课的一个环节 → ③ 最弱题型的提分练习 → 完成页：用时、学会的考点、预计分数变化。</p>
   <div class="grid w4">
     <div class="fig"><img src="img/home.jpg"><div class="cap"><b>首页</b><br>预计分数卡 + 今天卡 + 继续学习</div></div>
     <div class="fig"><img src="img/review_tag.jpg"><div class="cap"><b>复习题</b><br>带「复习」标签</div></div>
@@ -394,7 +394,7 @@
   </div>
   <div class="grid w6">
     <div class="fig"><img src="img/grammar.jpg"><div class="cap"><b>语法讲解</b><br>印尼语对比 + 常错</div></div>
-    <div class="fig"><img src="img/pitfall.jpg"><div class="cap"><b>答错反馈</b><br>正确答案 + 印尼学员常错</div></div>
+    <div class="fig"><img src="img/pitfall.jpg"><div class="cap"><b>答错反馈</b><br>印尼语讲解 + 印尼学员常错 ✗ / ✓</div></div>
     <div class="fig"><img src="img/match.jpg"><div class="cap"><b>配对</b><br>配完自动判分</div></div>
     <div class="fig"><img src="img/proto_P14.jpg"><div class="cap"><span class="tag">原型</span> <b>完成页</b><br>142 → 146 +4</div></div>
   </div>
@@ -406,6 +406,7 @@
     <div class="fig"><img src="img/word.jpg"><div class="cap"><b>词条</b><br>发音、掌握度、收藏</div></div>
     <div class="fig"><img src="img/word2.jpg"><div class="cap"><b>词条（下半）</b><br>例句、搭配、复习状态</div></div>
     <div class="fig"><img src="img/gpoint.jpg"><div class="cap"><b>语法点</b><br>句型、对比、常错、例句</div></div>
+    <div class="fig"><img src="img/favorites.jpg"><div class="cap"><b>收藏</b><br>5 个词 →「练这些」</div></div>
   </div>
 </section>
 
@@ -413,8 +414,9 @@
   <h3>F5 备考</h3>
   <p>备考 Tab：预计分数（听、读、写分项，标「估算」）、考纲覆盖、分项练习、模考 → 计时模考（按部分交卷）→ 报告：总分、分项、失分最多的考点 →「加入今天」。</p>
   <div class="grid w5">
-    <div class="fig"><img src="img/prep.jpg"><div class="cap"><b>备考首页</b><br>分项、覆盖、模考</div></div>
-    <div class="fig"><img src="img/drills.jpg"><div class="cap"><b>分项练习</b><br>按部分 / 题型</div></div>
+    <div class="fig"><img src="img/prep.jpg"><div class="cap"><b>备考首页</b><br>146 分、最弱听力、覆盖、模考</div></div>
+    <div class="fig"><img src="img/score_detail.jpg"><div class="cap"><b>预计分数</b><br>新版 HSK 3 八个题型 × 权重</div></div>
+    <div class="fig"><img src="img/drills.jpg"><div class="cap"><b>分项练习</b><br>每题型正确率，标「最弱」</div></div>
     <div class="fig"><img src="img/mock.jpg"><div class="cap"><b>模考</b><br>倒计时、按部分锁定、标记</div></div>
     <div class="fig"><img src="img/mock_report.jpg"><div class="cap"><b>模考报告</b><br>失分考点 → 加入今天</div></div>
   </div>
@@ -422,12 +424,12 @@
   <h3>F6 家长</h3>
   <p>我的 → 本周周报（学习天数、时长、学会的词、预计分数变化、每天分钟）→ 分享给家长（系统分享面板，WhatsApp 优先；家长打开链接即可看，不用装 App）。</p>
   <div class="grid w5">
-    <div class="fig"><img src="img/me.jpg"><div class="cap"><b>我的</b><br>目标、本周记录、提分曲线</div></div>
+    <div class="fig"><img src="img/me.jpg"><div class="cap"><b>我的</b><br>连续 7 天、提分曲线 8 周 +50</div></div>
     <div class="fig"><img src="img/weekly.jpg"><div class="cap"><b>周报</b><br>适合截图分享的卡片</div></div>
     <div class="fig"><img src="img/share.jpg"><div class="cap"><b>分享</b><br>系统分享面板</div></div>
     <div class="fig"><img src="img/proto_P25.jpg"><div class="cap"><span class="tag">原型</span> <b>周报</b><br>有 3 周数据时的样子</div></div>
   </div>
-  <div class="box gold small">真机上的周报和曲线目前是「新用户第 1 天」的数据（+0 分、曲线为空），这正是 v0.3 要加「演示数据」的原因（第 14 章）。</div>
+  <div class="box gold small">「我的」与周报为载入 3 周演示数据后的真机。截图当天是周一，周报「本周」只有 1 天、提分 0 分（B-22，下一版让演示数据覆盖周初）。</div>
 </section>
 
 <!-- ============ 8 一节课 ============ -->
@@ -687,7 +689,7 @@ mastery ≥ 0.8 或用户标记「已熟悉」= 已掌握</div>
 <section class="chapter">
   <div class="chap-no">13</div>
   <h1>真机走查：现在跑成什么样</h1>
-  <p class="lead">2026-11-22 在 Android 真机上从新用户开始完整走了 F1–F6。结论：<b class="ok">六条流程都能走通</b>；有一些缺陷和细节问题，已经分类并安排进 v0.3。如实列出如下。</p>
+  <p class="lead">两轮真机走查：2026-11-22（v0.2，从新用户走 F1–F6）发现的问题安排进了 v0.3；2026-11-23（v0.3，Q-11 集成走查）按演示脚本两条路线走完，<b class="ok">无 P0 / P1</b>，剩余问题排下一版。如实列出如下。</p>
   <h3>已经做好的</h3>
   <ul>
     <li>首次使用：目标页用考纲描述每一级；5 题测试后给出预计分数、及格线、差距、起点课和每周计划。</li>
@@ -697,7 +699,7 @@ mastery ≥ 0.8 或用户标记「已熟悉」= 已掌握</div>
     <li>备考：预计分数分项、考纲覆盖、分项练习、30 分钟计时模考（按部分锁定、标记、未答提醒）、模考报告与失分考点。</li>
     <li>周报与分享：系统分享面板可分享到 WhatsApp 等。</li>
   </ul>
-  <h3>发现的问题（节选）</h3>
+  <h3>v0.2 走查发现的问题（节选，均已在 v0.3 修复）</h3>
   <table>
     <tr><th style="width:8%">类型</th><th>现象</th><th style="width:22%">处理</th></tr>
     <tr><td><span class="tag red">A</span></td><td>判断题答错时「正确答案：false」（应为「错」）</td><td>v0.3 Q-05</td></tr>
@@ -709,11 +711,20 @@ mastery ≥ 0.8 或用户标记「已熟悉」= 已掌握</div>
     <tr><td><span class="tag gray">E</span></td><td>演示账号数据全空（周报 +0、曲线空），给投资人看不出价值</td><td>v0.3 Q-01、Q-02 演示数据</td></tr>
     <tr><td><span class="tag gold">B</span></td><td>界面为中文时，部分翻译也显示成中文（应按讲解语言，即印尼语）；填空题句号单独换行</td><td>下一版</td></tr>
   </table>
+  <h3>v0.3 集成走查（2026-11-23）</h3>
+  <table>
+    <tr><th style="width:8%">类型</th><th>现象</th><th style="width:22%">处理</th></tr>
+    <tr><td><span class="tag red">A</span></td><td>载入演示数据后「我的」页收藏 5 个，收藏页却为空：演示收藏的是 HSK 1/2 的词，收藏页只按目标级别取考点</td><td>演示数据已改为 HSK 3 的词；收藏页跨级别为 B-19</td></tr>
+    <tr><td><span class="tag gold">B</span></td><td>备考页「上次 138 分」点不进模考报告，只能重新开考</td><td>B-20，下一版</td></tr>
+    <tr><td><span class="tag gold">B</span></td><td>课页环节行标题与副标题重复题数；周一演示周报「0 分 · 1 天」</td><td>B-21、B-22，下一版</td></tr>
+    <tr><td><span class="tag gold">B</span></td><td>演示内容只有 9 课：每天 15 分钟几乎总能达标，要选 5 分钟 + 最近考期才看到「每天 Y 分钟可到及格线」</td><td>演示脚本按此设定；内容补课后自然消失</td></tr>
+    <tr><td><span class="tag gray">—</span></td><td>其余走通：跟随系统中文、今天 → 答错讲解、退出保存、8 题型分项、最快提分、模考计时、曲线 8 周 +50、周报分享、快速测试 5 题 → 结果 → 第一课</td><td>通过</td></tr>
+  </table>
   <div class="grid w4">
     <div class="fig"><img src="img/tf_wrong.jpg"><div class="cap"><span class="tag red">A</span> 正确答案显示 false</div></div>
     <div class="fig"><img src="img/reorder.jpg"><div class="cap"><span class="tag red">A</span> 只有「翻译成中文」，看不到原句</div></div>
     <div class="fig"><img src="img/drills.jpg"><div class="cap"><span class="tag red">A</span> 每部分只有 1 个题型</div></div>
-    <div class="fig"><img src="img/weekly.jpg"><div class="cap"><span class="tag gray">E</span> 新用户周报全是 0</div></div>
+    <div class="fig"><img src="img/result_fixed.jpg"><div class="cap"><span class="tag ok">v0.3</span> 点「改成每天 15 分钟」后：每周 2 课、255 分</div></div>
   </div>
 </section>
 
@@ -721,8 +732,8 @@ mastery ≥ 0.8 或用户标记「已熟悉」= 已掌握</div>
 <section class="chapter">
   <div class="chap-no">14</div>
   <h1>下一步：v0.3 与路线图</h1>
-  <h3>v0.3：投资人演示版（开发中）</h3>
-  <p>目标：6 条主流程在真机上顺畅、看起来像真产品，配一份 5 分钟演示脚本。</p>
+  <h3>v0.3：投资人演示版（已完成，2026-11-23）</h3>
+  <p>目标：6 条主流程在真机上顺畅、看起来像真产品，配一份 5 分钟演示脚本。11 张卡全部完成并合并；Release 包 2.4 MB。</p>
   <table>
     <tr><th style="width:10%">卡</th><th>内容</th></tr>
     <tr><td>Q-01 / Q-02</td><td>「我的」页演示专区：一键载入「已学 3 周」的学习记录（首页、曲线、周报、模考报告都有真实感的数据），或清空回到新用户</td></tr>
@@ -732,7 +743,7 @@ mastery ≥ 0.8 或用户标记「已熟悉」= 已掌握</div>
     <tr><td>Q-06</td><td>考纲覆盖分母、当天分数快照、计划按及格线倒推、备考页成绩、漏答计错、定级不重复</td></tr>
     <tr><td>Q-07</td><td>结果页：达不到及格时告诉用户「每天 Y 分钟可以达到」并一键调整</td></tr>
     <tr><td>Q-08 – Q-10</td><td>Tab「备考」与模考页细节、首次打开跟随系统语言、课页词与字去重</td></tr>
-    <tr><td>Q-11</td><td>集成走查、投资人演示脚本、发版</td></tr>
+    <tr><td>Q-11</td><td>集成走查（两条路线走通）、投资人演示脚本 <code>docs/演示脚本-v0.3.md</code>、标签 v0.3</td></tr>
   </table>
   <h3>之后（到可商用 MVP）</h3>
   <table>
