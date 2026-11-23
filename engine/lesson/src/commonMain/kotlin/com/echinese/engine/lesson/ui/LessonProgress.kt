@@ -41,12 +41,14 @@ val LocalLessonProgressOffset = staticCompositionLocalOf { 0 }
 
 /**
  * 进度条值：已完成的步骤（含断点前的）除以整节课的总步数。
- * [resumeFrom] 为 0 时与 [LessonState.progress] 完全一致。
+ * 会话带 [LessonState.progressBefore] 时以它为准（续播、错题重做「总数 + N」都走这里）；
+ * 否则用旧的 [resumeFrom] 偏移。两者都为 0 时与 [LessonState.progress] 完全一致。
  */
 internal fun lessonProgress(state: LessonState, resumeFrom: Int): Float {
-    val total = state.total + resumeFrom
+    val before = if (state.progressBefore > 0) state.progressBefore else resumeFrom
+    val total = state.total + before
     if (total <= 0) return 1f
-    val done = resumeFrom + state.index + if (state.phase == StepPhase.Answering) 0 else 1
+    val done = before + state.index + if (state.phase == StepPhase.Answering) 0 else 1
     return (done.toFloat() / total).coerceIn(0f, 1f)
 }
 

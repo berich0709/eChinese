@@ -58,6 +58,7 @@ import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LocalLessonAi
 import com.echinese.engine.lesson.LessonSession
 import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.lesson.orderSections
 import com.echinese.engine.lesson.resultCue
 import com.echinese.engine.lesson.ui.ai.AiExplainSheet
 import com.echinese.engine.lesson.ui.ai.aiExplainRequest
@@ -108,9 +109,10 @@ fun LessonScreen(
     val tone = feedbackTone(state.result)
     val feedbackVisible = state.phase == StepPhase.Checked && state.answerable && tone != null
     val progressOffset = LocalLessonProgressOffset.current
-    // 环节标签：只显示本课出现过的环节；v1 内容没有 section，整行不渲染。
-    val sections = remember(state.lessonId, state.step.section) {
-        sectionsForLesson(state.lessonId, state.step.section)
+    // 环节标签：只显示本课出现过的环节（会话的 sections，续播 / 重做时宿主传整课的）；
+    // 今日计划、题组只给了当前环节时至少让它出现。v1 内容没有 section，整行不渲染。
+    val sections = remember(session.sections, state.step.section) {
+        orderSections(session.sections + listOfNotNull(state.step.section))
     }
     val chips = remember(sections, state.step.section) { sectionChips(sections, state.step.section) }
     val sectionLine = rememberSectionLine(
@@ -120,7 +122,7 @@ fun LessonScreen(
         index = state.index,
         phase = state.phase,
         // 续播和错题重做都不是从头按顺序进入环节，首帧不显示「环节 k / n」。
-        resumed = progressOffset > 0 || state.lessonId.endsWith(LessonRetrySuffix),
+        resumed = state.progressBefore > 0 || state.retry || progressOffset > 0 || state.lessonId.endsWith(LessonRetrySuffix),
     )
     val level = LocalMotion.current
     val stepSwap = remember(level) { MotionSpec.of(level).stepSwap }

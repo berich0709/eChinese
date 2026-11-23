@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.CompositionLocalProvider
+import com.echinese.core.designsystem.i18n.LocalExplainLang
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.LocalMotion
@@ -13,6 +14,7 @@ import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.designsystem.tokens.Tokens
+import com.echinese.core.model.LangCode
 
 /**
  * 界面字体（拉丁字母用圆体，见 docs/体感规范.md 第 4 节）。字体文件由平台壳提供（Android：res/font），
@@ -27,11 +29,14 @@ fun ETheme(
     strings: Strings = Strings.Empty,
     motion: MotionLevel = MotionLevel.Full,
     fontFamily: FontFamily? = null,
+    /** 讲解语言（LocalExplainLang）；不传时跟界面语言一致。 */
+    explainLang: LangCode? = null,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalTokens provides tokens,
         LocalStrings provides strings,
+        LocalExplainLang provides (explainLang ?: strings.lang),
         LocalMotion provides motion,
         LocalUiFont provides fontFamily,
         LocalTextSelectionColors provides TextSelectionColors(tokens.colors.brand, tokens.colors.brandSoft),

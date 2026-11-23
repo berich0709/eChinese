@@ -1,8 +1,10 @@
 package com.echinese.engine.lesson
 
 import com.echinese.core.data.api.LearningRepository
+import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.content.Step
+import com.echinese.core.model.v2.SectionKind
 import com.echinese.core.model.learning.EventContext
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.score.ScoreResult
@@ -41,9 +43,17 @@ data class LessonState(
     val finished: Boolean = false,
     val startedAtMs: Long = 0,
     val finishedAtMs: Long = 0,
+    /** 本会话之前已完成的步数：续播 = 断点前的步数，错题重做 = 首轮整课的步数（进度条总数 + N）。 */
+    val progressBefore: Int = 0,
+    /** 错题重做：不计连对（XP 由 mode = Review 关掉）。 */
+    val retry: Boolean = false,
 ) {
     val step: Step get() = (resolution as? Resolution.Playable)?.step ?: (resolution as Resolution.Unsupported).step
-    val progress: Float get() = if (total == 0) 1f else (index + if (phase == StepPhase.Answering) 0 else 1).toFloat() / total
+    /** 进度：含 [progressBefore] 的整课位置，分母 = progressBefore + total。 */
+    val progress: Float get() {
+        val all = progressBefore + total
+        return if (all == 0) 1f else (progressBefore + index + if (phase == StepPhase.Answering) 0 else 1).toFloat() / all
+    }
     /** 作答类步骤要先有答案才能检查；展示类和不支持的步骤直接继续。 */
     val answerable: Boolean get() = (resolution as? Resolution.Playable)?.plugin?.answerable == true
     val canCheck: Boolean get() = answerable && phase == StepPhase.Answering && response != null
@@ -69,11 +79,26 @@ class LessonSession(
     private val xpPerCorrect: Int = 10,
     /** 待出分服务（跟读、写作）；为 null 时待出分的题保持「AI 评分中」。 */
     private val pending: PendingScoreService? = null,
+    /**
+     * 本课的环节（按 SectionKind 顺序、只含出现过的）。续播 / 错题重做的课只含剩余 / 错题步骤，
+     * 宿主要传整课的环节，标签行才完整（B-2）。
+     */
+    val sections: List<String> = lessonSections(lesson.steps),
+    /** 见 [LessonState.progressBefore]。 */
+    progressBefore: Int = 0,
+    /** 见 [LessonState.retry]。 */
+    val retry: Boolean = false,
+    /** 跟读评测仓库：「我读对了」申诉（[event] 的 appeal）落库；为 null 时只记学习事件（B-5）。 */
+    private val speech: SpeechRepository? = null,
 ) {
     private val steps = lesson.steps
-    private val _state = MutableStateFlow(stateAt(0, LessonState(lesson.id, 0, steps.size, resolve(0), startedAtMs = clock.nowMs())))
+    private val _state = MutableStateFlow(
+        stateAt(0, LessonState(lesson.id, 0, steps.size, resolve(0), startedAtMs = clock.nowMs(), progressBefore = progressBefore, retry = retry)),
+    )
     val state: StateFlow<LessonState> = _state
     private var stepStartedMs = clock.nowMs()
+    /** 当前题提交后拿到的待出分票据（跟读评测 id），申诉时用；换题清空。 */
+    private var pendingTicket: String? = null
 
     init {
         // 待出分的题出分后：如果还停在这一题，就把结果换成分数（反馈浮层随之更新）
@@ -112,13 +137,33 @@ class LessonSession(
             result = result,
             answered = s.answered + if (graded != null) 1 else 0,
             correct = s.correct + if (ok) 1 else 0,
-            combo = if (graded == null) s.combo else if (ok) s.combo + 1 else 0,
+            // 错题重做不计连对（09 第四节）
+            combo = if (retry || graded == null) s.combo else if (ok) s.combo + 1 else 0,
             xp = s.xp + gain,
             xpGain = gain,
             wrongStepIds = if (graded != null && !ok) s.wrongStepIds + playable.step.id else s.wrongStepIds,
         )
         record("answer", playable.step, json, result)
-        if (result is ScoreResult.Pending) pending?.submit(result, playable.step.scoring?.spec ?: kotlinx.serialization.json.JsonObject(emptyMap()), json)
+        if (result is ScoreResult.Pending) {
+            pendingTicket = result.ticket
+            pending?.submit(result, playable.step.scoring?.spec ?: kotlinx.serialization.json.JsonObject(emptyMap()), json)
+        }
+    }
+
+    /**
+     * 插件 / 宿主上报的学习事件（lookup、add_word、ask_ai、appeal……）：记一条事件（Preview 模式忽略）。
+     * [EVENT_APPEAL]（跟读「我读对了」）另外调用 [speech] 的申诉：评测 id 取 extra 的 [EXTRA_ASSESSMENT_ID]，
+     * 没有就用本题提交时的待出分票据；字序号取 extra 的 [EXTRA_INDEX]。两者缺一就只记事件。
+     */
+    fun event(kind: String, extra: Map<String, String> = emptyMap()) {
+        if (mode == StepMode.Preview) return
+        val s = _state.value
+        record(kind, s.step, null, s.result, extra)
+        if (kind != EVENT_APPEAL) return
+        val assessmentId = extra[EXTRA_ASSESSMENT_ID] ?: pendingTicket ?: return
+        val index = extra[EXTRA_INDEX]?.toIntOrNull() ?: return
+        val repo = speech ?: return
+        scope.launch { repo.appeal(assessmentId, listOf(index)) }
     }
 
     /** 继续：进入下一个没被跳过的步骤；没有了就结束。 */
@@ -140,6 +185,7 @@ class LessonSession(
         var i = s.index + 1
         while (i < steps.size && steps[i].skippable != null && steps[i].skippable in s.skippedCategories) i++
         stepStartedMs = clock.nowMs()
+        pendingTicket = null
         _state.value = if (i >= steps.size) {
             s.copy(finished = true, phase = StepPhase.Checked, finishedAtMs = clock.nowMs()).also {
                 record("complete", s.step, null, null, mapOf("stars" to it.stars.toString(), "xp" to it.xp.toString()))
@@ -173,4 +219,24 @@ class LessonSession(
         )
         scope.launch { learning.record(event) }
     }
+
+    companion object {
+        /** 跟读「我读对了」申诉事件（插件通过 StepHost.event 上报）。 */
+        const val EVENT_APPEAL = "appeal"
+        /** appeal 事件 extra：评测 id（判分结果 detail 里带的 assessmentId；缺失时用待出分票据）。 */
+        const val EXTRA_ASSESSMENT_ID = "assessmentId"
+        /** appeal 事件 extra：申诉的字序号（0 起）。 */
+        const val EXTRA_INDEX = "index"
+    }
+}
+
+/**
+ * 只保留步骤里出现过的环节：按 [SectionKind.ALL] 排序、去重，不认识的环节按出现顺序排在最后。
+ * 课时页的环节标签行、「环节 k / n」都按这个列表算；续播 / 重做时宿主用整课的步骤算好传给 [LessonSession.sections]。
+ */
+fun lessonSections(steps: List<Step>): List<String> = orderSections(steps.mapNotNull { it.section })
+
+fun orderSections(kinds: List<String>): List<String> {
+    val present = kinds.filter { it.isNotBlank() }.distinct()
+    return SectionKind.ALL.filter { it in present } + present.filter { it !in SectionKind.ALL }
 }

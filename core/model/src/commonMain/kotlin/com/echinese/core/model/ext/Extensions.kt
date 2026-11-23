@@ -116,4 +116,22 @@ interface Navigator {
     fun go(route: Route)
     fun back()
     fun switchTab(tab: String)
+
+    /**
+     * 清空所有 Tab 的返回栈，切到 [tab]，再依次压入 [routes]（一次更新，只播一次过渡）。
+     * 终态页（快速测试结果、引导结束）「回首页 / 从首页打开某页」用（缺陷 B-18）。
+     * 默认实现拆成 switchTab + go，只为测试桩兼容；shell 的实现必须原子完成并清掉其他 Tab 的栈。
+     */
+    fun replaceAll(tab: String, routes: List<Route> = emptyList()) {
+        switchTab(tab)
+        routes.forEach(::go)
+    }
+
+    /**
+     * 当前 Tab 出栈，直到栈顶满足 [predicate]（[inclusive] 为 true 时连它一起弹掉）；找不到时清到根页。
+     * 默认实现只退一级；shell 的实现按栈查找。
+     */
+    fun popTo(inclusive: Boolean = false, predicate: (Route) -> Boolean) {
+        back()
+    }
 }

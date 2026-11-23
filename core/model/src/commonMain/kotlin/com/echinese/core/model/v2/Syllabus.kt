@@ -70,6 +70,17 @@ data class Pitfall(
     val audience: String? = null,
 )
 
+/**
+ * 一笔的形状（坐标 0–100 的田字格）：[path] 为 SVG path，缺失时用 [median] 折线画；
+ * [median] 是按书写方向的中线点列 [[x, y], …]。与 interactions 描红题型的笔画数据同构，可直接拷贝。
+ */
+@Serializable
+data class StrokeShape(
+    val name: String = "",
+    val path: String? = null,
+    val median: List<List<Float>> = emptyList(),
+)
+
 /** 考点。JSON 用 "kind" 区分子类型；不认识的 kind 解析为 [Unknown]。 */
 @Serializable(with = KnowledgePointSerializer::class)
 sealed interface KnowledgePoint {
@@ -106,6 +117,8 @@ sealed interface KnowledgePoint {
         val readLevel: Int? = null,
         val writeLevel: Int? = null,
         val strokes: MediaRef? = null,
+        /** 笔顺（内嵌；与 stroke_trace 题型的 payload 同构）。空表示没有笔顺数据，字详情不显示笔顺卡（B-7）。 */
+        val strokeOrder: List<StrokeShape> = emptyList(),
         val componentIds: List<String> = emptyList(),
     ) : KnowledgePoint
 

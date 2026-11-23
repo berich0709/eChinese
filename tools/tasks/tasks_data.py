@@ -1375,6 +1375,119 @@ t(id="Q-11", ms="M11", owner="Claude", title="v0.3 集成走查与演示脚本",
   goal="真机走 F1–F6（新用户 + 载入演示数据两种状态），写 docs/演示脚本-v0.3.md（投资人演示 5 分钟路线），发版 v0.3。",
   accept=["真机 F1–F6 通过；演示脚本完成；标签 v0.3"])
 
+
+# ---------------- M12 v0.4 缺陷修复：v0.3 走查遗留（docs/缺陷清单.md B-2/3/5/7/8/18/19–22；契约部分 Claude 已改，见各卡 ctx） ----------------
+V4DOC = ("v0.4 目标：修掉 docs/缺陷清单.md 里的 10 个待修缺陷，不加新功能。每张卡先读缺陷行和 docs/sop/迭代记录.md「v0.3 集成走查」。"
+         "契约（core/model、core/data/api、LessonSession / LessonRuntime / LessonScreen、ETheme）已由 Claude 改好，卡里写了签名，不要再动。")
+
+t(id="Z-01", ms="M12", title="B-19 收藏页跨级别：按收藏 id 取考点", module=PRA, pkg="points", pre=["Q-11"], proto=["v2-P18"],
+  goal="收藏页（PointsRoute kind=favorite）现在只取目标级别的考点再按收藏过滤，收藏的低级别词不显示（「我的」页计 5 个、收藏页 0 个）。改成按收藏 id 取 pointsByIds，跨级别。",
+  ctx=[V4DOC,
+       "现状：PointsModel.kt pointFlow(FAVORITE_KIND) 用 repos.syllabus.points(level, WORD/CHAR/GRAMMAR) 三条流合并；PointsDomain.kt pointsView 再按 favorites 过滤",
+       "接口已有：SyllabusRepositoryV2.pointsByIds(ids)（core/data/api/RepositoriesV2.kt，找不到的跳过、顺序同 ids）；测试假仓库 PointsFixtures.kt 已实现",
+       "改法：FAVORITE_KIND -> pointsFlowOf { repos.study.favorites() }.distinctUntilChanged().mapLatest { ids -> pointsByIds(ids.toList()) }；pointsView 的收藏过滤保留（取消收藏即时剔除）",
+       "界面：state.favorite 时不显示「HSK {level}」级别标签（PointsScreen LessonFilters），课筛选只列目标级别课程里查得到的课（低级别收藏不参与课筛选，可接受）",
+       "已知限制（写进报告即可）：「练这些」只在目标级别课程里找题，低级别收藏找不到题时跳过；收藏全是低级别时 practice() 为 null → 按钮应禁用（practiceEnabled 按 itemIds 非空算）"],
+  reqs=["按上面改 PointsModel.pointFlow 与 PointsScreen 的级别标签", "practiceEnabled 改为「能找到至少一道题」，不再只看 rows 非空",
+        "单测：fixture 加一个 level=2 的词并收藏，断言收藏页 rows 含它；收藏页不显示级别标签"],
+  accept=["截图：points_favorites（含一个低级别收藏）", "单测通过；./ci.sh 六项 0"], ui=True)
+
+t(id="Z-02", ms="M12", title="B-20 备考页模考行加「看报告」", module=EXF, pkg="prep", pre=["Q-11"], proto=["v2-P20"],
+  goal="备考页模考行「上次 138 分 · 11月20日」只能整行点进去重新开考，没有入口看上次报告（P23 页面已有）。做过的卷在行里加「看报告」小按钮 → PaperReportRoute(paperId)。",
+  ctx=[V4DOC,
+       "现状：PrepPracticeCards.kt MockListCard / MockRow 只有整行 clickable → onOpen；PrepHomeScreen.kt 接 nav.go(Route.PaperRoute(paperId))",
+       "报告页：PaperReportEntry / PaperReportModel 按 paperId 读 PaperHistory.results(paperId, 2)；没有本机记录时显示 report_empty（可接受：taken 来自 PaperResultOverlay，内容自带成绩但本机无记录时会进空报告，报告里写明）",
+       "改法：MockListCard 加 onReport: (String) -> Unit；MockRow 在 mock.taken 时于副标题与 ChevR 之间放 designsystem 的 Chip(text = s[\"exam.prep.mock_report\"], tone = ChipTone.Brand, onClick = { onReport(mock.id) })，整行点击照旧开考；不要把副标题做成可点（命中区域太小）",
+       "PrepHomeScreen：MockListCard(state.mocks, onOpen = { nav.go(Route.PaperRoute(it)) }, onReport = { nav.go(Route.PaperReportRoute(it)) })",
+       "PrepStrings 三语：exam.prep.mock_report = Lihat laporan / View report / 看报告"],
+  reqs=["按上面改 3 个文件", "单测：只有 taken 的行有报告入口（抽成纯函数 showReport(mock)）；三语键一致", "重录 prep_home 截图（mock-hsk3-1 是做过的卷）"],
+  accept=["截图：prep_home（模考行带「看报告」）", "单测通过；./ci.sh 六项 0"], ui=True)
+
+t(id="Z-03", ms="M12", title="B-22 周报与首页「本周 +x」用周一前一天的快照做基线", module=DATA, pkg="study", pre=["Q-11"],
+  goal="周一时周初快照就是今天的快照（同一天后写覆盖先写），所以「本周 +0」、周报「0 分」——真实用户和演示数据都受影响，整周还少算周一的提分。基线改为「上周日（周一前一天）的快照」，没有时退回周一快照。",
+  ctx=[V4DOC,
+       "现状：StudyStorage.saveScoreSnapshot 按日期键覆盖；LocalStudyRepository.currentEstimate 每次重算覆盖当天；weeklyReport 只加载周一到周日 7 天（LocalStudyRepository ~306-318）；WeekCalc.buildWeeklyReport scoreFrom = weekSnapshots[start] ?: 本周第一条 ?: 0（~320-326）",
+       "首页：feature/learn/.../study/StudyHomeModel.kt ~157-171 scoreHistory(weekStart, today) 后 weeklyGain(score, history.firstOrNull { it.at == weekStart })",
+       "改法：① LocalStudyRepository 加载范围改为 start-1 天 … start+6 天；② WeekCalc scoreFrom = snapshots[start-1 天] ?: weekSnapshots[start] ?: 本周第一条 ?: 0（scoreTo 不变，只从本周取），更新注释；③ StudyHomeModel 取 scoreHistory(weekStart-1 天, today)，基线抽成纯函数 weekBaseline(history, weekStart)：前一天优先，没有退回周一；日期运算用 kotlinx.datetime，不用 java",
+       "DemoSeed 不用改：它已写了今天之前 20 天的快照"],
+  reqs=["按 ①②③ 改；MeLogic 的周报只消费 scoreFrom/scoreTo，自动跟着对",
+        "单测：WeekCalcTest 加「只有周日 100 和周一 120 的快照 → scoreFrom 100、scoreTo 120」和「没有前一天快照退回周一」；DemoSeedTest 加周一（FakeClock 2026-11-23 21:00）载入后 weeklyReport(2026-W48) scoreTo > scoreFrom；StudyHomeModelTest 加 weekBaseline 两条"],
+  extra_allow=["feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/study/StudyHomeModel.kt", "feature/learn/src/commonTest/kotlin/com/echinese/feature/learn/study/**"],
+  accept=["单测通过；./ci.sh 六项 0", "报告里写出周一场景的 scoreFrom/scoreTo 实际值"])
+
+t(id="Z-04", ms="M12", title="B-21 演示内容：环节 summary 不再重复题数；「口」释义字段修正", module=DATA, pkg="mock", pre=["Q-11"],
+  goal="课页环节行显示「课文 / 课文 · 2 题 / 2 题 · 约 4 分钟」：拼文案的代码没错，是 course-hsk3.json 45 个环节的 summary 都是「环节名 · N 题」占位文本。把 summary 改成真正的内容描述；顺带修 L-3-04.json「口」的 meaning id/zh 放反。",
+  ctx=[V4DOC,
+       "现状：CourseLessonScreen 三行 = sectionLabel(kind) / section.summary[lang] / sectionMeta(items, minutes)；summary 为空时第二行不显示",
+       "改法（只改数据）：core/data/mock/v2/course-hsk3.json 每个环节 summary 改成一句内容描述，三语，例如课文「情景对话 4 句 · 理解判断」/ \"4 kalimat dialog · pemahaman\" / \"4-line dialogue · comprehension\"；生词写本环节的词（「菜单、米饭、面条 …」）；语法写语法点名；练习 / 小测写题型（「填空、排序」）。不要再出现题数",
+       "tools/mock/gen_demo.py 不生成 summary，直接改 JSON",
+       "数据守护：core/data/src/commonTest/.../mock/V2MockContentTest.kt 加断言：没有 summary 匹配 ^\\S+ · \\d+ (题|soal|tasks)$",
+       "顺带：core/data/mock/v2/lessons/L-3-04.json 「口」的 meaning 现在是 {id:口, en:mouth, zh:mulut} → id:mulut, zh:口（嘴）"],
+  reqs=["45 个环节 summary 全部改掉（三语都改）", "守护断言", "「口」释义修正"],
+  extra_allow=["core/data/mock/v2/**"],
+  accept=["单测通过；./ci.sh 六项 0", "报告贴 3 个环节改前 / 改后的 summary"])
+
+t(id="Z-05", ms="M12", title="B-2 / B-3 课时页：环节标签按整课、重做进度条「总数 + N」、重做不计连对（宿主接线）", module=LRN, pkg="lesson", pre=["Q-11"],
+  goal="契约已改：LessonSession 有 sections / progressBefore / retry，LessonRuntime.Player 多了 sections / progressBefore / retry 参数，LessonState.progress 含 progressBefore，retry 时 combo 不增，课时页读 session.sections。本卡把宿主接上，并清掉旧的「按播放 id 推断环节」。",
+  ctx=[V4DOC,
+       "契约：LessonRuntime.Player(lesson, onClose, onFinished, mode, context, key, sections: List<String>? = null, progressBefore: Int = 0, retry: Boolean = false)；engine/lesson 根包 lessonSections(steps) / orderSections(kinds) 为 public",
+       "宿主 LessonEntry.kt（~162-203）：Playing（含续播）传 sections = lessonSections(data.fullLesson.steps)、progressBefore = data.resumeFrom；Retrying 传 sections = 整课的（同上）、progressBefore = data.fullLesson.steps.size、retry = true；LocalLessonProgressOffset 不再需要提供（lessonProgress 以 state.progressBefore 优先）",
+       "LessonSnapshot.kt snapshotProgress（~88、137-141）改用 state.progress 或传入 progressBefore，重做结束的冻结帧进度条不跳回",
+       "engine/lesson/ui/LessonSections.kt：删掉 sectionsForPlayId / sectionsForLesson（LessonScreen 已不用）；stepSourceTag 可保留按 #retry 后缀判断。LessonSectionsTest 里对应用例改成按步骤推断（例如只有 dialogue/words/quiz 的整课 → 3 个环节）",
+       "设计：docs/sop/09-一课的详细设计.md 第四节——重做「进度条总数 + N」「不计连对」；重做阶段标签行沿用整课环节"],
+  reqs=["LessonEntry / LessonSnapshot 接线", "LessonSections.kt 清理 + 测试更新",
+        "单测：LessonFlowTest 重做流程断言 progressBefore / retry；LessonSessionTest 加 retry=true 连对 3 题 combo 仍 0、progressBefore=10 且 N=3 时进度 10/13 → 11/13；LessonResumeTest 的 lessonProgress 断言同步"],
+  extra_allow=["engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/LessonSections.kt", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**"],
+  accept=["截图：lesson_retry（进度条分母 = 首轮 + N、无连对标签、标签行完整）", "单测通过；./ci.sh 六项 0"], ui=True)
+
+t(id="Z-06", ms="M12", title="B-18 Navigator.replaceAll / popTo 的 shell 实现 + 结果页清栈", module=SH, pkg="nav", pre=["Q-11"],
+  goal="契约已加 Navigator.replaceAll(tab, routes) / popTo(inclusive, predicate)（core/model ext/Extensions.kt，有默认实现）。shell 的 NavState 要原子实现并清掉所有 Tab 的栈；快速测试结果页用它回首页 / 开第一课。",
+  ctx=[V4DOC,
+       "NavState.kt：NavSnapshot(currentTab, stacks)，go / back / switchTab 都经 update；replaceAll = update { NavSnapshot(currentTab = tab, stacks = mapOf(tab to routes.filterNot { it is Route.TabRoute })) }（其他 Tab 的栈一起清）；popTo：当前栈 indexOfLast(predicate) 截断，找不到清为空",
+       "NavHost.kt NavGate（~218-232）必须显式转发两个方法并带 if (!locked)；App.kt loginNav / welcomeNav（~92-111）也转发给 graph.nav",
+       "结果页 feature/account/.../onboard/PlanResultEntry.kt：InterceptBack → nav.replaceAll(LEARN_TAB)；onStart → nav.replaceAll(LEARN_TAB, listOfNotNull(起点课 CourseLessonRoute))",
+       "过渡：NavTransition navFrameOf 按快照差异算，一次 update 只播一次"],
+  reqs=["NavState / NavGate / loginNav / welcomeNav 实现", "PlanResultEntry 改用 replaceAll",
+        "单测：NavStateTest 加 replaceAll 清空所有 Tab 并压入 routes、popTo inclusive / 找不到、TabRoute 被过滤；NavTransitionTest replaceAll 只一次过渡；PlanResultShotTest 加记录导航调用的桩，断言 replaceAll(learn, [CourseLessonRoute])"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "feature/account/src/commonMain/kotlin/com/echinese/feature/account/onboard/PlanResultEntry.kt", "feature/account/src/commonTest/**", "feature/account/src/jvmTest/**"],
+  accept=["单测通过；./ci.sh 六项 0", "报告写明：从「我的」Tab 进快速测试 → 结果页 → 开始第一课后，「我的」Tab 的栈为空"])
+
+t(id="Z-07", ms="M12", title="B-5 跟读申诉落库：LessonHost 转发事件 + 注入 SpeechRepository", module=LES, pkg="", pre=["Q-11"],
+  goal="跟读「我读对了」只改界面状态：LessonHost 没有重写 StepHost.event，事件被丢掉。契约已加 LessonSession.event(kind, extra)（appeal 时调 SpeechRepository.appeal(评测 id, [index])，评测 id 取 extra.assessmentId 或本题待出分票据）和 LessonRuntime(speech)。本卡接线。",
+  ctx=[V4DOC,
+       "LessonHost.kt（engine/lesson 根包，不在只读）：加 override fun event(kind: String, extra: Map<String, String>) = session.event(kind, extra)",
+       "shell/AppGraph.kt ~164：LessonRuntime(...) 加 speech = v2.speech（MockSpeechRepository）",
+       "副作用（预期内）：lookup / add_word / ask_ai / image_unavailable / unknown_stem 事件从此也会记进 DbLearningRepository 并参与同步——这是设计要的学习事件，不要过滤",
+       "插件侧不改：RecordContent 的 appealExtra 已带 index；assessmentId 由待出分票据兜底（Mock 评分 ticket）"],
+  reqs=["LessonHost.event 转发；AppGraph 注入",
+        "单测：LessonSessionTest 加——record 题 check() → Pending(ticket) → 回填 Graded → event(\"appeal\", {index=3}) → MockSpeechRepository.appeals == [(ticket, [3])] 且 learning 收到 kind=appeal 的事件；Preview 模式不调用；换题后票据清空（appeal 不调用）"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "engine/lesson/src/commonTest/**"],
+  accept=["单测通过；./ci.sh 六项 0"])
+
+t(id="Z-08", ms="M12", title="B-8 释义按讲解语言：页面改用 LocalExplainLang", module=PRA, pkg="points", pre=["Q-11"],
+  goal="设置已分 uiLang / explainLang，题目引擎走 StepHost.explainLang 是对的；但词条、知识库列表、课完成页生词、单元指南例句、考试宿主都按界面语言取内容翻译。契约已加 core:designsystem i18n/LocalExplainLang（ETheme 提供，App 传 settings.explainLang）。把下面调用点换成 LocalExplainLang.current。",
+  ctx=[V4DOC,
+       "要改的点：feature/practice points/PointDetailCards.kt ~64（PointTextCard）/ ~90（例句译文）/ ~232（常错说明）；PointDetailScreen.kt ~111 的 lang（含 ~128/154/157 显隐判断，~213/221 语法标题也按讲解语言）；PointsScreen.kt ~238-240 row.meaning；engine/lesson/ui/done/LessonDoneWords.kt ~69；feature/learn catalog/UnitGuideScreen.kt ~139；feature/exam run/ExamRunScreen.kt ~105-106 ExamHost(..., s.lang, ...) → LocalExplainLang.current（remember 的 key 一起换）",
+       "不改：题目说明 instruction、课程 / 单元 / 课标题、界面文案——仍按界面语言",
+       "截图测试里用 ETheme(strings = Strings(\"en\", …), explainLang = \"id\") 复现"],
+  reqs=["上面 6 处全部换掉", "单测 / 截图：PointsShotTest 加 uiLang=en、explainLang=id 的词条截图，断言释义是印尼语；ExamRunShotTest 断言插件收到的 explainLang 来自 LocalExplainLang"],
+  extra_allow=["engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/done/LessonDoneWords.kt", "engine/lesson/src/jvmTest/**",
+               "feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/catalog/UnitGuideScreen.kt", "feature/learn/src/jvmTest/**",
+               "feature/exam/src/commonMain/kotlin/com/echinese/feature/exam/run/ExamRunScreen.kt", "feature/exam/src/jvmTest/**"],
+  accept=["截图：point_detail_explain_id（界面英文、释义印尼语）", "单测通过；./ci.sh 六项 0"], ui=True)
+
+t(id="Z-09", ms="M12", title="B-7 字详情笔顺：StrokeOrderView 组件 + 笔顺卡 + 演示数据", module=DS, pkg="components/hanzi", pre=["Q-11"], proto=["v2-P19"],
+  goal="契约已加 core/model StrokeShape(name, path, median) 与 KnowledgePoint.Char.strokeOrder（openapi 同步）。做一个静态笔顺播放组件放 designsystem，字详情页显示笔顺卡，演示数据给若干字补笔顺。",
+  ctx=[V4DOC,
+       "组件 StrokeOrderView(strokes: List<StrokeShape>, modifier)：田字格 + 灰色全字模板 + 「播放」按钮逐笔上色（每笔 550ms，走 MotionSpec；MotionLevel.Off 直接显示全部）；绘制照搬 interactions/objective stroketrace/StrokeTraceCanvas.kt 的 drawGrid / strokeStyle / toRenderPath（path 解析失败退回 median 折线），去掉手势和墨迹。不要让 designsystem 依赖 interactions（R1 规则）",
+       "字详情：feature/practice points/PointDetailModel.kt 状态加 strokes: List<StrokeShape>（映射 point.strokeOrder）；PointDetailCards.kt 加 PointStrokeOrderCard；PointDetailScreen.kt 字分支在 levels 前插 item(key = \"strokes\")，strokes 为空不显示；PointsStrings 加 practice.points.detail.strokes 三语（Urutan goresan / Stroke order / 笔顺）",
+       "数据：core/data/mock/v2/points-hsk3.json 给 口 / 吃 / 茶 / 钱 等至少 6 个字补 strokeOrder，格式从 lessons/L-3-04.json「口」的 stroke_trace payload 拷贝（median 为 [[x,y],…]）",
+       "描红插件本次不改用新组件"],
+  reqs=["组件 + 字详情卡 + 文案 + 数据", "单测：PointDetailModelTest 字考点带 strokes；core/model commonTest：Char 带 / 不带 strokeOrder 都能解析；designsystem 截图：stroke_order（Motion Off 全部笔画）"],
+  extra_allow=["feature/practice/src/commonMain/kotlin/com/echinese/feature/practice/points/**", "feature/practice/src/commonTest/**", "feature/practice/src/jvmTest/**",
+               "core/data/mock/v2/points-hsk3.json", "core/model/src/commonTest/**"],
+  accept=["截图：stroke_order、point_detail_char（带笔顺卡）", "单测通过；./ci.sh 六项 0"], ui=True)
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册

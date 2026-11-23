@@ -114,7 +114,7 @@ fun App(
         LocalAppProgress provides graph.localProgress,
         LocalOnboardingStore provides onboarding,
     ) {
-        ETheme(tokens = Skins.byId(settings.skinId), strings = Strings(settings.uiLang, Plugins.strings), motion = motion, fontFamily = fontFamily) {
+        ETheme(tokens = Skins.byId(settings.skinId), strings = Strings(settings.uiLang, Plugins.strings), motion = motion, fontFamily = fontFamily, explainLang = settings.explainLang) {
             when {
                 showWelcome -> welcomeEntry!!.Content(Route.WelcomeRoute, welcomeNav)
                 gated -> loginEntry!!.Content(Route.LoginRoute("start"), loginNav)

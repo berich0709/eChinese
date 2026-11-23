@@ -1,5 +1,7 @@
 package com.echinese.engine.lesson.ui
 
+import com.echinese.engine.lesson.orderSections
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,18 +50,6 @@ internal data class SectionPosition(val number: Int, val total: Int)
 internal data class SectionChip(val kind: String, val done: Boolean, val current: Boolean)
 
 internal data class SectionLine(val kind: String, val position: SectionPosition)
-
-/**
- * 只保留步骤里出现过的环节：按 [LessonSectionOrder] 排序、去重，不认识的环节按出现顺序排在最后。
- * 单元测试按「出现过的环节」计算序号时用这个函数；课时页拿不到整课的步骤，见 [sectionsForLesson]。
- */
-internal fun lessonSections(steps: List<Step>): List<String> =
-    orderSections(steps.mapNotNull { it.section })
-
-internal fun orderSections(kinds: List<String>): List<String> {
-    val present = kinds.filter { it.isNotBlank() }.distinct()
-    return LessonSectionOrder.filter { it in present } + present.filter { it !in LessonSectionOrder }
-}
 
 /**
  * 由播放 id 推断本课包含哪些环节：

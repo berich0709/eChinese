@@ -553,7 +553,18 @@ components:
             readLevel: { type: integer }
             writeLevel: { type: [integer, 'null'] }
             strokes: { $ref: '#/components/schemas/MediaRef' }
+            strokeOrder:
+              description: 内嵌笔顺（0–100 田字格坐标）；空表示没有笔顺数据
+              type: array
+              items: { $ref: '#/components/schemas/StrokeShape' }
             componentIds: { type: array, items: { type: string } }
+    StrokeShape:
+      type: object
+      required: [median]
+      properties:
+        name: { type: string }
+        path: { type: string, description: SVG path；缺失时客户端用 median 折线画 }
+        median: { type: array, description: 书写方向的中线点列 [[x, y], …], items: { type: array, items: { type: number } } }
     GrammarPoint:
       allOf:
         - $ref: '#/components/schemas/PointBase'

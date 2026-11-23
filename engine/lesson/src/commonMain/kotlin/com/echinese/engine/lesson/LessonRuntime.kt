@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.learning.EventContext
@@ -30,6 +31,8 @@ class LessonRuntime(
     private val pending: PendingScoreService?,
     /** AI 老师（课时内讲解，AI-04）；为 null 时不显示「问 AI」。 */
     private val ai: AiService? = null,
+    /** 跟读评测仓库（申诉落库，B-5）；为 null 时申诉只记学习事件。 */
+    private val speech: SpeechRepository? = null,
 ) {
     private val lessonAi = ai?.let { LessonAi(it, platform.device.online) }
 
@@ -45,12 +48,25 @@ class LessonRuntime(
         mode: StepMode = StepMode.Learn,
         context: EventContext = EventContext("lesson", lesson.id),
         key: Any? = null,
+        /** 整课的环节；续播 / 重做的 [lesson] 只含部分步骤时由宿主传，null 时按 [lesson] 的步骤算（B-2）。 */
+        sections: List<String>? = null,
+        /** 本会话之前已完成的步数（续播 = 断点前步数，重做 = 首轮整课步数），见 [LessonState.progressBefore]（B-3）。 */
+        progressBefore: Int = 0,
+        /** 错题重做：不计连对，见 [LessonState.retry]（B-3）。 */
+        retry: Boolean = false,
     ) {
         val settings by repos.settings.settings.collectAsState()
         val motion = LocalMotion.current
         val scope = rememberCoroutineScope()
-        val session = remember(lesson, mode, key) {
-            LessonSession(lesson, catalog, scoring, repos.learning, platform.clock, scope, mode, context, pending = pending)
+        val session = remember(lesson, mode, key, sections, progressBefore, retry) {
+            LessonSession(
+                lesson, catalog, scoring, repos.learning, platform.clock, scope, mode, context,
+                pending = pending,
+                sections = sections ?: lessonSections(lesson.steps),
+                progressBefore = progressBefore,
+                retry = retry,
+                speech = speech,
+            )
         }
         val host = remember(session, settings.explainLang, settings.pinyinDisplay, motion) {
             LessonHost(session, catalog, repos.dictionary, settings.explainLang, motion, platform.audio, platform.recorder, settings.pinyinDisplay)

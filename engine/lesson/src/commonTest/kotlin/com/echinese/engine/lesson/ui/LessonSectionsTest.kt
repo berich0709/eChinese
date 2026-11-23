@@ -1,6 +1,8 @@
 package com.echinese.engine.lesson.ui
 
 import com.echinese.core.model.content.Step
+import com.echinese.engine.lesson.lessonSections
+import com.echinese.engine.lesson.orderSections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
