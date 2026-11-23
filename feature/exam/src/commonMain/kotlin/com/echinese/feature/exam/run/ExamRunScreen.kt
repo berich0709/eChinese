@@ -33,6 +33,7 @@ import com.echinese.core.designsystem.components.button.ExamButton
 import com.echinese.core.designsystem.components.button.IconButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalExplainLang
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
@@ -82,6 +83,7 @@ internal fun ExamRunScreen(
     val state by session.state.collectAsState()
     val t = LocalTokens.current
     val s = LocalStrings.current
+    val explainLang = LocalExplainLang.current
     val motion = LocalMotion.current
     val paper = session.paper
     LaunchedEffect(state.finished) { if (state.finished) onFinished() }
@@ -102,8 +104,8 @@ internal fun ExamRunScreen(
                 val position = state.position
                 val item = session.item(position)
                 val group = session.group(position)
-                val host = remember(session, item.id, catalog, s.lang, motion, audio, recorder) {
-                    ExamHost(session, item.id, catalog, s.lang, motion, audio, recorder)
+                val host = remember(session, item.id, catalog, explainLang, motion, audio, recorder) {
+                    ExamHost(session, item.id, catalog, explainLang, motion, audio, recorder)
                 }
                 key(position) {
                     ExamRunBody(

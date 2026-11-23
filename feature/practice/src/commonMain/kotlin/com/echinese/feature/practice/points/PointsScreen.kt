@@ -33,6 +33,7 @@ import com.echinese.core.designsystem.components.button.IconButton
 import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalExplainLang
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.icons.EIcons
@@ -239,7 +240,7 @@ private fun PointRowItem(row: PointRowUi, onClick: () -> Unit) {
     val s = LocalStrings.current
     val lang = s.lang
     val hint = row.title[lang].ifBlank { row.hint }
-    val meaning = row.meaning[lang]
+    val meaning = row.meaning[LocalExplainLang.current]
     Row(
         Modifier
             .fillMaxWidth()

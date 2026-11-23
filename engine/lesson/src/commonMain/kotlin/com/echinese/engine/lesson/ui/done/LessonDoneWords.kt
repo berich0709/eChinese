@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalExplainLang
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
@@ -66,7 +67,7 @@ internal fun LearnedWordRow(word: LearnedWord, onPlay: (() -> Unit)?) {
                 maxLines = 1,
             )
             EText(
-                text = word.meaning[s.lang],
+                text = word.meaning[LocalExplainLang.current],
                 style = TextStyles.Small,
                 color = t.colors.muted,
                 maxLines = 2,

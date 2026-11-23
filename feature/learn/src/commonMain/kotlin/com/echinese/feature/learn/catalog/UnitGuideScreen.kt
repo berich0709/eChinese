@@ -24,6 +24,7 @@ import com.echinese.core.designsystem.components.basic.RingProgress
 import com.echinese.core.designsystem.components.button.LineButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalExplainLang
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.icons.EIcon
@@ -136,7 +137,7 @@ private fun UnitHeader(state: UnitGuideUiState) {
 private fun GuideSentenceCard(sentence: GuideSentenceUi, onPlay: (MediaRef) -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
-    val translation = sentence.translation[s.lang]
+    val translation = sentence.translation[LocalExplainLang.current]
     val audio = sentence.audio
     val click = audio?.let { ref: MediaRef -> { onPlay(ref) } }
     ECard(

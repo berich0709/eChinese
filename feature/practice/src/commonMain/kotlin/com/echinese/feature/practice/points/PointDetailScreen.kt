@@ -22,6 +22,7 @@ import com.echinese.core.designsystem.components.basic.RingProgress
 import com.echinese.core.designsystem.components.button.IconButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalExplainLang
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -108,7 +109,7 @@ private fun PointBody(
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
-    val lang = s.lang
+    val lang = LocalExplainLang.current
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(
@@ -210,7 +211,7 @@ private fun PointMetaRow(
 private fun PointHero(state: PointDetailUiState, onPlay: (MediaRef) -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
-    val lang = s.lang
+    val lang = LocalExplainLang.current
     Row(
         Modifier.fillMaxWidth().padding(top = t.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,

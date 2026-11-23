@@ -32,6 +32,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Skins
+import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.exam.Paper
@@ -65,11 +66,15 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 截图用的单选插件：外观与 interactions:objective 的 SingleChoice 一致，避免测试依赖其他模块。 */
 private data class ShotChoicePayload(val options: List<JsonObject>)
 
-private object ShotChoice : StepPlugin<ShotChoicePayload, String> {
+private class ShotChoice : StepPlugin<ShotChoicePayload, String> {
+    /** 最近一次渲染时宿主给的讲解语言：验证考试页把 LocalExplainLang 传给插件。 */
+    var lastExplainLang: LangCode? = null
+
     override val type = "single_choice"
     override val answerable = true
 
@@ -87,6 +92,7 @@ private object ShotChoice : StepPlugin<ShotChoicePayload, String> {
 
     @Composable
     override fun Content(payload: ShotChoicePayload, state: StepUiState<String>, host: StepHost) {
+        lastExplainLang = host.explainLang
         fun visualOf(id: String): OptionVisual =
             if (id == state.response) OptionVisual.Selected else OptionVisual.Normal
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -179,17 +185,19 @@ class ExamRunShotTest {
         val catalog: StepCatalog,
         val audio: AudioPlayer,
         val recorder: Recorder,
+        val choice: ShotChoice,
     )
 
     private fun newSession(): ShotSession {
         val platform = fakePlatform()
         val repos = mockRepositories(platform.clock)
-        val catalog = StepCatalog(listOf(ShotChoice), emptyList(), emptyList())
+        val choice = ShotChoice()
+        val catalog = StepCatalog(listOf(choice), emptyList(), emptyList())
         val runtime = ExamRuntime(catalog, ScoringEngine(builtInRules()), repos, platform)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val session = runtime.open(samplePaper(), practice = false, scope = scope)
         session.onResponse("pq1", "B")
-        return ShotSession(session, catalog, platform.audio, platform.recorder)
+        return ShotSession(session, catalog, platform.audio, platform.recorder, choice)
     }
 
     private fun shot(name: String, harness: ShotSession) {
@@ -250,6 +258,39 @@ class ExamRunShotTest {
 
     @Test
     fun examRun() = shot("exam_run", newSession())
+
+    /**
+     * B-8：界面英文、讲解印尼语时，插件从 [StepHost] 拿到的 explainLang 必须来自
+     * [LocalExplainLang]，而不是界面语言。
+     */
+    @Test
+    fun examRunHostUsesExplainLangFromTheme() {
+        val harness = newSession()
+        runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
+            setContent {
+                PhoneFrame {
+                    ETheme(
+                        tokens = Skins.byId("jade"),
+                        strings = Strings(Langs.EN, listOf(ExamStrings, DesignStrings)),
+                        motion = MotionLevel.Off,
+                        explainLang = Langs.ID,
+                    ) {
+                        ExamRunScreen(
+                            session = harness.session,
+                            catalog = harness.catalog,
+                            audio = harness.audio,
+                            recorder = harness.recorder,
+                            onClose = {},
+                            onOpenSheet = {},
+                            onFinished = {},
+                        )
+                    }
+                }
+            }
+            waitForIdle()
+        }
+        assertEquals(Langs.ID, harness.choice.lastExplainLang)
+    }
 
     /** 第二分部（阅读）第一题：正文显示「第 2 部分」，标题里的级别不重复。 */
     @Test

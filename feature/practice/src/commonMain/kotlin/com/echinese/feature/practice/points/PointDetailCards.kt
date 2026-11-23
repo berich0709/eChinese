@@ -22,6 +22,7 @@ import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.basic.MiniBar
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalExplainLang
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.icons.EIcon
@@ -61,7 +62,7 @@ internal fun PointSectionCard(
 /** 一段文本卡片；当前讲解语言没有内容时不显示（不留空卡片）。 */
 @Composable
 internal fun PointTextCard(title: String, text: LocalizedText) {
-    val value = text[LocalStrings.current.lang]
+    val value = text[LocalExplainLang.current]
     if (value.isBlank()) return
     PointSectionCard(title) {
         EText(text = value, style = TextStyles.Body, color = LocalTokens.current.colors.ink2)
@@ -85,9 +86,8 @@ internal fun PointExamplesCard(examples: List<PointExampleUi>, onPlay: (MediaRef
 @Composable
 private fun PointExampleItem(example: PointExampleUi, onPlay: (MediaRef) -> Unit) {
     val t = LocalTokens.current
-    val s = LocalStrings.current
     val audio = example.audio
-    val translation = example.translation[s.lang]
+    val translation = example.translation[LocalExplainLang.current]
     Column(
         Modifier
             .fillMaxWidth()
@@ -229,7 +229,7 @@ internal fun PointPitfallsCard(pitfalls: List<PointPitfallUi>) {
                         style = TextStyles.Body,
                         color = t.colors.okDark,
                     )
-                    val note = pitfall.note[s.lang]
+                    val note = pitfall.note[LocalExplainLang.current]
                     if (note.isNotBlank()) {
                         EText(
                             text = note,

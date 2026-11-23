@@ -15,6 +15,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.Langs
+import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.v2.PointKind
 import com.echinese.core.platform.fake.FakeClock
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -56,6 +57,42 @@ class PointsShotTest {
     @Test
     fun pointGrammar() = capturePoint("point_grammar", pointId = "G-1")
 
+    /**
+     * B-8：界面英文、讲解印尼语。英文与印尼语的释义 / 例句译文不同，截图里必须显示印尼语那份；
+     * 卡片标题等界面文案仍是英文。
+     */
+    @Test
+    fun pointDetailExplainId() = capturePoint(
+        name = "point_detail_explain_id",
+        pointId = "W-1",
+        uiLang = Langs.EN,
+        explainLang = Langs.ID,
+        localize = { state ->
+            state.copy(
+                meaning = LocalizedText.of(
+                    Langs.ID to "mangkuk",
+                    Langs.EN to "bowl",
+                    Langs.ZH to "碗",
+                ),
+                examples = state.examples.map { example ->
+                    example.copy(
+                        translation = LocalizedText.of(
+                            Langs.ID to "Saya mau semangkuk nasi.",
+                            Langs.EN to "I want a bowl of rice.",
+                            Langs.ZH to "我要一碗米饭。",
+                        ),
+                    )
+                },
+            )
+        },
+    ) {
+        onNodeWithText("Meaning").assertExists()
+        onNodeWithText("mangkuk").assertExists()
+        onNodeWithText("bowl").assertDoesNotExist()
+        onNodeWithText("Saya mau semangkuk nasi.").assertExists()
+        onNodeWithText("I want a bowl of rice.").assertDoesNotExist()
+    }
+
     private fun pointsState(status: PointStatus?, kind: String = PointKind.WORD): PointsUiState = runBlocking {
         val model = PointsModel(fullPointsRepositories(), 3, kind)
         status?.let(model::selectStatus)
@@ -89,31 +126,44 @@ class PointsShotTest {
         onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
-    private fun capturePoint(name: String, pointId: String) =
-        runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-            val state = runBlocking {
-                PointDetailModel(fullPointsRepositories(), pointId, FakeClock(POINTS_NOW), POINTS_JAKARTA)
-                    .state
-                    .first()
-            }
-            setContent {
-                PhoneFrame {
-                    TestTheme {
-                        PointDetailScreen(
-                            state = state,
-                            onBack = {},
-                            onFavorite = {},
-                            onFamiliar = {},
-                            onPlay = {},
-                            onPoint = {},
-                            onLesson = { _, _ -> },
-                        )
-                    }
+    private fun capturePoint(
+        name: String,
+        pointId: String,
+        uiLang: String = Langs.ID,
+        explainLang: String? = null,
+        localize: (PointDetailUiState) -> PointDetailUiState = { it },
+        verify: DesktopComposeUiTest.() -> Unit = {},
+    ) = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val base = runBlocking {
+            PointDetailModel(fullPointsRepositories(), pointId, FakeClock(POINTS_NOW), POINTS_JAKARTA)
+                .state
+                .first()
+        }
+        val state = localize(base)
+        setContent {
+            PhoneFrame {
+                ETheme(
+                    tokens = Skins.byId("jade"),
+                    strings = Strings(uiLang, listOf(PointsStrings, DesignStrings)),
+                    motion = MotionLevel.Off,
+                    explainLang = explainLang,
+                ) {
+                    PointDetailScreen(
+                        state = state,
+                        onBack = {},
+                        onFavorite = {},
+                        onFamiliar = {},
+                        onPlay = {},
+                        onPoint = {},
+                        onLesson = { _, _ -> },
+                    )
                 }
             }
-            waitForIdle()
-            onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
         }
+        waitForIdle()
+        verify()
+        onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
 
     @Composable
     private fun TestTheme(content: @Composable () -> Unit) {
