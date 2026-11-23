@@ -62,8 +62,12 @@ private const val SNAPSHOT_DAYS = 20
 /** 每天先复习几道已学过的题（从已学环节的判分题里轮换）。 */
 private const val REVIEW_PER_DAY = 14
 
-/** 收藏的 5 个词（真实考点 id）。 */
-private val DEMO_FAVORITES = listOf("W-你好", "W-老师", "W-名字", "W-中国", "W-菜单")
+/**
+ * 收藏的 5 个词（真实考点 id）。
+ * 演示目标是 HSK 3，收藏页目前只取目标级别的考点再按收藏过滤，所以这里必须用 HSK 3 的词，
+ * 否则「我的」页显示 5 个、收藏页却是空的（v0.3 真机走查发现）。
+ */
+private val DEMO_FAVORITES = listOf("W-结账", "W-便宜", "W-贵", "W-地铁", "W-辣")
 
 /**
  * 演示数据工具。
