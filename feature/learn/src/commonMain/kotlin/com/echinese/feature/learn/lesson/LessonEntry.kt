@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,8 +32,8 @@ import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.engine.lesson.LessonResumeStats
 import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.lesson.lessonSections
 import com.echinese.engine.lesson.resumeLesson
-import com.echinese.engine.lesson.ui.LocalLessonProgressOffset
 import com.echinese.engine.lesson.ui.done.LearnedWord
 import com.echinese.engine.lesson.ui.done.LessonDoneScreen
 import com.echinese.engine.step.api.StepMode
@@ -137,6 +136,8 @@ private fun LessonFlowView(
         )
     }
     val state by model.state.collectAsState()
+    // 整课的环节：续播 / 重做的课时只含部分步骤，顶部标签行仍按整课显示（B-2）。
+    val fullSections = remember(data.fullLesson) { lessonSections(data.fullLesson.steps) }
     val settings by repos.settings.settings.collectAsState()
     val scope = rememberCoroutineScope()
     val motion = LocalMotion.current
@@ -160,56 +161,57 @@ private fun LessonFlowView(
     }
     when (state.phase) {
         LessonPhase.Playing, LessonPhase.Retrying -> {
-            // 续播课只含剩余步骤，进度条要加上断点前的步数；错题再练从小课第一步开始。
-            val progressOffset = if (state.phase == LessonPhase.Playing) data.resumeFrom else 0
+            // 进度偏移交给会话的 progressBefore：续播 = 断点前的步数，错题重做 = 首轮整课的步数
+            // （进度条分母变成「首轮 + N」，B-3）。环节标签始终按整课显示（B-2）。
+            val retrying = state.phase == LessonPhase.Retrying
             // 引擎在走完最后一步的同一帧把播放器收掉，然后才回调 onFinished；完成写入（completeNode）
             // 还要等一两帧。这里在同一帧记下最后一题并画在播放器上层，避免中间露出一帧背景色。
-            CompositionLocalProvider(LocalLessonProgressOffset provides progressOffset) {
-                Box(Modifier.fillMaxSize()) {
-                    runtime.Player(
-                        lesson = state.lesson,
-                        onClose = { result ->
-                            if (model.state.value.phase == LessonPhase.Playing) {
-                                scope.launch {
-                                    model.saveResume(result)
-                                    nav.back()
-                                }
-                            } else {
+            Box(Modifier.fillMaxSize()) {
+                runtime.Player(
+                    lesson = state.lesson,
+                    onClose = { result ->
+                        if (model.state.value.phase == LessonPhase.Playing) {
+                            scope.launch {
+                                model.saveResume(result)
                                 nav.back()
                             }
-                        },
-                        onFinished = { result ->
-                            if (placement != null) {
-                                // 快速测试：冻结最后一题（不显示完成页），交卷后弹掉本课进 P04 结果页。
-                                if (!placementSubmitting) {
-                                    placementSubmitting = true
-                                    if (lastFinished.value == null) lastFinished.value = result
-                                    scope.launch {
-                                        submitPlacementPlay(v2, placement, result, data.fullLesson, runtime.catalog)
-                                        nav.back()
-                                        nav.go(Route.PlanResultRoute)
-                                    }
-                                }
-                            } else {
-                                // 同步记下最后一题（供同一帧的快照使用），再异步写进度、进完成页。
+                        } else {
+                            nav.back()
+                        }
+                    },
+                    onFinished = { result ->
+                        if (placement != null) {
+                            // 快速测试：冻结最后一题（不显示完成页），交卷后弹掉本课进 P04 结果页。
+                            if (!placementSubmitting) {
+                                placementSubmitting = true
                                 if (lastFinished.value == null) lastFinished.value = result
-                                scope.launch { model.onFinished(result) }
+                                scope.launch {
+                                    submitPlacementPlay(v2, placement, result, data.fullLesson, runtime.catalog)
+                                    nav.back()
+                                    nav.go(Route.PlanResultRoute)
+                                }
                             }
-                        },
-                        // 错题再练用复习模式：不再发 XP；步骤本身已标 tag = retry，作答按「之前的错题」上报
-                        mode = if (state.phase == LessonPhase.Retrying) StepMode.Review else StepMode.Learn,
-                        context = state.context,
-                        key = state.key,
+                        } else {
+                            // 同步记下最后一题（供同一帧的快照使用），再异步写进度、进完成页。
+                            if (lastFinished.value == null) lastFinished.value = result
+                            scope.launch { model.onFinished(result) }
+                        }
+                    },
+                    // 错题再练用复习模式：不再发 XP；步骤本身已标 tag = retry，作答按「之前的错题」上报
+                    mode = if (retrying) StepMode.Review else StepMode.Learn,
+                    context = state.context,
+                    key = state.key,
+                    sections = fullSections,
+                    progressBefore = if (retrying) data.fullLesson.steps.size else data.resumeFrom,
+                    retry = retrying,
+                )
+                lastFinished.value?.let { frozen ->
+                    LessonSnapshot(
+                        state = frozen,
+                        catalog = runtime.catalog,
+                        settings = settings,
+                        audio = audio,
                     )
-                    lastFinished.value?.let { frozen ->
-                        LessonSnapshot(
-                            state = frozen,
-                            resumeFrom = data.resumeFrom,
-                            catalog = runtime.catalog,
-                            settings = settings,
-                            audio = audio,
-                        )
-                    }
                 }
             }
         }
@@ -224,7 +226,6 @@ private fun LessonFlowView(
         LessonPhase.Completing -> (lastFinished.value ?: state.result)?.let { result ->
             LessonSnapshot(
                 state = result,
-                resumeFrom = data.resumeFrom,
                 catalog = runtime.catalog,
                 settings = settings,
                 audio = audio,
@@ -237,7 +238,6 @@ private fun LessonFlowView(
                 if (!doneSettled) {
                     LessonSnapshot(
                         state = lastFinished.value ?: result,
-                        resumeFrom = data.resumeFrom,
                         catalog = runtime.catalog,
                         settings = settings,
                         audio = audio,

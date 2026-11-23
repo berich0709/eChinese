@@ -29,6 +29,8 @@ class LessonResumeTest {
         correct: Int = 0,
         xp: Int = 0,
         finished: Boolean = false,
+        progressBefore: Int = 0,
+        retry: Boolean = false,
     ) = LessonState(
         lessonId = lesson.id,
         index = index,
@@ -39,6 +41,8 @@ class LessonResumeTest {
         correct = correct,
         xp = xp,
         finished = finished,
+        progressBefore = progressBefore,
+        retry = retry,
     )
 
     @Test
@@ -96,12 +100,26 @@ class LessonResumeTest {
 
     @Test
     fun 进度条把断点前的步骤算进总步数() {
-        val answering = state(index = 1, total = 6)
-        assertEquals(4f / 9f, lessonProgress(answering, resumeFrom = 3), 0.0001f)
+        // 续播时宿主把断点前的步数放进 state.progressBefore，lessonProgress 以它为准。
+        val answering = state(index = 1, total = 6, progressBefore = 3)
+        assertEquals(4f / 9f, lessonProgress(answering, resumeFrom = 0), 0.0001f)
+        assertEquals(answering.progress, lessonProgress(answering, resumeFrom = 0), 0.0001f)
 
         val checked = answering.copy(phase = StepPhase.Checked)
-        assertEquals(5f / 9f, lessonProgress(checked, resumeFrom = 3), 0.0001f)
+        assertEquals(5f / 9f, lessonProgress(checked, resumeFrom = 0), 0.0001f)
 
-        assertEquals(answering.progress, lessonProgress(answering, resumeFrom = 0), 0.0001f)
+        // 兼容旧的 CompositionLocal 偏移：会话没带 progressBefore 时仍按传入的偏移算；
+        // 带了 progressBefore 时以会话为准（宿主不再提供 LocalLessonProgressOffset）。
+        val legacy = state(index = 1, total = 6)
+        assertEquals(4f / 9f, lessonProgress(legacy, resumeFrom = 3), 0.0001f)
+        assertEquals(4f / 9f, lessonProgress(answering, resumeFrom = 99), 0.0001f)
+    }
+
+    @Test
+    fun 重做课进度条分母是首轮步数加重做题数() {
+        // 首轮 4 步、重做 2 步：重做第一题作答中 4/6，检查后 5/6。
+        val answering = state(index = 0, total = 2, progressBefore = lesson.steps.size, retry = true)
+        assertEquals(4f / 6f, lessonProgress(answering, resumeFrom = 0), 0.0001f)
+        assertEquals(5f / 6f, lessonProgress(answering.copy(phase = StepPhase.Checked), resumeFrom = 0), 0.0001f)
     }
 }

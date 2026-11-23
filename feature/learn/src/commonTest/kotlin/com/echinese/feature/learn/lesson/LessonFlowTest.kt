@@ -27,6 +27,8 @@ class LessonFlowTest {
         wrongStepIds: List<String> = listOf("s1"),
         answered: Int = 2,
         correct: Int = 1,
+        progressBefore: Int = 0,
+        retry: Boolean = false,
     ) = LessonState(
         lessonId = lessonId,
         index = 1,
@@ -39,6 +41,8 @@ class LessonFlowTest {
         finished = true,
         startedAtMs = 1_000,
         finishedAtMs = 6_000,
+        progressBefore = progressBefore,
+        retry = retry,
     )
 
     @Test
@@ -107,14 +111,24 @@ class LessonFlowTest {
         val next = NextLesson("next-node", "ls-next")
 
         val doneRetry = flow.onFinished(
-            finished(lessonId = retryLesson.id, wrongStepIds = emptyList(), answered = 1, correct = 1),
+            finished(
+                lessonId = retryLesson.id,
+                wrongStepIds = emptyList(),
+                answered = 1,
+                correct = 1,
+                // 宿主播放重做课时传的会话参数：进度条分母按首轮整课 + 重做题数，且不计连对。
+                progressBefore = lesson.steps.size,
+                retry = true,
+            ),
         )
         assertEquals(LessonPhase.Completing, doneRetry.phase)
         assertTrue(doneRetry.awaitingCompletion)
         assertNull(doneRetry.retryLesson)
-        // 完成页统计仍是首轮：2 题 1 对，不是重做的 1 题 1 对。
+        // 完成页统计仍是首轮：2 题 1 对，不是重做的 1 题 1 对；首轮会话的进度参数也不被重做覆盖。
         assertEquals(2, doneRetry.result?.answered)
         assertEquals(1, doneRetry.result?.correct)
+        assertEquals(0, doneRetry.result?.progressBefore)
+        assertFalse(doneRetry.result?.retry == true)
 
         // 完成回调重复到达不会改变状态，也不会再给一次完成机会。
         assertEquals(doneRetry, flow.onFinished(finished(lessonId = retryLesson.id)))

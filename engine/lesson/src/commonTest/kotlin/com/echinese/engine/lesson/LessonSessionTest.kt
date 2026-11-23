@@ -55,8 +55,22 @@ class LessonSessionTest {
     private val catalog = StepCatalog(listOf(FakeChoice, FakeCard), emptyList(), emptyList())
     private val learning = MockLearningRepository()
 
-    private fun TestScope.session(vararg steps: Step, mode: StepMode = StepMode.Learn) =
-        LessonSession(Lesson("ls-1", steps = steps.toList()), catalog, ScoringEngine(builtInRules()), learning, FakeClock(), this, mode = mode)
+    private fun TestScope.session(
+        vararg steps: Step,
+        mode: StepMode = StepMode.Learn,
+        progressBefore: Int = 0,
+        retry: Boolean = false,
+    ) = LessonSession(
+        Lesson("ls-1", steps = steps.toList()),
+        catalog,
+        ScoringEngine(builtInRules()),
+        learning,
+        FakeClock(),
+        this,
+        mode = mode,
+        progressBefore = progressBefore,
+        retry = retry,
+    )
 
     @Test fun 没有作答不能检查() = runTest {
         val s = session(q("1"))
@@ -121,6 +135,26 @@ class LessonSessionTest {
         assertEquals(1, s.state.value.combo)
         assertEquals(0, s.state.value.xp)
         assertEquals(1, s.state.value.correct)
+    }
+
+    @Test fun 重做模式连对不增加() = runTest {
+        // 宿主用复习模式 + retry=true 播放重做课（mode 本身仍会计连对，重做的连对要靠 retry 关掉）。
+        val s = session(q("1"), q("2"), q("3"), mode = StepMode.Review, retry = true)
+        repeat(3) { s.onResponse("b"); s.check(); s.next() }
+        // 设计（09 第四节）：重做不加 XP、不计连对，连对 3 题后仍不显示「N 连对」。
+        assertEquals(0, s.state.value.combo)
+        assertEquals(0, s.state.value.xp)
+        assertEquals(3, s.state.value.correct)
+    }
+
+    @Test fun 重做进度条分母加上首轮步数() = runTest {
+        // 首轮整课 10 步 + 重做 3 题：起点 10/13，检查一题后 11/13，而不是 0/3 → 1/3。
+        val s = session(q("1"), q("2"), q("3"), progressBefore = 10)
+        assertEquals(10, s.state.value.progressBefore)
+        assertEquals(10f / 13f, s.state.value.progress, 0.0001f)
+
+        s.onResponse("b"); s.check()
+        assertEquals(11f / 13f, s.state.value.progress, 0.0001f)
     }
 
     @Test fun 待出分不计对错不发XP() = runTest {

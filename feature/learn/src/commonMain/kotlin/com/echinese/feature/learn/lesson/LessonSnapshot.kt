@@ -68,7 +68,6 @@ import kotlinx.coroutines.flow.emptyFlow
 @Composable
 internal fun LessonSnapshot(
     state: LessonState,
-    resumeFrom: Int,
     catalog: StepCatalog,
     settings: UserSettings,
     audio: AudioPlayer?,
@@ -85,7 +84,7 @@ internal fun LessonSnapshot(
             catalog = catalog,
         )
     }
-    val progress = snapshotProgress(state.index, state.total, state.phase != StepPhase.Answering, resumeFrom)
+    val progress = snapshotProgress(state.index, state.total, state.phase != StepPhase.Answering, state.progressBefore)
     Box(
         Modifier
             .fillMaxSize()
@@ -133,11 +132,15 @@ internal fun LessonSnapshot(
     }
 }
 
-/** 快照的进度：与课时进度条同一口径（含续播断点前的步数）。 */
-internal fun snapshotProgress(index: Int, total: Int, checked: Boolean, resumeFrom: Int): Float {
-    val all = total + resumeFrom
+/**
+ * 快照的进度：与课时进度条同一口径。分母 = [progressBefore] + 本节会话的步骤数：
+ * 续播的 [progressBefore] 是断点前的步数，错题重做是首轮整课的步数（进度条总数 + N，B-3），
+ * 冻结帧不会跳回按重做步数单独算的进度。
+ */
+internal fun snapshotProgress(index: Int, total: Int, checked: Boolean, progressBefore: Int): Float {
+    val all = total + progressBefore
     if (all <= 0) return 1f
-    val done = resumeFrom + index + if (checked) 1 else 0
+    val done = progressBefore + index + if (checked) 1 else 0
     return (done.toFloat() / all).coerceIn(0f, 1f)
 }
 

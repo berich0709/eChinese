@@ -2,11 +2,9 @@ package com.echinese.engine.lesson.ui
 
 import com.echinese.core.model.content.Step
 import com.echinese.engine.lesson.lessonSections
-import com.echinese.engine.lesson.orderSections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** V-08：环节标签与来源标签的纯计算（只算出现过的环节）。 */
 class LessonSectionsTest {
@@ -53,23 +51,34 @@ class LessonSectionsTest {
     }
 
     @Test
-    fun 整课显示五个环节单环节只显示该环节() {
-        val all = listOf("dialogue", "words", "grammar", "practice", "quiz")
-        assertEquals(all, sectionsForPlayId("v2:lesson:L-3-04:all"))
-        assertEquals(listOf("words"), sectionsForPlayId("v2:lesson:L-3-04:words"))
-        assertEquals(all, sectionsForPlayId("v2:lesson:L-3-04:all#retry"))
-        assertTrue(sectionsForPlayId("v1:ls-u3l3").isEmpty())
+    fun 整课按步骤推断环节且不补出未出现的环节() {
+        // 只有课文 / 生词 / 小测的整课：标签行只有 3 个环节，不再按播放 id 固定补出五个。
+        val steps = listOf(step("1", "dialogue"), step("2", "words"), step("3", "quiz"))
+        val sections = lessonSections(steps)
+        assertEquals(listOf("dialogue", "words", "quiz"), sections)
+
+        val chips = sectionChips(sections, "words")
+        assertEquals(listOf("dialogue", "words", "quiz"), chips.map { it.kind })
+        assertEquals(3, chips.size)
     }
 
     @Test
-    fun 今日计划与题组用当前步骤补出环节() {
-        assertEquals(listOf("grammar"), sectionsForLesson("v2:today:2026-11-21", "grammar"))
-        assertTrue(sectionsForLesson("v2:items:drill:reading|1,2", null).isEmpty())
-        // 整课里出现了一个不认识的环节：排在最后，不改变已知环节的序号。
-        assertEquals(
-            listOf("dialogue", "words", "grammar", "practice", "quiz", "reading"),
-            sectionsForLesson("v2:lesson:L-3-04:all", "reading"),
+    fun 重做课沿用整课环节() {
+        // 重做课时只含错题步骤（words），标签行仍按整课的步骤算，当前环节高亮。
+        val fullLesson = listOf(
+            step("1", "dialogue"),
+            step("2", "words"),
+            step("3", "grammar"),
+            step("4", "practice"),
+            step("5", "quiz"),
         )
+        val sections = lessonSections(fullLesson)
+        assertEquals(listOf("dialogue", "words", "grammar", "practice", "quiz"), sections)
+
+        val chips = sectionChips(sections, "words")
+        assertEquals(5, chips.size)
+        assertEquals(listOf(true, false, false, false, false), chips.map { it.done })
+        assertEquals(listOf(false, true, false, false, false), chips.map { it.current })
     }
 
     @Test

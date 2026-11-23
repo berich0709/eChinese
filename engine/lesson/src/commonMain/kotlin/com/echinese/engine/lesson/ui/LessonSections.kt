@@ -1,7 +1,5 @@
 package com.echinese.engine.lesson.ui
 
-import com.echinese.engine.lesson.orderSections
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,14 +17,13 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.content.Step
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.SectionKind
 import com.echinese.engine.lesson.LessonSession
 import com.echinese.engine.step.api.StepPhase
 
 /*
  * 课时页顶部的环节标签与「环节 k / n」：
- * - 环节顺序固定为课文 → 生词 → 语法 → 练习 → 小测（与 SectionKind 一致），未知环节按出现顺序排在最后；
+ * - 环节列表由会话的 [LessonSession.sections] 提供（整课步骤按课文 → 生词 → 语法 → 练习 → 小测排序，
+ *   未知环节排在最后）；续播 / 错题重做时宿主传整课的环节，标签行才完整；
  * - 只显示本课出现过的环节，当前高亮、已过的打勾变淡；
  * - 「环节 k / n」只在进入一个环节的第一步出现（进入时显示，开始作答 / 换到下一步后收起）。
  *
@@ -42,39 +39,11 @@ private const val TAG_RETRY = "retry"
 /** 已过环节的整枚标签透明度（原型 `opacity:.5`）。 */
 private const val PassedAlpha = 0.5f
 
-/** 固定环节顺序；数据里不认识的环节不在这里，排序时追加在后面。 */
-internal val LessonSectionOrder: List<String> = SectionKind.ALL
-
 internal data class SectionPosition(val number: Int, val total: Int)
 
 internal data class SectionChip(val kind: String, val done: Boolean, val current: Boolean)
 
 internal data class SectionLine(val kind: String, val position: SectionPosition)
-
-/**
- * 由播放 id 推断本课包含哪些环节：
- * - 整课（v2:lesson:<id>:all）= 五个环节（v2 内容契约保证每课都有五个环节）；
- * - 单环节（v2:lesson:<id>:<section>）= 只有该环节；
- * - 今日计划 / 题组 / v1 课时没有整课信息，返回空，由 [sectionsForLesson] 补上当前环节。
- */
-internal fun sectionsForPlayId(lessonId: String): List<String> {
-    val target = PlayIds.parse(lessonId.removeSuffix(LessonRetrySuffix))
-    return when (target) {
-        is PlayIds.Target.Lesson -> target.section?.let(::listOf) ?: LessonSectionOrder
-        else -> emptyList()
-    }
-}
-
-/**
- * 课时页要显示的环节列表。已知是整课 / 单环节时用播放 id 推断；
- * 今日的环节段、题组或旧课时只有当前步骤，至少让当前环节出现在标签行里。
- */
-internal fun sectionsForLesson(lessonId: String, current: String?): List<String> {
-    val inferred = sectionsForPlayId(lessonId)
-    val base = if (inferred.isEmpty()) listOfNotNull(current?.takeIf { it.isNotBlank() }) else inferred
-    val extra = current?.takeIf { it.isNotBlank() && it !in base }
-    return if (extra == null) base else orderSections(base + extra)
-}
 
 /** 当前环节在出现过的环节里的序号（1 起）与总数；当前步骤不属于任何环节时返回 null。 */
 internal fun sectionPosition(sections: List<String>, current: String?): SectionPosition? {
