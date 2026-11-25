@@ -24,13 +24,44 @@ data class AppConfig(
     val region: String = "id-ID",
     val uiLangs: List<LangCode> = listOf("id", "en", "zh"),
     val explainLangs: List<LangCode> = listOf("id", "en", "zh"),
+    /** 语言在设置页的显示名（用该语言自己写）；列表里有、这里没有的语言用代码本身显示。 */
+    val langNames: Map<LangCode, String> = mapOf("id" to "Bahasa Indonesia", "en" to "English", "zh" to "中文"),
     val skins: List<String> = listOf("jade", "sky", "batik"),
     val defaultSkin: String = "jade",
+    /**
+     * 服务端下发的皮肤定义（需求池 13）：id 与 [skins] 对应；客户端内置没有这个 id 时按 [SkinSpec.colors]
+     * 生成 Tokens，解析失败回默认皮肤。内置皮肤（jade / sky / batik）也可以在这里被覆盖。
+     */
+    val skinThemes: List<SkinSpec> = emptyList(),
+    /** 联系老师 / 客服的渠道（需求池 18 一期：深链到 WhatsApp / LINE，不内置 IM）。都为空时不显示入口。 */
+    val support: SupportContact = SupportContact(),
     val minVersionCode: Int = 1,
 )
 
 @Serializable
 data class HomeModuleConfig(val type: String, val config: JsonObject = JsonObject(emptyMap()))
+
+/**
+ * 一套皮肤的颜色（需求池 13）。[colors] 键 = Palette 字段名（brand / brandDark / brandSoft / brandInk / gold …），
+ * 值 = `#RRGGBB` 或 `#AARRGGBB`；没给的字段沿用默认皮肤。
+ */
+@Serializable
+data class SkinSpec(
+    val id: String,
+    /** 设置页显示名（服务端给，已本地化）；空时显示 id。内置皮肤仍用文案键 profile.skin.<id>。 */
+    val name: String = "",
+    val colors: Map<String, String> = emptyMap(),
+)
+
+/** 联系渠道：国际区号写全的号码（WhatsApp，如 +62812…）、LINE 官方账号 id、邮箱。 */
+@Serializable
+data class SupportContact(val whatsapp: String? = null, val line: String? = null, val email: String? = null) {
+    val any: Boolean get() = !whatsapp.isNullOrBlank() || !line.isNullOrBlank() || !email.isNullOrBlank()
+}
+
+/** 服务端下发的一种语言的界面文案（需求池 14）。[version] 用于 knownVersion / 304。 */
+@Serializable
+data class StringBundle(val lang: LangCode, val version: Int = 0, val entries: Map<String, String> = emptyMap())
 
 /** 客户端能力声明：随每次内容请求上报，后台据此过滤或降级内容。 */
 @Serializable

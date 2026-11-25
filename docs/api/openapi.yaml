@@ -466,6 +466,26 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
 
+  /config:
+    get:
+      tags: [配置]
+      summary: 应用配置（Tab、首页模块、语言、皮肤定义、联系渠道）
+      description: 按请求头里的 region / appVersionCode 裁剪；客户端不认识的 id 忽略
+      security: []
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AppConfig' } } } }
+  /config/strings/{lang}:
+    get:
+      tags: [配置]
+      summary: 某种界面语言的文案覆盖表（叠在客户端内置文案之上；新语言全部由这里提供）
+      security: []
+      parameters:
+        - { name: lang, in: path, required: true, schema: { type: string, examples: [id, th] } }
+        - $ref: '#/components/parameters/KnownVersion'
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StringBundle' } } } }
+        '304': { description: 未变化 }
+
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer }
@@ -482,6 +502,48 @@ components:
       description: 多语言文本，键为语言代码（id / en / zh，可扩展）
       additionalProperties: { type: string }
       examples: [ { id: mangkuk, en: bowl, zh: 碗 } ]
+    # ── 配置 ──
+    AppConfig:
+      type: object
+      properties:
+        tabs: { type: array, items: { type: string }, description: 底部 Tab type 与顺序 }
+        homeModules: { type: array, items: { $ref: '#/components/schemas/HomeModuleConfig' } }
+        region: { type: string, examples: [id-ID, th-TH] }
+        uiLangs: { type: array, items: { type: string } }
+        explainLangs: { type: array, items: { type: string } }
+        langNames: { type: object, additionalProperties: { type: string }, description: 语言显示名（用该语言自己写） }
+        skins: { type: array, items: { type: string } }
+        defaultSkin: { type: string }
+        skinThemes: { type: array, items: { $ref: '#/components/schemas/SkinSpec' } }
+        support: { $ref: '#/components/schemas/SupportContact' }
+        minVersionCode: { type: integer }
+    HomeModuleConfig:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string }
+        config: { type: object, additionalProperties: true }
+    SkinSpec:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+        name: { type: string, description: 设置页显示名（已按请求语言本地化） }
+        colors: { type: object, additionalProperties: { type: string }, description: 键 = Palette 字段名，值 = "#RRGGBB" / "#AARRGGBB"；缺的字段沿用默认皮肤 }
+    SupportContact:
+      type: object
+      properties:
+        whatsapp: { type: string, description: 带国际区号的号码，如 +62812… }
+        line: { type: string, description: LINE 官方账号 id（不含 @） }
+        email: { type: string }
+    StringBundle:
+      type: object
+      required: [lang, entries]
+      properties:
+        lang: { type: string }
+        version: { type: integer }
+        entries: { type: object, additionalProperties: { type: string } }
+
     MediaRef:
       type: object
       required: [url]
@@ -564,7 +626,7 @@ components:
       properties:
         name: { type: string }
         path: { type: string, description: SVG path；缺失时客户端用 median 折线画 }
-        median: { type: array, description: 书写方向的中线点列 [[x, y], …], items: { type: array, items: { type: number } } }
+        median: { type: array, description: '书写方向的中线点列 [[x, y], …]', items: { type: array, items: { type: number } } }
     GrammarPoint:
       allOf:
         - $ref: '#/components/schemas/PointBase'

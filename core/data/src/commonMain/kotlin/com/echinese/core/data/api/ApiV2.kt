@@ -1,5 +1,8 @@
 package com.echinese.core.data.api
 
+import com.echinese.core.model.LangCode
+import com.echinese.core.model.config.AppConfig
+import com.echinese.core.model.config.StringBundle
 import com.echinese.core.model.v2.Attempt
 import com.echinese.core.model.v2.AttemptBatchResult
 import com.echinese.core.model.v2.CourseLesson
@@ -31,6 +34,14 @@ import com.echinese.core.model.v2.WeeklyReport
  * 只描述客户端要什么，不涉及 HTTP；真实实现在后端联调时用 Ktor 接入，演示阶段由 mock/v2 实现同一套接口。
  * [knownVersion]：客户端已有版本，没有变化时返回 null（对应 304）。网络失败抛异常，由调用方重试。
  */
+
+/** 配置与文案（需求池 13 / 14）。 */
+interface ConfigApi {
+    /** GET /config：Tab、首页模块、语言、皮肤定义、联系渠道。按 region / appVersionCode 由服务端裁剪。 */
+    suspend fun appConfig(): AppConfig
+    /** GET /config/strings/{lang}（knownVersion 未变化返回 null，对应 304）。 */
+    suspend fun uiStrings(lang: LangCode, knownVersion: Int? = null): StringBundle?
+}
 
 interface ContentApiV2 {
     /** GET /syllabus/levels */

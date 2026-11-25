@@ -17,14 +17,26 @@ interface StringTable {
     val en: Map<String, String>
     val zh: Map<String, String>
 
+    /**
+     * 内置三语之外的语言（如 th / vi），键 = 语言代码。默认空：新语言不靠内置，靠服务端下发的
+     * [Strings] overrides（需求池 14）；这里留给以后想把某种语言打进包里的情况。
+     */
+    val extra: Map<LangCode, Map<String, String>> get() = emptyMap()
+
+    /** 该语言的文案；没有这种语言时返回空表，由 [Strings] 按回退链补（不再默认落到印尼语）。 */
     fun forLang(lang: LangCode): Map<String, String> = when (lang) {
+        Langs.ID -> id
         Langs.EN -> en
         Langs.ZH -> zh
-        else -> id
+        else -> extra[lang].orEmpty()
     }
 }
 
-/** 合并后的文案。查不到的键按「当前语言 → 印尼语 → 英语 → 键名本身」回退，绝不崩溃。 */
+/**
+ * 合并后的文案。查不到的键按「当前语言 → 印尼语 → 英语 → 键名本身」回退，绝不崩溃。
+ * [overrides] 是服务端下发的本语言文案（UiStringsRepository）：覆盖内置、也可以是内置没有的新语言——
+ * 所以界面语言列表可以来自 AppConfig.uiLangs，不受内置三语限制。
+ */
 @Immutable
 class Strings(val lang: LangCode, tables: List<StringTable>, overrides: Map<String, String> = emptyMap()) {
     private val current: Map<String, String> = tables.fold(emptyMap<String, String>()) { acc, t -> acc + t.forLang(lang) } + overrides

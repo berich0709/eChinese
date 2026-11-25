@@ -20,6 +20,8 @@ import com.echinese.core.model.v2.SyllabusLevel
 import com.echinese.core.model.v2.TodayPlanV2
 import com.echinese.core.model.v2.WeeklyPlan
 import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.model.LangCode
+import com.echinese.core.model.config.AppConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -113,3 +115,17 @@ data class RepositoriesV2(
     /** 演示数据工具；正式包为 null（界面不显示演示专区）。 */
     val demo: DemoDataTools? = null,
 )
+
+/**
+ * 服务端下发的界面文案（需求池 14）：按语言给一张「覆盖表」，App 把它作为 Strings 的 overrides 叠在内置文案上。
+ * 先发缓存（本地库），再拉远端；没有缓存也没有网络时发空表（只用内置三语）。新语言（内置没有的）完全靠它。
+ */
+interface UiStringsRepository {
+    fun strings(lang: LangCode): Flow<Map<String, String>>
+}
+
+/** 远端配置（需求池 13 / 14 / 18）：先缓存后远端；拿不到时用 AppConfig 默认值。 */
+interface AppConfigRepository {
+    val config: Flow<AppConfig>
+    suspend fun refresh()
+}

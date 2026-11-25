@@ -1488,6 +1488,52 @@ t(id="Z-09", ms="M12", title="B-7 字详情笔顺：StrokeOrderView 组件 + 笔
                "core/data/mock/v2/points-hsk3.json", "core/model/src/commonTest/**"],
   accept=["截图：stroke_order、point_detail_char（带笔顺卡）", "单测通过；./ci.sh 六项 0"], ui=True)
 
+
+# ---------------- M13 v0.5 平台弹性与渠道（需求池 13–18；契约 Claude 已改：AppConfig.langNames / skinThemes / support、StringBundle、ConfigApi、UiStringsRepository、AppConfigRepository、StringTable.extra、ShareService.shareImage、Links） ----------------
+V5DOC = ("v0.5 目标：换国家 / 加语言 / 换皮肤 / 分享 / 登录渠道不发版（需求池 13–18）。契约已由 Claude 改好（见卡 ctx 的签名），不要再动只读文件；"
+         "Mock 阶段一切数据来自 core/data mock，真实后端按 docs/api/openapi.yaml 联调。")
+
+t(id="Y-01", ms="M13", title="多语言弹性：服务端文案覆盖 / 新增语言 + 语言列表由配置驱动", module=DATA, pkg="config", pre=["Z-09"],
+  goal="界面文案内置三语；服务端可按语言下发覆盖表（也可以是内置没有的新语言，如 th），设置页语言列表来自 AppConfig.uiLangs / explainLangs 与 langNames。做完后加一种语言 = 后端上传一张表 + 内容补字段，不发版。",
+  ctx=[V5DOC,
+       "契约：core/data/api/ApiV2.kt ConfigApi { appConfig(): AppConfig; uiStrings(lang, knownVersion): StringBundle? }；RepositoriesV2.kt UiStringsRepository { strings(lang): Flow<Map<String,String>> }、AppConfigRepository { config: Flow<AppConfig>; refresh() }；core/model config/AppConfig.kt 新增 langNames / skinThemes / support，StringBundle(lang, version, entries)；designsystem Strings(lang, tables, overrides) 的 overrides 叠在内置之上，StringTable.forLang 对未知语言返回空表（回退 id → en）",
+       "实现（core/data config 包，新建）：① MockConfigApi : ConfigApi——appConfig() 返回 AppConfig()（mock 加 support = SupportContact(whatsapp = \"+6281234567890\")），uiStrings(\"th\") 返回一张约 30 键的泰语示例表（Tab 名、学习首页主要文案、设置页语言项），其他语言返回 null；② CachedUiStrings(api, store: StudyStore, scope) : UiStringsRepository——先发 store 里缓存（键 ui.strings.<lang>，值 StringBundle JSON），再拉远端（knownVersion = 缓存 version），成功就写回并再发；失败只用缓存；没有缓存也失败时发空表；③ CachedAppConfig(api, store) : AppConfigRepository 同样先缓存后远端（键 app.config）",
+       "shell/AppGraph.kt：建 configApi（Mock）、uiStrings、appConfig；v1 的 repos.config（ConfigRepository，StateFlow）改为由 appConfig.config stateIn(appScope) 适配（保留现有 MockConfigRepository 给测试）；App.kt：val overrides by graph.uiStrings.strings(settings.uiLang).collectAsState(emptyMap())，Strings(settings.uiLang, Plugins.strings, overrides) 用 remember(settings.uiLang, overrides)",
+       "设置页：feature/profile LanguageMenuSheet.kt 的 LANGUAGES 常量去掉，界面语言 / 讲解语言两页分别用 config.uiLangs / explainLangs（ProfileModel / MeModel 从 repos.config.config 取），显示名 config.langNames[lang] ?: lang；首次启动语言匹配（core/data settings/FirstRunSettings）改为只接受 uiLangs 里的语言",
+       "Mock 的 AppConfig.uiLangs 保持 id / en / zh（演示不露泰语）；th 只在单测和截图测试里出现"],
+  reqs=["MockConfigApi、CachedUiStrings、CachedAppConfig + AppGraph / App 接线", "语言列表配置化（两处设置页）",
+        "单测：缓存优先再远端、远端失败只用缓存、knownVersion 相同不覆盖；Strings(\"th\", tables, overrides) 覆盖键取泰语、缺键回退印尼语；语言列表随 AppConfig 变化",
+        "截图：settings_lang_th（AppConfig.uiLangs 含 th 时设置页出现「ไทย」项，选中后首页 Tab 为泰语）"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/mock/v2/MockConfigApi.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonTest/**", "shell/src/jvmTest/**",
+               "feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/settings/FirstRunSettings.kt", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
+  accept=["截图：settings_lang_th", "单测通过；./ci.sh 六项 0"], ui=True)
+
+t(id="Y-02", ms="M13", title="皮肤数据化：AppConfig.skinThemes → Tokens，设置页可选服务端皮肤", module=DS, pkg="tokens", pre=["Y-01"],
+  goal="皮肤颜色不再只能写在 Skins.kt：服务端下发 SkinSpec(id, name, colors) 即可成为可选皮肤（或覆盖内置），换国家不发版。",
+  ctx=[V5DOC,
+       "契约：core/model config/AppConfig.kt SkinSpec(id, name, colors: Map<String,String>)，AppConfig.skinThemes；Palette 字段名就是 colors 的键（brand / brandDark / brandSoft / brandInk / gold / goldDark / goldSoft / flame / blue / blueDark / blueSoft / bg / card / ink / ink2 / muted / line / ok / okDark / okBg / bad / badDark / badBg / exam / exam2 / examSoft / lock / lockDark / lockInk / gridBorder / gridLine / gridPaper / onBrand / scrim）",
+       "designsystem tokens：Skins.fromSpec(spec, base = default): Tokens?——解析 #RRGGBB / #AARRGGBB（不合法的键跳过并忽略，整张一个都解析不出返回 null）；Skins.resolve(id, specs): Tokens = specs.firstOrNull { it.id == id }?.let { fromSpec(it) } ?: byId(id)；Skins.available(config): List<Pair<id, 显示名或 null>> = config.skins 里内置或 specs 有的",
+       "App.kt：ETheme(tokens = Skins.resolve(settings.skinId, config.skinThemes), …)；ProfileScreen / ProfileSheets 的皮肤选择面板选项来自 Skins.available(config)，显示名：内置用文案键 profile.skin.<id>，服务端皮肤用 SkinSpec.name（空则 id）",
+       "Mock：MockConfigApi.appConfig() 的 skins 加 \"sunset\"、skinThemes 加 SkinSpec(\"sunset\", \"Sunset\", brand=#E8702A, brandDark=#C2541A, brandSoft=#FDEBDF, brandInk=#A3461A)，演示里能切到一套「服务端皮肤」"],
+  reqs=["fromSpec / resolve / available + App 与设置页接线 + Mock 示例皮肤",
+        "单测：合法 / 非法颜色、缺字段沿用 base、未知 id 回默认、覆盖内置 id；截图：skin_sunset（首页或设置页用 sunset 皮肤）"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/jvmTest/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/v2/MockConfigApi.kt",
+               "feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**"],
+  accept=["截图：skin_sunset", "单测通过；./ci.sh 六项 0"], ui=True)
+
+t(id="Y-03", ms="M13", title="分享图片卡：周报卡渲染成图分享 + Android 图片分享 / 打开链接", module=PRF, pkg="me", pre=["Y-01"], proto=["v2-P25"],
+  goal="周报现在分享的是一段文字；改成分享一张图（周报卡），系统分享面板发到 WhatsApp / LINE / Instagram 等；没有图片分享能力时退回文字。顺带把 Links（打开外部链接）的 Android 实现接上，给后面的「问老师」深链用。",
+  ctx=[V5DOC,
+       "契约：core/platform api/Platform.kt ShareService.shareImage(width, height, argb: IntArray, text: String?): Boolean（默认 false）；Links.open(url): Boolean；PlatformServices.links",
+       "Compose 侧（feature/profile me）：WeeklyShareCard 组合函数——固定 360×450dp（4:5，Instagram 友好），品牌色底，内容：昵称 + 「HSK 3 学习周报 · 第 N 周」、本周提分大字、学习天数 / 分钟 / 学会词、每天分钟柱、底部 eChinese 字样与链接短文案；放在 WeeklyReportScreen 顶部替代 ReportHero（用户看到的就是要分享的卡）；用 rememberGraphicsLayer() + Modifier.drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) } 记录，点分享时 layer.toImageBitmap() → readPixels(IntArray) → share.shareImage(w, h, px, 分享文本)；返回 false 再退回 shareText；像素读取在协程里做，不阻塞点击",
+       "Android（androidApp platform）：AndroidShare.shareImage——Bitmap.createBitmap(argb, w, h, ARGB_8888) → compress PNG 到 cacheDir/share/weekly.png → FileProvider（authority ${applicationId}.files，res/xml/file_paths.xml 指向 cache/share）→ ACTION_SEND image/png + EXTRA_STREAM + EXTRA_TEXT + FLAG_GRANT_READ_URI_PERMISSION → createChooser；新建 AndroidLinks : Links（ACTION_VIEW，捕获 ActivityNotFoundException 返回 false）；MainActivity 的 PlatformServices 加 links = AndroidLinks(this)；AndroidManifest 加 <provider>",
+       "Instagram Stories 直达（可选，不做也行）：需要 Facebook App ID，本卡不做，只走系统面板"],
+  reqs=["WeeklyShareCard + 记录 / 导出 / 分享接线（失败退回文字）", "AndroidShare.shareImage、AndroidLinks、FileProvider 配置、MainActivity 接线",
+        "单测：分享文本与卡片数据映射；shareImage 返回 false 时调用 shareText；截图：weekly_share_card（卡本身）、weekly_report（新版页面）"],
+  extra_allow=["androidApp/src/main/kotlin/com/echinese/app/platform/AndroidShare.kt", "androidApp/src/main/kotlin/com/echinese/app/platform/AndroidLinks.kt", "androidApp/src/main/kotlin/com/echinese/app/MainActivity.kt", "androidApp/src/main/AndroidManifest.xml", "androidApp/src/main/res/xml/**", "androidApp/src/test/**"],
+  accept=["截图：weekly_share_card、weekly_report", "单测通过；./ci.sh 六项 0；./ci.sh build 全仓（含 androidApp）0"], ui=True)
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册

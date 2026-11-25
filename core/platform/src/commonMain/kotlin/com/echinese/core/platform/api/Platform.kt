@@ -112,9 +112,23 @@ interface Scanner {
  */
 interface ShareService {
     fun shareText(text: String): Boolean = false
+
+    /**
+     * 分享一张图片（周报卡、成绩卡，需求池 16）：[argb] 是 width × height 的 ARGB 像素
+     * （Compose 侧用 ImageBitmap.readPixels 取），平台转成 PNG 临时文件后走系统分享面板；[text] 作为附带文字。
+     * 返回 false 时界面退回文字分享。
+     */
+    fun shareImage(width: Int, height: Int, argb: IntArray, text: String? = null): Boolean = false
 }
 
 object NoopShare : ShareService
+
+/** 打开外部链接 / 深链（WhatsApp `https://wa.me/<号码>`、LINE `https://line.me/R/ti/p/@<id>`、网页）。没有能处理的应用返回 false。 */
+interface Links {
+    fun open(url: String): Boolean = false
+}
+
+object NoopLinks : Links
 
 /** 一个应用里所有平台服务的集合，由 androidApp / iosApp 提供实现，shell 组装时注入。 */
 data class PlatformServices(
@@ -130,4 +144,5 @@ data class PlatformServices(
     val sounds: SoundEffects = NoopSounds,
     val reminders: ReminderScheduler = NoopReminders,
     val share: ShareService = NoopShare,
+    val links: Links = NoopLinks,
 )
