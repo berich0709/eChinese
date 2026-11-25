@@ -5,7 +5,7 @@ import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.ai.AiFailure
 import com.echinese.core.model.ai.AiMessage
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Step
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.ui.answerTextFor

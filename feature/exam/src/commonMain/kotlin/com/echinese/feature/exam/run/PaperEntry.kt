@@ -31,14 +31,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.echinese.core.data.api.PlayRepository
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.components.basic.SkeletonBlock
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.play.Paper
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.engine.exam.runtime.ExamRuntime
@@ -54,14 +54,14 @@ import kotlin.reflect.KClass
  * 与左上角关闭、底部 / 答题卡的交卷一起弹确认（逻辑在 [ConfirmLogic.kt]）；确认后退出直接 nav.back()。
  * 计时到点由引擎自动交卷，不经过这里的确认。
  *
- * 交卷后把作答写成学习记录的 v2 作答（source = paper）并打开 [Route.PaperReportRoute]（P23）；
+ * 交卷后把作答写成学习记录的 repos 作答（source = paper）并打开 [Route.PaperReportRoute]（P23）；
  * 写失败时留在作答页（已交卷、计时停止），可以关闭退出，不再有独立的 v1 成绩页。
  *
  * 取卷很快时不显示占位；超过 150ms 才显示试卷骨架，内容按 `overlay.contentFadeMillis` 淡入。
  */
 class PaperEntry(
     private val exams: ExamRuntime,
-    private val v2: RepositoriesV2,
+    private val repos: Repositories,
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.PaperRoute::class
     override val fullScreen = true
@@ -71,7 +71,7 @@ class PaperEntry(
         val paperRoute = route as Route.PaperRoute
         val scope = rememberCoroutineScope()
         val load by produceState(initialValue = ExamPaperLoad(), key1 = paperRoute.paperId) {
-            value = ExamPaperLoad(paper = loadPaper(v2.play, paperRoute.paperId), done = true)
+            value = ExamPaperLoad(paper = loadPaper(repos.play, paperRoute.paperId), done = true)
         }
         ExamLoadingReveal(loaded = load.done, skeleton = { ExamLoadingSkeleton() }) {
             val paper = load.paper
@@ -79,7 +79,7 @@ class PaperEntry(
                 // 取卷失败：保持原来的空背景，不崩溃（不把失败当成一直在加载）。
                 Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg))
             } else {
-                ExamPaperContent(paperRoute, paper, exams, scope, nav, v2)
+                ExamPaperContent(paperRoute, paper, exams, scope, nav, repos)
             }
         }
     }
@@ -98,7 +98,7 @@ private fun ExamPaperContent(
     exams: ExamRuntime,
     scope: CoroutineScope,
     nav: Navigator,
-    v2: RepositoriesV2,
+    repos: Repositories,
 ) {
     val practice = paperRoute.mode == PAPER_MODE_PRACTICE
     val session = remember(loaded, practice, exams, scope) { exams.open(loaded, practice, scope) }
@@ -113,26 +113,26 @@ private fun ExamPaperContent(
     val state by session.state.collectAsState()
     val result by session.result.collectAsState()
     // 交卷：写成绩成功后离开本页去报告；写失败时停在已交卷的作答页（可关闭），不重复提交。
-    var v2Submitting by remember(session) { mutableStateOf(false) }
-    var v2Failed by remember(session) { mutableStateOf(false) }
+    var resultSubmitting by remember(session) { mutableStateOf(false) }
+    var resultFailed by remember(session) { mutableStateOf(false) }
     LaunchedEffect(result) {
         val examResult = result ?: return@LaunchedEffect
-        if (v2Submitting || v2Failed) return@LaunchedEffect
-        v2Submitting = true
-        val submitted = submitPaperToV2(
-            v2 = v2,
+        if (resultSubmitting || resultFailed) return@LaunchedEffect
+        resultSubmitting = true
+        val submitted = submitPaperResult(
+            repos = repos,
             paper = loaded,
             result = examResult,
             state = session.state.value,
             catalog = exams.catalog,
         )
-        v2Submitting = false
+        resultSubmitting = false
         if (submitted) {
             // 报告替换掉作答页：从报告返回直接回到来时的页面，而不是已经交卷的试卷。
             nav.back()
             nav.go(Route.PaperReportRoute(loaded.id))
         } else {
-            v2Failed = true
+            resultFailed = true
         }
     }
     val answered = state.responses.keys
@@ -144,7 +144,7 @@ private fun ExamPaperContent(
         val examResult = result
         when {
             // 写成绩期间短暂空白，随后跳报告。
-            examResult != null && !v2Failed -> Unit
+            examResult != null && !resultFailed -> Unit
             else -> {
                 ExamRunScreen(
                     session = session,

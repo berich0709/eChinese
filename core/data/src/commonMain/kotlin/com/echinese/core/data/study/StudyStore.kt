@@ -2,11 +2,11 @@ package com.echinese.core.data.study
 
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.model.EJson
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.AttemptContext
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.study.AttemptContext
 
 /**
- * 学习记录的本机存储（契约 v2）。
+ * 学习记录的本机存储（契约 repos）。
  *
  * - 作答写 attempt 表（只增不改，synced = 0 表示待上传）；
  * - 小数据（目标、已熟悉、收藏、每课进度）以 JSON 存 kv 表。

@@ -4,10 +4,10 @@ import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
-import com.echinese.core.model.v2.Coverage
-import com.echinese.core.model.v2.CoverageCount
-import com.echinese.core.model.v2.QtypeRate
-import com.echinese.core.model.v2.Skill
+import com.echinese.core.model.study.Coverage
+import com.echinese.core.model.study.CoverageCount
+import com.echinese.core.model.study.QtypeRate
+import com.echinese.core.model.syllabus.Skill
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

@@ -1,10 +1,10 @@
 package com.echinese.feature.exam.prep
 
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.i18n.localDate
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.ScoreEstimate
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
 /*
  * 预计分数详情（P21）的状态与计算。
  *
- * 数据只来自 RepositoriesV2：goal / scoreEstimate / scoreHistory（近 4 周）、
+ * 数据只来自 Repositories：goal / scoreEstimate / scoreHistory（近 4 周）、
  * syllabus.questionTypes（题型名称与权重）、courses.courseForLevel（播放 id 的 courseId）与
  * courses.papers(section) + paper(id)（提分建议对应的题）。日期按设备时区算日历日。
  */
@@ -51,9 +51,9 @@ internal data class ScoreDetailUiState(
     val courseId: String = "",
 )
 
-/** 把 v2 仓库的数据拼成 [ScoreDetailUiState]。 */
+/** 把 repos 仓库的数据拼成 [ScoreDetailUiState]。 */
 internal class ScoreDetailModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val clock: Clock,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) {

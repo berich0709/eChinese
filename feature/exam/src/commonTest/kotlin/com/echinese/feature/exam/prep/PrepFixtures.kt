@@ -1,46 +1,46 @@
 package com.echinese.feature.exam.prep
 
-import com.echinese.core.data.api.CourseRepositoryV2
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.CourseRepository
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseSummary
-import com.echinese.core.model.v2.Coverage
-import com.echinese.core.model.v2.CoverageCount
-import com.echinese.core.model.v2.DailySummaries
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.PaperGroup
-import com.echinese.core.model.v2.PaperPart
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PaperSummary
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.PlacementResult
-import com.echinese.core.model.v2.QtypeRate
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.ScoreSuggestion
-import com.echinese.core.model.v2.Skill
-import com.echinese.core.model.v2.SpeechAssessment
-import com.echinese.core.model.v2.SyllabusLevel
-import com.echinese.core.model.v2.TodayPlanV2
-import com.echinese.core.model.v2.WeeklyPlan
-import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.study.Coverage
+import com.echinese.core.model.study.CoverageCount
+import com.echinese.core.model.study.DailySummaries
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.course.PaperGroup
+import com.echinese.core.model.course.PaperPart
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.course.PaperSummary
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.study.QtypeRate
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.study.ScoreSuggestion
+import com.echinese.core.model.syllabus.Skill
+import com.echinese.core.model.study.SpeechAssessment
+import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.model.study.TodayPlan
+import com.echinese.core.model.study.WeeklyPlan
+import com.echinese.core.model.study.WeeklyReport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.TimeZone
 
 /*
- * V-15 测试数据：只构造备考首页与预计分数详情需要的 v2 数据结构（不联网、不读文件）。
+ * V-15 测试数据：只构造备考首页与预计分数详情需要的 repos 数据结构（不联网、不读文件）。
  * 数量贴近原型 P20 / P21：142 / 300、听 52 / 读 61 / 写 29、词 410 / 1000、
  * 语法 58 / 210、字 380 / 655、建议练「看图写汉字」10 题 +6 分、近 4 周 121 → 142。
  */
@@ -174,7 +174,7 @@ private fun sectionItem(id: String, qtypeId: String, skill: String): Item = Item
     skill = skill,
 )
 
-private fun sectionPaper(id: String, part: String, items: List<Item>): PaperV2 = PaperV2(
+private fun sectionPaper(id: String, part: String, items: List<Item>): PaperContent = PaperContent(
     id = id,
     kind = PAPER_KIND_SECTION,
     level = 3,
@@ -190,7 +190,7 @@ private fun sectionPaper(id: String, part: String, items: List<Item>): PaperV2 =
 )
 
 /** 分项卷：书写卷里有 10 道「看图写汉字」，正好对应建议的 10 题。 */
-internal val testSectionPapers: Map<String, PaperV2> = listOf(
+internal val testSectionPapers: Map<String, PaperContent> = listOf(
     sectionPaper(
         "section-Q-3-listening",
         Skill.LISTENING,
@@ -217,7 +217,7 @@ internal val testSectionPapers: Map<String, PaperV2> = listOf(
     ),
 ).associateBy { it.id }
 
-private fun testSectionSummaries(sectionPapers: Map<String, PaperV2>): List<PaperSummary> =
+private fun testSectionSummaries(sectionPapers: Map<String, PaperContent>): List<PaperSummary> =
     sectionPapers.values.map { paper ->
         PaperSummary(
             id = paper.id,
@@ -233,8 +233,8 @@ internal fun fullPrepRepositories(
     goal: Goal? = testGoal,
     estimate: ScoreEstimate? = testEstimate,
     history: List<ScoreEstimate> = testScoreHistory,
-    sectionPapers: Map<String, PaperV2> = testSectionPapers,
-): RepositoriesV2 = RepositoriesV2(
+    sectionPapers: Map<String, PaperContent> = testSectionPapers,
+): Repositories = Repositories(
     syllabus = FakeSyllabusRepository(testQuestionTypes),
     courses = FakeCourses(
         course = testCourse,
@@ -247,7 +247,7 @@ internal fun fullPrepRepositories(
 )
 
 /** 还没有设定目标：两个页面都显示引导卡。 */
-internal fun noGoalRepositories(): RepositoriesV2 = fullPrepRepositories(goal = null, estimate = null, history = emptyList())
+internal fun noGoalRepositories(): Repositories = fullPrepRepositories(goal = null, estimate = null, history = emptyList())
 
 private class FakeStudyRepository(
     goal: Goal?,
@@ -297,7 +297,7 @@ private class FakeStudyRepository(
     override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> =
         history.filter { it.at >= from && it.at <= to }
 
-    override suspend fun today(date: String): TodayPlanV2 = TodayPlanV2(date = date, minutes = 0)
+    override suspend fun today(date: String): TodayPlan = TodayPlan(date = date, minutes = 0)
 
     override suspend fun weeklyPlan(): WeeklyPlan = WeeklyPlan()
 
@@ -314,8 +314,8 @@ private class FakeCourses(
     private val course: CourseSummary?,
     private val mocks: List<PaperSummary>,
     private val sections: List<PaperSummary>,
-    private val sectionPapers: Map<String, PaperV2>,
-) : CourseRepositoryV2 {
+    private val sectionPapers: Map<String, PaperContent>,
+) : CourseRepository {
     override suspend fun courses(): List<CourseSummary> = listOfNotNull(course)
 
     override suspend fun courseForLevel(level: Int): CourseSummary? = course?.takeIf { it.level == level }
@@ -335,8 +335,8 @@ private class FakeCourses(
         else -> emptyList()
     }.filter { level == null || it.level == level }
 
-    override suspend fun paper(paperId: String): PaperV2 =
-        sectionPapers[paperId] ?: PaperV2(id = paperId, kind = PAPER_KIND_SECTION, level = 3)
+    override suspend fun paper(paperId: String): PaperContent =
+        sectionPapers[paperId] ?: PaperContent(id = paperId, kind = PAPER_KIND_SECTION, level = 3)
 }
 
 private class FakeSyllabusRepository(private val qtypes: List<KnowledgePoint.QuestionType>) : SyllabusRepository {

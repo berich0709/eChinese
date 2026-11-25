@@ -1,6 +1,6 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.PaperResult
+import com.echinese.core.model.study.PaperResult
 
 /*
  * V-16：试卷历史成绩（P23 模考报告）。

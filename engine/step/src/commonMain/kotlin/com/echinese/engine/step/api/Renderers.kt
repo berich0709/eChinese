@@ -2,7 +2,7 @@ package com.echinese.engine.step.api
 
 import androidx.compose.runtime.Composable
 import com.echinese.core.model.Keyed
-import com.echinese.core.model.content.StemBlock
+import com.echinese.core.model.play.StemBlock
 import kotlinx.serialization.json.JsonObject
 
 /**

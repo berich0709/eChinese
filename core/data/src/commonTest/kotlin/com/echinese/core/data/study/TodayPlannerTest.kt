@@ -1,14 +1,14 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.TodayKind
-import com.echinese.core.model.v2.TodayReason
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.TodayKind
+import com.echinese.core.model.study.TodayReason
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -134,11 +134,11 @@ class TodayPlannerTest {
     @Test
     fun 到期的课和环节跳过_从startLessonId开始() {
         val progress = mapOf(
-            "L-3-01" to LessonProgress(lessonId = "L-3-01", state = LessonState.DONE),
+            "L-3-01" to LessonProgress(lessonId = "L-3-01", state = LessonStatus.DONE),
             "L-3-02" to LessonProgress(
                 lessonId = "L-3-02",
                 sectionsDone = listOf(SectionKind.DIALOGUE, SectionKind.WORDS),
-                state = LessonState.IN_PROGRESS,
+                state = LessonStatus.IN_PROGRESS,
             ),
         )
         val plan = buildTodayPlan(
@@ -158,8 +158,8 @@ class TodayPlannerTest {
     @Test
     fun 全部课完成后没有环节段() {
         val progress = mapOf(
-            "L-3-01" to LessonProgress(lessonId = "L-3-01", state = LessonState.DONE),
-            "L-3-02" to LessonProgress(lessonId = "L-3-02", state = LessonState.DONE),
+            "L-3-01" to LessonProgress(lessonId = "L-3-01", state = LessonStatus.DONE),
+            "L-3-02" to LessonProgress(lessonId = "L-3-02", state = LessonStatus.DONE),
         )
         val plan = buildTodayPlan(input(progress = progress, withEstimate = false))
 
@@ -177,5 +177,5 @@ class TodayPlannerTest {
         assertEquals(2, drill.itemIds.size)
     }
 
-    private fun PaperV2.items(): List<Item> = parts.flatMap { part -> part.groups.flatMap { it.items } }
+    private fun PaperContent.items(): List<Item> = parts.flatMap { part -> part.groups.flatMap { it.items } }
 }

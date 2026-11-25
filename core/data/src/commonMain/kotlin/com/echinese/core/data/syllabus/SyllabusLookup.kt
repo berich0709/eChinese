@@ -3,10 +3,10 @@ package com.echinese.core.data.syllabus
 import com.echinese.core.data.api.DictionaryRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.DictEntry
-import com.echinese.core.model.content.DictWord
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.PointKind
+import com.echinese.core.model.play.DictEntry
+import com.echinese.core.model.play.DictWord
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.syllabus.PointKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex

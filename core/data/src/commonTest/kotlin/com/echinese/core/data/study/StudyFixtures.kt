@@ -1,19 +1,19 @@
 package com.echinese.core.data.study
 
 import com.echinese.core.data.api.SyllabusRepository
-import com.echinese.core.model.content.ScoringSpec
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseSummary
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.PaperGroup
-import com.echinese.core.model.v2.PaperPart
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.Section
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.SyllabusLevel
-import com.echinese.core.model.v2.pointKindOf
+import com.echinese.core.model.play.ScoringSpec
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.course.PaperGroup
+import com.echinese.core.model.course.PaperPart
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.course.LessonSection
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.model.syllabus.pointKindOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -126,11 +126,11 @@ internal fun testItem(
 internal fun testLesson(lessonId: String, items: List<Item>): CourseLesson = CourseLesson(
     id = lessonId,
     sections = listOf(
-        Section(kind = SectionKind.DIALOGUE, items = items),
-        Section(kind = SectionKind.WORDS),
-        Section(kind = SectionKind.GRAMMAR),
-        Section(kind = SectionKind.PRACTICE),
-        Section(kind = SectionKind.QUIZ),
+        LessonSection(kind = SectionKind.DIALOGUE, items = items),
+        LessonSection(kind = SectionKind.WORDS),
+        LessonSection(kind = SectionKind.GRAMMAR),
+        LessonSection(kind = SectionKind.PRACTICE),
+        LessonSection(kind = SectionKind.QUIZ),
     ),
 )
 
@@ -138,7 +138,7 @@ internal fun sectionPaper(
     part: String,
     qtypeId: String,
     itemCount: Int = 5,
-): PaperV2 = PaperV2(
+): PaperContent = PaperContent(
     id = "section-$qtypeId",
     kind = "section",
     level = TEST_LEVEL,
@@ -162,7 +162,7 @@ internal fun sectionPaper(
     ),
 )
 
-internal fun quickPaper(): PaperV2 = PaperV2(
+internal fun quickPaper(): PaperContent = PaperContent(
     id = "quick-hsk3",
     kind = "quick",
     level = TEST_LEVEL,
@@ -173,7 +173,7 @@ internal fun quickPaper(): PaperV2 = PaperV2(
     ),
 )
 
-internal fun mockPaper(): PaperV2 = PaperV2(
+internal fun mockPaper(): PaperContent = PaperContent(
     id = "mock-hsk3-1",
     kind = "mock",
     level = TEST_LEVEL,
@@ -217,7 +217,7 @@ internal fun mockPaper(): PaperV2 = PaperV2(
     ),
 )
 
-/** 一套够用的 v2 内容：一门 HSK 3 课、6 课（2 个单元 × 3 课）、分项卷、快速测试与模考卷。 */
+/** 一套够用的 repos 内容：一门 HSK 3 课、6 课（2 个单元 × 3 课）、分项卷、快速测试与模考卷。 */
 internal class StudyFixture(
     lessonIds: List<String> = listOf("L-3-01", "L-3-02", "L-3-03"),
     unitSize: Int = lessonIds.size.coerceAtLeast(1),
@@ -235,12 +235,12 @@ internal class StudyFixture(
         )
     }
     val items: List<Item> = lessons.values.flatMap { lesson -> lesson.sections.flatMap { it.items } }
-    val sectionPapers: List<PaperV2> = listOf(
+    val sectionPapers: List<PaperContent> = listOf(
         sectionPaper("listening", "Q-3-listening"),
         sectionPaper("reading", "Q-3-reading"),
         sectionPaper("writing", "Q-3-writing"),
     )
-    val papers: List<PaperV2> = sectionPapers + quickPaper() + mockPaper()
+    val papers: List<PaperContent> = sectionPapers + quickPaper() + mockPaper()
     val paperItems: List<Item> = papers.flatMap { paper ->
         paper.parts.flatMap { part -> part.groups.flatMap { it.items } }
     }

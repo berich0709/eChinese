@@ -3,10 +3,10 @@ package com.echinese.feature.profile.me
 import com.echinese.core.designsystem.i18n.StringTable
 
 /**
- * 「我的」v2（P24）与周报（P25）的界面文案，前缀 profile.me.。
+ * 「我的」repos（P24）与周报（P25）的界面文案，前缀 profile.me.。
  *
  * 语言 / 声音 / 提醒面板的文案沿用 [com.echinese.feature.profile.ProfileStrings]，
- * 这里只放 v2 页面新增的文案；分享文本也在这里（一种语言一份，拼装在 [buildShareText]）。
+ * 这里只放 repos 页面新增的文案；分享文本也在这里（一种语言一份，拼装在 [buildShareText]）。
  */
 object MeStrings : StringTable {
     override val prefix = "profile.me."

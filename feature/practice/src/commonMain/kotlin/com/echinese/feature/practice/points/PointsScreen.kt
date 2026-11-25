@@ -38,7 +38,7 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.v2.PointKind
+import com.echinese.core.model.syllabus.PointKind
 
 /**
  * P18 知识库：类别切换（词汇 / 汉字 / 语法）+ 掌握状态筛选（带数量）+ 课筛选 + 考点列表 +「练这些」。

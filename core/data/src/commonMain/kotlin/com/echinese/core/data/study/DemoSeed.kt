@@ -1,24 +1,24 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.DemoDataTools
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.EJson
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.AttemptContext
-import com.echinese.core.model.v2.AttemptSource
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.Coverage
-import com.echinese.core.model.v2.CoverageCount
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.SyllabusLevel
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.study.AttemptContext
+import com.echinese.core.model.study.AttemptSource
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.study.Coverage
+import com.echinese.core.model.study.CoverageCount
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.syllabus.SyllabusLevel
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.DateTimeUnit
@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
  * - 每天一份预计分数快照（3 周前 95 → 当前估算 140–150）；当前快照与 scoreEstimate() 用同一个纯函数算，保证一致；
  * - 收藏 5 个词；模考 mock-hsk3-1 两次成绩（14 天前 121、3 天前 138）。
  *
- * 演示内容的题 id 是 core/data/mock/v2 里的真实 id；内容升级后找不到的题会跳过，不影响其余数据。
+ * 演示内容的题 id 是 core/data/mock/repos 里的真实 id；内容升级后找不到的题会跳过，不影响其余数据。
  */
 
 /** 演示用课程级别与试卷。 */
@@ -76,7 +76,7 @@ private val DEMO_FAVORITES = listOf("W-结账", "W-便宜", "W-贵", "W-地铁",
  */
 class DemoSeed(
     private val store: StudyStore,
-    private val courses: CourseRepositoryV2,
+    private val courses: CourseRepository,
     private val syllabus: SyllabusRepository,
     private val clock: Clock = defaultStudyClock(),
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
@@ -144,7 +144,7 @@ class DemoSeed(
                     lessonId = lessonId,
                     sectionsDone = SectionKind.ALL,
                     stars = star,
-                    state = LessonState.DONE,
+                    state = LessonStatus.DONE,
                     completedAt = doneAt,
                 ),
             )
@@ -159,7 +159,7 @@ class DemoSeed(
                 LessonProgress(
                     lessonId = "L-3-04",
                     sectionsDone = sections,
-                    state = LessonState.IN_PROGRESS,
+                    state = LessonStatus.IN_PROGRESS,
                     completedAt = lastAt?.takeIf { sections.size == SectionKind.ALL.size },
                 ),
             )

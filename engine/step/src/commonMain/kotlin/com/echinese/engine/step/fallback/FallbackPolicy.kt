@@ -1,6 +1,6 @@
 package com.echinese.engine.step.fallback
 
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Step
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepCatalog
 import com.echinese.engine.step.api.StepMode

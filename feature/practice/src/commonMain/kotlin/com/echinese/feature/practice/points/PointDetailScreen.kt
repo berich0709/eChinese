@@ -26,7 +26,7 @@ import com.echinese.core.designsystem.i18n.LocalExplainLang
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 
 /**
  * P19 词条 / 字 / 语法点详情：顶栏收藏、所属课与等级、大字 / 句型 + 掌握度、释义 / 例句 / 搭配、

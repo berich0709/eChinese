@@ -1,6 +1,6 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.PaperResult
+import com.echinese.core.model.study.PaperResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

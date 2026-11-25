@@ -1,11 +1,11 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.MemoryState
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.TodayKind
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.MemoryState
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.TodayKind
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -97,7 +97,7 @@ class LocalStudyRepositoryTest {
         val quiz = repo.completeSection("L-3-04", SectionKind.QUIZ, 1.0)
         assertEquals(3, quiz.stars)
         assertEquals(listOf(SectionKind.QUIZ), quiz.sectionsDone)
-        assertEquals(LessonState.IN_PROGRESS, quiz.state)
+        assertEquals(LessonStatus.IN_PROGRESS, quiz.state)
         assertNull(quiz.completedAt)
 
         // 重新完成 quiz 时星级只升不降。
@@ -109,13 +109,13 @@ class LocalStudyRepositoryTest {
         }
 
         val done = repo.lessonProgress(courseId).first().single { it.lessonId == "L-3-04" }
-        assertEquals(LessonState.DONE, done.state)
+        assertEquals(LessonStatus.DONE, done.state)
         assertEquals(SectionKind.ALL.toSet(), done.sectionsDone.toSet())
         assertEquals(t, done.completedAt)
         assertEquals(3, done.stars)
         // 另一课不受影响。
         assertEquals(
-            LessonState.AVAILABLE,
+            LessonStatus.AVAILABLE,
             repo.lessonProgress(courseId).first().single { it.lessonId == "L-3-05" }.state,
         )
     }
@@ -132,7 +132,7 @@ class LocalStudyRepositoryTest {
         val progress = repository().lessonProgress(courseId).first()
 
         assertEquals(listOf("L-3-04", "L-3-05"), progress.map { it.lessonId })
-        assertTrue(progress.all { it.state == LessonState.AVAILABLE })
+        assertTrue(progress.all { it.state == LessonStatus.AVAILABLE })
         assertTrue(progress.all { it.sectionsDone.isEmpty() && it.stars == 0 && it.completedAt == null })
     }
 

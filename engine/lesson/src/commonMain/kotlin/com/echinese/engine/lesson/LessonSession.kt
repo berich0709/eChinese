@@ -2,9 +2,9 @@ package com.echinese.engine.lesson
 
 import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.data.api.SpeechRepository
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.Step
-import com.echinese.core.model.v2.SectionKind
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Step
+import com.echinese.core.model.course.SectionKind
 import com.echinese.core.model.learning.EventContext
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.score.ScoreResult
@@ -201,7 +201,7 @@ class LessonSession(
     private fun record(kind: String, step: Step, response: kotlinx.serialization.json.JsonObject?, result: ScoreResult?, extra: Map<String, String> = emptyMap()) {
         if (mode == StepMode.Preview) return
         val now = clock.nowMs()
-        // 契约 v2：环节与题目来源随事件带上，作答桥接据此写 Attempt.context.sectionKind / tag。
+        // 契约 repos：环节与题目来源随事件带上，作答桥接据此写 Attempt.context.sectionKind / tag。
         val extra = extra + listOfNotNull(step.section?.let { "section" to it }, step.tag?.let { "tag" to it })
         val event = LearningEvent(
             id = "${lesson.id}:${step.id}:$kind:$now",

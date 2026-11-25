@@ -1,10 +1,10 @@
 package com.echinese.core.model
 
 import com.echinese.core.model.config.AppConfig
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.Step
-import com.echinese.core.model.content.StemBlock
-import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Step
+import com.echinese.core.model.play.StemBlock
+import com.echinese.core.model.play.Paper
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.score.Grader
 import com.echinese.core.model.score.ScoreResult

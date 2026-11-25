@@ -24,8 +24,8 @@ import com.echinese.core.model.Langs
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.tabs.planTabs
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -37,13 +37,13 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 /**
- * V-20 整机流程（v2）：
+ * V-20 整机流程（repos）：
  * - 首次启动：欢迎 → 演示账号登录 → 目标页 →「下一步：快速测试」进入课时页（placement 题组）；
  * - 已设目标的再次启动：直接到学习首页；
  * - 学习首页「开始今天的学习」打开今天的课时；
  * - 4 个 Tab 都能切换，界面语言切到中文后 Tab 文案跟着变。
  *
- * 演示内容只有 HSK 3（AppGraph 的 v2 仓库），所以目标统一设 3 级；不联网。
+ * 演示内容只有 HSK 3（AppGraph 的 repos 仓库），所以目标统一设 3 级；不联网。
  */
 @OptIn(ExperimentalTestApi::class)
 class AppFlowShotTest {
@@ -65,7 +65,7 @@ class AppFlowShotTest {
         waitForText(strings["account.provider.demo"])
         onRoot().captureRoboImage("build/outputs/roborazzi/demo_login.png")
         onAllNodesWithText(strings["account.provider.demo"])[0].performClick()
-        waitUntil(timeoutMillis = 3_000) { graph.v2.account.session.value != null }
+        waitUntil(timeoutMillis = 3_000) { graph.repos.account.session.value != null }
 
         // 登录后自动进 P02 目标页；「下一步：快速测试」在正文末尾，需要先滚到按钮。
         waitForText(strings["account.onboard.goal_title"])
@@ -96,8 +96,8 @@ class AppFlowShotTest {
         val first = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
         runBlocking {
             createOnboardingStore(first.db).complete()
-            first.v2.account.signIn(Session("u-demo", displayName = "Rina (demo)", orgIds = listOf("org-jaya")))
-            first.v2.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10))
+            first.repos.account.signIn(Session("u-demo", displayName = "Rina (demo)", orgIds = listOf("org-jaya")))
+            first.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10))
         }
 
         val second = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
@@ -120,7 +120,7 @@ class AppFlowShotTest {
     @Test
     fun learnTabOpensLesson() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = AppGraph(fakePlatform())
-        runBlocking { graph.v2.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
+        runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
         waitForText(strings["learn.study.score.estimate"])
@@ -146,12 +146,12 @@ class AppFlowShotTest {
     @Test
     fun allTabsAndLanguageSwitch() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = AppGraph(fakePlatform())
-        runBlocking { graph.v2.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
+        runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
         waitForText(strings["learn.study.score.estimate"])
 
-        val planned = planTabs(Plugins.tabs(graph), AppConfig().tabs, graph.v2.account.session.value)
+        val planned = planTabs(Plugins.tabs(graph), AppConfig().tabs, graph.repos.account.session.value)
         assertEquals(listOf("learn", "practice", "exam", "me"), planned.map { it.type })
         planned.forEachIndexed { index, tab ->
             onAllNodes(isSelectable())[index].performClick()
@@ -161,7 +161,7 @@ class AppFlowShotTest {
             onRoot().captureRoboImage("build/outputs/roborazzi/app_tab_${tab.type}.png")
         }
 
-        runBlocking { graph.v2.settings.update { it.copy(uiLang = "zh") } }
+        runBlocking { graph.repos.settings.update { it.copy(uiLang = "zh") } }
         waitForIdle()
         val zh = Strings(Langs.ZH, Plugins.strings)
         waitUntil(timeoutMillis = 3_000) {

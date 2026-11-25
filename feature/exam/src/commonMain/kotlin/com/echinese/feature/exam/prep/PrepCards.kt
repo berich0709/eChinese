@@ -33,8 +33,8 @@ import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.Skill
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.syllabus.Skill
 
 /*
  * 备考首页（P20）与预计分数详情（P21）共用的卡片：分数卡、考纲覆盖、分项卡、模考列表、提分建议。

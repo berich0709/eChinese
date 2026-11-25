@@ -1,8 +1,8 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.MemoryState
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.MemoryState
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -36,8 +36,8 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.PlayIds
 
 /** P05 首页：整页只读 [StudyHomeUiState]；点击只调 [Navigator]，仓库写入都在别的页面。 */
 @Composable

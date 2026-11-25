@@ -1,7 +1,7 @@
 package com.echinese.engine.scoring.rules.pending
 
 import com.echinese.core.model.score.ScoreUpdate
-import com.echinese.core.model.content.ScoringSpec
+import com.echinese.core.model.play.ScoringSpec
 import com.echinese.core.model.score.Grader
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.scoring.api.ScoringEngine

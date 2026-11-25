@@ -15,8 +15,8 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import com.echinese.core.data.api.ConfigApi
-import com.echinese.core.data.mock.v2.MOCK_THAI_LANG
-import com.echinese.core.data.mock.v2.MockConfigApi
+import com.echinese.core.data.mock.MOCK_THAI_LANG
+import com.echinese.core.data.mock.MockConfigApi
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
@@ -24,7 +24,7 @@ import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
 import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.config.AppConfig
-import com.echinese.core.model.v2.Goal
+import com.echinese.core.model.study.Goal
 import com.echinese.core.platform.fake.fakePlatform
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -53,14 +53,14 @@ class SettingsLanguageShotTest {
     @Test
     fun settingsLanguageThai() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = AppGraph(fakePlatform(), configApi = ThaiConfigApi())
-        runBlocking { graph.v2.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
+        runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
         graph.nav.switchTab(TAB_ME)
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
 
         // 配置先缓存后远端；等远端 AppConfig 带回 th 再操作设置页。
         waitUntil(timeoutMillis = 5_000) {
-            graph.v2.config.config.value.uiLangs.contains(MOCK_THAI_LANG)
+            graph.repos.config.config.value.uiLangs.contains(MOCK_THAI_LANG)
         }
         waitForText(ME_GOAL_TITLE)
         onNode(hasScrollAction()).performScrollToNode(hasText(LANGUAGE_ROW))

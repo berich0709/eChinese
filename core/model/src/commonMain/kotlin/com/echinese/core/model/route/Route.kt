@@ -16,7 +16,7 @@ sealed interface Route {
     /** 单元主题页：本单元的各节课、每课学什么、时长、复习与测验（SuperChinese 式）。 */
     @Serializable @SerialName("unit") data class UnitRoute(val courseId: String, val unitId: String) : Route
     /** 单元跳过测试：通过后把本单元标为完成、从下一单元开始。 */
-    // ── 契约 v2 页面（docs/sop/05-产品设计.md 页面编号）。CourseRoute = P06 课程目录，UnitRoute = P07 单元指南 ──
+    // ── 契约 repos 页面（docs/sop/05-产品设计.md 页面编号）。CourseRoute = P06 课程目录，UnitRoute = P07 单元指南 ──
     /** P08 课页：场景、本课学什么、5 个环节。 */
     @Serializable @SerialName("course_lesson") data class CourseLessonRoute(val courseId: String, val lessonId: String) : Route
     /** P18 知识库。[kind]：word / char / grammar（PointKind）。 */

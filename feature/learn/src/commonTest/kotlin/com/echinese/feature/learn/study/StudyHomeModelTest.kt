@@ -3,10 +3,10 @@ package com.echinese.feature.learn.study
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.TodayKind
-import com.echinese.core.model.v2.TodayReason
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.TodayKind
+import com.echinese.core.model.study.TodayReason
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -161,7 +161,7 @@ class StudyHomeModelTest {
         assertEquals("Mendengarkan", state.today.parts[2].qtypeName?.get(Langs.ID))
         assertEquals(listOf(4, 5, 6), state.unit?.lessons?.map { it.order })
         assertEquals(
-            listOf(LessonState.IN_PROGRESS, LessonState.AVAILABLE, LessonState.AVAILABLE),
+            listOf(LessonStatus.IN_PROGRESS, LessonStatus.AVAILABLE, LessonStatus.AVAILABLE),
             state.unit?.lessons?.map { it.state },
         )
     }

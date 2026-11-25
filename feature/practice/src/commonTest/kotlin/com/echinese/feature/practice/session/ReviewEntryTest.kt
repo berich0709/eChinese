@@ -2,9 +2,9 @@ package com.echinese.feature.practice.session
 
 import com.echinese.core.data.api.PlayRepository
 import com.echinese.core.data.study.ReviewItemSource
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Paper
+import com.echinese.core.model.course.PlayIds
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

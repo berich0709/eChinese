@@ -1,13 +1,13 @@
 package com.echinese.feature.learn.catalog
 
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.SectionKind
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.course.SectionKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.flow
 /*
  * P06 课程目录的状态与计算。
  *
- * 数据只来自 RepositoriesV2：courseForLevel 之外的 courses() / outline() 取标题与大纲，
+ * 数据只来自 Repositories：courseForLevel 之外的 courses() / outline() 取标题与大纲，
  * lessonProgress(courseId) 提供每个环节的完成情况，knowledgeStates() 提供考点掌握度；
  * 「掌握 x / y」只数本课 newPointIds 里 mastered 的考点（契约 KnowledgeState.mastered）。
  * 界面只渲染 [CatalogUiState]，不含任何仓库调用。
@@ -68,7 +68,7 @@ internal enum class CatalogLessonStatus { None, InProgress, Done }
  * 大纲只取一次；进度或掌握度每次变化都重算整页，保证从课页返回后勾选与掌握数立刻刷新。
  */
 internal class CatalogModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val courseId: String,
 ) {
     val state: Flow<CatalogUiState> = flow {
@@ -173,8 +173,8 @@ internal fun catalogSegments(progress: LessonProgress?): List<CatalogSegmentStat
 /** 课状态：完成优先；有未完成环节也算进行中（老进度可能没有把 state 写成 in_progress）。 */
 internal fun catalogLessonStatus(progress: LessonProgress?): CatalogLessonStatus = when {
     progress == null -> CatalogLessonStatus.None
-    progress.state == LessonState.DONE -> CatalogLessonStatus.Done
-    progress.state == LessonState.IN_PROGRESS || progress.sectionsDone.isNotEmpty() -> CatalogLessonStatus.InProgress
+    progress.state == LessonStatus.DONE -> CatalogLessonStatus.Done
+    progress.state == LessonStatus.IN_PROGRESS || progress.sectionsDone.isNotEmpty() -> CatalogLessonStatus.InProgress
     else -> CatalogLessonStatus.None
 }
 

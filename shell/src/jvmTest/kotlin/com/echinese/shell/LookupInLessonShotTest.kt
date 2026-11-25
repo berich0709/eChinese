@@ -14,8 +14,8 @@ import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
 import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.model.EJson
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.StemBlock
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.StemBlock
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.engine.lesson.LessonHost
 import com.echinese.engine.lesson.LessonSession
@@ -38,7 +38,7 @@ class LookupInLessonShotTest {
             PhoneFrame {
                 ETheme(strings = Strings("id", Plugins.strings)) {
                     val scope = rememberCoroutineScope()
-                    val session = remember { LessonSession(lesson, graph.catalog, graph.scoring, graph.v2.events, graph.platform.clock, scope) }
+                    val session = remember { LessonSession(lesson, graph.catalog, graph.scoring, graph.repos.events, graph.platform.clock, scope) }
                     val host = remember { LessonHost(session, graph.catalog, sampleDictionary, "id", MotionLevel.Off, graph.platform.audio, graph.platform.recorder, "all") }
                     LessonScreen(session, graph.catalog, host, onClose = {}, onFinished = {})
                 }

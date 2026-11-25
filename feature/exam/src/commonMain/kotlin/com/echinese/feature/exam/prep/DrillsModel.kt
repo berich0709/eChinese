@@ -1,24 +1,24 @@
 package com.echinese.feature.exam.prep
 
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.QtypeRate
-import com.echinese.core.model.v2.Skill
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.study.QtypeRate
+import com.echinese.core.model.syllabus.Skill
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
 /*
  * V-16：分项练习（P22）的状态与计算。
  *
- * 数据只来自 RepositoriesV2：
- * - v2.syllabus.questionTypes(级别)：该级要考的题型（名称、所属部分、题量、权重）；
- * - v2.courses.papers(级别, section) + paper(id)：每个题型一张分项卷（section-<qtypeId>），
+ * 数据只来自 Repositories：
+ * - repos.syllabus.questionTypes(级别)：该级要考的题型（名称、所属部分、题量、权重）；
+ * - repos.courses.papers(级别, section) + paper(id)：每个题型一张分项卷（section-<qtypeId>），
  *   按 qtypeId 抽出该卷的题，一个部分的多张卷都保留；
- * - v2.study.scoreEstimate：该题型当前正确率（rate），用来显示「68%」与标出「最弱」；
- * - v2.courses.courseForLevel：练习用 v1 课时页播放，需要 v2 课程 id 拼播放 id。
+ * - repos.study.scoreEstimate：该题型当前正确率（rate），用来显示「68%」与标出「最弱」；
+ * - repos.courses.courseForLevel：练习用 v1 课时页播放，需要 repos 课程 id 拼播放 id。
  * 辅助请求失败一律降级为空，不阻塞整页；界面只渲染 [DrillsUiState]。
  */
 
@@ -67,7 +67,7 @@ internal data class DrillSection(
 }
 
 /** 把分项卷拆成「部分 → 题型 → 题」；没有题型标记的题不进练习。 */
-internal fun drillSections(paper: PaperV2): List<DrillSection> = paper.parts.mapNotNull { part ->
+internal fun drillSections(paper: PaperContent): List<DrillSection> = paper.parts.mapNotNull { part ->
     val items = LinkedHashMap<String, MutableList<String>>()
     part.groups.flatMap { it.items }.forEach { item ->
         val qtypeId = item.qtypeId ?: return@forEach
@@ -149,7 +149,7 @@ internal fun drillWholePlayId(courseId: String, part: DrillPartUi): String? {
 internal const val SECTION_PAPER_PREFIX = "section-"
 
 /** 分项练习的数据来源（一次读完，页面生命周期内不变）。 */
-internal class DrillsModel(private val repos: RepositoriesV2) {
+internal class DrillsModel(private val repos: Repositories) {
 
     suspend fun load(level: Int): DrillsUiState {
         val courseId = loadOrNull { repos.courses.courseForLevel(level) }?.id.orEmpty()

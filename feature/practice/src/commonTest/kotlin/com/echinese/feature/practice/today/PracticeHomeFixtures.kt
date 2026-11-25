@@ -1,46 +1,46 @@
 package com.echinese.feature.practice.today
 
-import com.echinese.core.data.api.CourseRepositoryV2
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.CourseRepository
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.ScoringSpec
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseSummary
-import com.echinese.core.model.v2.CourseUnit
-import com.echinese.core.model.v2.DailySummaries
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PaperSummary
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.PlacementResult
-import com.echinese.core.model.v2.PointKind
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.Section
-import com.echinese.core.model.v2.SectionOutline
-import com.echinese.core.model.v2.SpeechAssessment
-import com.echinese.core.model.v2.SyllabusLevel
-import com.echinese.core.model.v2.TodayKind
-import com.echinese.core.model.v2.TodayPartV2
-import com.echinese.core.model.v2.TodayPlanV2
-import com.echinese.core.model.v2.WeeklyPlan
-import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.model.play.ScoringSpec
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.course.CourseUnit
+import com.echinese.core.model.study.DailySummaries
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.course.PaperSummary
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.syllabus.PointKind
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.course.LessonSection
+import com.echinese.core.model.course.SectionOutline
+import com.echinese.core.model.study.SpeechAssessment
+import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.model.study.TodayKind
+import com.echinese.core.model.study.TodayPart
+import com.echinese.core.model.study.TodayPlan
+import com.echinese.core.model.study.WeeklyPlan
+import com.echinese.core.model.study.WeeklyReport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.TimeZone
 
 /*
- * V-13 测试数据：只构造练习首页需要的 v2 数据结构（不联网、不读文件）。
+ * V-13 测试数据：只构造练习首页需要的 repos 数据结构（不联网、不读文件）。
  * practice_home 用原型 P15 的数量（到期 18、错题 7、掌握 410/1000 等），practice_home_empty 全部为空。
  */
 
@@ -94,27 +94,27 @@ internal fun testItem(itemId: String, pointId: String): Item = Item(
 
 internal fun testLesson(lessonId: String, items: List<Item>): CourseLesson = CourseLesson(
     id = lessonId,
-    sections = listOf(Section(kind = "words", items = items)),
+    sections = listOf(LessonSection(kind = "words", items = items)),
 )
 
 /** 今天：复习 6 题、新内容 1 段、提分练习 3 题，与原型 P15 一致。 */
-internal fun testPlan(date: String = ""): TodayPlanV2 = TodayPlanV2(
+internal fun testPlan(date: String = ""): TodayPlan = TodayPlan(
     date = date,
     minutes = 12,
     expectedGain = 3.0,
     parts = listOf(
-        TodayPartV2(
+        TodayPart(
             kind = TodayKind.REVIEW,
             itemIds = List(6) { index -> "Q-review-$index" },
             reason = "due",
         ),
-        TodayPartV2(
+        TodayPart(
             kind = TodayKind.LESSON_SECTION,
             lessonId = "L-3-01",
             sectionKind = "words",
             reason = "next_lesson",
         ),
-        TodayPartV2(
+        TodayPart(
             kind = TodayKind.DRILL,
             itemIds = List(3) { index -> "Q-drill-$index" },
             reason = "weak_qtype",
@@ -123,7 +123,7 @@ internal fun testPlan(date: String = ""): TodayPlanV2 = TodayPlanV2(
 )
 
 /** 空计划：今天已经做完，两段都没有。 */
-internal val emptyPlan = TodayPlanV2(date = "", minutes = 0)
+internal val emptyPlan = TodayPlan(date = "", minutes = 0)
 
 internal fun wordPoints(count: Int): List<KnowledgePoint> =
     List(count) { index -> KnowledgePoint.Word(id = "W-${index + 1}", level = 3, hanzi = "字", pinyin = "zì") }
@@ -158,7 +158,7 @@ internal fun wrongTestStates(ids: List<String>, itemIds: List<String>): Map<Stri
 /** 原型 P15 的数量：掌握 410 / 1000、380 / 900、58 / 210；到期 18；错题 7；收藏 5。 */
 internal fun practiceHomeRepositories(
     goal: Goal? = testGoal,
-    plan: TodayPlanV2 = testPlan(),
+    plan: TodayPlan = testPlan(),
     states: Map<String, KnowledgeState> = emptyMap(),
     favorites: Set<String> = emptySet(),
     words: List<KnowledgePoint> = emptyList(),
@@ -167,7 +167,7 @@ internal fun practiceHomeRepositories(
     lessons: Map<String, CourseLesson> = emptyMap(),
     course: CourseSummary? = testCourse,
     outline: CourseOutline = testOutline,
-): RepositoriesV2 = RepositoriesV2(
+): Repositories = Repositories(
     syllabus = FakeSyllabusRepository(words, chars, grammar),
     courses = FakeCourses(course, outline, lessons),
     study = FakeStudyRepository(goal, plan, states, favorites),
@@ -175,7 +175,7 @@ internal fun practiceHomeRepositories(
 )
 
 /** P15 截图用的完整数据。 */
-internal fun fullPracticeHomeRepositories(): RepositoriesV2 {
+internal fun fullPracticeHomeRepositories(): Repositories {
     val words = wordPoints(1000)
     val chars = charPoints(900)
     val grammar = grammarPoints(210)
@@ -206,7 +206,7 @@ internal fun fullPracticeHomeRepositories(): RepositoriesV2 {
 }
 
 /** practice_home_empty：今天已做完、没有到期 / 错题、知识库全 0、没有收藏。 */
-internal fun emptyPracticeHomeRepositories(): RepositoriesV2 = practiceHomeRepositories(
+internal fun emptyPracticeHomeRepositories(): Repositories = practiceHomeRepositories(
     plan = emptyPlan,
     states = emptyMap(),
     favorites = emptySet(),
@@ -218,7 +218,7 @@ internal fun emptyPracticeHomeRepositories(): RepositoriesV2 = practiceHomeRepos
 
 private class FakeStudyRepository(
     private val goal: Goal?,
-    private val plan: TodayPlanV2,
+    private val plan: TodayPlan,
     states: Map<String, KnowledgeState>,
     favorites: Set<String>,
 ) : StudyRepository {
@@ -261,7 +261,7 @@ private class FakeStudyRepository(
 
     override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> = emptyList()
 
-    override suspend fun today(date: String): TodayPlanV2 = plan.copy(date = date)
+    override suspend fun today(date: String): TodayPlan = plan.copy(date = date)
 
     override suspend fun weeklyPlan(): WeeklyPlan = WeeklyPlan()
 
@@ -278,7 +278,7 @@ private class FakeCourses(
     private val course: CourseSummary?,
     private val outline: CourseOutline,
     private val lessons: Map<String, CourseLesson>,
-) : CourseRepositoryV2 {
+) : CourseRepository {
     override suspend fun courses(): List<CourseSummary> = listOfNotNull(course)
 
     override suspend fun courseForLevel(level: Int): CourseSummary? = course
@@ -294,7 +294,7 @@ private class FakeCourses(
 
     override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = emptyList()
 
-    override suspend fun paper(paperId: String): PaperV2 = PaperV2(id = paperId, kind = "mock", level = 3)
+    override suspend fun paper(paperId: String): PaperContent = PaperContent(id = paperId, kind = "mock", level = 3)
 }
 
 private class FakeSyllabusRepository(

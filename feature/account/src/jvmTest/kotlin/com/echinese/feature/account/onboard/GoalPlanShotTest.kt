@@ -11,7 +11,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.SyllabusLevel
+import com.echinese.core.model.syllabus.SyllabusLevel
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone

@@ -17,7 +17,7 @@ import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.PointKind
+import com.echinese.core.model.syllabus.PointKind
 import com.echinese.core.platform.fake.FakeClock
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.first

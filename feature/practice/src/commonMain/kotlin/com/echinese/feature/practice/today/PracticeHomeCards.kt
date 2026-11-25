@@ -28,7 +28,7 @@ import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.v2.PointKind
+import com.echinese.core.model.syllabus.PointKind
 
 /** 分类小字最多列两类（词 / 语法），再多会换行，原型里也只列两类。 */
 private const val MAX_BREAKDOWN_KINDS = 2

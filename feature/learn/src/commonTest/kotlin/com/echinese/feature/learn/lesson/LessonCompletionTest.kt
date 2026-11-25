@@ -1,9 +1,9 @@
 package com.echinese.feature.learn.lesson
 
 import androidx.compose.runtime.Composable
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.Step
-import com.echinese.core.model.v2.SectionKind
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Step
+import com.echinese.core.model.course.SectionKind
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepCatalog

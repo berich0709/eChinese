@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.PathParser
-import com.echinese.core.model.v2.StrokeShape
+import com.echinese.core.model.syllabus.StrokeShape
 
 /**
  * 一笔的绘制结果：优先用 [StrokeShape.path]（SVG）画曲线；path 缺失或解析失败时退回

@@ -3,13 +3,13 @@ package com.echinese.feature.exam.prep
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.Langs
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.PaperGroup
-import com.echinese.core.model.v2.PaperPart
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.QtypeRate
-import com.echinese.core.model.v2.Skill
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.course.PaperGroup
+import com.echinese.core.model.course.PaperPart
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.study.QtypeRate
+import com.echinese.core.model.syllabus.Skill
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +29,7 @@ class DrillsModelTest {
 
     @Test
     fun 分项卷拆成部分与题型() {
-        val sections = drillSections(v16Paper)
+        val sections = drillSections(prepPaper)
 
         assertEquals(listOf(Skill.LISTENING, Skill.READING, Skill.WRITING), sections.map { it.part })
         assertEquals(listOf("it-mock-01", "it-mock-02", "it-mock-03"), sections[0].items.getValue("Q-3-listening"))
@@ -41,7 +41,7 @@ class DrillsModelTest {
     fun 没有题型标记的题不进练习() {
         val tagged = Item(id = "it-tagged", type = "single_choice", primaryPointId = "W-1", qtypeId = "Q-3-reading")
         val untagged = Item(id = "it-untagged", type = "single_choice", primaryPointId = "W-2")
-        val paper = PaperV2(
+        val paper = PaperContent(
             id = "section-test",
             kind = PAPER_KIND_SECTION,
             level = 3,
@@ -65,8 +65,8 @@ class DrillsModelTest {
         val state = drillsState(
             level = 3,
             courseId = "hsk3",
-            questionTypes = v16QuestionTypes,
-            sections = drillSections(v16Paper),
+            questionTypes = prepQuestionTypes,
+            sections = drillSections(prepPaper),
             rates = listOf(
                 QtypeRate("Q-3-listening", 0.68),
                 QtypeRate("Q-3-reading", 0.41),
@@ -88,8 +88,8 @@ class DrillsModelTest {
         val state = drillsState(
             level = 3,
             courseId = "hsk3",
-            questionTypes = v16QuestionTypes,
-            sections = drillSections(v16Paper),
+            questionTypes = prepQuestionTypes,
+            sections = drillSections(prepPaper),
             rates = listOf(QtypeRate("Q-3-listening", 0.4), QtypeRate("Q-3-reading", 0.2), QtypeRate("Q-3-writing", 0.3)),
         )
 
@@ -102,7 +102,7 @@ class DrillsModelTest {
         val state = drillsState(
             level = 3,
             courseId = "hsk3",
-            questionTypes = v16QuestionTypes,
+            questionTypes = prepQuestionTypes,
             sections = emptyList(),
             rates = emptyList(),
         )

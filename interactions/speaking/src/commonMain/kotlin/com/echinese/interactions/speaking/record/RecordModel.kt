@@ -1,7 +1,7 @@
 package com.echinese.interactions.speaking.record
 
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.step.stem.text.HanziTextChar
 import kotlinx.serialization.json.JsonArray

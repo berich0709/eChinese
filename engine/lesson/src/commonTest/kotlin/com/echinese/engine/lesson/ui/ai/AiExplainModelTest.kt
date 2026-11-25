@@ -3,7 +3,7 @@ package com.echinese.engine.lesson.ui.ai
 import androidx.compose.runtime.Composable
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.ai.AiFailure
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Step
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.LessonStrings

@@ -36,7 +36,7 @@ import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.play.Paper
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.Recorder
 import com.echinese.core.platform.fake.fakePlatform

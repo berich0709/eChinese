@@ -1,11 +1,11 @@
 package com.echinese.core.data.study
 
 import com.echinese.core.model.EJson
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PlacementResult
-import com.echinese.core.model.v2.ScoreEstimate
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.study.ScoreEstimate
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 

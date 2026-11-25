@@ -1,8 +1,8 @@
 package com.echinese.engine.exam.timing
 
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.exam.Section
+import com.echinese.core.model.play.Paper
+import com.echinese.core.model.play.Section
 import com.echinese.core.model.ext.TimerOutcome
 import com.echinese.core.model.ext.TimerState
 import com.echinese.engine.exam.navigation.builtInNavigation

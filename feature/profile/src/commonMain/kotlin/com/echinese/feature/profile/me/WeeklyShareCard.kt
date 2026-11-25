@@ -27,7 +27,7 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.model.study.WeeklyReport
 
 /*
  * P25 周报的可分享卡片（需求池 16）。

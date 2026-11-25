@@ -40,9 +40,9 @@ import com.echinese.core.designsystem.i18n.str
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.EJson
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.content.Example
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.content.Word
+import com.echinese.core.model.play.Example
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.play.Word
 import com.echinese.engine.step.api.PayloadException
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPlugin

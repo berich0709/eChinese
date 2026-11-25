@@ -1,9 +1,9 @@
 package com.echinese.feature.profile.me
 
 import com.echinese.core.designsystem.i18n.Strings
-import com.echinese.core.model.v2.DaySummary
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.model.study.DaySummary
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.study.WeeklyReport
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn

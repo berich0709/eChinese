@@ -895,7 +895,7 @@ t(id="U-24", ms="M10", title="汉字部件课题型（S16）", module=OBJ, pkg="
   goal="新题型 component_pick：「选出所有含『日』的字」，从 6–8 个字里多选；并在演示内容里用上。",
   ctx=["对标：多邻国 2026 年新增部件课（https://blog.duolingo.com/component-sessions/）", "插件写法照 S-03（single_choice）与 multichoice；判分用已有 set 规则；answerText 返回正确的字用「、」连接；submitOnSelect = false",
        "payload：{component: \"日\", componentPinyin: \"rì\", componentMeaning: {id,en,zh}, options: [{id, char, pinyin}]}；题干由插件自己画：大号部件 + 拼音 + 意思",
-       "规格：docs/sop/09-一课的详细设计.md 的 S16（紫色部件卡 + 4×2 字格，需要「检查」）；演示内容已在 V-01 的第 4 课里（core/data/mock/v2/lessons/L-3-04.json），本卡不改内容"],
+       "规格：docs/sop/09-一课的详细设计.md 的 S16（紫色部件卡 + 4×2 字格，需要「检查」）；演示内容已在 V-01 的第 4 课里（core/data/mock/content/lessons/L-3-04.json），本卡不改内容"],
   reqs=["componentpick/ComponentPickPlugin.kt（+ 解析、界面）", "Plugins 注册（steps）、文案表", "core/model/src/commonTest/resources 加一份示例 JSON（只加文件，不改已有）"],
   extra_allow=["core/model/src/commonTest/resources/**"],
   accept=["截图：component_pick_idle、component_pick_checked", "单测：解析、编码往返、answerText"], ui=True, register=True)
@@ -1036,7 +1036,7 @@ t(id="V-00", ms="M10", owner="Claude", title="契约 v2（模型、接口、仓�
 t(id="V-01", ms="M10", title="演示内容 v2：考纲、HSK 3 课程、第 4 课完整 22 题、试卷", module=DATA, pkg="mock", pre=["V-00"],
   goal="按契约 v2 写演示内容 JSON（内容团队上线前的样板）：考纲概况与考点、HSK 3 课程大纲（3 单元 9 课）、9 节课的题、快速测试卷、分项练习卷、1 套小模考。",
   ctx=[V2DOC,
-       "文件放 core/data/mock/v2/（构建时由 generateMockJson 生成为 MockJson.files 常量，键是相对路径，如 \"v2/course-hsk3.json\"）；JSON 必须能被 EJson 按 v2 模型解析",
+       "文件放 core/data/mock/content/（构建时由 generateMockJson 生成为 MockJson.files 常量，键是相对路径，如 \"v2/course-hsk3.json\"）；JSON 必须能被 EJson 按 v2 模型解析",
        "考纲数字依据 docs/research/hsk/HSK考纲结构.md 与 新版HSK考试大纲-2025.txt；passLine 官方未公布写 null；totalMax：1–2 级 200，3 级及以上 300（估算）",
        "第 4 课《在饭馆》的 22 步内容照 docs/sop/09-一课的详细设计.md 第三节逐条写（原型源文件里 const LESSON 有同样的数据可以参考）；dialogue 环节 Section.material = Material(kind = dialogue, lines…)；语法环节 Section.grammarPointId = G-3-量词-01",
        "题的 payload / stem / scoring 格式必须和现有插件一致：照 core/model/src/commonTest/resources/steps/*.json 每种题型的示例写（single_choice / true_false / match / fill_blank / reorder / multi_choice / char_compose / stroke_trace / record / single_choice_tone 等）；component_pick 的 payload 见任务卡 U-24",
@@ -1048,14 +1048,14 @@ t(id="V-01", ms="M10", title="演示内容 v2：考纲、HSK 3 课程、第 4 �
         "v2/lessons/<lessonId>.json（CourseLesson）：L-3-04 完整 22 题；其余 8 课每课 5 个环节各 2–3 题（课文环节必须有 material），覆盖各种题型；每题都有 primaryPointId、skill、qtypeId（能对上 HSK 题型时）、explanation；听力题 skippable = listening，跟读题 skippable = speaking",
         "v2/papers.json（List<PaperSummary>）与 v2/papers/<paperId>.json（PaperV2）：quick-hsk3（快速测试 5 题，难度由易到难）、section-<qtype>（HSK 3 每个题型 1 套，各 5 题）、mock-hsk3-1（听 / 读 / 写三部分共 20 题，timing = paper_total，durationSec = 1800）",
         "commonTest 加 V2MockContentTest：全部文件能解析；每题 primaryPointId / pointIds / qtypeId、每课 newPointIds、单元 guide.pointIds 都能在 points-hsk3.json 找到；每课 5 个环节齐全；题 id 全局唯一"],
-  extra_allow=["core/data/mock/v2/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/mock/**"],
+  extra_allow=["core/data/mock/content/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/mock/**"],
   accept=["单测 V2MockContentTest 通过（引用完整性、可解析、id 唯一）"])
 
 t(id="V-02", ms="M10", title="内容仓库 v2：Mock 接口与本地缓存", module=DATA, pkg="content", pre=["V-01"],
   goal="ContentApiV2 的 Mock 实现（读 V-01 的 JSON），以及界面用的 SyllabusRepository、CourseRepositoryV2 实现（按版本缓存到本机 content_blob 表）。",
   ctx=[V2DOC, "现有 v1 的缓存写法参考 content/ContentCache.kt、CachedCourseRepository.kt（content_blob 表按 key + version 存 JSON）",
        "离线规则见 08-接口设计.md 第三节：先用缓存，后台带 knownVersion 校验，有新版本再替换"],
-  reqs=["mock/v2/MockContentApiV2.kt：implements ContentApiV2，数据来自 MockJson.files 里 v2/ 开头的文件；points 支持 level / kind 过滤与 cursor 分页（cursor 为偏移量字符串）；knownVersion 等于当前版本时返回 null；items(ids) 从全部课时与试卷里按 id 找",
+  reqs=["mock/content/MockContentApiV2.kt：implements ContentApiV2，数据来自 MockJson.files 里 v2/ 开头的文件；points 支持 level / kind 过滤与 cursor 分页（cursor 为偏移量字符串）；knownVersion 等于当前版本时返回 null；items(ids) 从全部课时与试卷里按 id 找",
         "content/v2/ContentRepositoriesV2.kt：class CachedSyllabusRepository(api, db?) : SyllabusRepository 与 class CachedCourseRepositoryV2(api, db?) : CourseRepositoryV2；db 为 null 时只用内存缓存；outline / lesson / paper 按 version 缓存，网络失败时用缓存，没有缓存时抛异常；points(level, kind) 是 Flow（先发缓存再发新数据）；pointsByIds 保持传入顺序并跳过找不到的",
         "单测（jvmTest，内存 SQLite）：首读走接口并写缓存、二读命中缓存不再请求、版本变化替换、接口抛异常时退回缓存、pointsByIds 顺序"],
   extra_allow=["core/data/src/jvmTest/kotlin/com/echinese/core/data/content/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/content/**"],
@@ -1087,9 +1087,9 @@ t(id="V-04", ms="M10", title="预计分数、今日计划、周计划、记录�
         "LocalStudyRepository：scoreEstimate（随 knowledgeStates 变化重新计算的 Flow；没有目标为 null）、scoreHistory、today、weeklyPlan、dailySummaries（按天汇总作答：分钟 = 当天 durationMs 之和向上取整、lessons = 当天完成的环节所属的课数、attempts、连续天数 streakDays）、weeklyReport（studyDays、minutes、newWords = 本周首次 mastered 的词数、scoreFrom / scoreTo 取本周第一天与最后一天快照、dailyMinutes 7 个、shareUrl = https://echinese.app/share/weekly/<week>）",
         "submitPlacement：写入作答（source = placement），算预计分数；正确率 ≥ 80% 从第 2 单元第一课开始，否则从第一课；setGoal 写入 startLessonId；返回并保存 PlacementResult（含 WeeklyPlan）；lastPlacement 读保存的结果",
         "submitPaper：写入作答，按部分算 PaperResult（各部分得分 = 该部分正确率 × 该部分满分，满分按 totalMax 平均分到试卷的部分），weakPointIds = 答错最多的 3 个考点；按 paperId 保存最近一次成绩（CourseRepositoryV2.papers 的 lastResult 由界面合并，不改内容仓库）",
-        "mock/v2/MockSpeechRepository.kt：assess 按 referenceText 稳定地给出结果（分数 70–95，第二个字标 tone 问题并给 expectedTone / heardTone，其余 ok），appeal 只记录",
+        "mock/content/MockSpeechRepository.kt：assess 按 referenceText 稳定地给出结果（分数 70–95，第二个字标 tone 问题并给 expectedTone / heardTone，其余 ok），appeal 只记录",
         "单测：预计分数（无作答时为先验、答对后上升、passLine 为 null 用 0.6、suggestion 选最弱题型）、今日计划三段的有无与分钟数、周计划 behind、每日汇总与连续天数（跨时区边界用固定时区测试）、定级起点、交卷分数与薄弱考点"],
-  extra_allow=["core/data/src/jvmTest/kotlin/com/echinese/core/data/study/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/study/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/v2/**"],
+  extra_allow=["core/data/src/jvmTest/kotlin/com/echinese/core/data/study/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/study/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/content/**"],
   accept=["单测通过"])
 
 t(id="V-06", ms="M10", title="情景对话题型 dialogue（课文环节 S1）", module=CARDS, pkg="dialogue", pre=["V-00"], proto=["v2-L01-S1", "v2-P09"],
@@ -1268,7 +1268,7 @@ t(id="Q-01", ms="M11", title="演示数据：一键载入「已学 3 周」与�
   goal="实现 RepositoriesV2.demo（DemoDataTools，契约已加）：载入约 3 周的学习记录让首页、曲线、周报、模考报告有真实感的数据；清空回到新用户状态。",
   ctx=[V3DOC, "现状：演示时账号是全新的，周报「+0 分」、曲线为空、掌握 0 / 60，投资人看不到产品价值；学习记录是整台设备一份（StudyStore，不分账号），所以用显式按钮",
        "数据写入走 study/StudyStore（作答表 + kv），kv 键见 study/StudyStorage.kt（目标、课进度、收藏、已熟悉、score:<日期> 快照、section_log、成绩历史 PaperHistory）",
-       "演示内容：core/data/mock/v2（HSK 3，9 课；题 id 与考点见各课 JSON）；时间用注入的 Clock，日期按设备时区"],
+       "演示内容：core/data/mock/content（HSK 3，9 课；题 id 与考点见各课 JSON）；时间用注入的 Clock，日期按设备时区"],
   reqs=["study/DemoSeed.kt：class DemoSeed(store, courses: CourseRepositoryV2, syllabus: SyllabusRepository, clock, zone) : DemoDataTools",
         "clearAll：清空作答表与全部 study.* / score:* / 成绩历史 kv（StudyStore 加 clear 能力，Db 与 Memory 两个实现都要）",
         "loadDemoHistory：先 clearAll；目标 Goal(level = 3, examDate = 今天 + 111 天, dailyMinutes = 15, startLessonId = L-3-01)；过去 21 天里 17 天有学习（最近 6 天连续）：第 1–3 课 5 个环节全部完成（小测正确率 0.9 / 0.8 / 0.85）、第 4 课完成课文与生词；每次学习写真实的 Attempt（用课程内容里真实的题 id 与 pointIds，正确率 70%–85% 随天数缓慢上升，durationMs 合理，每天 8–20 分钟）；每天一份预计分数快照，从 96 平滑升到约 142（按日期写 score:<yyyy-MM-dd>，内容用当时的掌握度重新计算或线性插值都可，但当天快照必须与 scoreEstimate() 当前值一致）；收藏 5 个词；模考 mock-hsk3-1 两次成绩（14 天前约 121、3 天前约 138，分项合理）",
@@ -1299,7 +1299,7 @@ t(id="Q-03", ms="M11", title="演示内容：HSK 3 八个真实题型与更多�
         "papers：section 卷改为每个题型一套（section-Q-3-L1 … section-Q-3-W2，各 6–8 题，papers.json 同步）；mock-hsk3-1 三部分覆盖全部 8 个题型（总题数 20–30）；quick-hsk3 仍 5 题",
         "排序 / 翻译题的 stem.text 去掉 zh",
         "更新 V2MockContentTest：8 个题型都有题、每个听力题型 ≥ 6 题、section 卷与题型一一对应、stem text 不含 zh；core:data 现有测试同步修正"],
-  extra_allow=["core/data/mock/v2/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/**", "core/data/src/jvmTest/kotlin/com/echinese/core/data/**", "feature/exam/src/commonTest/kotlin/com/echinese/feature/exam/**"],
+  extra_allow=["core/data/mock/content/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/**", "core/data/src/jvmTest/kotlin/com/echinese/core/data/**", "feature/exam/src/commonTest/kotlin/com/echinese/feature/exam/**"],
   accept=["单测通过（含 V2MockContentTest 新断言）"])
 
 t(id="Q-04", ms="M11", title="题干块 text：翻译题原句气泡", module=":engine:step", pkg="stem/text", pre=["V-20"],
@@ -1419,12 +1419,12 @@ t(id="Z-04", ms="M12", title="B-21 演示内容：环节 summary 不再重复题
   goal="课页环节行显示「课文 / 课文 · 2 题 / 2 题 · 约 4 分钟」：拼文案的代码没错，是 course-hsk3.json 45 个环节的 summary 都是「环节名 · N 题」占位文本。把 summary 改成真正的内容描述；顺带修 L-3-04.json「口」的 meaning id/zh 放反。",
   ctx=[V4DOC,
        "现状：CourseLessonScreen 三行 = sectionLabel(kind) / section.summary[lang] / sectionMeta(items, minutes)；summary 为空时第二行不显示",
-       "改法（只改数据）：core/data/mock/v2/course-hsk3.json 每个环节 summary 改成一句内容描述，三语，例如课文「情景对话 4 句 · 理解判断」/ \"4 kalimat dialog · pemahaman\" / \"4-line dialogue · comprehension\"；生词写本环节的词（「菜单、米饭、面条 …」）；语法写语法点名；练习 / 小测写题型（「填空、排序」）。不要再出现题数",
+       "改法（只改数据）：core/data/mock/content/course-hsk3.json 每个环节 summary 改成一句内容描述，三语，例如课文「情景对话 4 句 · 理解判断」/ \"4 kalimat dialog · pemahaman\" / \"4-line dialogue · comprehension\"；生词写本环节的词（「菜单、米饭、面条 …」）；语法写语法点名；练习 / 小测写题型（「填空、排序」）。不要再出现题数",
        "tools/mock/gen_demo.py 不生成 summary，直接改 JSON",
        "数据守护：core/data/src/commonTest/.../mock/V2MockContentTest.kt 加断言：没有 summary 匹配 ^\\S+ · \\d+ (题|soal|tasks)$",
-       "顺带：core/data/mock/v2/lessons/L-3-04.json 「口」的 meaning 现在是 {id:口, en:mouth, zh:mulut} → id:mulut, zh:口（嘴）"],
+       "顺带：core/data/mock/content/lessons/L-3-04.json 「口」的 meaning 现在是 {id:口, en:mouth, zh:mulut} → id:mulut, zh:口（嘴）"],
   reqs=["45 个环节 summary 全部改掉（三语都改）", "守护断言", "「口」释义修正"],
-  extra_allow=["core/data/mock/v2/**"],
+  extra_allow=["core/data/mock/content/**"],
   accept=["单测通过；./ci.sh 六项 0", "报告贴 3 个环节改前 / 改后的 summary"])
 
 t(id="Z-05", ms="M12", title="B-2 / B-3 课时页：环节标签按整课、重做进度条「总数 + N」、重做不计连对（宿主接线）", module=LRN, pkg="lesson", pre=["Q-11"],
@@ -1481,11 +1481,11 @@ t(id="Z-09", ms="M12", title="B-7 字详情笔顺：StrokeOrderView 组件 + 笔
   ctx=[V4DOC,
        "组件 StrokeOrderView(strokes: List<StrokeShape>, modifier)：田字格 + 灰色全字模板 + 「播放」按钮逐笔上色（每笔 550ms，走 MotionSpec；MotionLevel.Off 直接显示全部）；绘制照搬 interactions/objective stroketrace/StrokeTraceCanvas.kt 的 drawGrid / strokeStyle / toRenderPath（path 解析失败退回 median 折线），去掉手势和墨迹。不要让 designsystem 依赖 interactions（R1 规则）",
        "字详情：feature/practice points/PointDetailModel.kt 状态加 strokes: List<StrokeShape>（映射 point.strokeOrder）；PointDetailCards.kt 加 PointStrokeOrderCard；PointDetailScreen.kt 字分支在 levels 前插 item(key = \"strokes\")，strokes 为空不显示；PointsStrings 加 practice.points.detail.strokes 三语（Urutan goresan / Stroke order / 笔顺）",
-       "数据：core/data/mock/v2/points-hsk3.json 给 口 / 吃 / 茶 / 钱 等至少 6 个字补 strokeOrder，格式从 lessons/L-3-04.json「口」的 stroke_trace payload 拷贝（median 为 [[x,y],…]）",
+       "数据：core/data/mock/content/points-hsk3.json 给 口 / 吃 / 茶 / 钱 等至少 6 个字补 strokeOrder，格式从 lessons/L-3-04.json「口」的 stroke_trace payload 拷贝（median 为 [[x,y],…]）",
        "描红插件本次不改用新组件"],
   reqs=["组件 + 字详情卡 + 文案 + 数据", "单测：PointDetailModelTest 字考点带 strokes；core/model commonTest：Char 带 / 不带 strokeOrder 都能解析；designsystem 截图：stroke_order（Motion Off 全部笔画）"],
   extra_allow=["feature/practice/src/commonMain/kotlin/com/echinese/feature/practice/points/**", "feature/practice/src/commonTest/**", "feature/practice/src/jvmTest/**",
-               "core/data/mock/v2/points-hsk3.json", "core/model/src/commonTest/**"],
+               "core/data/mock/content/points-hsk3.json", "core/model/src/commonTest/**"],
   accept=["截图：stroke_order、point_detail_char（带笔顺卡）", "单测通过；./ci.sh 六项 0"], ui=True)
 
 
@@ -1504,7 +1504,7 @@ t(id="Y-01", ms="M13", title="多语言弹性：服务端文案覆盖 / 新增�
   reqs=["MockConfigApi、CachedUiStrings、CachedAppConfig + AppGraph / App 接线", "语言列表配置化（两处设置页）",
         "单测：缓存优先再远端、远端失败只用缓存、knownVersion 相同不覆盖；Strings(\"th\", tables, overrides) 覆盖键取泰语、缺键回退印尼语；语言列表随 AppConfig 变化",
         "截图：settings_lang_th（AppConfig.uiLangs 含 th 时设置页出现「ไทย」项，选中后首页 Tab 为泰语）"],
-  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/mock/v2/MockConfigApi.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonTest/**", "shell/src/jvmTest/**",
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/mock/content/MockConfigApi.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonTest/**", "shell/src/jvmTest/**",
                "feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**",
                "core/data/src/commonMain/kotlin/com/echinese/core/data/settings/FirstRunSettings.kt", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
   accept=["截图：settings_lang_th", "单测通过；./ci.sh 六项 0"], ui=True)
@@ -1518,7 +1518,7 @@ t(id="Y-02", ms="M13", title="皮肤数据化：AppConfig.skinThemes → Tokens�
        "Mock：MockConfigApi.appConfig() 的 skins 加 \"sunset\"、skinThemes 加 SkinSpec(\"sunset\", \"Sunset\", brand=#E8702A, brandDark=#C2541A, brandSoft=#FDEBDF, brandInk=#A3461A)，演示里能切到一套「服务端皮肤」"],
   reqs=["fromSpec / resolve / available + App 与设置页接线 + Mock 示例皮肤",
         "单测：合法 / 非法颜色、缺字段沿用 base、未知 id 回默认、覆盖内置 id；截图：skin_sunset（首页或设置页用 sunset 皮肤）"],
-  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/jvmTest/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/v2/MockConfigApi.kt",
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/jvmTest/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/content/MockConfigApi.kt",
                "feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**"],
   accept=["截图：skin_sunset", "单测通过；./ci.sh 六项 0"], ui=True)
 
@@ -1548,7 +1548,7 @@ t(id="Y-04", ms="M13", title="Google 登录：AuthProvider 插件 + Android Cred
        "本机没有 client id：真机上按钮不显示；截图测试用 FakeSocialSignIn(available = true) 让按钮出现"],
   reqs=["GoogleProvider + 登录页按 enabled 过滤 + 三语文案", "MockAuthApiV2 + AppGraph / Plugins 接线", "AndroidSocialSignIn + MainActivity 接线",
         "单测：enabled 跟随 available；取消 → Failed(cancelled)；成功 → Session 来自 exchangeExternal；截图：login_google（按钮出现）"],
-  extra_allow=["feature/account/src/commonMain/kotlin/com/echinese/feature/account/login/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/v2/MockAuthApiV2.kt", "core/data/src/commonTest/**",
+  extra_allow=["feature/account/src/commonMain/kotlin/com/echinese/feature/account/login/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/content/MockAuthApiV2.kt", "core/data/src/commonTest/**",
                "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonTest/**",
                "androidApp/src/main/kotlin/com/echinese/app/platform/AndroidSocialSignIn.kt", "androidApp/src/main/kotlin/com/echinese/app/MainActivity.kt", "androidApp/src/test/**"],
   accept=["截图：login_google", "单测通过；./ci.sh 六项 0；./ci.sh build 全仓 0；./ci.sh size 0"], ui=True, register=True)

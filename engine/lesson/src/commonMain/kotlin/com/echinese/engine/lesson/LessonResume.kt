@@ -1,6 +1,6 @@
 package com.echinese.engine.lesson
 
-import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.play.Lesson
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive

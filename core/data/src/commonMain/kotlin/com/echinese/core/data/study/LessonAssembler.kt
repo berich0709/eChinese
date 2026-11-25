@@ -1,28 +1,28 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.EJson
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.Example
-import com.echinese.core.model.content.HanziChar
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.content.Step
-import com.echinese.core.model.content.StepPitfall
-import com.echinese.core.model.content.Word as V1Word
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.Material
-import com.echinese.core.model.v2.Pitfall
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.Section
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.Sentence
-import com.echinese.core.model.v2.TodayKind
+import com.echinese.core.model.play.Example
+import com.echinese.core.model.play.HanziChar
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.play.Step
+import com.echinese.core.model.play.StepPitfall
+import com.echinese.core.model.play.Word as PlayWord
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.course.Material
+import com.echinese.core.model.syllabus.Pitfall
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.course.LessonSection
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.syllabus.Sentence
+import com.echinese.core.model.study.TodayKind
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
@@ -34,7 +34,7 @@ import kotlinx.serialization.json.put
  * 内容模型 → 播放协议：把一门课 / 今日计划 / 一组题展开成课时页可播放的 [Lesson]。
  *
  * 规则（docs/sop/09-一课的详细设计.md）：
- * - 整课按 Section 顺序；单环节只取该环节；
+ * - 整课按 LessonSection 顺序；单环节只取该环节；
  * - dialogue 环节有 material 时先插展示步骤（type = dialogue，payload = Material JSON，
  *   knowledge = 课文里出现的 pointId）；
  * - grammar 环节有 grammarPointId 时先插 explain_card（块按 V-07 的格式由 GrammarPoint 生成）；
@@ -75,7 +75,7 @@ private val LocalizedText.hasText: Boolean
     get() = values.any { (_, text) -> text.isNotBlank() }
 
 internal class LessonAssembler(
-    private val courses: CourseRepositoryV2,
+    private val courses: CourseRepository,
     private val syllabus: SyllabusRepository,
     private val study: StudyRepository,
 ) {
@@ -139,7 +139,7 @@ internal class LessonAssembler(
         return stepsOf(source, sections)
     }
 
-    private fun stepsOf(source: CourseLesson, sections: List<Section>): List<Step> = buildList {
+    private fun stepsOf(source: CourseLesson, sections: List<LessonSection>): List<Step> = buildList {
         for (section in sections) {
             if (section.kind == SectionKind.DIALOGUE) {
                 section.material?.let { add(dialogueStep(source.id, it)) }
@@ -153,7 +153,7 @@ internal class LessonAssembler(
     }
 
     /** 这一批步骤要用到的考点：语法讲解、题目的 pitfalls / word_card 填充。 */
-    private fun neededPointIds(sections: List<Section>): List<String> = buildList {
+    private fun neededPointIds(sections: List<LessonSection>): List<String> = buildList {
         for (section in sections) {
             section.grammarPointId?.let(::add)
             for (item in section.items) {
@@ -269,7 +269,7 @@ internal class LessonAssembler(
         }
     }
 
-    /** 等级标签（原型 #v2-L01-S10 的 badge）：HSK 3 · 语法。 */
+    /** 等级标签（原型 #repos-L01-S10 的 badge）：HSK 3 · 语法。 */
     private fun grammarBadge(level: Int): LocalizedText = LocalizedText.of(
         Langs.ID to "HSK $level · Tata bahasa",
         Langs.EN to "HSK $level · Grammar",
@@ -302,23 +302,23 @@ internal class LessonAssembler(
 
     /** word_card 的 payload.word：由知识点里的 Word 生成 v1 词卡数据（与示例 JSON 同结构）。 */
     private fun wordPayload(point: KnowledgePoint.Word): JsonObject = buildJsonObject {
-        put("word", EJson.encodeToJsonElement(V1Word.serializer(), point.toV1Word()))
+        put("word", EJson.encodeToJsonElement(PlayWord.serializer(), point.toPlayWord()))
     }
 
-    private fun KnowledgePoint.Word.toV1Word(): V1Word = V1Word(
+    private fun KnowledgePoint.Word.toPlayWord(): PlayWord = PlayWord(
         id = id,
         hanzi = hanzi,
         pinyin = pinyin,
         meaning = meaning,
-        // v2 的词性只有中文名（如「名词」），v1 卡片按讲解语言取；缺翻译时回退到已有语言。
+        // repos 的词性只有中文名（如「名词」），v1 卡片按讲解语言取；缺翻译时回退到已有语言。
         partOfSpeech = pos.firstOrNull { it.pos.isNotBlank() }?.pos?.let { LocalizedText.of(Langs.ZH to it) },
         hskLevel = "HSK $level",
         audio = audio,
-        examples = examples.mapNotNull { it.toV1Example() },
+        examples = examples.mapNotNull { it.toPlayExample() },
         knowledge = listOf(id),
     )
 
-    private fun Sentence.toV1Example(): Example? {
+    private fun Sentence.toPlayExample(): Example? {
         val chars = chars.mapNotNull { char ->
             char.c.takeIf { it.isNotBlank() }?.let {
                 HanziChar(c = it, pinyin = char.pinyin.takeIf(String::isNotBlank))

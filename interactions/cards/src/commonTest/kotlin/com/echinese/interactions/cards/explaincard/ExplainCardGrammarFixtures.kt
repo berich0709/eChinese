@@ -30,7 +30,7 @@ object ExplainCardGrammarFixtures {
         put("audio", buildJsonObject { put("url", audio) })
     }
 
-    /** 原型 #v2-L01-S10 的量词语法讲解：标签、句型、规则、印尼语对比、常错和三个可点例句。 */
+    /** 原型 #repos-L01-S10 的量词语法讲解：标签、句型、规则、印尼语对比、常错和三个可点例句。 */
     val sampleJson: JsonObject = buildJsonObject {
         put("title", localized("Kata penggolong", "Measure words", "量词"))
         put(

@@ -1,20 +1,20 @@
 package com.echinese.feature.learn.catalog
 
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.Sentence
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.syllabus.Sentence
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 /*
  * P07 单元指南的状态与计算。
  *
- * 数据只来自 RepositoriesV2：outline() 找单元与 guide.keySentences / guide.pointIds，
+ * 数据只来自 Repositories：outline() 找单元与 guide.keySentences / guide.pointIds，
  * syllabus.pointsByIds() 把考点 id 换成词 / 语法（话题也从 topicIds 取），
  * knowledgeStates() 给出每个考点的小圈掌握度。
  * 「本单元考点」只收 word / grammar 两类：其余类别（字、话题、题型）不在本页展示。
@@ -62,7 +62,7 @@ internal data class GuidePointGroup(
  * 单元找不到（链接失效 / 大纲变化）时整页一句提示。
  */
 internal class UnitGuideModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val courseId: String,
     private val unitId: String,
 ) {

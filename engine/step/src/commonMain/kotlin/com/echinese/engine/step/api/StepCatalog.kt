@@ -6,8 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.echinese.core.model.Registry
-import com.echinese.core.model.content.StemBlock
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.StemBlock
+import com.echinese.core.model.play.Step
 
 /** 引擎可用的全部插件。由 shell 组装（Plugins.kt），课时播放器和考试引擎共用同一份。 */
 class StepCatalog(

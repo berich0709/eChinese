@@ -1,7 +1,7 @@
 package com.echinese.feature.exam.run
 
-import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.exam.Section
+import com.echinese.core.model.play.Paper
+import com.echinese.core.model.play.Section
 
 /*
  * 返回拦截与交卷确认的纯逻辑：确认种类、文案键、未答数量。

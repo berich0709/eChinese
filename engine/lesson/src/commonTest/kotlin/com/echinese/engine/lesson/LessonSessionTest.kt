@@ -2,11 +2,11 @@ package com.echinese.engine.lesson
 
 import androidx.compose.runtime.Composable
 import com.echinese.core.data.api.SpeechRepository
-import com.echinese.core.data.mock.v2.MockSpeechRepository
+import com.echinese.core.data.mock.MockSpeechRepository
 import com.echinese.core.designsystem.i18n.problems
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.ScoringSpec
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.ScoringSpec
+import com.echinese.core.model.play.Step
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.model.score.ScoreUpdate
 import com.echinese.core.platform.fake.FakeClock

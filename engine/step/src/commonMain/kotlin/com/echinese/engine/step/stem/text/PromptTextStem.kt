@@ -14,8 +14,8 @@ import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.content.StemBlock
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.play.StemBlock
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepHost
 
@@ -55,7 +55,7 @@ fun PromptTextContent(
 ) {
     val t = LocalTokens.current
     if (bubble) {
-        // 说话气泡（v2 原型 .bubble.r）：品牌浅底 + 圆角；宽度跟随原句，最长到一行可用的宽度。
+        // 说话气泡（repos 原型 .bubble.r）：品牌浅底 + 圆角；宽度跟随原句，最长到一行可用的宽度。
         ECard(
             modifier = modifier,
             background = t.colors.brandSoft,

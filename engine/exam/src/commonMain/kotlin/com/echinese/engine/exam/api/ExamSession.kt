@@ -1,9 +1,9 @@
 package com.echinese.engine.exam.api
 
-import com.echinese.core.model.content.Step
-import com.echinese.core.model.exam.Group
-import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.exam.Section
+import com.echinese.core.model.play.Step
+import com.echinese.core.model.play.Group
+import com.echinese.core.model.play.Paper
+import com.echinese.core.model.play.Section
 import com.echinese.core.model.ext.Position
 import com.echinese.core.model.ext.TimerState
 import com.echinese.core.model.score.ScoreResult

@@ -36,7 +36,7 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.v2.SectionKind
+import com.echinese.core.model.course.SectionKind
 
 /**
  * P08 课页：头图（场景 + 课名 + 预计时长）、「本课学什么」（新词 / 语法标签）、5 个环节卡、

@@ -1,6 +1,6 @@
 package com.echinese.core.platform.fake
 
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import com.echinese.core.platform.api.Analytics
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.AudioState

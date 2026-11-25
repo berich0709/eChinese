@@ -1,6 +1,6 @@
 package com.echinese.engine.lesson.ui
 
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Step
 import com.echinese.engine.lesson.lessonSections
 import kotlin.test.Test
 import kotlin.test.assertEquals

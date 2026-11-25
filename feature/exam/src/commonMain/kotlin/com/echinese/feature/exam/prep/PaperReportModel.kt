@@ -1,24 +1,24 @@
 package com.echinese.feature.exam.prep
 
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.study.PaperHistory
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.course.PlayIds
 import kotlin.math.roundToInt
 
 /*
  * V-16：模考 / 分项报告（P23）的状态与计算。
  *
- * 数据只来自 RepositoriesV2 与本机成绩历史（[PaperHistory]）：
+ * 数据只来自 Repositories 与本机成绩历史（[PaperHistory]）：
  * - 最近一次 PaperResult：总分 / 满分 / 分项得分 / 薄弱考点；
  * - 上一条 PaperResult：和上次比（↑↓）；
- * - v2.syllabus.pointsByIds：薄弱考点的名称（点一行去 P19 词条）；
- * - v2.courses.paper(id)：薄弱考点对应的题（用 PlayIds.items("weak", …) 立刻练）；
- * - v2.courses.courseForLevel：拼练习播放 id 需要的 v2 课程 id。
+ * - repos.syllabus.pointsByIds：薄弱考点的名称（点一行去 P19 词条）；
+ * - repos.courses.paper(id)：薄弱考点对应的题（用 PlayIds.items("weak", …) 立刻练）；
+ * - repos.courses.courseForLevel：拼练习播放 id 需要的 repos 课程 id。
  * 分数一律四舍五入到整数显示（与 P20 / P21 一致）；isEstimate 为 true 时标题带「估算」。
  */
 
@@ -93,7 +93,7 @@ internal fun reportPartRows(result: PaperResult?): List<ReportPartUi> {
 }
 
 /** 薄弱考点对应的题：按卷内顺序取挂了这些考点的题，最多 [limit] 道（去重）。 */
-internal fun weakItemIds(paper: PaperV2?, weakPointIds: List<String>, limit: Int): List<String> {
+internal fun weakItemIds(paper: PaperContent?, weakPointIds: List<String>, limit: Int): List<String> {
     if (paper == null || weakPointIds.isEmpty() || limit <= 0) return emptyList()
     val weak = weakPointIds.toSet()
     val ids = LinkedHashSet<String>()
@@ -119,7 +119,7 @@ internal fun pointLabel(point: KnowledgePoint?, pointId: String, lang: LangCode)
 /** 把成绩、考点与课程拼成整页状态（纯函数，单测直接调用）。 */
 internal fun paperReportState(
     paperId: String,
-    paper: PaperV2?,
+    paper: PaperContent?,
     current: PaperResult?,
     previous: PaperResult?,
     points: List<KnowledgePoint>,
@@ -142,9 +142,9 @@ internal fun paperReportState(
     )
 }
 
-/** 报告的数据来源：本机成绩历史 + v2 内容仓库。 */
+/** 报告的数据来源：本机成绩历史 + repos 内容仓库。 */
 internal class PaperReportModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val history: PaperHistory,
 ) {
     suspend fun load(paperId: String): PaperReportUiState {

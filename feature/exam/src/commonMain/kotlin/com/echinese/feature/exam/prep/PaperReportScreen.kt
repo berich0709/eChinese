@@ -37,8 +37,8 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.PaperResult
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.study.PaperResult
 
 /**
  * P23 模考报告：总分（估算）与和上次比、听 / 读 / 写三个分项的得分条、失分最多的考点

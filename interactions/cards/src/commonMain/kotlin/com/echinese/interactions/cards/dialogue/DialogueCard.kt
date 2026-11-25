@@ -15,8 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.v2.Material
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.course.Material
 import com.echinese.core.platform.api.AudioState
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.stem.lookup.LocalLookupController

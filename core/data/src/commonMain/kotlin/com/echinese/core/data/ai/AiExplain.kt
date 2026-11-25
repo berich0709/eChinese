@@ -1,7 +1,7 @@
 package com.echinese.core.data.ai
 
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Step
 
 /**
  * 讲解一道题：为什么对 / 错（step.explanation）+ 一个类似例句。

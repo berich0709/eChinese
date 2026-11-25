@@ -1,11 +1,11 @@
 package com.echinese.feature.practice.points
 
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.PointKind
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.syllabus.PointKind
 import kotlin.math.roundToInt
 
 /*

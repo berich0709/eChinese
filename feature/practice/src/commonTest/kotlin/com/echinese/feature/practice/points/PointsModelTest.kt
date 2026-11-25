@@ -2,13 +2,13 @@ package com.echinese.feature.practice.points
 
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseUnit
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.PointKind
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseUnit
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.syllabus.PointKind
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

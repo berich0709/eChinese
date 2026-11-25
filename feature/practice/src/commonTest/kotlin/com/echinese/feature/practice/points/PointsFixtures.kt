@@ -1,50 +1,50 @@
 package com.echinese.feature.practice.points
 
-import com.echinese.core.data.api.CourseRepositoryV2
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.CourseRepository
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.content.ScoringSpec
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseSummary
-import com.echinese.core.model.v2.CourseUnit
-import com.echinese.core.model.v2.DailySummaries
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PaperSummary
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.PlacementResult
-import com.echinese.core.model.v2.PointKind
-import com.echinese.core.model.v2.PosLevel
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.Section
-import com.echinese.core.model.v2.Sentence
-import com.echinese.core.model.v2.SentenceChar
-import com.echinese.core.model.v2.SpeechAssessment
-import com.echinese.core.model.v2.StrokeShape
-import com.echinese.core.model.v2.SyllabusLevel
-import com.echinese.core.model.v2.TodayPlanV2
-import com.echinese.core.model.v2.WeeklyPlan
-import com.echinese.core.model.v2.WeeklyReport
-import com.echinese.core.model.v2.pointKindOf
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.play.ScoringSpec
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.course.CourseUnit
+import com.echinese.core.model.study.DailySummaries
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.course.PaperSummary
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.syllabus.PointKind
+import com.echinese.core.model.syllabus.PosLevel
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.course.LessonSection
+import com.echinese.core.model.syllabus.Sentence
+import com.echinese.core.model.syllabus.SentenceChar
+import com.echinese.core.model.study.SpeechAssessment
+import com.echinese.core.model.syllabus.StrokeShape
+import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.model.study.TodayPlan
+import com.echinese.core.model.study.WeeklyPlan
+import com.echinese.core.model.study.WeeklyReport
+import com.echinese.core.model.syllabus.pointKindOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.TimeZone
 
 /*
- * V-14 测试数据：只构造知识库与词条需要的 v2 数据结构（不联网、不读文件）。
+ * V-14 测试数据：只构造知识库与词条需要的 repos 数据结构（不联网、不读文件）。
  * 内容照原型 P18 / P19：碗 wǎn（35%）、杯 bēi（63%）、菜单 càidān（80%）、服务员 fúwùyuán（72%）、
  * 一共 yígòng（20%）；语法「因为……所以……」；字「碗」的部件「石 / 宛」。
  * 大纲里每课都有 newPointIds，所属课与「练这些」的题都从同一份数据里找。
@@ -140,7 +140,7 @@ internal fun testGrammar(
     explain = idText(explain),
     localContrast = idText(contrast),
     pitfalls = pitfalls.map { (wrong, right) ->
-        com.echinese.core.model.v2.Pitfall(wrong = wrong, right = right, note = idText("perhatikan"))
+        com.echinese.core.model.syllabus.Pitfall(wrong = wrong, right = right, note = idText("perhatikan"))
     },
     examples = examples,
 )
@@ -297,7 +297,7 @@ internal fun testShowItem(itemId: String, pointId: String): Item = Item(
 
 internal fun testLesson(lessonId: String, items: List<Item>): CourseLesson = CourseLesson(
     id = lessonId,
-    sections = listOf(Section(kind = "words", items = items)),
+    sections = listOf(LessonSection(kind = "words", items = items)),
 )
 
 /** 每课一道可判分的题，另有展示步骤证明会被跳过。 */
@@ -328,7 +328,7 @@ internal fun pointsStates(dueAt: Long = POINTS_NOW + 2 * DAY_MS): Map<String, Kn
 )
 
 /** 截图数据：词 / 字 / 语法三类 + 掌握度 + 收藏（碗、语法、HSK 2 的「你好」）。 */
-internal fun fullPointsRepositories(): RepositoriesV2 = pointsRepositories(
+internal fun fullPointsRepositories(): Repositories = pointsRepositories(
     words = pointsWords() + listOf(lowLevelWord()),
     chars = pointsChars(),
     grammar = pointsGrammar(),
@@ -346,7 +346,7 @@ internal fun pointsRepositories(
     outline: CourseOutline = pointsOutline(),
     lessons: Map<String, CourseLesson> = pointsLessons(),
     course: CourseSummary? = CourseSummary(id = "hsk3", level = 3),
-): RepositoriesV2 = RepositoriesV2(
+): Repositories = Repositories(
     syllabus = FakePointsSyllabus(words + chars + grammar),
     courses = FakePointsCourses(course, outline, lessons),
     study = FakePointsStudy(states, favorites),
@@ -372,7 +372,7 @@ private class FakePointsCourses(
     private val course: CourseSummary?,
     private val outline: CourseOutline,
     private val lessons: Map<String, CourseLesson>,
-) : CourseRepositoryV2 {
+) : CourseRepository {
     override suspend fun courses(): List<CourseSummary> = listOfNotNull(course)
 
     override suspend fun courseForLevel(level: Int): CourseSummary? = course
@@ -388,7 +388,7 @@ private class FakePointsCourses(
 
     override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = emptyList()
 
-    override suspend fun paper(paperId: String): PaperV2 = PaperV2(id = paperId, kind = "mock", level = 3)
+    override suspend fun paper(paperId: String): PaperContent = PaperContent(id = paperId, kind = "mock", level = 3)
 }
 
 private class FakePointsStudy(
@@ -437,7 +437,7 @@ private class FakePointsStudy(
 
     override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> = emptyList()
 
-    override suspend fun today(date: String): TodayPlanV2 = TodayPlanV2(date = date, minutes = 0)
+    override suspend fun today(date: String): TodayPlan = TodayPlan(date = date, minutes = 0)
 
     override suspend fun weeklyPlan(): WeeklyPlan = WeeklyPlan()
 

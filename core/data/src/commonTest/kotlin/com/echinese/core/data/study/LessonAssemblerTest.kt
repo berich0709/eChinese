@@ -3,13 +3,13 @@ package com.echinese.core.data.study
 import com.echinese.core.model.EJson
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.Word
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.Material
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.TodayPlanV2
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Word
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.Material
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.TodayPlan
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -28,7 +28,7 @@ class LessonAssemblerTest {
 
     private fun play(
         lesson: CourseLesson = playLesson(),
-        plan: TodayPlanV2 = TodayPlanV2(date = PLAY_DATE, minutes = 0),
+        plan: TodayPlan = TodayPlan(date = PLAY_DATE, minutes = 0),
     ): ContentPlayRepository {
         val repos = playRepositories(plan, lesson)
         return ContentPlayRepository(repos.courses, repos.syllabus, repos.study)
@@ -38,7 +38,7 @@ class LessonAssemblerTest {
     private suspend fun lessonOf(
         playId: String,
         lesson: CourseLesson = playLesson(),
-        plan: TodayPlanV2 = TodayPlanV2(date = PLAY_DATE, minutes = 0),
+        plan: TodayPlan = TodayPlan(date = PLAY_DATE, minutes = 0),
     ): Lesson = assertNotNull(play(lesson, plan).lesson(playId))
 
     @Test

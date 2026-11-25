@@ -1,11 +1,11 @@
 package com.echinese.feature.learn.lesson
 
 import com.echinese.core.data.api.PlayRepository
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Paper
+import com.echinese.core.model.play.Step
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.course.PlayIds
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put

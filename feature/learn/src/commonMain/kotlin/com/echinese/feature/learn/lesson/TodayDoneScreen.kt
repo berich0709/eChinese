@@ -39,7 +39,7 @@ import com.echinese.engine.lesson.ui.done.LearnedPoint
 /**
  * 今天完成页（P17）：今天用了多少分钟、学会几个考点、预计分数 a → b（估算）。
  *
- * 只在课时页遇到 [com.echinese.core.model.v2.PlayIds.Target.Today] 时显示（[LessonEntry] 判断），
+ * 只在课时页遇到 [com.echinese.core.model.course.PlayIds.Target.Today] 时显示（[LessonEntry] 判断），
  * 数据复用 V-12 的完成页参数：预计分数前后（scoreFrom / scoreTo）与学会的考点（learnedPoints）。
  * 普通课时的完成页仍是 engine:lesson 的 LessonDoneScreen（标题与按钮不同，这里不做参数化覆盖）。
  */

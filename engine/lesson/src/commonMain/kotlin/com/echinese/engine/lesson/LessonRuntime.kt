@@ -12,7 +12,7 @@ import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.designsystem.motion.LocalMotion
-import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.learning.EventContext
 import com.echinese.core.platform.api.PlatformServices
 import com.echinese.engine.lesson.ui.LessonScreen

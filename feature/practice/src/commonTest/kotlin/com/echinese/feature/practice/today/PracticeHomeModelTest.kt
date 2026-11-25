@@ -3,7 +3,7 @@ package com.echinese.feature.practice.today
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
-import com.echinese.core.model.v2.KnowledgeState
+import com.echinese.core.model.study.KnowledgeState
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

@@ -43,9 +43,9 @@ fun App(
     /** 界面字体（Android 壳从 res/font 提供圆体）；null 用系统字体（截图测试）。 */
     fontFamily: FontFamily? = null,
 ) {
-    val settings by graph.v2.settings.settings.collectAsState()
-    val session by graph.v2.account.session.collectAsState()
-    val config by graph.v2.config.config.collectAsState()
+    val settings by graph.repos.settings.settings.collectAsState()
+    val session by graph.repos.account.session.collectAsState()
+    val config by graph.repos.config.config.collectAsState()
     // Y-01：服务端可下发某种语言的覆盖表（也可以是内置没有的新语言）。先发缓存再拉远端，
     // 没有缓存 / 断网时是空表，Strings 用内置三语按 id → en 回退。
     val overrides by graph.uiStrings.strings(settings.uiLang).collectAsState(emptyMap())
@@ -54,8 +54,8 @@ fun App(
     }
     // 学习记录：设过目标或已有作答就算「已开始」；新用户只自动进目标页，
     // 快速测试与结果页由目标页（GoalPlanEntry）自己串起来。
-    val studyGoal by graph.v2.study.goal().collectAsState()
-    val hasAttempts by graph.v2.study.hasAttempts().collectAsState(false)
+    val studyGoal by graph.repos.study.goal().collectAsState()
+    val hasAttempts by graph.repos.study.hasAttempts().collectAsState(false)
     val hasProgress = studyGoal != null || hasAttempts
     // 每日学习提醒：设置变化就重排本机通知；桌面 / 测试环境注入的是 NoopReminders。
     LaunchedEffect(settings.reminderMinuteOfDay) {
@@ -98,7 +98,7 @@ fun App(
         object : Navigator {
             override fun go(route: Route) = graph.nav.go(route)
             override fun back() {
-                if (graph.v2.account.session.value == null) welcomeAgain = true else graph.nav.back()
+                if (graph.repos.account.session.value == null) welcomeAgain = true else graph.nav.back()
             }
             override fun switchTab(tab: String) = graph.nav.switchTab(tab)
             override fun replaceAll(tab: String, routes: List<Route>) = graph.nav.replaceAll(tab, routes)
@@ -123,8 +123,8 @@ fun App(
     }
     CompositionLocalProvider(
         LocalOnboardingStore provides onboarding,
-        // v2「我的」页的设置面板通过环境取同一份 v2.config（Plugins 注册行不能改）。
-        LocalConfigRepository provides graph.v2.config,
+        // repos「我的」页的设置面板通过环境取同一份 repos.config（Plugins 注册行不能改）。
+        LocalConfigRepository provides graph.repos.config,
     ) {
         ETheme(tokens = Skins.resolve(settings.skinId, config.skinThemes), strings = strings, motion = motion, fontFamily = fontFamily, explainLang = settings.explainLang) {
             when {

@@ -2,7 +2,7 @@ package com.echinese.engine.scoring.api
 
 import com.echinese.core.model.Keyed
 import com.echinese.core.model.Registry
-import com.echinese.core.model.content.ScoringSpec
+import com.echinese.core.model.play.ScoringSpec
 import com.echinese.core.model.score.ScoreResult
 import kotlinx.serialization.json.JsonObject
 

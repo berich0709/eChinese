@@ -39,9 +39,9 @@ import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.motion.popIn
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.v2.MaterialLine
-import com.echinese.core.model.v2.SentenceChar
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.course.MaterialLine
+import com.echinese.core.model.syllabus.SentenceChar
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.stem.text.HanziTextChar
 import com.echinese.engine.step.stem.text.HanziTextRow

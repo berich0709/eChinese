@@ -1,13 +1,13 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.PaperGroup
-import com.echinese.core.model.v2.PaperPart
-import com.echinese.core.model.v2.PaperV2
+import com.echinese.core.model.course.PaperGroup
+import com.echinese.core.model.course.PaperPart
+import com.echinese.core.model.course.PaperContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class PaperAssemblerTest {
-    private val paper = PaperV2(
+    private val paper = PaperContent(
         id = "mock-hsk3-1",
         kind = "mock",
         level = 3,

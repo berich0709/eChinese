@@ -32,8 +32,8 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.str
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.content.DictEntry
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.DictEntry
+import com.echinese.core.model.play.MediaRef
 import com.echinese.engine.step.api.StepHost
 
 /** 测试用的语义标记：面板本体、逐字格子。 */

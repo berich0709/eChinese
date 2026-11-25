@@ -4,11 +4,11 @@ import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.score.ScoreResult
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.AttemptContext
-import com.echinese.core.model.v2.AttemptSource
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.TodayKind
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.study.AttemptContext
+import com.echinese.core.model.study.AttemptSource
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.study.TodayKind
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

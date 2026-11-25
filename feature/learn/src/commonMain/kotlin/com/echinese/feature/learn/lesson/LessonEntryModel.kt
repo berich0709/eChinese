@@ -1,9 +1,9 @@
 package com.echinese.feature.learn.lesson
 
 import com.echinese.core.data.api.LessonResumeStore
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.i18n.localDate
-import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.play.Lesson
 import com.echinese.core.platform.api.Clock
 import com.echinese.engine.lesson.LessonResumeStats
 import com.echinese.engine.lesson.LessonState
@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
  * 整个流程（含重做）走完后才进完成页，完成页数据（首轮统计、预计分数、学会的考点、下一课）在首轮结束时取好。
  */
 class LessonEntryModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val clock: Clock,
     private val courseId: String,
     lesson: Lesson,

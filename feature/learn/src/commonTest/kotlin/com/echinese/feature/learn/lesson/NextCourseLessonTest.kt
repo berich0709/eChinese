@@ -1,9 +1,9 @@
 package com.echinese.feature.learn.lesson
 
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseUnit
-import com.echinese.core.model.v2.LessonOutline
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseUnit
+import com.echinese.core.model.course.LessonOutline
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

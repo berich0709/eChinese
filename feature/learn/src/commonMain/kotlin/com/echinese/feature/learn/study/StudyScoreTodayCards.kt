@@ -36,9 +36,9 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.TodayKind
-import com.echinese.core.model.v2.TodayReason
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.study.TodayKind
+import com.echinese.core.model.study.TodayReason
 
 /** 预计分数卡（品牌色）：大号 total / totalMax、带及格线标记的进度条、本周增量；点卡片去分数详情。 */
 @Composable

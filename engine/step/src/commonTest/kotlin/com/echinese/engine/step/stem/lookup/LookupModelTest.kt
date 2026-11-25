@@ -3,7 +3,7 @@ package com.echinese.engine.step.stem.lookup
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.DictWord
+import com.echinese.core.model.play.DictWord
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

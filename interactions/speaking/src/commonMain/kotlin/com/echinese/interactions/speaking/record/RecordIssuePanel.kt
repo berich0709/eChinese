@@ -30,7 +30,7 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Palette
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import com.echinese.engine.step.api.StepHost
 
 /** 截图 / 单测定位用的语义标记。 */

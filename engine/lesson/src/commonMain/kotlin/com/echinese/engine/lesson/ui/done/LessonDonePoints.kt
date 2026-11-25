@@ -42,7 +42,7 @@ data class LearnedPoint(
 
 /**
  * 预计分数变化（原型 P14 的绿色卡）：「142 → 146 +4」。数字滚动跟随 [LocalMotion]，Off 档直接显示终值。
- * 界面文案自带「估算」字样（[com.echinese.core.model.v2.ScoreEstimate.isEstimate] 在演示阶段恒为 true）。
+ * 界面文案自带「估算」字样（[com.echinese.core.model.study.ScoreEstimate.isEstimate] 在演示阶段恒为 true）。
  */
 @Composable
 internal fun EstimatedScoreCard(scoreFrom: Int, scoreTo: Int) {

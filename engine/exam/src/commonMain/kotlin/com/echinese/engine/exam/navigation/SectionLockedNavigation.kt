@@ -1,6 +1,6 @@
 package com.echinese.engine.exam.navigation
 
-import com.echinese.core.model.exam.Group
+import com.echinese.core.model.play.Group
 import com.echinese.core.model.ext.NavigationPolicy
 import com.echinese.core.model.ext.Position
 

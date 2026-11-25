@@ -10,16 +10,16 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.echinese.core.data.api.PlayRepository
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.study.ReviewItemSource
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.i18n.localDate
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.platform.api.Clock
 import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.step.api.StepMode
@@ -34,7 +34,7 @@ import kotlin.reflect.KClass
  * 加载中显示空白底；课时步骤为空时显示空态页；取课时失败也保持空白底（不崩溃），与学习课时页一致。
  */
 class ReviewEntry(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     /** 复习题来源（到期考点 / 最近错题）：从学习记录算，不再经过旧练习仓库。 */
     private val reviewItems: ReviewItemSource,
     private val runtime: LessonRuntime,
@@ -63,7 +63,7 @@ class ReviewEntry(
 private fun ReviewFlowView(
     lesson: Lesson,
     source: String,
-    repos: RepositoriesV2,
+    repos: Repositories,
     runtime: LessonRuntime,
     clock: Clock,
     nav: Navigator,
@@ -107,7 +107,7 @@ private fun ReviewFlowView(
 }
 
 /** 连续学习天数：今天（今天没学则从昨天）往前数有作答或完成环节的连续天数；取不到按 0。 */
-private suspend fun loadStreakDays(repos: RepositoriesV2, clock: Clock): Int = try {
+private suspend fun loadStreakDays(repos: Repositories, clock: Clock): Int = try {
     val today = localDate(clock.nowMs()).toString()
     repos.study.dailySummaries(today, today).streakDays
 } catch (e: CancellationException) {

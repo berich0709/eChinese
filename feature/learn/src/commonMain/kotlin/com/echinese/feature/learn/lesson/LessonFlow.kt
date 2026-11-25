@@ -1,6 +1,6 @@
 package com.echinese.feature.learn.lesson
 
-import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.learning.EventContext
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.ui.done.LearnedPoint
@@ -43,11 +43,11 @@ data class LessonFlowState(
     /** 完成节点后算出的下一课（v1 课程树）；为空时完成页不显示「下一课」。 */
     /** 完成后再从课程大纲算出的下一课；为空时完成页不显示「下一课」。 */
     val nextCourseLesson: CourseNextLesson? = null,
-    /** 本课开始前的预计分数（v2）；与 [scoreTo] 同时有值时才显示「预计分数」卡。 */
+    /** 本课开始前的预计分数（repos）；与 [scoreTo] 同时有值时才显示「预计分数」卡。 */
     val scoreFrom: Int? = null,
-    /** 本课完成后的预计分数（v2）。 */
+    /** 本课完成后的预计分数（repos）。 */
     val scoreTo: Int? = null,
-    /** 本课新考点里已经掌握的（v2 完成页「学会的考点」）。 */
+    /** 本课新考点里已经掌握的（repos 完成页「学会的考点」）。 */
     val learnedPoints: List<LearnedPoint> = emptyList(),
     /** 本课小测首轮正确率（0–1）；低于 60% 时完成页次按钮为「再练一遍本课」。 */
     val quizRate: Float? = null,

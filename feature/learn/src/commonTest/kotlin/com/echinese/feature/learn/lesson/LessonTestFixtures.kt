@@ -1,41 +1,41 @@
 package com.echinese.feature.learn.lesson
 
 import com.echinese.core.data.api.AccountRepository
-import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.MemoryAccount
 import com.echinese.core.data.api.PlayRepository
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseSummary
-import com.echinese.core.model.v2.CourseUnit
-import com.echinese.core.model.v2.DailySummaries
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PaperSummary
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.PlacementResult
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.SpeechAssessment
-import com.echinese.core.model.v2.SyllabusLevel
-import com.echinese.core.model.v2.LessonState as LessonStatus
-import com.echinese.core.model.v2.TodayPlanV2
-import com.echinese.core.model.v2.WeeklyPlan
-import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Paper
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.course.CourseUnit
+import com.echinese.core.model.study.DailySummaries
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.course.PaperSummary
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.study.SpeechAssessment
+import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.TodayPlan
+import com.echinese.core.model.study.WeeklyPlan
+import com.echinese.core.model.study.WeeklyReport
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,7 +97,7 @@ internal fun lessonRepositories(
     outline: CourseOutline? = null,
     study: StudyRepository = FakeLessonStudy(),
     account: AccountRepository = MemoryAccount(),
-): RepositoriesV2 = RepositoriesV2(
+): Repositories = Repositories(
     syllabus = FakeLessonSyllabus,
     courses = FakeLessonCourses(outline),
     study = study,
@@ -111,14 +111,14 @@ private class FakeLessonPlay(private val lesson: Lesson?) : PlayRepository {
     override suspend fun paper(paperId: String): Paper? = null
 }
 
-private class FakeLessonCourses(private val outline: CourseOutline?) : CourseRepositoryV2 {
+private class FakeLessonCourses(private val outline: CourseOutline?) : CourseRepository {
     override suspend fun courses(): List<CourseSummary> = emptyList()
     override suspend fun outline(courseId: String): CourseOutline =
         outline ?: CourseOutline(id = courseId, level = 3)
     override suspend fun lesson(lessonId: String): CourseLesson = error("课时页不从内容仓库取课")
     override suspend fun items(ids: List<String>): List<Item> = emptyList()
     override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = emptyList()
-    override suspend fun paper(paperId: String): PaperV2 = error("课时页不取试卷")
+    override suspend fun paper(paperId: String): PaperContent = error("课时页不取试卷")
 }
 
 private object FakeLessonSyllabus : SyllabusRepository {
@@ -144,7 +144,7 @@ internal class FakeLessonStudy(
     private val summaries: DailySummaries = DailySummaries(streakDays = 12),
     private val estimate: ScoreEstimate? = null,
     private val states: Map<String, KnowledgeState> = emptyMap(),
-    private val plan: TodayPlanV2? = null,
+    private val plan: TodayPlan? = null,
     private val hangSummaries: Boolean = false,
 ) : StudyRepository {
     /** dailySummaries 的调用次数：验证完成页数据只取一次（重做复用）。 */
@@ -187,7 +187,7 @@ internal class FakeLessonStudy(
     override suspend fun setFamiliar(pointId: String, familiar: Boolean) = Unit
     override fun scoreEstimate(): Flow<ScoreEstimate?> = scoreState
     override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> = emptyList()
-    override suspend fun today(date: String): TodayPlanV2 = plan ?: TodayPlanV2(date = date, minutes = 0)
+    override suspend fun today(date: String): TodayPlan = plan ?: TodayPlan(date = date, minutes = 0)
     override suspend fun weeklyPlan(): WeeklyPlan = WeeklyPlan()
 
     override suspend fun dailySummaries(from: String, to: String): DailySummaries {

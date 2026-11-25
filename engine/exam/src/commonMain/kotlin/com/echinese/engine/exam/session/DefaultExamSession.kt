@@ -2,11 +2,11 @@ package com.echinese.engine.exam.session
 
 import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.model.Registry
-import com.echinese.core.model.content.ScoringSpec
-import com.echinese.core.model.content.Step
-import com.echinese.core.model.exam.Group
-import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.exam.Section
+import com.echinese.core.model.play.ScoringSpec
+import com.echinese.core.model.play.Step
+import com.echinese.core.model.play.Group
+import com.echinese.core.model.play.Paper
+import com.echinese.core.model.play.Section
 import com.echinese.core.model.ext.NavigationPolicy
 import com.echinese.core.model.ext.Position
 import com.echinese.core.model.ext.TimerOutcome

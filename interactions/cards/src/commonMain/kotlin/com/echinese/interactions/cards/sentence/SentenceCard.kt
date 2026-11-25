@@ -46,7 +46,7 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.str
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.stem.lookup.LocalLookupController
 import com.echinese.engine.step.stem.text.HanziTextChar

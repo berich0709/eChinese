@@ -21,7 +21,7 @@ import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.course.PlayIds
 
 /**
  * P20 备考首页：预计分数、分项练习、考纲覆盖、模考、最快提分。

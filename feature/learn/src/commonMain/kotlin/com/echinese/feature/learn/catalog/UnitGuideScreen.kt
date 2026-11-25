@@ -32,7 +32,7 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 
 /**
  * P07 单元指南：单元标题 / 话题、关键句（逐字拼音 + 翻译 + 点读）、本单元考点（词 / 语法，带掌握小圈），

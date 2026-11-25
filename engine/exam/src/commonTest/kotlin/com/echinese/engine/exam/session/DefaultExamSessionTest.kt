@@ -1,7 +1,7 @@
 package com.echinese.engine.exam.session
 
-import com.echinese.core.model.content.ScoringSpec
-import com.echinese.core.model.exam.PaperScoring
+import com.echinese.core.model.play.ScoringSpec
+import com.echinese.core.model.play.PaperScoring
 import com.echinese.engine.exam.api.ItemMark
 import com.echinese.core.model.ext.Position
 import com.echinese.core.model.learning.EventContext
@@ -327,7 +327,7 @@ class DefaultExamSessionTest {
     }
 
     @Test fun 未注册的计时与翻页策略分别降级为不计时和自由翻页() = runTest {
-        val paper = examplePaper().copy(timing = "paper_total_v2", navigation = "section_locked_v2")
+        val paper = examplePaper().copy(timing = "paper_total_content", navigation = "section_locked_content")
         val harness = harness(paper, timing = emptyList(), navigation = emptyList())
         val session = harness.session
 

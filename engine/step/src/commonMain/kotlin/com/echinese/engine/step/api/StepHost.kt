@@ -2,8 +2,8 @@ package com.echinese.engine.step.api
 
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.content.DictEntry
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.DictEntry
+import com.echinese.core.model.play.MediaRef
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.Recorder
 

@@ -31,7 +31,7 @@ class SingleChoiceShotTest {
                 PhoneFrame {
                     ETheme(strings = Strings("id", Plugins.strings)) {
                         val scope = rememberCoroutineScope()
-                        val session = remember { LessonSession(lesson, graph.catalog, graph.scoring, graph.v2.events, graph.platform.clock, scope) }
+                        val session = remember { LessonSession(lesson, graph.catalog, graph.scoring, graph.repos.events, graph.platform.clock, scope) }
                         val host = remember { LessonHost(session, graph.catalog, sampleDictionary, "id", MotionLevel.Off, graph.platform.audio, graph.platform.recorder, "new_words") }
                         LessonScreen(session, graph.catalog, host, onClose = {}, onFinished = {})
                     }

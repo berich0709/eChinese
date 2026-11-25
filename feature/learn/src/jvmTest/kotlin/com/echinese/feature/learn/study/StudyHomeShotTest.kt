@@ -9,7 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
@@ -66,7 +66,7 @@ class StudyHomeShotTest {
     }
 
     /** 直接渲染 StudyTab 的 Root（本卡先不注册到 Plugins.tabs）。 */
-    private fun shot(name: String, repos: RepositoriesV2, expected: String) {
+    private fun shot(name: String, repos: Repositories, expected: String) {
         System.setProperty("skiko.data.path", "build/skiko")
         val strings = Strings(Langs.ID, listOf(StudyStrings, DesignStrings))
         runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {

@@ -1,10 +1,10 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.AttemptSource
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.TodayKind
-import com.echinese.core.model.v2.TodayReason
+import com.echinese.core.model.study.AttemptSource
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.TodayKind
+import com.echinese.core.model.study.TodayReason
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

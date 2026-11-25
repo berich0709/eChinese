@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val online by device.online.collectAsState()
             val metered by device.metered.collectAsState()
-            val settings by graph.v2.settings.settings.collectAsState()
+            val settings by graph.repos.settings.settings.collectAsState()
             // Receiver 里读不到设置流：把当前界面语言镜像到提醒的本地存储，通知按它取文案。
             LaunchedEffect(settings.uiLang) {
                 reminders.updateUiLang(settings.uiLang)

@@ -1,19 +1,19 @@
 package com.echinese.core.data.study
 
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.TodayKind
-import com.echinese.core.model.v2.TodayPartV2
-import com.echinese.core.model.v2.TodayPlanV2
-import com.echinese.core.model.v2.TodayReason
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.TodayKind
+import com.echinese.core.model.study.TodayPart
+import com.echinese.core.model.study.TodayPlan
+import com.echinese.core.model.study.TodayReason
 import kotlin.math.ceil
 
 /*
@@ -48,7 +48,7 @@ internal data class TodayPlanInput(
     val nowMs: Long,
 )
 
-internal fun buildTodayPlan(input: TodayPlanInput): TodayPlanV2 {
+internal fun buildTodayPlan(input: TodayPlanInput): TodayPlan {
     val review = reviewPart(input)
     val lesson = lessonPart(input)
     val drill = drillPart(input)
@@ -59,7 +59,7 @@ internal fun buildTodayPlan(input: TodayPlanInput): TodayPlanV2 {
     val minutes = ceil(practiceItems * PRACTICE_ITEM_MINUTES + lessonMinutes).toInt()
     val expectedGain = if (drill != null) input.estimate?.suggestion?.expectedGain ?: 0.0 else 0.0
 
-    return TodayPlanV2(
+    return TodayPlan(
         date = input.date,
         minutes = minutes,
         expectedGain = expectedGain,
@@ -72,7 +72,7 @@ internal fun buildTodayPlan(input: TodayPlanInput): TodayPlanV2 {
  * 到期考点优先用该考点最近答错的题，其次从课程内容里找主考点对应的题。
  * 同一道题只出现一次；最多 dailyMinutes / 2 题。
  */
-private fun reviewPart(input: TodayPlanInput): TodayPartV2? {
+private fun reviewPart(input: TodayPlanInput): TodayPart? {
     val cap = (input.goal?.dailyMinutes ?: DEFAULT_DAILY_MINUTES) / 2
     if (cap <= 0) return null
 
@@ -102,7 +102,7 @@ private fun reviewPart(input: TodayPlanInput): TodayPartV2? {
 
     val selected = picked.entries.take(cap)
     if (selected.isEmpty()) return null
-    return TodayPartV2(
+    return TodayPart(
         kind = TodayKind.REVIEW,
         title = REVIEW_TITLE,
         itemIds = selected.map { it.key },
@@ -111,7 +111,7 @@ private fun reviewPart(input: TodayPlanInput): TodayPartV2? {
 }
 
 /** ② 下一个没完成的课的第一个没完成环节（从 startLessonId 开始）。 */
-private fun lessonPart(input: TodayPlanInput): TodayPartV2? {
+private fun lessonPart(input: TodayPlanInput): TodayPart? {
     val allLessons = input.outline?.units.orEmpty()
         .sortedBy { it.order }
         .flatMap { unit -> unit.lessons.sortedBy { it.order } }
@@ -120,14 +120,14 @@ private fun lessonPart(input: TodayPlanInput): TodayPartV2? {
         ?.let { id -> allLessons.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
         ?: 0
     val lesson = allLessons.drop(startIndex)
-        .firstOrNull { (input.progress[it.id]?.state ?: LessonState.AVAILABLE) != LessonState.DONE }
+        .firstOrNull { (input.progress[it.id]?.state ?: LessonStatus.AVAILABLE) != LessonStatus.DONE }
         ?: return null
     val done = input.progress[lesson.id]?.sectionsDone.orEmpty()
     // 大纲没写 sections 时（测试 / 旧内容）退回五环节的固定顺序。
     val sectionKind = lesson.sections.firstOrNull { it.kind !in done }?.kind
         ?: if (lesson.sections.isEmpty()) SectionKind.ALL.firstOrNull { it !in done } else null
         ?: return null
-    return TodayPartV2(
+    return TodayPart(
         kind = TodayKind.LESSON_SECTION,
         title = LESSON_TITLE,
         lessonId = lesson.id,
@@ -137,14 +137,14 @@ private fun lessonPart(input: TodayPlanInput): TodayPartV2? {
 }
 
 /** ③ 提分练习：最弱题型在分项卷里的 3 题。 */
-private fun drillPart(input: TodayPlanInput): TodayPartV2? {
+private fun drillPart(input: TodayPlanInput): TodayPart? {
     val suggestion = input.estimate?.suggestion ?: return null
     val items = input.sectionItems
         .filter { it.qtypeId == suggestion.qtypeId }
         .distinctBy { it.id }
         .take(DRILL_ITEM_COUNT)
     if (items.isEmpty()) return null
-    return TodayPartV2(
+    return TodayPart(
         kind = TodayKind.DRILL,
         title = DRILL_TITLE,
         itemIds = items.map { it.id },
@@ -152,7 +152,7 @@ private fun drillPart(input: TodayPlanInput): TodayPartV2? {
     )
 }
 
-private fun sectionEstMinutes(input: TodayPlanInput, part: TodayPartV2): Int {
+private fun sectionEstMinutes(input: TodayPlanInput, part: TodayPart): Int {
     val lessonId = part.lessonId ?: return 0
     val section = input.outline?.units.orEmpty()
         .flatMap { it.lessons }

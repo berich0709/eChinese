@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
@@ -20,13 +20,13 @@ import kotlin.reflect.KClass
  * P02 目标页（[Route.GoalRoute]）：HSK 等级 · 考试日期 · 每天几分钟，进入时用当前目标初始化草稿。
  *
  * 页面只渲染 [GoalPlanScreen]，日期步进与目标换算都在 OnboardLogic.kt。点「继续」先
- * v2.study.setGoal 保存；onboarding 时接着打开快速测试（课时页播放 placement 题组），
+ * repos.study.setGoal 保存；onboarding 时接着打开快速测试（课时页播放 placement 题组），
  * 否则直接返回上一页（「我的」页修改目标）。
  *
- * 和 v1 的 GoalEntry 的区别：这一版用 v2 考纲描述每级、用 v2 目标与快速测试；注册由 V-19 切换。
+ * 和 v1 的 GoalEntry 的区别：这一版用 repos 考纲描述每级、用 repos 目标与快速测试；注册由 V-19 切换。
  */
 class GoalPlanEntry(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val clock: Clock,
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.GoalRoute::class

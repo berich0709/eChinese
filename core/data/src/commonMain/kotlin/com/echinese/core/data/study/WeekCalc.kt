@@ -1,18 +1,18 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.DailySummaries
-import com.echinese.core.model.v2.DaySummary
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.SyllabusLevel
-import com.echinese.core.model.v2.WeeklyPlan
-import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.study.DailySummaries
+import com.echinese.core.model.study.DaySummary
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.model.study.WeeklyPlan
+import com.echinese.core.model.study.WeeklyReport
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -179,7 +179,7 @@ internal fun buildWeeklyPlan(
         ?.let { id -> allLessons.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
         ?: 0
     val remaining = allLessons.drop(startIndex)
-        .filter { progress[it.id]?.state != LessonState.DONE }
+        .filter { progress[it.id]?.state != LessonStatus.DONE }
 
     val examDate = goal?.examDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     val daysToExam = examDate?.let { it.toEpochDays() - today.toEpochDays() }

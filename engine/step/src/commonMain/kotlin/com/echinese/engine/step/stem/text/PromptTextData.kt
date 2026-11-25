@@ -4,7 +4,7 @@ import com.echinese.core.model.EJson
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 

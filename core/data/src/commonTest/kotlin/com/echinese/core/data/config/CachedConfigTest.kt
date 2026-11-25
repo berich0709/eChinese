@@ -1,8 +1,8 @@
 package com.echinese.core.data.config
 
 import com.echinese.core.data.api.ConfigApi
-import com.echinese.core.data.mock.v2.MOCK_THAI_LANG
-import com.echinese.core.data.mock.v2.MockConfigApi
+import com.echinese.core.data.mock.MOCK_THAI_LANG
+import com.echinese.core.data.mock.MockConfigApi
 import com.echinese.core.data.study.MemoryStudyStore
 import com.echinese.core.data.study.StudyStore
 import com.echinese.core.model.EJson

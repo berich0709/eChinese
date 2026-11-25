@@ -2,12 +2,12 @@ package com.echinese.feature.learn.lesson
 
 import com.echinese.core.data.api.LessonResume
 import com.echinese.core.data.api.LessonResumeStore
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.mock.MockResumeStore
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Step
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.platform.fake.FakeClock
 import com.echinese.engine.lesson.LessonResumeStats
 import com.echinese.engine.lesson.LessonState
@@ -45,10 +45,10 @@ class LessonResumeEntryTest {
         steps = List(6) { index -> Step(id = "st-$index", type = "single_choice") },
     )
 
-    private fun repositories(): RepositoriesV2 = lessonRepositories(original)
+    private fun repositories(): Repositories = lessonRepositories(original)
 
     private fun model(
-        repos: RepositoriesV2 = repositories(),
+        repos: Repositories = repositories(),
         resume: LessonResumeStore,
         lesson: Lesson = original,
         resumeFrom: Int = 0,

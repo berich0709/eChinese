@@ -1,9 +1,9 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.SyllabusLevel
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.syllabus.SyllabusLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

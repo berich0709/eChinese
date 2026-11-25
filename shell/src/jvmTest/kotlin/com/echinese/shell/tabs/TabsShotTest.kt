@@ -16,7 +16,7 @@ import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
 import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.model.Langs
 import com.echinese.core.model.config.AppConfig
-import com.echinese.core.model.v2.Goal
+import com.echinese.core.model.study.Goal
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.App
 import com.echinese.shell.AppGraph
@@ -28,30 +28,30 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * V-20：v2 四个 Tab 的整机截图与内容断言。
+ * V-20：repos 四个 Tab 的整机截图与内容断言。
  *
- * - tabBarV2：默认配置（学习 / 练习 / 备考 / 我的）的文案与顺序，截图 tabs_v2；
+ * - tabBarNew：默认配置（学习 / 练习 / 备考 / 我的）的文案与顺序，截图 tabs_default；
  * - learnTabShowsScoreAndToday：学习首页有预计分数卡（P05）与今天卡；
  * - practiceTabShowsDueAndLibrary：练习首页有「复习到期」入口与知识库；
  * - prepTabShowsScoreAndParts：备考首页有预计分数与听 / 读 / 写分项；
  * - meTabShowsGoalAndReport：我的页有目标卡与本周周报入口。
  *
- * 演示内容只有 HSK 3 一门课（core/data/mock/v2/courses.json），所以测试统一把目标设在 3 级；
- * 数据来自 AppGraph 的 v2 仓库，不联网。
+ * 演示内容只有 HSK 3 一门课（core/data/mock/repos/courses.json），所以测试统一把目标设在 3 级；
+ * 数据来自 AppGraph 的 repos 仓库，不联网。
  */
 @OptIn(ExperimentalTestApi::class)
 class TabsShotTest {
     private val strings = Strings(Langs.ID, Plugins.strings)
 
     @Test
-    fun tabBarV2() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+    fun tabBarNew() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
         waitForText(strings["learn.study.score.estimate"])
 
         val registered = Plugins.tabs(graph)
-        val planned = planTabs(registered, AppConfig().tabs, graph.v2.account.session.value)
+        val planned = planTabs(registered, AppConfig().tabs, graph.repos.account.session.value)
         assertEquals(listOf("learn", "practice", "exam", "me"), planned.map { it.type }, "默认配置的 4 个 Tab")
         assertEquals(
             listOf(
@@ -63,7 +63,7 @@ class TabsShotTest {
             tabLabels(),
             "Tab 栏按默认配置的顺序显示 4 个文案",
         )
-        onRoot().captureRoboImage("build/outputs/roborazzi/tabs_v2.png")
+        onRoot().captureRoboImage("build/outputs/roborazzi/tabs_default.png")
 
         // 每个 Tab 都能打开：按位置点击 Tab 项，避免和页面标题里的同名文字混淆。
         planned.forEachIndexed { index, tab ->
@@ -134,7 +134,7 @@ class TabsShotTest {
     /** 演示内容只有 HSK 3：先把目标设好，首页才有分数、今天与知识库，不走首次使用引导。 */
     private fun graphWithGoal(): AppGraph {
         val graph = AppGraph(fakePlatform())
-        runBlocking { graph.v2.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
+        runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
         return graph
     }
 

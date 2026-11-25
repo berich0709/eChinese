@@ -5,7 +5,7 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.AudioState
 import java.util.Locale

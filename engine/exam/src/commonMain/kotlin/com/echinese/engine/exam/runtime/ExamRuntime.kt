@@ -2,7 +2,7 @@ package com.echinese.engine.exam.runtime
 
 import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.model.Registry
-import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.play.Paper
 import com.echinese.core.platform.api.PlatformServices
 import com.echinese.engine.exam.api.ExamSession
 import com.echinese.engine.exam.navigation.builtInNavigation

@@ -7,7 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.ConfigRepository
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
@@ -22,14 +22,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * 「我的」Tab 的 v2 页面（P24）：目标、本周记录、提分曲线、周报、收藏与设置。
+ * 「我的」Tab 的 repos 页面（P24）：目标、本周记录、提分曲线、周报、收藏与设置。
  *
- * 只依赖 [RepositoriesV2] 的 v2 数据；昵称与设置仍来自 v1 的 [AccountRepository] / [SettingsRepository]。
+ * 只依赖 [Repositories] 的 repos 数据；昵称与设置仍来自 v1 的 [AccountRepository] / [SettingsRepository]。
  * 设置页的语言列表来自服务端配置（Y-01）：优先用构造参数 [config]，没有时取 App 根提供的
  * [LocalConfigRepository]（Plugins 注册行不能改），再没有就用内置 AppConfig 默认值。
  */
 class MeTab(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val account: AccountRepository,
     private val settings: SettingsRepository,
     private val clock: Clock,

@@ -1,7 +1,7 @@
 package com.echinese.core.data.mock
 
 import com.echinese.core.model.EJson
-import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.play.Paper
 
 /*
  * 协议示例（core:model 的 commonTest/resources）里的旧试卷。

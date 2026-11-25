@@ -3,8 +3,8 @@ package com.echinese.engine.step.stem.lookup
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.DictEntry
-import com.echinese.core.model.content.DictWord
+import com.echinese.core.model.play.DictEntry
+import com.echinese.core.model.play.DictWord
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.Recorder
 import com.echinese.core.platform.fake.FakeAudioPlayer

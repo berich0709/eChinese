@@ -5,7 +5,7 @@ import com.echinese.core.model.ai.AiContext
 import com.echinese.core.model.ai.AiMessage
 import com.echinese.core.model.ai.AiQuota
 import com.echinese.core.model.ai.AiScenario
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Step
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject

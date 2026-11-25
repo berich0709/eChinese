@@ -1,6 +1,6 @@
 package com.echinese.interactions.cards.dialogue
 
-import com.echinese.core.model.v2.Material
+import com.echinese.core.model.course.Material
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
@@ -8,8 +8,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 课文 S1 的测试数据：与原型 #v2-L01-S1 / #v2-P09 的「在饭馆」对话同构，
- * payload 是 v2 的 Material JSON（kind = dialogue，lines[{speaker, sentence}]）。
+ * 课文 S1 的测试数据：与原型 #repos-L01-S1 / #repos-P09 的「在饭馆」对话同构，
+ * payload 是 repos 的 Material JSON（kind = dialogue，lines[{speaker, sentence}]）。
  * 测试只用这份 Mock，不联网。
  */
 object DialogueFixtures {

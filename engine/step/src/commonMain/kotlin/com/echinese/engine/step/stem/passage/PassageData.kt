@@ -1,7 +1,7 @@
 package com.echinese.engine.step.stem.passage
 
 import com.echinese.core.model.EJson
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import com.echinese.engine.step.stem.text.HanziTextChar
 import com.echinese.engine.step.stem.text.HanziTextData
 import com.echinese.engine.step.stem.text.PinyinMode
@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * 短文里的一句：逐字排版数据 + 可选的整句朗读音频。
- * 音频与词卡例句的 [com.echinese.core.model.content.Example.audio] 同构：
+ * 音频与词卡例句的 [com.echinese.core.model.play.Example.audio] 同构：
  * `{"chars": [...], "audio": {"url": "media/audio/..."}}`。
  */
 data class PassageSentence(

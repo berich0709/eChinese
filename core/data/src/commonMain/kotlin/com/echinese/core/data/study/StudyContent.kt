@@ -1,14 +1,14 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.SyllabusRepository
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.SyllabusLevel
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.syllabus.SyllabusLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -26,7 +26,7 @@ import kotlinx.coroutines.sync.withLock
 
 internal class StudyContentLoader(
     private val store: StudyStore,
-    private val courses: CourseRepositoryV2,
+    private val courses: CourseRepository,
     private val syllabus: SyllabusRepository,
 ) {
 

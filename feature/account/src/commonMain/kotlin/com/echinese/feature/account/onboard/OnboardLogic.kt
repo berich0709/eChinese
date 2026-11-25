@@ -3,11 +3,11 @@ package com.echinese.feature.account.onboard
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.localDate
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.PlacementResult
-import com.echinese.core.model.v2.Skill
-import com.echinese.core.model.v2.SyllabusLevel
-import com.echinese.core.model.v2.WeeklyPlan
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.syllabus.Skill
+import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.model.study.WeeklyPlan
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -57,7 +57,7 @@ internal enum class DateField { Year, Month, Day }
 /**
  * 目标页的不可变状态（P02）。
  *
- * [levels] 是 v2 考纲的各级概况（词数 / 语法数 / canDo），[examDateMs] 为空表示「还不确定」，
+ * [levels] 是 repos 考纲的各级概况（词数 / 语法数 / canDo），[examDateMs] 为空表示「还不确定」，
  * [dateDraft] 非空表示日期面板打开。[nowMs] 是进入页面时的时钟快照，用于「还有 N 天」。
  */
 internal data class GoalPlanUiState(
@@ -343,7 +343,7 @@ internal fun partLabel(part: String, strings: Strings): String {
 
 /**
  * 快速测试结果 + 起点课信息 → 结果页状态（纯函数，单测直接调用）。
- * [courseId] 是起点课所属的 v2 课程；[dailyMinutes] 是当前目标的每天分钟；
+ * [courseId] 是起点课所属的 repos 课程；[dailyMinutes] 是当前目标的每天分钟；
  * [plan] 默认用定级结果里的本周计划，改过每天分钟后由调用方传入重新取到的计划。
  * 考试部分按听 / 读 / 写 / 说 / 译的固定顺序显示，未知部分排在后面。
  */

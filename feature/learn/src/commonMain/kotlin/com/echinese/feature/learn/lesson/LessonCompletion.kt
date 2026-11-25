@@ -1,13 +1,13 @@
 package com.echinese.feature.learn.lesson
 
-import com.echinese.core.data.api.RepositoriesV2
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.TodayKind
+import com.echinese.core.data.api.Repositories
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.TodayKind
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.ui.done.LearnedPoint
 import com.echinese.engine.step.api.Resolution
@@ -44,7 +44,7 @@ internal data class LessonCompletionData(
  * 再取一次预计分数与掌握状态。等待超时也不阻塞完成页，按当时的数据显示。
  */
 internal class LessonCompletionLoader(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val courseId: String,
     private val playId: String,
     private val fullLesson: Lesson,

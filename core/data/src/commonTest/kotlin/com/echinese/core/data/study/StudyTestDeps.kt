@@ -1,20 +1,20 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.CourseRepositoryV2
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.AttemptContext
-import com.echinese.core.model.v2.AttemptSource
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseSummary
-import com.echinese.core.model.v2.CourseUnit
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PaperSummary
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.SectionOutline
+import com.echinese.core.data.api.CourseRepository
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.study.AttemptContext
+import com.echinese.core.model.study.AttemptSource
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.course.CourseUnit
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.course.PaperSummary
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.course.SectionOutline
 
 /*
  * V-03 / V-04 单测共用的假实现：课程仓库（大纲 / 课时 / 题 / 试卷）。
@@ -27,13 +27,13 @@ internal class FakeCourses(
     private val summaries: List<CourseSummary> = emptyList(),
     private val lessons: Map<String, CourseLesson> = emptyMap(),
     private val itemList: List<Item> = emptyList(),
-    private val paperList: List<PaperV2> = emptyList(),
+    private val paperList: List<PaperContent> = emptyList(),
     /** 内容接口自带的最近成绩（PaperSummary.lastResult），按卷 id。 */
     private val paperResults: Map<String, PaperResult> = emptyMap(),
-) : CourseRepositoryV2 {
+) : CourseRepository {
 
     private val itemIndex: Map<String, Item> by lazy { itemList.associateBy { it.id } }
-    private val paperIndex: Map<String, PaperV2> by lazy { paperList.associateBy { it.id } }
+    private val paperIndex: Map<String, PaperContent> by lazy { paperList.associateBy { it.id } }
 
     override suspend fun courses(): List<CourseSummary> =
         summaries.ifEmpty {
@@ -71,8 +71,8 @@ internal class FakeCourses(
                 )
             }
 
-    override suspend fun paper(paperId: String): PaperV2 =
-        paperIndex[paperId] ?: PaperV2(id = paperId, kind = KIND_MOCK, level = 1)
+    override suspend fun paper(paperId: String): PaperContent =
+        paperIndex[paperId] ?: PaperContent(id = paperId, kind = KIND_MOCK, level = 1)
 
     private companion object {
         const val KIND_MOCK = "mock"

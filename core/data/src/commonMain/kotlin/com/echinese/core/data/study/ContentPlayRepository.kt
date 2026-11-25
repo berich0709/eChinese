@@ -1,14 +1,14 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.PlayRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Paper
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.flow.first
 
@@ -29,7 +29,7 @@ internal const val REVIEW_SOURCE_WRONG = "wrong"
 private const val DEFAULT_DAILY_MINUTES = 10
 
 class ContentPlayRepository(
-    private val courses: CourseRepositoryV2,
+    private val courses: CourseRepository,
     private val syllabus: SyllabusRepository,
     private val study: StudyRepository,
     private val clock: Clock = defaultStudyClock(),

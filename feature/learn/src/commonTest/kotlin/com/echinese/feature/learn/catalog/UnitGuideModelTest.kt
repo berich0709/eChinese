@@ -3,8 +3,8 @@ package com.echinese.feature.learn.catalog
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.Sentence
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.syllabus.Sentence
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

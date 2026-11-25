@@ -2,13 +2,13 @@ package com.echinese.feature.profile.me
 
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.ConfigRepository
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.designsystem.i18n.localDate
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.config.AppConfig
-import com.echinese.core.model.v2.DailySummaries
-import com.echinese.core.model.v2.Goal
+import com.echinese.core.model.study.DailySummaries
+import com.echinese.core.model.study.Goal
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,9 +23,9 @@ import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 
 /*
- * 「我的」v2（P24）的状态与计算。
+ * 「我的」repos（P24）的状态与计算。
  *
- * 数据：v2 的 goal / weeklyPlan / dailySummaries / scoreHistory / favorites；账号昵称与设置仍来自 v1
+ * 数据：repos 的 goal / weeklyPlan / dailySummaries / scoreHistory / favorites；账号昵称与设置仍来自 v1
  * （AccountRepository / SettingsRepository）；语言列表来自 v1 的 ConfigRepository（服务端 AppConfig）。
  * 当前时间用注入的 Clock，日期按设备时区算日历日；界面只渲染 [MeUiState]，不含任何仓库调用。
  */
@@ -83,13 +83,13 @@ internal data class MeUiState(
 )
 
 /**
- * 把 v2 记录、账号与设置拼成 [MeUiState]。
+ * 把 repos 记录、账号与设置拼成 [MeUiState]。
  *
  * 目标 / 登录状态 / 设置 / 收藏任一变化都重新计算（日期、汇总与曲线都在这里算好）；
  * 任何一次辅助请求失败都按空数据降级，不阻塞整页。
  */
 internal class MeModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val account: AccountRepository,
     private val settings: SettingsRepository,
     private val config: ConfigRepository,

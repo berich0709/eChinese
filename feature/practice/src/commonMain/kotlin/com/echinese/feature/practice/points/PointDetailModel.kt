@@ -1,14 +1,14 @@
 package com.echinese.feature.practice.points
 
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.i18n.calendarDaysBetween
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.PointKind
-import com.echinese.core.model.v2.Sentence
-import com.echinese.core.model.v2.StrokeShape
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.syllabus.PointKind
+import com.echinese.core.model.syllabus.Sentence
+import com.echinese.core.model.syllabus.StrokeShape
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
 /*
  * P19 词条 / 字 / 语法点详情的数据与状态。
  *
- * 数据只来自 RepositoriesV2：syllabus.point(考点) 取内容，syllabus.pointsByIds 取构成的字 / 部件，
+ * 数据只来自 Repositories：syllabus.point(考点) 取内容，syllabus.pointsByIds 取构成的字 / 部件，
  * courses.outline 找所属课（newPointIds 含该考点的一课），study.knowledgeStates / favorites 给出
  * 掌握度、「已熟悉」、下次复习与收藏。词、字、语法共用一套状态，界面按 kind 渲染对应区块。
  * 「下次复习 x 天后」按设备时区算日历日（Dates.kt），不自己折算日期。
@@ -104,7 +104,7 @@ internal data class PointDetailUiState(
  * 考点不存在或类别不认识时整页一句「找不到」（不崩溃）。
  */
 internal class PointDetailModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val pointId: String,
     private val clock: Clock,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),

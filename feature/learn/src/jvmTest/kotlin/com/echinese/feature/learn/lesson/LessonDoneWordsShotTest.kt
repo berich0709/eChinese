@@ -13,8 +13,8 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.play.Step
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.LessonStrings
 import com.echinese.engine.lesson.ui.done.LearnedWord

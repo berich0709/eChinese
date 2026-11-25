@@ -10,22 +10,22 @@ import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.DemoDataTools
 import com.echinese.core.data.api.EntitlementRepository
 import com.echinese.core.data.api.LessonResumeStore
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.data.api.UiStringsRepository
 import com.echinese.core.data.config.CachedAppConfig
 import com.echinese.core.data.config.CachedUiStrings
-import com.echinese.core.data.content.v2.CachedCourseRepositoryV2
-import com.echinese.core.data.content.v2.CachedSyllabusRepository
-import com.echinese.core.data.content.v2.MockContentApiV2
+import com.echinese.core.data.content.CachedCourseRepository
+import com.echinese.core.data.content.CachedSyllabusRepository
+import com.echinese.core.data.content.MockContentApi
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.data.db.createDatabase
 import com.echinese.core.data.mock.MockAccountRepository
 import com.echinese.core.data.mock.MockEntitlementRepository
 import com.echinese.core.data.mock.MockResumeStore
 import com.echinese.core.data.mock.MockSettingsRepository
-import com.echinese.core.data.mock.v2.MockConfigApi
-import com.echinese.core.data.mock.v2.MockSpeechRepository
+import com.echinese.core.data.mock.MockConfigApi
+import com.echinese.core.data.mock.MockSpeechRepository
 import com.echinese.core.data.settings.DbResumeStore
 import com.echinese.core.data.settings.DbSettingsRepository
 import com.echinese.core.data.settings.firstRunSettings
@@ -91,9 +91,9 @@ class AppGraph(
      * 内容与学习记录（唯一实现）：内容用演示接口 + 本地缓存，学习记录本机优先。
      * Real 模式暂时与 Mock 共用同一份演示内容，后端联调时只换实现。
      */
-    private val content = MockContentApiV2()
+    private val content = MockContentApi()
     private val syllabus = CachedSyllabusRepository(content, db)
-    private val courses = CachedCourseRepositoryV2(content, db)
+    private val courses = CachedCourseRepository(content, db)
     /** 学习记录存储：演示数据工具与学习仓库共用同一个实例（DemoSeed 直接写库，仓库通过 observe 刷新）。 */
     private val store: StudyStore = db?.let(::DbStudyStore) ?: MemoryStudyStore()
     /**
@@ -160,7 +160,7 @@ class AppGraph(
         }
 
     /** 唯一的仓库容器：页面与引擎只用它。 */
-    val v2: RepositoriesV2 = RepositoriesV2(
+    val repos: Repositories = Repositories(
         syllabus = syllabus,
         courses = coursesWithResults,
         study = study,
@@ -185,9 +185,9 @@ class AppGraph(
     /** AI 老师：演示阶段用 Mock（预设回复逐字流出），接入服务端代理后只换实现。 */
     val ai: AiService = MockAiService(platform.device.online, platform.clock)
     /** 课时播放器入口：学习、复习、班级作业共用。 */
-    val lessons = LessonRuntime(catalog, scoring, v2.events, v2.lookup, v2.settings, platform, pendingScores, ai, speech = v2.speech)
+    val lessons = LessonRuntime(catalog, scoring, repos.events, repos.lookup, repos.settings, platform, pendingScores, ai, speech = repos.speech)
     /** 考试引擎入口：模考、分部练、定级测试、班级统一考试共用。 */
-    val exams = ExamRuntime(catalog, scoring, v2.events, platform)
+    val exams = ExamRuntime(catalog, scoring, repos.events, platform)
     /** 导航状态：App 渲染它，平台壳的系统返回键调 [NavState]。 */
     val nav = NavState()
     val links = LinkRouter(builtInLinkHandlers())

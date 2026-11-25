@@ -4,9 +4,9 @@ import com.echinese.core.data.api.DictionaryRepository
 import com.echinese.core.model.EJson
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.DictEntry
-import com.echinese.core.model.content.DictWord
-import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.play.DictEntry
+import com.echinese.core.model.play.DictWord
+import com.echinese.core.model.play.Lesson
 
 /*
  * W-08：旧 Mock 内容（core/data 的 MockContent.kt）删除后，shell 的截图测试还需要一小段示例内容。

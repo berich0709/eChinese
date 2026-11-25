@@ -5,9 +5,9 @@ import com.echinese.core.model.account.Session
 import com.echinese.core.model.commerce.Access
 import com.echinese.core.model.commerce.ContentRef
 import com.echinese.core.model.commerce.Offer
-import com.echinese.core.model.exam.Group
-import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.exam.Section
+import com.echinese.core.model.play.Group
+import com.echinese.core.model.play.Paper
+import com.echinese.core.model.play.Section
 import com.echinese.core.model.route.Route
 
 /*

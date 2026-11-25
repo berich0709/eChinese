@@ -180,7 +180,7 @@ def main():
         if base in FILE_RENAME:
             subprocess.run(["git", "mv", f, os.path.join(os.path.dirname(f), FILE_RENAME[base])], check=True)
     # 空目录清理
-    for d in [MODEL.format(set=s) + "/v2" for s in SETS] + [DATA.format(set=s) + "/content/v2" for s in SETS] + [DATA.format(set=s) + "/mock/v2" for s in SETS]:
+    for d in [MODEL.format(set=s) + "/v2" for s in SETS] + [DATA.format(set=s) + "/content/v2" for s in SETS] + [DATA.format(set=s) + "/mock/content" for s in SETS]:
         if os.path.isdir(d) and not os.listdir(d):
             os.rmdir(d)
     print("moved", len(moves), "files;", "symbols", len(symbol_pkg))

@@ -3,7 +3,7 @@ package com.echinese.interactions.cards.sentence
 import androidx.compose.runtime.Composable
 import com.echinese.core.model.EJson
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import com.echinese.engine.step.api.PayloadException
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPlugin

@@ -2,7 +2,7 @@ package com.echinese.feature.exam.sheet
 
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.play.Paper
 import com.echinese.core.model.ext.Position
 import com.echinese.engine.exam.api.ItemMark
 import com.echinese.engine.exam.api.SheetCell

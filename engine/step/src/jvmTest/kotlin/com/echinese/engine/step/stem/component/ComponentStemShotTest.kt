@@ -19,7 +19,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.Langs
-import com.echinese.core.model.content.StemBlock
+import com.echinese.core.model.play.StemBlock
 import com.echinese.core.platform.fake.FakeAudioPlayer
 import com.echinese.core.platform.fake.FakeRecorder
 import com.echinese.engine.step.api.StepHost

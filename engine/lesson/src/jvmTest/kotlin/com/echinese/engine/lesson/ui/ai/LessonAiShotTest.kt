@@ -33,11 +33,11 @@ import com.echinese.core.model.ai.AiContext
 import com.echinese.core.model.ai.AiMessage
 import com.echinese.core.model.ai.AiQuota
 import com.echinese.core.model.ai.AiScenario
-import com.echinese.core.model.content.DictEntry
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.ScoringSpec
-import com.echinese.core.model.content.StemBlock
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.DictEntry
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.ScoringSpec
+import com.echinese.core.model.play.StemBlock
+import com.echinese.core.model.play.Step
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.platform.fake.FakeAudioPlayer
 import com.echinese.core.platform.fake.FakeClock

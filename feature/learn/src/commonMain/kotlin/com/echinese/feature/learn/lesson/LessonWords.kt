@@ -2,8 +2,8 @@ package com.echinese.feature.learn.lesson
 
 import com.echinese.core.model.EJson
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.MediaRef
 import com.echinese.engine.lesson.ui.done.LearnedWord
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive

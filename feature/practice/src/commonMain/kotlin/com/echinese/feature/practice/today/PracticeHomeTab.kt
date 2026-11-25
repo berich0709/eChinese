@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.slot.TabEntry
@@ -13,13 +13,13 @@ import com.echinese.core.model.ext.Navigator
 import com.echinese.core.platform.api.Clock
 
 /**
- * 练习 Tab 的 v2 首页（P15）：今天的提分清单、复习到期 / 错题、知识库、收藏。
+ * 练习 Tab 的 repos 首页（P15）：今天的提分清单、复习到期 / 错题、知识库、收藏。
  *
- * 只依赖 [RepositoriesV2]；数据由 [PracticeHomeModel] 汇总，本类只负责订阅和渲染。
+ * 只依赖 [Repositories]；数据由 [PracticeHomeModel] 汇总，本类只负责订阅和渲染。
  * 本卡先不注册到 Plugins.tabs（V-19 统一切换），由截图测试直接渲染页面。
  */
 class PracticeHomeTab(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val clock: Clock,
 ) : TabEntry {
     override val type = "practice"

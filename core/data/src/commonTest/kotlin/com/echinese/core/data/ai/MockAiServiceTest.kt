@@ -8,7 +8,7 @@ import com.echinese.core.model.ai.AiContext
 import com.echinese.core.model.ai.AiFailure
 import com.echinese.core.model.ai.AiMessage
 import com.echinese.core.model.ai.AiRole
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Step
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect

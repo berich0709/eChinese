@@ -18,7 +18,7 @@ import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.content.StemBlock
+import com.echinese.core.model.play.StemBlock
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepHost
 

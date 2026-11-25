@@ -1,18 +1,18 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.CourseRepositoryV2
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseSummary
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PaperSummary
-import com.echinese.core.model.v2.PaperV2
+import com.echinese.core.data.api.CourseRepository
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.course.PaperSummary
+import com.echinese.core.model.course.PaperContent
 
 /*
  * Q-06 ④：试卷列表叠加本机交卷成绩。
  *
- * 备考页 P20 的模考行读 CourseRepositoryV2.papers() 的 lastResult；内容接口只带
+ * 备考页 P20 的模考行读 CourseRepository.papers() 的 lastResult；内容接口只带
  * 演示 / 服务端给的最近成绩，本机交卷写在 [PaperHistory] 里，所以交完卷页面仍显示
  * 「还没做过」（缺陷 B-9）。这个装饰器只改 papers()，其余方法原样转给被包裹的仓库；
  * 本机成绩与内容成绩都有时取更晚的一次。
@@ -20,9 +20,9 @@ import com.echinese.core.model.v2.PaperV2
 
 /** 在内容仓库的试卷列表上合并本机最近一次交卷成绩。 */
 class PaperResultOverlay(
-    private val courses: CourseRepositoryV2,
+    private val courses: CourseRepository,
     private val history: PaperHistory,
-) : CourseRepositoryV2 {
+) : CourseRepository {
 
     override suspend fun courses(): List<CourseSummary> = courses.courses()
 
@@ -39,7 +39,7 @@ class PaperResultOverlay(
             summary.withLatest(history.results(summary.id, 1).firstOrNull())
         }
 
-    override suspend fun paper(paperId: String): PaperV2 = courses.paper(paperId)
+    override suspend fun paper(paperId: String): PaperContent = courses.paper(paperId)
 }
 
 /** 本机成绩不早于内容里的成绩时用它，否则保留内容里的。 */

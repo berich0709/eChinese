@@ -33,7 +33,7 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.content.StepPitfall
+import com.echinese.core.model.play.StepPitfall
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LocalLessonAi
 import com.echinese.engine.lesson.LessonState

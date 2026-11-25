@@ -1,15 +1,15 @@
 package com.echinese.feature.learn.lessonpage
 
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.PointKind
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.pointKindOf
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.syllabus.PointKind
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.syllabus.pointKindOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.flow
 /*
  * P08 课页的状态与计算（docs/sop/05-产品设计.md P08）。
  *
- * 数据只来自 RepositoriesV2：outline() 取课与 5 个环节，lessonProgress(courseId) 提供环节完成，
+ * 数据只来自 Repositories：outline() 取课与 5 个环节，lessonProgress(courseId) 提供环节完成，
  * knowledgeStates() 提供「掌握 x / y」，syllabus.pointsByIds(newPointIds) 提供新词 / 语法标签。
  * 界面只渲染 [CourseLessonUiState]，不含任何仓库调用。
  */
@@ -76,7 +76,7 @@ internal data class CourseLessonUiState(
  * 大纲与考点只取一次；进度或掌握度变化时重算整页，从课时页返回后勾选与掌握数立刻刷新。
  */
 internal class CourseLessonModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val courseId: String,
     private val lessonId: String,
 ) {

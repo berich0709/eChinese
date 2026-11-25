@@ -5,7 +5,7 @@ import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.model.learning.EventContext
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.score.ScoreResult
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.platform.fake.fakePlatform
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -21,9 +21,9 @@ class PersistenceTest {
         EchineseDb.Schema.create(driver)
 
         val first = AppGraph(fakePlatform(), driver = driver)
-        first.v2.settings.update { it.copy(uiLang = "zh", skinId = "sky") }
+        first.repos.settings.update { it.copy(uiLang = "zh", skinId = "sky") }
         // 引擎事件 → AttemptRecorder → attempt 表（W-05 起学习记录是唯一落点）。
-        first.v2.events.record(
+        first.repos.events.record(
             LearningEvent(
                 id = "ev-1",
                 atMs = 1_000,
@@ -36,8 +36,8 @@ class PersistenceTest {
         )
 
         val second = AppGraph(fakePlatform(), driver = driver)
-        assertEquals("zh", second.v2.settings.settings.value.uiLang)
-        assertEquals("sky", second.v2.settings.settings.value.skinId)
+        assertEquals("zh", second.repos.settings.settings.value.uiLang)
+        assertEquals("sky", second.repos.settings.settings.value.skinId)
         val attempt = assertNotNull(second.db?.attemptQueries?.all()?.executeAsList()?.singleOrNull(), "作答已落库")
         assertEquals("ev-1", attempt.id)
         assertEquals("it-3-04-01", attempt.itemId)
@@ -50,12 +50,12 @@ class PersistenceTest {
         EchineseDb.Schema.create(driver)
         val first = AppGraph(fakePlatform(), driver = driver)
         val playId = PlayIds.lesson("L-3-04")
-        val lesson = assertNotNull(first.v2.play.lesson(playId))
+        val lesson = assertNotNull(first.repos.play.lesson(playId))
         val second = AppGraph(fakePlatform(), driver = driver)
         assertTrue(
             second.db!!.contentBlobQueries.byKind("v2_lesson").executeAsList().isNotEmpty(),
             "课时已写入内容缓存",
         )
-        assertEquals(lesson.steps.size, assertNotNull(second.v2.play.lesson(playId)).steps.size)
+        assertEquals(lesson.steps.size, assertNotNull(second.repos.play.lesson(playId)).steps.size)
     }
 }

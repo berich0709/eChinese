@@ -1,7 +1,7 @@
 package com.echinese.shell
 
-import com.echinese.core.data.mock.v2.MOCK_THAI_LANG
-import com.echinese.core.data.mock.v2.MockConfigApi
+import com.echinese.core.data.mock.MOCK_THAI_LANG
+import com.echinese.core.data.mock.MockConfigApi
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.feature.profile.ProfileStrings
 import kotlinx.coroutines.test.runTest

@@ -16,12 +16,12 @@ import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
 import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.model.Langs
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.ScoringSpec
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.ScoringSpec
+import com.echinese.core.model.play.Step
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.platform.fake.FakeClock
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.engine.lesson.LessonRuntime

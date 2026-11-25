@@ -1,10 +1,10 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.AttemptContext
-import com.echinese.core.model.v2.AttemptSource
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PaperV2
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.study.AttemptContext
+import com.echinese.core.model.study.AttemptSource
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.course.PaperContent
 
 /*
  * 交卷成绩（V-04，纯函数）。
@@ -20,7 +20,7 @@ import com.echinese.core.model.v2.PaperV2
 private const val WEAK_POINT_LIMIT = 3
 
 internal fun computePaperResult(
-    paper: PaperV2,
+    paper: PaperContent,
     attempts: List<Attempt>,
     totalMax: Int,
     finishedAt: Long,
@@ -61,12 +61,12 @@ private fun weakPointIds(attempts: List<Attempt>): List<String> {
 /**
  * Q-06 ⑤：交卷时把试卷里没作答的题补成 correct = false 的 Attempt。
  *
- * 引擎交卷只给「作答过」的题写 Attempt（见 feature:exam 的 ExamV2Submit），
+ * 引擎交卷只给「作答过」的题写 Attempt（见 feature:exam 的 PaperSubmit），
  * 漏答的题原本既不进分子也不进分母，成绩会虚高；这里按卷面题数补齐，
  * 考点取题目自己的 allPointIds，来源 = paper、id = 试卷 id，交卷时刻与其它作答一致。
  */
 internal fun completePaperAttempts(
-    paper: PaperV2,
+    paper: PaperContent,
     attempts: List<Attempt>,
     finishedAt: Long,
 ): List<Attempt> {

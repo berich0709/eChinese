@@ -31,7 +31,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.DictEntry
+import com.echinese.core.model.play.DictEntry
 import com.echinese.core.platform.fake.FakeAudioPlayer
 import com.echinese.core.platform.fake.FakeRecorder
 import com.echinese.engine.step.api.StepHost

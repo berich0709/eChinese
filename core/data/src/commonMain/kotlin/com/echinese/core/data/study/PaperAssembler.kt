@@ -1,21 +1,21 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.EJson
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.content.StemBlock
-import com.echinese.core.model.exam.Group
-import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.exam.PaperScoring
-import com.echinese.core.model.exam.Section
-import com.echinese.core.model.v2.Material
-import com.echinese.core.model.v2.MaterialLine
-import com.echinese.core.model.v2.PaperPart
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.Skill
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.play.StemBlock
+import com.echinese.core.model.play.Group
+import com.echinese.core.model.play.Paper
+import com.echinese.core.model.play.PaperScoring
+import com.echinese.core.model.play.Section
+import com.echinese.core.model.course.Material
+import com.echinese.core.model.course.MaterialLine
+import com.echinese.core.model.course.PaperPart
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.syllabus.Skill
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -25,7 +25,7 @@ import kotlinx.serialization.json.put
  * 内容模型的试卷 → 播放协议（考试）试卷。
  *
  * 考试引擎（engine:exam：计时、答题卡、判分、成绩）只认播放协议的 [Paper]；
- * 内容模型的 [PaperV2] 结构与它相同、字段改名：
+ * 内容模型的 [PaperContent] 结构与它相同、字段改名：
  *   parts → sections（part.part 是分部 listening / reading / writing，sections 的 id 沿用 part.id）
  *   groups → groups（材料 Material → 题干块，items: Item → Step，直接 [Item.toStep]）
  *   timing：paper_total / per_part / untimed → paper_total / per_section / untimed
@@ -36,7 +36,7 @@ import kotlinx.serialization.json.put
  */
 
 internal class PaperAssembler(
-    private val courses: CourseRepositoryV2,
+    private val courses: CourseRepository,
     private val syllabus: SyllabusRepository,
 ) {
     /** 内容里能找到该卷时转成播放协议；找不到（404、离线且无缓存）返回 null，由宿主显示错误态。 */
@@ -55,7 +55,7 @@ internal class PaperAssembler(
 }
 
 /** 内容试卷 → 播放协议试卷（纯函数，单测直接覆盖）。 */
-internal fun PaperV2.toPaper(
+internal fun PaperContent.toPaper(
     totalMax: Int,
     passLine: Int?,
     /** 试卷列表给的整卷时长；分部都没写时长时，paper_total 用它计时。 */
@@ -165,7 +165,7 @@ internal fun playTiming(timing: String): String = when (timing) {
 }
 
 /**
- * 计时要用的时长在内容侧可能缺失（PaperV2 只有分部时长，演示 JSON 连分部时长都没有）。
+ * 计时要用的时长在内容侧可能缺失（PaperContent 只有分部时长，演示 JSON 连分部时长都没有）。
  * 计时策略遇到 0 秒会在第一次 tick 就判「时间到」并自动交卷，所以缺时长时降级为不限时：
  * 宁可少一个倒计时，也不能一进考场就被自动交卷。
  */
@@ -187,7 +187,7 @@ internal fun playNavigation(navigation: String): String = when (navigation) {
 }
 
 /** 整卷时长只有 paper_total 用得上：各分部时长之和；分部没写时用试卷列表的整卷时长。 */
-private fun PaperV2.durationSec(playTiming: String, totalDurationSec: Int?): Int? {
+private fun PaperContent.durationSec(playTiming: String, totalDurationSec: Int?): Int? {
     if (playTiming != TIMING_PAPER_TOTAL) return null
     return parts.sumOf { it.durationSec ?: 0 }.takeIf { it > 0 } ?: totalDurationSec?.takeIf { it > 0 }
 }

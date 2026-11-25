@@ -18,15 +18,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import com.echinese.core.data.api.LessonResumeStore
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.model.Langs
-import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.Clock
 import com.echinese.engine.lesson.LessonResumeStats
@@ -44,7 +44,7 @@ import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 
 /**
- * 课时页（[Route.LessonRoute]）宿主：按 lessonId（v2 播放 id）取课时、按课程大纲取副标题，再把播放、
+ * 课时页（[Route.LessonRoute]）宿主：按 lessonId（repos 播放 id）取课时、按课程大纲取副标题，再把播放、
  * 完成页与课末错题重做交给 [LessonFlow] / [LessonEntryModel]。中途关闭直接回来源页；完成页的「继续」回来源页，
  * 有下一课时主按钮直接进去下一课（先回来源页再压入新课，不会叠两层课时页）。
  *
@@ -57,7 +57,7 @@ import kotlin.reflect.KClass
  * 交卷（study.submitPlacement）后弹掉本课，直接进入 P04 结果页（[Route.PlanResultRoute]）。
  */
 class LessonEntry(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val runtime: LessonRuntime,
     /** 课时断点（E-06 接入「保存并退出 / 从上次的步骤继续」）。 */
     private val resume: LessonResumeStore,
@@ -106,7 +106,7 @@ class LessonEntry(
 private fun LessonFlowView(
     data: LessonEntryData,
     route: Route.LessonRoute,
-    repos: RepositoriesV2,
+    repos: Repositories,
     runtime: LessonRuntime,
     nav: Navigator,
     resume: LessonResumeStore,
@@ -313,7 +313,7 @@ internal data class LessonEntryData(
  * 断点下标无效（越界）时按从头开始处理，坏统计 JSON 由 [LessonResumeStats.fromJson] 降级为 0。
  */
 internal suspend fun loadLessonEntry(
-    repos: RepositoriesV2,
+    repos: Repositories,
     route: Route.LessonRoute,
     resume: LessonResumeStore? = null,
 ): LessonEntryData? {
@@ -354,7 +354,7 @@ internal suspend fun loadLessonEntry(
 
 /** 副标题：大纲里本课所属单元与本课的中文标题（「单元 · 课」）；任一取不到时不显示。 */
 private suspend fun lessonSubtitle(
-    repos: RepositoriesV2,
+    repos: Repositories,
     courseId: String,
     target: PlayIds.Target?,
 ): String? {
@@ -374,7 +374,7 @@ private suspend fun lessonSubtitle(
 }
 
 /** 开始播放前记下当前预计分数；取不到按 null 处理（完成页只是不显示预计分数卡）。 */
-private suspend fun loadScoreFrom(repos: RepositoriesV2): Int? = try {
+private suspend fun loadScoreFrom(repos: Repositories): Int? = try {
     repos.study.scoreEstimate().first()?.total?.roundToInt()
 } catch (e: CancellationException) {
     throw e

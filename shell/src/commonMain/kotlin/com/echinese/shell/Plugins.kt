@@ -130,7 +130,7 @@ object Plugins {
 
     /**
      * 学习页底部模块（daily_quest / review_due …），需要数据的从 graph 取。
-     * v1 学习页删除后旧模块一起删了；v2 首页的模块由后续卡注册，当前为空列表。
+     * v1 学习页删除后旧模块一起删了；repos 首页的模块由后续卡注册，当前为空列表。
      */
     fun homeModules(@Suppress("UNUSED_PARAMETER") g: AppGraph): List<HomeModule> = emptyList()
 
@@ -145,36 +145,36 @@ object Plugins {
 
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
-        // 契约 v2（docs/sop/05-产品设计.md D4）：学习 / 练习 / 备考 / 我的。v1 的路径、班级 Tab 已停用。
-        StudyTab(g.v2, g.platform.clock, homeModules(g), g.v2.config),
-        PracticeHomeTab(g.v2, g.platform.clock),
-        PrepTab(g.v2, g.platform.clock),
-        MeTab(g.v2, g.v2.account, g.v2.settings, g.platform.clock),
+        // 契约 repos（docs/sop/05-产品设计.md D4）：学习 / 练习 / 备考 / 我的。v1 的路径、班级 Tab 已停用。
+        StudyTab(g.repos, g.platform.clock, homeModules(g), g.repos.config),
+        PracticeHomeTab(g.repos, g.platform.clock),
+        PrepTab(g.repos, g.platform.clock),
+        MeTab(g.repos, g.repos.account, g.repos.settings, g.platform.clock),
     )
 
     /** 二级页：一种 Route 一个页面。 */
     fun screens(g: AppGraph): List<ScreenEntry> = listOf(
         // 课时页：学习页、单元页、作业、今天的计划、快速测试共用同一个入口（播放 id 在 lessonId）。
-        LessonEntry(g.v2, g.lessons, g.resume, g.platform.clock, g.platform.audio),
-        ScanEntry(g.v2.entitlements, g.platform.scanner, g.links),
-        UnlockEntry(g.v2.entitlements),
-        // 试卷只有一条路径：交卷写 v2 学习记录并跳 P23 报告。
-        PaperEntry(g.exams, g.v2),
+        LessonEntry(g.repos, g.lessons, g.resume, g.platform.clock, g.platform.audio),
+        ScanEntry(g.repos.entitlements, g.platform.scanner, g.links),
+        UnlockEntry(g.repos.entitlements),
+        // 试卷只有一条路径：交卷写 repos 学习记录并跳 P23 报告。
+        PaperEntry(g.exams, g.repos),
         // 复习题从学习记录算（due / wrong），再用唯一容器的播放实现播放。
-        ReviewEntry(g.v2, g.reviewItems, g.lessons, g.platform.clock),
-        LoginEntry(g.v2.account, authProviders(g)),
-        WelcomeEntry(g.v2.settings),
-        GoalPlanEntry(g.v2, g.platform.clock),
-        PlanResultEntry(g.v2),
-        CatalogEntry(g.v2),
-        CourseLessonEntry(g.v2),
-        UnitGuideEntry(g.v2, g.platform.audio),
-        PointsEntry(g.v2),
-        PointEntry(g.v2, g.platform.clock, g.platform.audio),
-        ScoreEntry(g.v2, g.platform.clock),
-        DrillsEntry(g.v2),
-        PaperReportEntry(g.v2, g.paperHistory),
-        WeeklyReportEntry(g.v2, g.v2.account, g.platform.share),
+        ReviewEntry(g.repos, g.reviewItems, g.lessons, g.platform.clock),
+        LoginEntry(g.repos.account, authProviders(g)),
+        WelcomeEntry(g.repos.settings),
+        GoalPlanEntry(g.repos, g.platform.clock),
+        PlanResultEntry(g.repos),
+        CatalogEntry(g.repos),
+        CourseLessonEntry(g.repos),
+        UnitGuideEntry(g.repos, g.platform.audio),
+        PointsEntry(g.repos),
+        PointEntry(g.repos, g.platform.clock, g.platform.audio),
+        ScoreEntry(g.repos, g.platform.clock),
+        DrillsEntry(g.repos),
+        PaperReportEntry(g.repos, g.paperHistory),
+        WeeklyReportEntry(g.repos, g.repos.account, g.platform.share),
     )
 
     val strings: List<StringTable> = listOf(

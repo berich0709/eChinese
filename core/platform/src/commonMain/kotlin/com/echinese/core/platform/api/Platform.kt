@@ -1,6 +1,6 @@
 package com.echinese.core.platform.api
 
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -109,7 +109,7 @@ interface PushService {
 /**
  * 第三方账号登录（需求池 15）：Google（Android Credential Manager）、Apple（iOS）、LINE……
  * [available] 由平台决定（没配 client id / 设备没有 Play 服务 → false，登录页不显示该按钮）；
- * [signIn] 返回带 idToken 的凭据，交给 AuthApiV2.exchangeExternal 换会话；用户取消返回 null。
+ * [signIn] 返回带 idToken 的凭据，交给 AuthApi.exchangeExternal 换会话；用户取消返回 null。
  */
 interface SocialSignIn {
     fun available(provider: String): Boolean = false

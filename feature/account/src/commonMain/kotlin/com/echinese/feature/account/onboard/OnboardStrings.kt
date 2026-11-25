@@ -5,7 +5,7 @@ import com.echinese.core.designsystem.i18n.StringTable
 /**
  * 首次使用流程（P02 目标 / P04 结果与计划）的界面文案，前缀 account.onboard.。
  *
- * 只放界面文案：等级的词数 / 语法数、canDo、起点课名都来自 v2 考纲与课程内容（LocalizedText），不在这里。
+ * 只放界面文案：等级的词数 / 语法数、canDo、起点课名都来自 repos 考纲与课程内容（LocalizedText），不在这里。
  * 三种语言的键必须一致（单测 OnboardStringsTest 用 problems() 检查）。
  */
 object OnboardStrings : StringTable {

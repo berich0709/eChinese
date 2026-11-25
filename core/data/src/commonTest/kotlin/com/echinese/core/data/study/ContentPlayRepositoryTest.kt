@@ -1,15 +1,15 @@
 package com.echinese.core.data.study
 
 import com.echinese.core.data.api.StudyRepository
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseSummary
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.TodayPlanV2
-import com.echinese.core.model.v2.TodayKind
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.TodayPlan
+import com.echinese.core.model.study.TodayKind
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -28,8 +28,8 @@ class ContentPlayRepositoryTest {
 
     private fun repo(
         lesson: CourseLesson = playLesson(),
-        plan: TodayPlanV2 = TodayPlanV2(date = PLAY_DATE, minutes = 0),
-        papers: List<PaperV2> = listOf(quickPaper()),
+        plan: TodayPlan = TodayPlan(date = PLAY_DATE, minutes = 0),
+        papers: List<PaperContent> = listOf(quickPaper()),
         study: StudyRepository = todayStudy(plan),
     ): ContentPlayRepository {
         val courses = playCourses(

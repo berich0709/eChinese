@@ -1,11 +1,11 @@
 package com.echinese.feature.practice.points
 
-import com.echinese.core.data.api.RepositoriesV2
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.PointKind
+import com.echinese.core.data.api.Repositories
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.syllabus.PointKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.update
 /*
  * P18 知识库的状态与数据。
  *
- * 数据只来自 RepositoriesV2：syllabus.points(等级, 类别) 提供目标级别的考点，收藏（FAVORITE_KIND）按收藏 id
+ * 数据只来自 Repositories：syllabus.points(等级, 类别) 提供目标级别的考点，收藏（FAVORITE_KIND）按收藏 id
  * 用 pointsByIds 跨级别取；study.knowledgeStates() 提供掌握状态，study.favorites() 提供收藏；
  * 所属课来自 courses.outline(级别课程) 里每课的 newPointIds。
  * 筛选（类别 / 课 / 掌握状态）是页面自己的状态：用户点筛选条只改这三个值，仓库数据一变整页重算。
@@ -68,7 +68,7 @@ internal data class PointsUiState(
 internal data class PointsPracticeTarget(val courseId: String, val playId: String)
 
 internal class PointsModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val level: Int,
     initialKind: String,
 ) {

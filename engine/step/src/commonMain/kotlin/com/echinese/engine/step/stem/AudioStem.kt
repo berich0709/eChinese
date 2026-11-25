@@ -22,8 +22,8 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.EJson
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.content.StemBlock
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.play.StemBlock
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepHost
 import kotlinx.serialization.json.JsonPrimitive

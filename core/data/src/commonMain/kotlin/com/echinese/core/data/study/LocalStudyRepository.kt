@@ -1,25 +1,25 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.EJson
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.AttemptSource
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.DailySummaries
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PlacementResult
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.SyllabusLevel
-import com.echinese.core.model.v2.TodayPlanV2
-import com.echinese.core.model.v2.WeeklyPlan
-import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.study.AttemptSource
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.study.DailySummaries
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.model.study.TodayPlan
+import com.echinese.core.model.study.WeeklyPlan
+import com.echinese.core.model.study.WeeklyReport
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,7 +49,7 @@ import kotlin.math.roundToInt
 
 class LocalStudyRepository(
     private val store: StudyStore,
-    private val courses: CourseRepositoryV2,
+    private val courses: CourseRepository,
     private val syllabus: SyllabusRepository,
     private val clock: Clock = defaultStudyClock(),
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
@@ -138,9 +138,9 @@ class LocalStudyRepository(
 
             val allDone = SectionKind.ALL.all { it in sectionsDone }
             val state = when {
-                allDone -> LessonState.DONE
-                sectionsDone.isEmpty() -> LessonState.AVAILABLE
-                else -> LessonState.IN_PROGRESS
+                allDone -> LessonStatus.DONE
+                sectionsDone.isEmpty() -> LessonStatus.AVAILABLE
+                else -> LessonStatus.IN_PROGRESS
             }
             // 星级只看该课 quiz 环节的首轮正确率，只升不降；quiz 还没完成时保持原值（初始 0）。
             val stars = if (sectionKind == SectionKind.QUIZ && correctRate != null) {
@@ -253,9 +253,9 @@ class LocalStudyRepository(
 
     // ── 今日 / 本周 / 记录 ──
 
-    override suspend fun today(date: String): TodayPlanV2 {
+    override suspend fun today(date: String): TodayPlan {
         val goal = _goal.value
-        val outline = content.outlineFor(goal?.level) ?: return TodayPlanV2(date = date, minutes = 0)
+        val outline = content.outlineFor(goal?.level) ?: return TodayPlan(date = date, minutes = 0)
         val estimate = goal?.let { currentEstimate(it) }
         return buildTodayPlan(
             TodayPlanInput(

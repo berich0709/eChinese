@@ -1,6 +1,6 @@
 package com.echinese.engine.lesson
 
-import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.play.Lesson
 
 /** 重做步骤的来源标签（Step.tag）：课时页据此显示「之前的错题」。 */
 private const val RETRY_TAG = "retry"

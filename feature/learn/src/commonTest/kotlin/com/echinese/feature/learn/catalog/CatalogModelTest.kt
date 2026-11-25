@@ -3,9 +3,9 @@ package com.echinese.feature.learn.catalog
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.SectionKind
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.course.SectionKind
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -47,7 +47,7 @@ class CatalogModelTest {
         val progress = LessonProgress(
             lessonId = "L-3-04",
             sectionsDone = listOf(SectionKind.DIALOGUE, SectionKind.WORDS),
-            state = LessonState.IN_PROGRESS,
+            state = LessonStatus.IN_PROGRESS,
         )
         assertEquals(
             listOf(
@@ -61,13 +61,13 @@ class CatalogModelTest {
         )
         assertEquals(
             List(SectionKind.ALL.size) { CatalogSegmentState.Done },
-            catalogSegments(LessonProgress(lessonId = "L", sectionsDone = SectionKind.ALL, state = LessonState.DONE)),
+            catalogSegments(LessonProgress(lessonId = "L", sectionsDone = SectionKind.ALL, state = LessonStatus.DONE)),
         )
     }
 
     @Test
     fun 不认识的环节不算完成() {
-        val progress = LessonProgress(lessonId = "L", sectionsDone = listOf("unknown"), state = LessonState.AVAILABLE)
+        val progress = LessonProgress(lessonId = "L", sectionsDone = listOf("unknown"), state = LessonStatus.AVAILABLE)
         assertEquals(List(SectionKind.ALL.size) { CatalogSegmentState.Todo }, catalogSegments(progress))
     }
 
@@ -76,11 +76,11 @@ class CatalogModelTest {
         assertEquals(CatalogLessonStatus.None, catalogLessonStatus(null))
         assertEquals(
             CatalogLessonStatus.Done,
-            catalogLessonStatus(LessonProgress(lessonId = "L", state = LessonState.DONE)),
+            catalogLessonStatus(LessonProgress(lessonId = "L", state = LessonStatus.DONE)),
         )
         assertEquals(
             CatalogLessonStatus.InProgress,
-            catalogLessonStatus(LessonProgress(lessonId = "L", state = LessonState.IN_PROGRESS)),
+            catalogLessonStatus(LessonProgress(lessonId = "L", state = LessonStatus.IN_PROGRESS)),
         )
         // 老进度可能只写了 sectionsDone，没把 state 改成 in_progress。
         assertEquals(

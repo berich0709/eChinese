@@ -2,9 +2,9 @@ package com.echinese.engine.step.stem.lookup
 
 import androidx.compose.runtime.Immutable
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.content.DictEntry
-import com.echinese.core.model.content.DictWord
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.DictEntry
+import com.echinese.core.model.play.DictWord
+import com.echinese.core.model.play.MediaRef
 import com.echinese.engine.step.stem.text.HanziTextChar
 
 /** 一个字在查词面板里显示的一组数据；释义、组词已经按讲解语言取好。 */

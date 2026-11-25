@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 旧「我的」页（ProfileModel）删除后仍被 v2 我的页与设置面板使用的纯逻辑：
+ * 旧「我的」页（ProfileModel）删除后仍被 repos 我的页与设置面板使用的纯逻辑：
  * 语言 / 皮肤显示名、拼音档位、提醒时间显示，以及文案表完整性。
  */
 class ProfileSettingsLogicTest {

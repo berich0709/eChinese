@@ -1,20 +1,20 @@
 package com.echinese.feature.exam.prep
 
-import com.echinese.core.data.api.CourseRepositoryV2
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.CourseRepository
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.calendarDaysBetween
 import com.echinese.core.designsystem.i18n.formatShortDate
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.Coverage
-import com.echinese.core.model.v2.CoverageCount
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.PaperSummary
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.ScoreSuggestion
-import com.echinese.core.model.v2.Skill
+import com.echinese.core.model.study.Coverage
+import com.echinese.core.model.study.CoverageCount
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.course.PaperSummary
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.study.ScoreSuggestion
+import com.echinese.core.model.syllabus.Skill
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,11 +32,11 @@ import kotlin.math.roundToInt
 /*
  * 备考首页（P20）的状态与计算。
  *
- * 数据只来自 RepositoriesV2（docs/tasks/V-15.md「数据」）：
- * - v2.study.goal / scoreEstimate：目标级别、预计分数（总分 / 分项 / 考纲覆盖 / 提分建议）；
- * - v2.syllabus.questionTypes(级别)：题型名称、所属部分与权重（estimate.qtypes 只给 rate）；
- * - v2.courses.papers(级别, mock)：模考列表与最近一次成绩；
- * - v2.courses.papers(级别, section) + paper(id)：提分建议对应的题（qtypeId 相同，最多 suggestion.itemCount 题，按实际可练数封顶）。
+ * 数据只来自 Repositories（docs/tasks/V-15.md「数据」）：
+ * - repos.study.goal / scoreEstimate：目标级别、预计分数（总分 / 分项 / 考纲覆盖 / 提分建议）；
+ * - repos.syllabus.questionTypes(级别)：题型名称、所属部分与权重（estimate.qtypes 只给 rate）；
+ * - repos.courses.papers(级别, mock)：模考列表与最近一次成绩；
+ * - repos.courses.papers(级别, section) + paper(id)：提分建议对应的题（qtypeId 相同，最多 suggestion.itemCount 题，按实际可练数封顶）。
  * 日期一律按设备时区算日历日（Dates.kt）；界面只渲染 [PrepHomeUiState]，不含任何仓库调用。
  */
 
@@ -116,18 +116,18 @@ internal data class PrepHomeUiState(
     /** 考前 4 周内才提示「建议每两周一次模考」。 */
     val showMockTip: Boolean = false,
     val suggestion: SuggestionUi? = null,
-    /** 目标级别对应的 v2 课程 id；播放 id 的 courseId 用它。 */
+    /** 目标级别对应的 repos 课程 id；播放 id 的 courseId 用它。 */
     val courseId: String = "",
 )
 
 /**
- * 把 v2 仓库的数据拼成 [PrepHomeUiState]。
+ * 把 repos 仓库的数据拼成 [PrepHomeUiState]。
  *
  * 目标变化时重新取课程、考纲与模考卷；预计分数每次变化都重算整页，
  * 做完一组练习回到这页数字立刻刷新。辅助请求失败按空数据降级，不阻塞整页。
  */
 internal class PrepModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val clock: Clock,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
@@ -275,7 +275,7 @@ internal fun mockSubtitle(mock: MockPaperUi, strings: Strings, zone: TimeZone = 
     }
 }
 
-/** 建议可以播放时的 v2 播放 id（PlayIds.items）；没有题或没有课程 id 时为 null。 */
+/** 建议可以播放时的 repos 播放 id（PlayIds.items）；没有题或没有课程 id 时为 null。 */
 internal fun suggestionPlayId(courseId: String, suggestion: SuggestionUi?): String? {
     if (courseId.isEmpty() || suggestion == null || suggestion.itemIds.isEmpty()) return null
     return PlayIds.items("drill:${suggestion.qtypeId}", suggestion.itemIds)
@@ -305,7 +305,7 @@ private fun parseDate(value: String): LocalDate? = runCatching { LocalDate.parse
  * 提分建议对应的题：只在分项卷（kind = section）里按 qtypeId 抽题，按卷子顺序、去重、最多 [limit] 题。
  * 结果按级别缓存，切屏不重复读内容；读不到内容时降级为空表。
  */
-internal class SuggestionSource(private val courses: CourseRepositoryV2) {
+internal class SuggestionSource(private val courses: CourseRepository) {
     private var cachedLevel: Int? = null
     private var index: Map<String, List<String>> = emptyMap()
 

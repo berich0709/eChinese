@@ -5,7 +5,7 @@ import com.echinese.core.data.study.testPoints
 import com.echinese.core.data.study.testSyllabus
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.KnowledgePoint
+import com.echinese.core.model.syllabus.KnowledgePoint
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -29,7 +29,7 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.LessonState
+import com.echinese.core.model.study.LessonStatus
 
 /** 继续学习卡：封面占位 + 单元名 + 课名 + 5 段环节进度；整卡去课页。 */
 @Composable
@@ -176,8 +176,8 @@ private fun LessonRow(lesson: UnitLessonUi, onClick: () -> Unit) {
             maxLines = 1,
         )
         when (lesson.state) {
-            LessonState.DONE -> EIcon(EIcons.Check, t.colors.ok, size = 18.dp, contentDescription = s["learn.study.unit.done"])
-            LessonState.IN_PROGRESS -> EText(
+            LessonStatus.DONE -> EIcon(EIcons.Check, t.colors.ok, size = 18.dp, contentDescription = s["learn.study.unit.done"])
+            LessonStatus.IN_PROGRESS -> EText(
                 text = s["learn.study.unit.in_progress"],
                 style = TextStyles.Micro,
                 color = t.colors.goldDark,

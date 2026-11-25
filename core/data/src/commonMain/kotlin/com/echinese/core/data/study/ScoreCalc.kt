@@ -1,14 +1,14 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.Coverage
-import com.echinese.core.model.v2.CoverageCount
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.QtypeRate
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.ScoreSuggestion
-import com.echinese.core.model.v2.SyllabusLevel
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.study.Coverage
+import com.echinese.core.model.study.CoverageCount
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.QtypeRate
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.study.ScoreSuggestion
+import com.echinese.core.model.syllabus.SyllabusLevel
 import kotlin.math.roundToInt
 
 /*

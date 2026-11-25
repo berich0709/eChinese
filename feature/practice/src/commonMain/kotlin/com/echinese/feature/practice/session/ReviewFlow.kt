@@ -1,6 +1,6 @@
 package com.echinese.feature.practice.session
 
-import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.learning.EventContext
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.retryLesson as buildRetryLesson

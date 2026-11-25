@@ -1,17 +1,17 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.SyllabusRepository
-import com.echinese.core.data.content.v2.CachedCourseRepositoryV2
-import com.echinese.core.data.content.v2.CachedSyllabusRepository
-import com.echinese.core.data.content.v2.MockContentApiV2
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.SectionKind
+import com.echinese.core.data.content.CachedCourseRepository
+import com.echinese.core.data.content.CachedSyllabusRepository
+import com.echinese.core.data.content.MockContentApi
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.course.SectionKind
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -26,7 +26,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /*
- * Q-01：演示数据的单测。用 core/data/mock/v2 的真实演示内容（MockContentApiV2）、内存 store
+ * Q-01：演示数据的单测。用 core/data/mock/repos 的真实演示内容（MockContentApi）、内存 store
  * 与固定时钟，不碰数据库（DbStudyStore 的 clear 由 jvmTest 覆盖）。
  */
 
@@ -37,9 +37,9 @@ internal fun demoEpoch(year: Int, month: Int, day: Int, hour: Int, minute: Int =
     LocalDateTime(year, month, day, hour, minute).toInstant(demoZone).toEpochMilliseconds()
 
 /** 演示内容仓库：与 AppGraph 的 Demo 装配一致（Mock 接口 + 进程内缓存，无数据库）。 */
-internal fun demoContent(): Pair<CourseRepositoryV2, SyllabusRepository> {
-    val api = MockContentApiV2()
-    return CachedCourseRepositoryV2(api) to CachedSyllabusRepository(api)
+internal fun demoContent(): Pair<CourseRepository, SyllabusRepository> {
+    val api = MockContentApi()
+    return CachedCourseRepository(api) to CachedSyllabusRepository(api)
 }
 
 internal fun newDemoClock(): FakeClock = FakeClock(demoEpoch(2026, 11, 22, 21, 0))
@@ -114,12 +114,12 @@ class DemoSeedTest {
         val progress = repo.lessonProgress("hsk3").first().associateBy { it.lessonId }
         listOf("L-3-01", "L-3-02", "L-3-03").forEach { lessonId ->
             val lesson = progress.getValue(lessonId)
-            assertEquals(LessonState.DONE, lesson.state, lessonId)
+            assertEquals(LessonStatus.DONE, lesson.state, lessonId)
             assertEquals(SectionKind.ALL.toSet(), lesson.sectionsDone.toSet(), lessonId)
             assertNotNull(lesson.completedAt)
         }
         assertEquals(listOf(SectionKind.DIALOGUE, SectionKind.WORDS), progress.getValue("L-3-04").sectionsDone)
-        assertEquals(LessonState.IN_PROGRESS, progress.getValue("L-3-04").state)
+        assertEquals(LessonStatus.IN_PROGRESS, progress.getValue("L-3-04").state)
 
         // 收藏 5 个词、两次模考成绩（14 天前 121、3 天前 138）。
         assertEquals(5, repo.favorites().first().size)
@@ -172,7 +172,7 @@ class DemoSeedTest {
         assertTrue(repo.favorites().first().isEmpty())
         assertTrue(repo.scoreHistory("2026-11-02", "2026-11-22").isEmpty())
         assertTrue((repo as PaperHistory).results("mock-hsk3-1").isEmpty())
-        assertTrue(repo.lessonProgress("hsk3").first().all { it.state == LessonState.AVAILABLE && it.sectionsDone.isEmpty() })
+        assertTrue(repo.lessonProgress("hsk3").first().all { it.state == LessonStatus.AVAILABLE && it.sectionsDone.isEmpty() })
         assertEquals("keep", store.get("settings"))
         assertEquals("3", store.get("resume:L-3-01"))
     }
@@ -210,7 +210,7 @@ class DemoSeedTest {
         assertNotNull(repo.scoreEstimate().first())
         assertEquals(5, repo.favorites().first().size)
         assertEquals(
-            LessonState.DONE,
+            LessonStatus.DONE,
             repo.lessonProgress("hsk3").first().single { it.lessonId == "L-3-01" }.state,
         )
     }

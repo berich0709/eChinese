@@ -1,8 +1,8 @@
 package com.echinese.feature.profile.me
 
 import com.echinese.core.data.api.AccountRepository
-import com.echinese.core.data.api.RepositoriesV2
-import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.data.api.Repositories
+import com.echinese.core.model.study.WeeklyReport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -21,7 +21,7 @@ internal data class WeeklyReportUiState(
  * 名字优先用服务端周报里的 displayName，其次用账号昵称（与 P24 头部一致）。
  */
 internal class WeeklyReportModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val account: AccountRepository,
     private val week: String,
 ) {

@@ -1,7 +1,7 @@
 package com.echinese.engine.lesson.ui.done
 
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 
 /**
  * 完成页「本课学到的词」的一行。

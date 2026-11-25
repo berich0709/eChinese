@@ -30,8 +30,8 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.v2.StrokeShape
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.syllabus.StrokeShape
 
 /*
  * P19 的卡片：例句（逐字拼音 + 点击播放）、释义 / 讲解 / 印尼语对比、常见搭配、构成的字 / 部件、

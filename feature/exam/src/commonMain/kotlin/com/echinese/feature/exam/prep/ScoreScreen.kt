@@ -23,7 +23,7 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.course.PlayIds
 
 /**
  * P21 预计分数详情：大号总分与及格线、听 / 读 / 写分项与题型正确率、考纲覆盖、最快提分、

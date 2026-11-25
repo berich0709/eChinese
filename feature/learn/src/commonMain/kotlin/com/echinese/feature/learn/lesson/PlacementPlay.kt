@@ -1,13 +1,13 @@
 package com.echinese.feature.learn.lesson
 
-import com.echinese.core.data.api.RepositoriesV2
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.Step
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.AttemptContext
-import com.echinese.core.model.v2.AttemptSource
-import com.echinese.core.model.v2.PlacementResult
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.data.api.Repositories
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Step
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.study.AttemptContext
+import com.echinese.core.model.study.AttemptSource
+import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.course.PlayIds
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepCatalog
@@ -20,7 +20,7 @@ import kotlinx.coroutines.CancellationException
  *
  * 快速测试复用课时播放器：GoalPlanEntry 打开 LessonRoute(courseId, PlayIds.NODE,
  * PlayIds.items("placement:<paperId>", 全部题 id))；AttemptRecorder 已经把作答按 source = placement
- * 写进 v2 作答表。走完最后一题后课时页不显示完成页，而是调用 StudyRepository.submitPlacement
+ * 写进 repos 作答表。走完最后一题后课时页不显示完成页，而是调用 StudyRepository.submitPlacement
  * 拿到预计分数 / 起点课 / 本周计划，再进 P04 结果页。
  *
  * 课时引擎只在结束时给出汇总状态（答对 / 答错 / 跳过的类别），不暴露逐题作答，
@@ -75,13 +75,13 @@ internal fun placementAttempts(
 
 /** 交卷：调用 StudyRepository.submitPlacement；失败返回 null（调用方仍然进结果页，页面显示空状态）。 */
 internal suspend fun submitPlacementPlay(
-    v2: RepositoriesV2?,
+    repos: Repositories?,
     play: PlacementPlay,
     result: LessonState,
     lesson: Lesson,
     catalog: StepCatalog?,
 ): PlacementResult? {
-    val repo = v2 ?: return null
+    val repo = repos ?: return null
     val attempts = placementAttempts(play, result, lesson, catalog)
     return try {
         repo.study.submitPlacement(play.paperId, attempts)

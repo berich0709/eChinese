@@ -1,14 +1,14 @@
 package com.echinese.feature.practice.today
 
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.i18n.localDate
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.PointKind
-import com.echinese.core.model.v2.TodayKind
-import com.echinese.core.model.v2.TodayPlanV2
-import com.echinese.core.model.v2.pointKindOf
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.syllabus.PointKind
+import com.echinese.core.model.study.TodayKind
+import com.echinese.core.model.study.TodayPlan
+import com.echinese.core.model.syllabus.pointKindOf
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,11 +25,11 @@ import kotlin.math.roundToInt
 /*
  * 练习首页（P15）的状态与计算。
  *
- * 数据只来自 RepositoriesV2（docs/tasks/V-13.md「数据」）：
- * - v2.study.today：今天的提分清单（分钟、各段题数、预计提分）；
- * - v2.study.knowledgeStates：到期数 = due ≤ 现在；错题数 = 有 lastWrongItemId 且 mastery < 0.8；
- * - v2.study.favorites：收藏数；
- * - v2.syllabus.points(目标级别, kind) × knowledgeStates：知识库三格的「掌握 x / y」。
+ * 数据只来自 Repositories（docs/tasks/V-13.md「数据」）：
+ * - repos.study.today：今天的提分清单（分钟、各段题数、预计提分）；
+ * - repos.study.knowledgeStates：到期数 = due ≤ 现在；错题数 = 有 lastWrongItemId 且 mastery < 0.8；
+ * - repos.study.favorites：收藏数；
+ * - repos.syllabus.points(目标级别, kind) × knowledgeStates：知识库三格的「掌握 x / y」。
  * 到期 / 错题的题 id 优先取考点最近答错的题，没有时从课程内容里按主考点找（最多 [MAX_REVIEW_ITEMS] 题）。
  * 日期按设备时区算日历日（Dates.kt）。界面只渲染 [PracticeHomeUiState]，不含任何仓库调用。
  */
@@ -82,7 +82,7 @@ internal data class PracticeHomeUiState(
     /** 没有目标：整页一张引导卡（知识库要知道目标级别才能算）。 */
     val goalMissing: Boolean = false,
     val level: Int = 0,
-    /** 目标级别对应的 v2 课程 id；播放 id 的 courseId 用它。 */
+    /** 目标级别对应的 repos 课程 id；播放 id 的 courseId 用它。 */
     val courseId: String = "",
     /** 设备时区的 yyyy-MM-dd（PlayIds.today 用）。 */
     val date: String = "",
@@ -94,13 +94,13 @@ internal data class PracticeHomeUiState(
 )
 
 /**
- * 把 v2 仓库的数据拼成 [PracticeHomeUiState]。
+ * 把 repos 仓库的数据拼成 [PracticeHomeUiState]。
  *
  * 目标变化时重新取课程；掌握状态 / 收藏 / 考纲每次变化都重算整页，保证做完一组题回到这页数字立刻刷新。
  * 到期 / 错题的题 id 需要课程内容里「主考点 → 题」的索引，只在有到期考点缺最近错题时才加载（按课程缓存）。
  */
 internal class PracticeHomeModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val clock: Clock,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
@@ -128,7 +128,7 @@ internal class PracticeHomeModel(
         counters.collect { snap ->
             val nowMs = clock.nowMs()
             val date = localDate(nowMs, zone).toString()
-            val plan = loadOrNull { repos.study.today(date) } ?: TodayPlanV2(date = date, minutes = 0)
+            val plan = loadOrNull { repos.study.today(date) } ?: TodayPlan(date = date, minutes = 0)
             val due = dueStates(snap.states, nowMs)
             val pointItems = if (courseId.isNotEmpty() && due.any { it.lastWrongItemId == null }) {
                 pointItemIndex(courseId).items
@@ -188,7 +188,7 @@ internal fun practiceHomeState(
     level: Int,
     courseId: String,
     date: String,
-    plan: TodayPlanV2,
+    plan: TodayPlan,
     states: Map<String, KnowledgeState>,
     favorites: Set<String>,
     words: List<KnowledgePoint>,
@@ -278,7 +278,7 @@ internal fun knowledgeRow(
 )
 
 /** 今天卡的简版：分钟、预计提分、复习题数、新内容段数、提分练习题数。 */
-internal fun todaySummary(plan: TodayPlanV2): TodaySummaryUi = TodaySummaryUi(
+internal fun todaySummary(plan: TodayPlan): TodaySummaryUi = TodaySummaryUi(
     minutes = plan.minutes,
     expectedGain = plan.expectedGain,
     reviewCount = plan.parts.filter { it.kind == TodayKind.REVIEW }.sumOf { it.itemIds.size },

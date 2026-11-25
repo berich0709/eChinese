@@ -1,9 +1,9 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.ScoreEstimate
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.ScoreEstimate
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -154,8 +154,8 @@ class WeekCalcTest {
         val outline = testOutline(TEST_COURSE_ID, listOf("L-3-01", "L-3-02", "L-3-03", "L-3-04", "L-3-05", "L-3-06"), unitSize = 3)
         val monday = epoch(2026, 11, 16, 10)
         val progress = mapOf(
-            "L-3-01" to LessonProgress(lessonId = "L-3-01", state = LessonState.DONE, completedAt = monday),
-            "L-3-02" to LessonProgress(lessonId = "L-3-02", state = LessonState.DONE, completedAt = monday + 1_000),
+            "L-3-01" to LessonProgress(lessonId = "L-3-01", state = LessonStatus.DONE, completedAt = monday),
+            "L-3-02" to LessonProgress(lessonId = "L-3-02", state = LessonStatus.DONE, completedAt = monday + 1_000),
         )
         val plan = buildWeeklyPlan(
             today = LocalDate(2026, 11, 18),

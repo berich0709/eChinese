@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import com.echinese.core.designsystem.i18n.StringTable
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Step
 import com.echinese.core.model.score.Grader
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonStrings

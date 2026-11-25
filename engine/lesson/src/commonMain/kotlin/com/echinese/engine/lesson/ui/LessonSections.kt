@@ -16,7 +16,7 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Step
 import com.echinese.engine.lesson.LessonSession
 import com.echinese.engine.step.api.StepPhase
 

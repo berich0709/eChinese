@@ -4,10 +4,10 @@ import com.echinese.core.model.EJson
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.content.StemBlock
-import com.echinese.core.model.exam.Group
-import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.play.StemBlock
+import com.echinese.core.model.play.Group
+import com.echinese.core.model.play.Paper
 import com.echinese.core.model.ext.Position
 import com.echinese.core.model.ext.TimerState
 

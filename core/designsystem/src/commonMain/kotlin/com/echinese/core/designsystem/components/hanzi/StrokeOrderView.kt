@@ -29,7 +29,7 @@ import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.v2.StrokeShape
+import com.echinese.core.model.syllabus.StrokeShape
 import kotlinx.coroutines.delay
 
 /** 截图 / 交互测试定位田字格与播放按钮。 */

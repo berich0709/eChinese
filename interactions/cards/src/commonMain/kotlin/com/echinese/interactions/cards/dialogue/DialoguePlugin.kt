@@ -3,11 +3,11 @@ package com.echinese.interactions.cards.dialogue
 import androidx.compose.runtime.Composable
 import com.echinese.core.model.EJson
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.v2.Material
-import com.echinese.core.model.v2.MaterialLine
-import com.echinese.core.model.v2.Sentence
-import com.echinese.core.model.v2.SentenceChar
+import com.echinese.core.model.play.MediaRef
+import com.echinese.core.model.course.Material
+import com.echinese.core.model.course.MaterialLine
+import com.echinese.core.model.syllabus.Sentence
+import com.echinese.core.model.syllabus.SentenceChar
 import com.echinese.engine.step.api.PayloadException
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPlugin
@@ -21,7 +21,7 @@ import kotlinx.serialization.json.contentOrNull
 /**
  * 情景对话（dialogue）：课文环节的展示类步骤，`answerable = false`，引擎底部直接显示「继续」。
  *
- * payload 是契约 v2 的 `Material` JSON（`kind = dialogue`，`lines[{speaker, sentence}]`），
+ * payload 是契约 repos 的 `Material` JSON（`kind = dialogue`，`lines[{speaker, sentence}]`），
  * 由 V-05 的播放桥接从课文环节的 Material 原样带过来。说话人、汉字、拼音、译文、音频都是内容，
  * 跟随 [StepHost.explainLang] 和数据；插件只负责呈现、播放和本步内的三个开关。
  *

@@ -31,7 +31,7 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.course.PlayIds
 
 /**
  * P15 练习首页：整页只读 [PracticeHomeUiState]，点击只调 [Navigator]。

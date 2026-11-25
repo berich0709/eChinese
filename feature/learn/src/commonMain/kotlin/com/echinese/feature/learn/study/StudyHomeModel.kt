@@ -1,22 +1,22 @@
 package com.echinese.feature.learn.study
 
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.calendarDaysBetween
 import com.echinese.core.designsystem.i18n.localDate
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseUnit
-import com.echinese.core.model.v2.DailySummaries
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.TodayKind
-import com.echinese.core.model.v2.TodayPlanV2
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseUnit
+import com.echinese.core.model.study.DailySummaries
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.TodayKind
+import com.echinese.core.model.study.TodayPlan
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
 /*
  * 学习 Tab 首页（P05）的状态与计算。
  *
- * 数据只来自 RepositoriesV2：goal / scoreEstimate / today / lessonProgress / dailySummaries /
+ * 数据只来自 Repositories：goal / scoreEstimate / today / lessonProgress / dailySummaries /
  * courseForLevel + outline。日期一律按设备时区算日历日（Dates.kt），「本周」从周一前一天（周日）的分数快照算增量；
  * 界面只渲染 [StudyHomeUiState]，不含任何仓库调用。
  */
@@ -106,18 +106,18 @@ internal data class UnitLessonUi(
     val lessonId: String,
     val order: Int,
     val title: LocalizedText,
-    /** [LessonState] 之一。 */
+    /** [LessonStatus] 之一。 */
     val state: String,
 )
 
 /**
- * 把 v2 仓库的数据拼成 [StudyHomeUiState]。
+ * 把 repos 仓库的数据拼成 [StudyHomeUiState]。
  *
  * 目标变化时重新取课程与大纲；进度 / 预计分数每次变化都重算今日计划、每日汇总与本周增量，
  * 保证完成一个环节后首页立刻刷新。任何一次辅助请求失败都按空数据降级，不阻塞整页。
  */
 internal class StudyHomeModel(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val clock: Clock,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
@@ -157,7 +157,7 @@ internal class StudyHomeModel(
         val weekStart = weekStartDate(nowMs, zone)
         // B-22：基线取周一前一天的快照，所以历史多取一天；没有时 weekBaseline 退回周一。
         val baselineFrom = weekStart.minus(1, DateTimeUnit.DAY).toString()
-        val plan = orNull { repos.study.today(todayDate) } ?: TodayPlanV2(date = todayDate, minutes = 0)
+        val plan = orNull { repos.study.today(todayDate) } ?: TodayPlan(date = todayDate, minutes = 0)
         val summaries = orNull { repos.study.dailySummaries(weekStart.toString(), todayDate) } ?: DailySummaries()
         val history = orNull { repos.study.scoreHistory(baselineFrom, todayDate) }.orEmpty()
         val progressById = progress.associateBy { it.lessonId }
@@ -183,7 +183,7 @@ internal class StudyHomeModel(
     }
 
     /** 今日计划的各段：课环节补上「第 k 课」，提分练习补上题型名（考纲里的 Q-…）。 */
-    private suspend fun resolveTodayParts(plan: TodayPlanV2, outline: CourseOutline): List<TodayPartUi> {
+    private suspend fun resolveTodayParts(plan: TodayPlan, outline: CourseOutline): List<TodayPartUi> {
         val lessons = outline.units.sortedBy { it.order }.flatMap { it.lessons.sortedBy { it.order } }
         val drillIds = plan.parts.filter { it.kind == TodayKind.DRILL }.flatMap { it.itemIds }
         val qtypeName = drillQtypeName(drillIds)
@@ -230,7 +230,7 @@ internal class StudyHomeModel(
                     lessonId = lesson.id,
                     order = lesson.order,
                     title = lesson.title,
-                    state = progress[lesson.id]?.state ?: LessonState.AVAILABLE,
+                    state = progress[lesson.id]?.state ?: LessonStatus.AVAILABLE,
                 )
             },
         )
@@ -293,7 +293,7 @@ internal fun firstUnfinishedLesson(
 ): LessonOutline? {
     val lessons = outline.units.sortedBy { it.order }.flatMap { it.lessons.sortedBy { it.order } }
     val start = startLessonId?.let { id -> lessons.indexOfFirst { it.id == id }.takeIf { it >= 0 } } ?: 0
-    return lessons.drop(start).firstOrNull { progress[it.id]?.state != LessonState.DONE }
+    return lessons.drop(start).firstOrNull { progress[it.id]?.state != LessonStatus.DONE }
 }
 
 /** 当前课所属单元；全部完成时显示最后一个单元。 */

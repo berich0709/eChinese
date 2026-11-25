@@ -1,6 +1,6 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.mock.v2.MockSpeechRepository
+import com.echinese.core.data.mock.MockSpeechRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

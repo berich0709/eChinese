@@ -24,7 +24,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.Langs
-import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.play.Paper
 import com.echinese.core.model.ext.Position
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.Recorder

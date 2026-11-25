@@ -1,35 +1,35 @@
 package com.echinese.feature.profile.me
 
-import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.DemoDataTools
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.data.mock.MockAccountRepository
 import com.echinese.core.data.mock.MockSettingsRepository
 import com.echinese.core.model.account.Session
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseSummary
-import com.echinese.core.model.v2.DailySummaries
-import com.echinese.core.model.v2.DaySummary
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PaperSummary
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.PlacementResult
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.SpeechAssessment
-import com.echinese.core.model.v2.SyllabusLevel
-import com.echinese.core.model.v2.TodayPlanV2
-import com.echinese.core.model.v2.WeeklyPlan
-import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.study.DailySummaries
+import com.echinese.core.model.study.DaySummary
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.course.PaperSummary
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.study.SpeechAssessment
+import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.model.study.TodayPlan
+import com.echinese.core.model.study.WeeklyPlan
+import com.echinese.core.model.study.WeeklyReport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -37,7 +37,7 @@ import com.echinese.core.platform.api.Clock
 import kotlinx.datetime.TimeZone
 
 /*
- * V-17 测试数据：只构造界面需要的 v2 数据结构（不联网、不读文件）。
+ * V-17 测试数据：只构造界面需要的 repos 数据结构（不联网、不读文件）。
  * 周次 / 时间固定在 2026-11-22（周日，2026-W47，雅加达时区），与原型 P24 / P25 一致。
  */
 
@@ -108,7 +108,7 @@ internal fun meRepositories(
     favorites: Set<String> = (1..15).map { "W-$it" }.toSet(),
     week: String = TEST_WEEK,
     demo: DemoDataTools? = null,
-): RepositoriesV2 = RepositoriesV2(
+): Repositories = Repositories(
     syllabus = EmptySyllabusRepository,
     courses = EmptyCourses,
     study = FakeStudyRepository(goal, history, summaries, report, favorites, week),
@@ -168,7 +168,7 @@ private class FakeStudyRepository(
     override suspend fun setFamiliar(pointId: String, familiar: Boolean) = Unit
     override fun scoreEstimate(): Flow<ScoreEstimate?> = flowOf(history.lastOrNull())
     override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> = history
-    override suspend fun today(date: String): TodayPlanV2 = TodayPlanV2(date = date, minutes = 0)
+    override suspend fun today(date: String): TodayPlan = TodayPlan(date = date, minutes = 0)
     override suspend fun weeklyPlan(): WeeklyPlan = WeeklyPlan(week = week, projectedScoreAtExam = 190)
     override suspend fun dailySummaries(from: String, to: String): DailySummaries = summaries
     override suspend fun weeklyReport(week: String): WeeklyReport = report.copy(week = week)
@@ -186,13 +186,13 @@ private object EmptySyllabusRepository : SyllabusRepository {
     override suspend fun questionTypes(level: Int): List<KnowledgePoint.QuestionType> = emptyList()
 }
 
-private object EmptyCourses : CourseRepositoryV2 {
+private object EmptyCourses : CourseRepository {
     override suspend fun courses(): List<CourseSummary> = emptyList()
     override suspend fun outline(courseId: String): CourseOutline = CourseOutline(id = courseId, level = 0, version = 1)
     override suspend fun lesson(lessonId: String): CourseLesson = error("lesson() is not used by P24 / P25")
     override suspend fun items(ids: List<String>): List<Item> = emptyList()
     override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = emptyList()
-    override suspend fun paper(paperId: String): PaperV2 = error("paper() is not used by P24 / P25")
+    override suspend fun paper(paperId: String): PaperContent = error("paper() is not used by P24 / P25")
 }
 
 private object EmptySpeechRepository : SpeechRepository {

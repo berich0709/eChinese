@@ -45,7 +45,7 @@ import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.motion.PulseRing
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepMode

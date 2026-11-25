@@ -1,6 +1,6 @@
 package com.echinese.core.designsystem.components.hanzi
 
-import com.echinese.core.model.v2.StrokeShape
+import com.echinese.core.model.syllabus.StrokeShape
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -40,9 +40,9 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.content.Step
-import com.echinese.core.model.exam.Group
-import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.play.Step
+import com.echinese.core.model.play.Group
+import com.echinese.core.model.play.Paper
 import com.echinese.core.model.ext.Position
 import com.echinese.core.model.ext.TimerState
 import com.echinese.core.platform.api.AudioPlayer

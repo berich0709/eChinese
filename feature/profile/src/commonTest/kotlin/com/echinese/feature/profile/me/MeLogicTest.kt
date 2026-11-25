@@ -3,7 +3,7 @@ package com.echinese.feature.profile.me
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
-import com.echinese.core.model.v2.DaySummary
+import com.echinese.core.model.study.DaySummary
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test

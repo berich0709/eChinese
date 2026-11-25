@@ -24,7 +24,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Skins
-import com.echinese.core.model.v2.StrokeShape
+import com.echinese.core.model.syllabus.StrokeShape
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 

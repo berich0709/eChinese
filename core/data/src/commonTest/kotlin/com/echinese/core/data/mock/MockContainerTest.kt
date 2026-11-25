@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 /**
  * W-08：旧容器删除后保留的 Mock（账号 / 设置 / 权益 / 配置 / 事件 / 示例卷）行为不变。
- * 新容器默认值（内存账号 / 设置）由 `RepositoriesV2` 自带，页面与引擎用的是同一套接口。
+ * 新容器默认值（内存账号 / 设置）由 `Repositories` 自带，页面与引擎用的是同一套接口。
  */
 class MockContainerTest {
     private val clock = FakeClock()

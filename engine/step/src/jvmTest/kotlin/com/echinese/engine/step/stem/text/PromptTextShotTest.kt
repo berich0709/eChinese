@@ -18,7 +18,7 @@ import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.EJson
 import com.echinese.core.model.Langs
-import com.echinese.core.model.content.StemBlock
+import com.echinese.core.model.play.StemBlock
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.Recorder
 import com.echinese.core.platform.fake.FakeAudioPlayer

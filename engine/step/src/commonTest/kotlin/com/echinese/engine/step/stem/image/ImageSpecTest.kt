@@ -3,7 +3,7 @@ package com.echinese.engine.step.stem.image
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.designsystem.icons.Illustrations
 import com.echinese.core.model.Langs
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put

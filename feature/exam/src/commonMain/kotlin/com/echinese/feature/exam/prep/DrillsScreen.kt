@@ -31,7 +31,7 @@ import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.PlayIds
+import com.echinese.core.model.course.PlayIds
 
 /**
  * P22 分项练习：头部说明、听 / 读 / 写三组题型（名称、题数、正确率）、每组底部的「整套练习」。

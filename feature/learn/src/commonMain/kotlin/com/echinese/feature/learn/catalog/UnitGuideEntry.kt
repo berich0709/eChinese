@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
@@ -16,7 +16,7 @@ import kotlin.reflect.KClass
  * 普通全屏二级页；关键句点读直接用宿主注入的 [AudioPlayer]，不经过课时播放器。
  */
 class UnitGuideEntry(
-    private val repos: RepositoriesV2,
+    private val repos: Repositories,
     private val audio: AudioPlayer,
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.UnitRoute::class

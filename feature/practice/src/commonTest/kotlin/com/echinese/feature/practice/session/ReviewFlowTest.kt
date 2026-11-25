@@ -1,7 +1,7 @@
 package com.echinese.feature.practice.session
 
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Step
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepPhase

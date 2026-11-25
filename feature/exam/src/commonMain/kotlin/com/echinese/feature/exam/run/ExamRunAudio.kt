@@ -21,9 +21,9 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.exam.Group
-import com.echinese.core.model.content.Step
-import com.echinese.core.model.content.StemBlock
+import com.echinese.core.model.play.Group
+import com.echinese.core.model.play.Step
+import com.echinese.core.model.play.StemBlock
 import com.echinese.engine.exam.api.ExamSession
 import com.echinese.engine.step.api.StemColumn
 import com.echinese.engine.step.api.StepCatalog

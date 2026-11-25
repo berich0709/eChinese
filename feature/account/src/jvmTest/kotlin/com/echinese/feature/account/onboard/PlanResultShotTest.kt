@@ -7,11 +7,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runDesktopComposeUiTest
-import com.echinese.core.data.api.CourseRepositoryV2
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.CourseRepository
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
-import com.echinese.core.data.mock.v2.MockSpeechRepository
+import com.echinese.core.data.mock.MockSpeechRepository
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
@@ -22,30 +22,30 @@ import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.Attempt
-import com.echinese.core.model.v2.CourseLesson
-import com.echinese.core.model.v2.CourseOutline
-import com.echinese.core.model.v2.CourseSummary
-import com.echinese.core.model.v2.CourseUnit
-import com.echinese.core.model.v2.Coverage
-import com.echinese.core.model.v2.CoverageCount
-import com.echinese.core.model.v2.DailySummaries
-import com.echinese.core.model.v2.DrillQuota
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.Item
-import com.echinese.core.model.v2.KnowledgePoint
-import com.echinese.core.model.v2.KnowledgeState
-import com.echinese.core.model.v2.LessonOutline
-import com.echinese.core.model.v2.LessonProgress
-import com.echinese.core.model.v2.PaperResult
-import com.echinese.core.model.v2.PaperSummary
-import com.echinese.core.model.v2.PaperV2
-import com.echinese.core.model.v2.PlacementResult
-import com.echinese.core.model.v2.ScoreEstimate
-import com.echinese.core.model.v2.SyllabusLevel
-import com.echinese.core.model.v2.TodayPlanV2
-import com.echinese.core.model.v2.WeeklyPlan
-import com.echinese.core.model.v2.WeeklyReport
+import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.course.CourseUnit
+import com.echinese.core.model.study.Coverage
+import com.echinese.core.model.study.CoverageCount
+import com.echinese.core.model.study.DailySummaries
+import com.echinese.core.model.study.DrillQuota
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.course.PaperSummary
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.model.study.TodayPlan
+import com.echinese.core.model.study.WeeklyPlan
+import com.echinese.core.model.study.WeeklyReport
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -183,8 +183,8 @@ private fun placementFor(plan: WeeklyPlan): PlacementResult = PlacementResult(
     plan = plan,
 )
 
-/** 最小可用的 v2 仓库：只有结果页真正读的四个方法有实现，其余调用直接失败（测到即说明用例假设错了）。 */
-private fun planResultRepos(placement: PlacementResult, plan: WeeklyPlan): RepositoriesV2 {
+/** 最小可用的 repos 仓库：只有结果页真正读的四个方法有实现，其余调用直接失败（测到即说明用例假设错了）。 */
+private fun planResultRepos(placement: PlacementResult, plan: WeeklyPlan): Repositories {
     val course = CourseSummary(id = "hsk3", level = 3)
     val outline = CourseOutline(
         id = "hsk3",
@@ -197,7 +197,7 @@ private fun planResultRepos(placement: PlacementResult, plan: WeeklyPlan): Repos
             ),
         ),
     )
-    return RepositoriesV2(
+    return Repositories(
         syllabus = FakeSyllabusRepository(),
         courses = FakeCourses(course, outline),
         study = FakeStudyRepository(
@@ -220,14 +220,14 @@ private class FakeSyllabusRepository : SyllabusRepository {
 private class FakeCourses(
     private val course: CourseSummary,
     private val outline: CourseOutline,
-) : CourseRepositoryV2 {
+) : CourseRepository {
     override suspend fun courses(): List<CourseSummary> = listOf(course)
     override suspend fun courseForLevel(level: Int): CourseSummary? = course.takeIf { it.level == level }
     override suspend fun outline(courseId: String): CourseOutline = outline
     override suspend fun lesson(lessonId: String): CourseLesson = error("unused")
     override suspend fun items(ids: List<String>): List<Item> = error("unused")
     override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = error("unused")
-    override suspend fun paper(paperId: String): PaperV2 = error("unused")
+    override suspend fun paper(paperId: String): PaperContent = error("unused")
 }
 
 private class FakeStudyRepository(
@@ -264,7 +264,7 @@ private class FakeStudyRepository(
     override suspend fun setFamiliar(pointId: String, familiar: Boolean) = error("unused")
     override fun scoreEstimate(): Flow<ScoreEstimate?> = error("unused")
     override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> = error("unused")
-    override suspend fun today(date: String): TodayPlanV2 = error("unused")
+    override suspend fun today(date: String): TodayPlan = error("unused")
     override suspend fun dailySummaries(from: String, to: String): DailySummaries = error("unused")
     override suspend fun weeklyReport(week: String): WeeklyReport = error("unused")
     override fun favorites(): Flow<Set<String>> = error("unused")

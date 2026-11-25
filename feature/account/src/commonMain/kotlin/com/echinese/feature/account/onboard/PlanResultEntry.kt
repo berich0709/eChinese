@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.model.ext.Navigator
@@ -18,7 +18,7 @@ import kotlin.reflect.KClass
 /**
  * P04 快速测试结果与计划（[Route.PlanResultRoute]）：读 StudyRepository 的最近一次定级结果。
  *
- * 只依赖 [RepositoriesV2]，数据由 [loadPlanResultState] 一次读完（结果 + 起点课名 + 本周计划）；
+ * 只依赖 [Repositories]，数据由 [loadPlanResultState] 一次读完（结果 + 起点课名 + 本周计划）；
  * 主按钮「开始第一课」用 [Navigator.replaceAll] 清空所有 Tab 的返回栈并回到学习页，有起点课时
  * 同时压入起点课；起点课未知（没有结果 / 没有课程）时只回到学习页。
  *
@@ -26,7 +26,7 @@ import kotlin.reflect.KClass
  * lastPlacement / weeklyPlan 刷新整页。系统返回键由 [InterceptBack] 拦截：结果页是终态，
  * 返回也用 [Navigator.replaceAll] 回学习首页，不回到目标页、原 Tab 的栈里也不留结果页（缺陷 B-12 / B-18）。
  */
-class PlanResultEntry(private val repos: RepositoriesV2) : ScreenEntry {
+class PlanResultEntry(private val repos: Repositories) : ScreenEntry {
     override val route: KClass<out Route> = Route.PlanResultRoute::class
 
     @Composable

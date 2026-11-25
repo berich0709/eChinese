@@ -22,7 +22,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.Langs
-import com.echinese.core.model.content.MediaRef
+import com.echinese.core.model.play.MediaRef
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.AudioState
 import com.echinese.core.platform.api.Recorder

@@ -1,7 +1,7 @@
 package com.echinese.feature.learn.lesson
 
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.Step
+import com.echinese.core.model.play.Lesson
+import com.echinese.core.model.play.Step
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put

@@ -39,7 +39,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.v2.Goal
+import com.echinese.core.model.study.Goal
 import com.echinese.feature.profile.LanguageMenuSheet
 import com.echinese.feature.profile.ReminderSheet
 import com.echinese.feature.profile.SoundSheet

@@ -4,12 +4,12 @@ import com.echinese.core.model.learning.EventContext
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.score.Grader
 import com.echinese.core.model.score.ScoreResult
-import com.echinese.core.model.v2.AttemptSource
-import com.echinese.core.model.v2.Goal
-import com.echinese.core.model.v2.LessonState
-import com.echinese.core.model.v2.PlayIds
-import com.echinese.core.model.v2.SectionKind
-import com.echinese.core.model.v2.TodayKind
+import com.echinese.core.model.study.AttemptSource
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.TodayKind
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -236,7 +236,7 @@ class AttemptRecorderTest {
             progress.sectionsDone.toSet(),
         )
         assertEquals(1, progress.stars) // 小测首轮 1/2 = 50% → 一星
-        assertEquals(LessonState.IN_PROGRESS, progress.state)
+        assertEquals(LessonStatus.IN_PROGRESS, progress.state)
         assertEquals(5, store.all().size, "view + 3 道小测 + 1 道语法，complete 不写 Attempt")
     }
 
@@ -254,7 +254,7 @@ class AttemptRecorderTest {
         val progress = repo.lessonProgress(courseId).first().single { it.lessonId == "L-3-04" }
         assertEquals(listOf(SectionKind.QUIZ), progress.sectionsDone)
         assertEquals(3, progress.stars)
-        assertEquals(LessonState.IN_PROGRESS, progress.state)
+        assertEquals(LessonStatus.IN_PROGRESS, progress.state)
     }
 
     @Test
@@ -268,6 +268,6 @@ class AttemptRecorderTest {
 
         val progress = repo.lessonProgress(courseId).first().single { it.lessonId == "L-3-04" }
         assertEquals(listOf(SectionKind.WORDS), progress.sectionsDone)
-        assertEquals(LessonState.IN_PROGRESS, progress.state)
+        assertEquals(LessonStatus.IN_PROGRESS, progress.state)
     }
 }

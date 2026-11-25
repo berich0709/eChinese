@@ -29,7 +29,7 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.v2.ScoreEstimate
+import com.echinese.core.model.study.ScoreEstimate
 
 /*
  * 预计分数详情（P21）的卡片：大号总分、听 / 读 / 写分项与题型正确率、近 4 周折线。
