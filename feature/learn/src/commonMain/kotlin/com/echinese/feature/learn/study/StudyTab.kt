@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.designsystem.slot.HomeModule
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.slot.TabEntry
@@ -21,6 +23,9 @@ import com.echinese.core.platform.api.Clock
 class StudyTab(
     private val repos: RepositoriesV2,
     private val clock: Clock,
+    /** 首页底部模块（问老师等，需求池 18）；按 AppConfig.homeModules 的顺序显示，渲染由 Y-05 实现。 */
+    internal val homeModules: List<HomeModule> = emptyList(),
+    internal val config: ConfigRepository? = null,
 ) : TabEntry {
     override val type = "learn"
     override val labelKey = "learn.tab"

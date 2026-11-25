@@ -185,7 +185,7 @@ object Plugins {
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
         // 契约 v2（docs/sop/05-产品设计.md D4）：学习 / 练习 / 备考 / 我的。v1 的路径、班级 Tab 已停用。
-        StudyTab(g.v2, g.platform.clock),
+        StudyTab(g.v2, g.platform.clock, homeModules(g), g.repos.config),
         PracticeHomeTab(g.v2, g.platform.clock),
         PrepTab(g.v2, g.platform.clock),
         MeTab(g.v2, g.repos.account, g.repos.settings, g.platform.clock),

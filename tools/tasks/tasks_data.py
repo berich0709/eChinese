@@ -1558,12 +1558,12 @@ t(id="Y-05", ms="M13", title="「问老师」深链：首页模块 + 我的页�
   ctx=[V5DOC,
        "契约：AppConfig.support = SupportContact(whatsapp?, line?, email?)（any 为 true 才显示）；core/platform Links.open(url)（Y-03 已接 Android 实现）；HomeModule 插件接口（照 feature/learn home/DailyQuestModule.kt）；Mock 配置 support.whatsapp = \"+6281234567890\"（Y-01 已加）",
        "深链：WhatsApp https://wa.me/<去掉 + 和空格的数字>?text=<URL 编码的问候语>；LINE https://line.me/R/ti/p/@<id>；邮箱 mailto:<email>；open 返回 false 时 Toast「没有安装 WhatsApp」(三语)",
-       "首页模块 AskTeacherModule(config: ConfigRepository, links: Links) : HomeModule，type = \"ask_teacher\"：一张小卡——头像占位 + 「有问题？问老师」+ 两个按钮（WhatsApp / LINE，按配置显示）；Plugins.homeModules 加一行；AppConfig 默认 homeModules 要出现它由 Claude 在契约里加（本卡假定默认列表已含 ask_teacher，位置在 review_due 之后）",
+       "首页模块 AskTeacherModule(config: ConfigRepository, links: Links) : HomeModule，type = \"ask_teacher\"：一张小卡——头像占位 + 「有问题？问老师」+ 两个按钮（WhatsApp / LINE，按配置显示）；Plugins.homeModules 加一行。注意：v2 学习首页（StudyTab / StudyHomeScreen）以前不渲染 HomeModule（只有已停用的 v1 LearnTab 渲染）——Claude 已给 StudyTab 加了 homeModules / config 两个参数并在 Plugins 里传入；本卡在 StudyHomeList 末尾按 config.homeModules 顺序渲染「已注册且在配置里」的模块（Registry 按 type 查找，照 LearnScreen.kt 的 TopHomeModules 写法）；AppConfig 默认 homeModules 已改为只有 ask_teacher",
        "我的页 MeScreen：收藏行下面加「联系老师」MenuRow（icon 用 EIcons 的聊天 / 消息图标），点开底部面板列渠道（复用 designsystem BottomSheet）；文案三语加到 MeStrings / LearnStrings",
        "问候语模板（三语，含学员昵称与当前级别）：\"Halo, saya {0} (HSK {1}) dari eChinese, mau tanya…\""],
   reqs=["AskTeacherModule + Plugins 注册行", "MeScreen 入口 + 渠道面板", "文案三语",
         "单测：深链 URL 构造（号码清洗、URL 编码）；support 为空不显示；截图：home_ask_teacher、me_contact_sheet"],
-  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/me/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/study/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**", "feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/me/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**"],
   accept=["截图：home_ask_teacher、me_contact_sheet", "单测通过；./ci.sh 六项 0"], ui=True, register=True)
 
 t(id="Y-06", ms="M13", title="推送：FCM 接入（手动初始化）、token 登记、前台消息", module=APP, pkg="platform", pre=["Y-04"],

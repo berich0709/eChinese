@@ -18,9 +18,8 @@ data class AppConfig(
     val tabs: List<String> = listOf("learn", "practice", "exam", "me"),
     /** 学习页首页模块；config 里 "slot": "top" 的放在 HUD 下方通栏，其余在底部并排。 */
     val homeModules: List<HomeModuleConfig> = listOf(
-        HomeModuleConfig("daily_quest"),
-        HomeModuleConfig("review_due"),
-        // 「问老师」深链（需求池 18 一期）：support 为空时模块自己不渲染
+        // v2 学习首页只渲染这里列出的模块；daily_quest / review_due 是 v1 路径首页的模块（v1 合并时删除），
+        // 「今天」卡已覆盖它们。「问老师」深链（需求池 18 一期）：support 为空时模块自己不渲染。
         HomeModuleConfig("ask_teacher"),
     ),
     val region: String = "id-ID",
