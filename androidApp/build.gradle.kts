@@ -11,5 +11,6 @@ dependencies {
     implementation(libs.androidx.credentials.play)
     implementation(libs.googleid)
     implementation(libs.firebase.messaging)
+    implementation(libs.androidx.fragment)
     testImplementation(kotlin("test-junit"))
 }

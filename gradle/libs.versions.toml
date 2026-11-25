@@ -16,6 +16,7 @@ activity-compose = "1.13.0"
 credentials = "1.5.0"
 googleid = "1.1.1"
 firebase-messaging = "24.1.1"
+fragment = "1.8.9"
 android-compileSdk = "37"
 android-compileSdkMinor = "2"
 android-minSdk = "24"
@@ -54,6 +55,8 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
+# credentials-play-services 间接带入旧 fragment，显式抬到 ≥1.3（ActivityResult 要求，lintVital 会拦）
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 # 推送（需求池 17）：不用 google-services 插件，FirebaseApp 用 BuildConfig 里的参数手动初始化
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase-messaging" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
