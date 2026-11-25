@@ -23,8 +23,8 @@ android {
         minSdk = version("android-minSdk").toInt()
         targetSdk = version("android-targetSdk").toInt()
         // 每次发版（docs/发版说明.md）同时改这两行：versionCode 递增，versionName 与 git 标签一致
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.6.0"
         // 第三方服务参数来自 local.properties / 环境变量，不进仓库；为空时对应功能关闭（Google 登录按钮不显示、推送不初始化）
         for (key in listOf("GOOGLE_WEB_CLIENT_ID", "FIREBASE_PROJECT_ID", "FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_SENDER_ID")) {
             buildConfigField("String", key, "\"${secret(key)}\"")

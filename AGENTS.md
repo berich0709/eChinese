@@ -15,14 +15,14 @@
 
 | 层 | 模块 | 一句话 |
 |---|---|---|
-| 板块 | `feature:*` | 用户看到的业务（学习、练习、考试、班级、我的、账号、付费） |
+| 板块 | `feature:*` | 用户看到的业务（学习、练习、备考、我的、账号、付费） |
 | 引擎 | `engine:*` | 把题串起来的规则（课时播放器、考试引擎、判分、步骤接口） |
 | 基础能力 | `interactions:*`、`core:designsystem` | 题型插件、题干、组件、token、文案 |
 | 数据与平台 | `core:data`、`core:platform`、`core:model` | 协议、仓库、离线、平台服务 |
 | 组装 | `shell`、`androidApp` | 注册插件、导航、Android 壳 |
 
 - 目录：`<层>/<模块>/src/commonMain/kotlin/com/echinese/<层>/<模块>/<子包>/…`；单测在 `commonTest`；截图测试在 `jvmTest`。
-- 包名：`com.echinese.<层>.<模块>.<子包>`；`feature:class` 用 `classroom`。
+- 包名：`com.echinese.<层>.<模块>.<子包>`。按领域命名，不按版本命名（不出现 v1 / v2 / legacy / new）；仓库只有一个容器 `Repositories`，页面和引擎只依赖它或它的单个字段（docs/sop/13）。
 - 每个插件、每个题干块一个子包，**插件子包之间不互相引用**（interactions 里的 A 插件不能引用 B 插件）。
 - `engine:step` 里的公共能力（`stem/text` 的逐字排版、`kit` 的选项卡片等）是给所有插件和题干块复用的，可以引用。
 - 每个模块的 `README.md` 写了它负责什么、能依赖谁、禁止什么。

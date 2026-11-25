@@ -54,16 +54,16 @@ li{margin:3px 0}
 
 <main>
 <header>
-  <div class="eyebrow">eChinese v2 · 2026-11-25 · 提交 452 · 标签 v0.4</div>
+  <div class="eyebrow">eChinese · 2026-11-25 · 重构后（v0.6）· 提交 496</div>
   <h1>架构与代码评审指南</h1>
-  <p class="lead">Kotlin Multiplatform + Compose Multiplatform，Android 先行。一个主仓库、20 个 Gradle 模块、分 6 层，层间依赖由构建强制。本页讲清：代码怎么分层、一道题从内容到屏幕怎么走、契约在哪、评审该看哪里。</p>
+  <p class="lead">Kotlin Multiplatform + Compose Multiplatform，Android 先行。一个主仓库、19 个 Gradle 模块、分 6 层；v1 / v2 两套已在 v0.6 合并成一套、按领域命名，层间依赖由构建强制。本页讲清：代码怎么分层、一道题从内容到屏幕怎么走、契约在哪、评审该看哪里。</p>
   <div class="stats">
-    <div class="stat"><b>57,527</b><span>正式代码行（commonMain + Android 壳）</span></div>
-    <div class="stat"><b>40,277</b><span>测试代码行 · 1,712 个用例 · 85 个截图测试</span></div>
-    <div class="stat"><b>20</b><span>模块 · 497 个 Kotlin 源文件 · 最大文件 400 行</span></div>
-    <div class="stat"><b>2.8 MB</b><span>Release 包（预算 10 MB）</span></div>
-    <div class="stat"><b>3,019</b><span>只读契约行（model / data api / platform api / step api）</span></div>
-    <div class="stat"><b>147</b><span>DeepSeek 完成的任务卡；评审手改率 v0.4 为 0</span></div>
+    <div class="stat"><b>50,497</b><span>正式代码行（重构前 57,527，删除 v1 后净减 7,030）</span></div>
+    <div class="stat"><b>36,104</b><span>测试代码行 · 1,500 个用例 · 74 个截图测试文件</span></div>
+    <div class="stat"><b>19</b><span>模块 · 418 个 Kotlin 源文件 · 最大文件 400 行</span></div>
+    <div class="stat"><b>2.7 MB</b><span>Release 包（预算 10 MB）</span></div>
+    <div class="stat"><b>2,636</b><span>只读契约行（model / data api / platform api / step api）</span></div>
+    <div class="stat"><b>155</b><span>DeepSeek 完成的任务卡；评审手改率 v0.4 起为 0</span></div>
   </div>
 </header>
 
@@ -85,12 +85,12 @@ li{margin:3px 0}
         </g>
         <!-- layer labels -->
         <g font-size="11" fill-opacity=".65">
-          <text x="30" y="36">平台壳 androidApp（1.5k 行）</text>
-          <text x="30" y="112">组装 shell（2.1k）</text>
-          <text x="30" y="188">板块 feature（27.3k）</text>
+          <text x="30" y="36">平台壳 androidApp（1.6k 行）</text>
+          <text x="30" y="112">组装 shell（2.0k）</text>
+          <text x="30" y="188">板块 feature（20.5k）</text>
           <text x="30" y="316">引擎 engine（7.6k）</text>
           <text x="490" y="316">题型 interactions（5.2k）</text>
-          <text x="30" y="444">基础 core（13.5k）</text>
+          <text x="30" y="444">基础 core（11.7k）</text>
         </g>
         <!-- androidApp boxes -->
         <g>
@@ -111,12 +111,12 @@ li{margin:3px 0}
           <g stroke="currentColor" stroke-opacity=".5" fill="none">
             <rect x="30" y="200" width="112" height="60" rx="6"/><rect x="152" y="200" width="112" height="60" rx="6"/><rect x="274" y="200" width="112" height="60" rx="6"/><rect x="396" y="200" width="112" height="60" rx="6"/><rect x="518" y="200" width="112" height="60" rx="6"/><rect x="640" y="200" width="112" height="60" rx="6"/><rect x="762" y="200" width="108" height="60" rx="6"/>
           </g>
-          <text x="86" y="224" text-anchor="middle">learn</text><text x="86" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">6.9k · 首页/课/课时</text>
-          <text x="208" y="224" text-anchor="middle">exam</text><text x="208" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">7.3k · 备考/模考</text>
-          <text x="330" y="224" text-anchor="middle">practice</text><text x="330" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">4.3k · 知识库/复习</text>
+          <text x="86" y="224" text-anchor="middle">learn</text><text x="86" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">4.9k · 首页/课/课时</text>
+          <text x="208" y="224" text-anchor="middle">exam</text><text x="208" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">4.7k · 备考/模考</text>
+          <text x="330" y="224" text-anchor="middle">practice</text><text x="330" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">3.2k · 知识库/复习</text>
           <text x="452" y="224" text-anchor="middle">account</text><text x="452" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">4.0k · 登录/目标/定级</text>
-          <text x="574" y="224" text-anchor="middle">profile</text><text x="574" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">3.7k · 我的/周报</text>
-          <text x="696" y="224" text-anchor="middle">class</text><text x="696" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">0.7k · 搁置</text>
+          <text x="574" y="224" text-anchor="middle">profile</text><text x="574" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">3.4k · 我的/周报</text>
+          <text x="696" y="224" text-anchor="middle" fill-opacity=".45">（class 已删）</text><text x="696" y="242" text-anchor="middle" font-size="10" fill-opacity=".45">标签 class-module-v1</text>
           <text x="816" y="224" text-anchor="middle">commerce</text><text x="816" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">0.4k · 最后做</text>
         </g>
         <!-- engine -->
@@ -142,8 +142,8 @@ li{margin:3px 0}
           <g stroke="currentColor" stroke-opacity=".5" fill="none">
             <rect x="30" y="458" width="200" height="60" rx="6"/><rect x="240" y="458" width="200" height="60" rx="6"/><rect x="450" y="458" width="200" height="60" rx="6"/><rect x="660" y="458" width="210" height="60" rx="6"/>
           </g>
-          <text x="130" y="482" text-anchor="middle">model</text><text x="130" y="500" text-anchor="middle" font-size="10" fill-opacity=".6">协议 / 路由 / 契约 v2 · 2.1k 只读</text>
-          <text x="340" y="482" text-anchor="middle">data</text><text x="340" y="500" text-anchor="middle" font-size="10" fill-opacity=".6">仓库 / 算分 / 缓存 / Mock · 7.2k</text>
+          <text x="130" y="482" text-anchor="middle">model</text><text x="130" y="500" text-anchor="middle" font-size="10" fill-opacity=".6">course/syllabus/study/play · 1.8k 只读</text>
+          <text x="340" y="482" text-anchor="middle">data</text><text x="340" y="500" text-anchor="middle" font-size="10" fill-opacity=".6">唯一 Repositories / 算分 / 缓存 · 5.7k</text>
           <text x="550" y="482" text-anchor="middle">designsystem</text><text x="550" y="500" text-anchor="middle" font-size="10" fill-opacity=".6">token / 组件 / 文案 / 动效 · 3.9k</text>
           <text x="765" y="482" text-anchor="middle">platform</text><text x="765" y="500" text-anchor="middle" font-size="10" fill-opacity=".6">音频 / 分享 / 推送 / 登录接口 · 0.3k</text>
         </g>
@@ -189,12 +189,12 @@ li{margin:3px 0}
           <rect x="220" y="180" width="170" height="64" rx="8"/>
           <rect x="20" y="180" width="150" height="64" rx="8"/>
         </g>
-        <text x="95" y="66" text-anchor="middle">CourseRepositoryV2</text><text x="95" y="84" text-anchor="middle" font-size="10" fill-opacity=".6">课时 = 步骤列表（type 开放）</text>
+        <text x="95" y="66" text-anchor="middle">Repositories.play</text><text x="95" y="84" text-anchor="middle" font-size="10" fill-opacity=".6">LessonAssembler：课 → 播放协议</text>
         <text x="305" y="66" text-anchor="middle">LessonSession</text><text x="305" y="84" text-anchor="middle" font-size="10" fill-opacity=".6">engine:lesson · 进度/连对/事件</text>
         <text x="530" y="66" text-anchor="middle">StepResolver → StepCatalog</text><text x="530" y="84" text-anchor="middle" font-size="10" fill-opacity=".6">按 type 找插件，不认识走 fallback</text>
         <text x="775" y="66" text-anchor="middle">StepPlugin.Content</text><text x="775" y="84" text-anchor="middle" font-size="10" fill-opacity=".6">interactions · 只管界面与作答结构</text>
         <text x="775" y="206" text-anchor="middle">ScoringEngine</text><text x="775" y="224" text-anchor="middle" font-size="10" fill-opacity=".6">exact / per_blank / remote（跟读待出分）</text>
-        <text x="530" y="206" text-anchor="middle">LearningRepository → AttemptBridge</text><text x="530" y="224" text-anchor="middle" font-size="10" fill-opacity=".6">事件 → Attempt（考点、环节、来源）</text>
+        <text x="530" y="206" text-anchor="middle">Repositories.events = AttemptRecorder</text><text x="530" y="224" text-anchor="middle" font-size="10" fill-opacity=".6">事件 → Attempt（考点、环节、来源）</text>
         <text x="305" y="206" text-anchor="middle">LocalStudyRepository</text><text x="305" y="224" text-anchor="middle" font-size="10" fill-opacity=".6">ScoreCalc / WeekCalc / 掌握状态</text>
         <text x="95" y="206" text-anchor="middle">首页 · 备考 · 周报</text><text x="95" y="224" text-anchor="middle" font-size="10" fill-opacity=".6">预计分数、今天、最快提分</text>
         <g stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar2)">
@@ -227,8 +227,8 @@ li{margin:3px 0}
   <div class="tw"><table>
     <thead><tr><th>模块</th><th>负责</th><th class="n">正式</th><th class="n">测试</th><th>评审关注</th></tr></thead>
     <tbody>
-      <tr><td><code>core:model</code> <span class="tag hi">只读</span></td><td>协议（课程 / 步骤 / 试卷 / 考点 / 作答）、路由、Navigator、AppConfig</td><td class="n">2,074</td><td class="n">315</td><td>字段含义与 openapi 是否一致；未知类型是否降级为 Unknown</td></tr>
-      <tr><td><code>core:data</code></td><td>仓库接口（api/ 只读）、本地 SQLDelight、算分、周计划、缓存、Mock 内容</td><td class="n">7,245</td><td class="n">7,010</td><td><b>ScoreCalc / WeekCalc 的公式</b>；AttemptBridge 的去重；缓存失效</td></tr>
+      <tr><td><code>core:model</code> <span class="tag hi">只读</span></td><td>按领域分包：course / syllabus / study / play（播放协议）+ 路由、Navigator、AppConfig</td><td class="n">1,783</td><td class="n">285</td><td>字段含义与 openapi 是否一致；未知类型是否降级为 Unknown</td></tr>
+      <tr><td><code>core:data</code></td><td>唯一 Repositories（api/ 只读）、Lesson / Paper Assembler、AttemptRecorder、查词、本地 SQLDelight、算分、缓存、Mock 内容</td><td class="n">5,673</td><td class="n">5,254</td><td><b>ScoreCalc / WeekCalc 的公式</b>；Assembler 的播放 id 展开；迁移 2 / 3.sqm</td></tr>
       <tr><td><code>core:designsystem</code></td><td>token、皮肤、组件、文案表、动效分级、图标</td><td class="n">3,904</td><td class="n">1,928</td><td>组件是否被业务模块绕开自造；文案三语一致</td></tr>
       <tr><td><code>core:platform</code> <span class="tag hi">只读</span></td><td>音频 / 录音 / 分享 / 推送 / 登录 / 链接 等平台能力接口</td><td class="n">260</td><td class="n">0</td><td>接口是否够薄；默认 Noop 是否安全</td></tr>
       <tr><td><code>engine:step</code></td><td>插件接口（api/ 只读）、题干块、选项渲染、点字查词</td><td class="n">2,916</td><td class="n">2,301</td><td>StepHost 暴露给插件的东西是否最小</td></tr>
@@ -237,17 +237,17 @@ li{margin:3px 0}
       <tr><td><code>engine:exam</code></td><td>考试引擎（计时、分部锁定、标记、交卷）</td><td class="n">658</td><td class="n">772</td><td>计时到点与交卷的竞态</td></tr>
       <tr><td><code>interactions:objective</code></td><td>13 个客观题插件</td><td class="n">4,090</td><td class="n">4,100</td><td>每个插件是否只做界面 + 作答结构；无判分、无 IO</td></tr>
       <tr><td><code>interactions:speaking</code></td><td>跟读（录音、评分回填、申诉）</td><td class="n">1,146</td><td class="n">590</td><td>录音权限与资源释放</td></tr>
-      <tr><td><code>feature:learn</code></td><td>学习首页、今天、课程目录、课页、课时宿主、单元指南</td><td class="n">6,874</td><td class="n">5,071</td><td>LessonEntry（续播 / 重做 / 快速测试三条路）</td></tr>
-      <tr><td><code>feature:exam</code></td><td>备考首页、预计分数、分项练习、模考、报告</td><td class="n">7,273</td><td class="n">3,900</td><td>最大的 feature；PrepModel 的数据聚合</td></tr>
-      <tr><td><code>feature:practice</code></td><td>练习 Tab、知识库、词条、复习、错题</td><td class="n">4,286</td><td class="n">2,459</td><td>PointsModel 的筛选与「练这些」</td></tr>
-      <tr><td><code>feature:account</code></td><td>登录（AuthProvider 插件）、目标、快速测试、结果页</td><td class="n">4,045</td><td class="n">1,831</td><td>OnboardLogic 的计划倒推展示</td></tr>
-      <tr><td><code>feature:profile</code></td><td>我的、周报、设置、演示专区</td><td class="n">3,681</td><td class="n">1,017</td><td>测试覆盖偏低</td></tr>
-      <tr><td><code>feature:class</code> / <code>commerce</code></td><td>班级、付费（搁置 / 最后做）</td><td class="n">1,145</td><td class="n">569</td><td>暂不评审</td></tr>
-      <tr><td><code>shell</code></td><td>Plugins 注册表（105 行注册）、AppGraph、导航、App</td><td class="n">2,095</td><td class="n">2,053</td><td><b>AppGraph 是唯一的装配点</b>；NavState 栈语义</td></tr>
+      <tr><td><code>feature:learn</code></td><td>学习首页、今天、课程目录、课页、课时宿主、单元指南</td><td class="n">4,879</td><td class="n">3,688</td><td>LessonEntry（整课 / 环节 / 今日 / 复习 / 快速测试同一入口）</td></tr>
+      <tr><td><code>feature:exam</code></td><td>备考首页、预计分数、分项练习、模考、报告</td><td class="n">4,655</td><td class="n">2,719</td><td>PrepModel 的数据聚合；PaperEntry 交卷</td></tr>
+      <tr><td><code>feature:practice</code></td><td>练习 Tab、知识库、词条、复习、错题</td><td class="n">3,228</td><td class="n">2,168</td><td>PointsModel 的筛选与「练这些」</td></tr>
+      <tr><td><code>feature:account</code></td><td>登录（AuthProvider 插件）、目标、结果页</td><td class="n">3,953</td><td class="n">1,778</td><td>OnboardLogic 的计划倒推展示</td></tr>
+      <tr><td><code>feature:profile</code></td><td>我的、周报、设置、演示专区</td><td class="n">3,404</td><td class="n">955</td><td>测试覆盖偏低</td></tr>
+      <tr><td><code>feature:commerce</code></td><td>兑换码 / 解锁（付费最后做）；班级模块已删（标签 class-module-v1）</td><td class="n">398</td><td class="n">295</td><td>暂不评审</td></tr>
+      <tr><td><code>shell</code></td><td>Plugins 注册表、AppGraph（唯一装配点）、导航、App</td><td class="n">2,026</td><td class="n">2,547</td><td><b>AppGraph 是唯一的装配点</b>；NavState 栈语义</td></tr>
       <tr><td><code>androidApp</code></td><td>Activity、平台服务实现、提醒、分享、（即将）FCM / Google 登录</td><td class="n">1,512</td><td class="n">0</td><td>生命周期、权限、FileProvider</td></tr>
     </tbody>
   </table></div>
-  <p class="lead" style="margin-top:10px">合计正式 57,527 行、测试 40,277 行（测试 / 正式 = 0.70）。另有构建脚本 758 行、SQL 271 行、OpenAPI 1,092 行（42 个接口、47 个 schema）、演示内容 JSON 1.1 MB、文档 15,849 行、派单 / 门禁工具 3,204 行。</p>
+  <p class="lead" style="margin-top:10px">合计正式 50,497 行、测试 36,104 行（测试 / 正式 = 0.71）。另有构建脚本 758 行、SQL 271 行、OpenAPI 1,092 行（42 个接口、47 个 schema）、演示内容 JSON 1.1 MB、文档 15,849 行、派单 / 门禁工具 3,204 行。</p>
 </section>
 
 <section>
@@ -257,7 +257,7 @@ li{margin:3px 0}
       <h3>只读契约（Claude 维护，<code>.ds/readonly.txt</code>）</h3>
       <ul>
         <li><span class="path">core/model/**</span> 协议与路由</li>
-        <li><span class="path">core/data/api/**</span> 仓库与远端接口（v1 Repositories、v2 RepositoriesV2 / ApiV2）</li>
+        <li><span class="path">core/data/api/**</span> 唯一仓库容器 Repositories.kt 与远端接口 Api.kt</li>
         <li><span class="path">core/platform/api/**</span> 平台能力</li>
         <li><span class="path">engine/step/api/**</span>、<span class="path">engine/scoring/api/**</span>、<span class="path">engine/exam/api|runtime/**</span></li>
         <li><span class="path">engine/lesson/LessonSession.kt · LessonRuntime.kt</span>、<span class="path">feature/learn/LearnScreen|Model|Tab.kt</span></li>
@@ -282,8 +282,8 @@ li{margin:3px 0}
   <h2>5. 评审建议：按这个顺序看</h2>
   <p>一共约 5.8 万行，不可能逐行看。建议按「契约 → 主线 → 算法 → 抽查」四步，一天内能形成判断。</p>
   <div class="seq">
-    <div class="step"><div class="no">1</div><div><b>契约（半天）</b>：<span class="path">core/model/content/Lesson.kt</span>（Step / fallback）、<span class="path">core/model/v2/*</span>（Course / Syllabus / Record）、<span class="path">core/data/api/RepositoriesV2.kt + ApiV2.kt</span>、<span class="path">engine/step/api/StepHost.kt</span>、<span class="path">docs/api/openapi.yaml</span>。问三个问题：字段够不够后端实现？哪些字段其实没人用？未知值是否都能降级？</div></div>
-    <div class="step"><div class="no">2</div><div><b>主线（半天）</b>：按第 2 节的图读 <span class="path">LessonSession.kt</span>（360 行，状态机全在这）→ <span class="path">LessonHost.kt</span> → 任选一个插件（推荐 <span class="path">interactions/objective/fillblank</span>，最复杂）→ <span class="path">core/data/study/AttemptBridge.kt</span> → <span class="path">ScoreCalc.kt</span>。重点看续播、错题重做、跳过听力、待出分回填四条分支。</div></div>
+    <div class="step"><div class="no">1</div><div><b>契约（半天）</b>：<span class="path">core/model/play/Lesson.kt</span>（Step / fallback）、<span class="path">core/model/course · syllabus · study</span>、<span class="path">core/data/api/Repositories.kt + Api.kt</span>、<span class="path">engine/step/api/StepHost.kt</span>、<span class="path">docs/api/openapi.yaml</span>。问三个问题：字段够不够后端实现？哪些字段其实没人用？未知值是否都能降级？</div></div>
+    <div class="step"><div class="no">2</div><div><b>主线（半天）</b>：按第 2 节的图读 <span class="path">LessonSession.kt</span>（360 行，状态机全在这）→ <span class="path">LessonHost.kt</span> → 任选一个插件（推荐 <span class="path">interactions/objective/fillblank</span>，最复杂）→ <span class="path">core/data/study/AttemptRecorder.kt</span> → <span class="path">ScoreCalc.kt</span>。重点看续播、错题重做、跳过听力、待出分回填四条分支。</div></div>
     <div class="step"><div class="no">3</div><div><b>算法（2 小时）</b>：<span class="path">ScoreCalc.kt</span>（预计分数 = 覆盖率先验 + 题型正确率，w ≤ 0.6）、<span class="path">WeekCalc.kt</span>（计划倒推、周报基线）、<span class="path">PaperCalc.kt</span>（交卷、漏答计错）。这些是产品差异化所在，也是最容易「看起来对、数字不对」的地方；每个都有单测，先读测试再读实现。</div></div>
     <div class="step"><div class="no">4</div><div><b>抽查（2 小时）</b>：<span class="path">shell/AppGraph.kt</span>（唯一装配点，看依赖图是否清楚）、<span class="path">shell/nav/NavState.kt</span>（每 Tab 一个栈）、<span class="path">feature/learn/lesson/LessonEntry.kt</span>（397 行，三条播放路径）、<span class="path">feature/exam/prep/PrepModel.kt</span>（最大的数据聚合）。</div></div>
   </div>
@@ -291,8 +291,8 @@ li{margin:3px 0}
   <h3>我自己认为的风险点（请重点挑）</h3>
   <div class="cols">
     <div class="box">
-      <h3><span class="tag bad">高</span> 两套仓库并存</h3>
-      <p>v1 <code>Repositories</code>（账号、设置、配置、下载、班级）和 v2 <code>RepositoriesV2</code>（考纲、课程、学习记录、跟读）同时存在，AppGraph 里 v1 的 <code>config</code> 即将由 v2 的 <code>AppConfigRepository</code> 适配。后端联调前应该合成一套，否则两边各有一份 Mock、一份缓存。</p>
+      <h3><span class="tag hi">已解决</span> 两套仓库并存</h3>
+      <p>v0.6 重构（W-01…W-09）已合并为一个 <code>Repositories</code>，按领域分包，类名不再带版本号；删除约 1.7 万行旧代码，整机截图逐字节不变。仍保留的唯一「两层」是有意的：内容模型（course / paper）经 Assembler 转成播放协议（play）。持久化字符串（播放 id 前缀、缓存 kind）保留旧值以兼容已安装设备。</p>
     </div>
     <div class="box">
       <h3><span class="tag bad">高</span> 学习记录全在本机算</h3>
