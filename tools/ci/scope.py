@@ -2,8 +2,11 @@
 
 读取 docs/tasks/<ID>.md 的「允许修改的路径」，检查当前工作区相对 HEAD 的全部改动（含未跟踪文件）：
   S1 每个改动文件都必须匹配某一条「允许」路径
-  S2 不能改 .ds/readonly.txt 登记的只读路径（任务卡明确允许的文件除外）
-  S3 注册表文件（Plugins.kt、BuiltInRules.kt）只允许新增行，不允许删除或修改已有行
+  S2 不能改 .ds/readonly.txt 登记的只读路径；例外：任务卡的某条「允许」路径本身就落在这个只读区域里
+     （精确文件，或以只读区域为前缀的 glob，如 core/model/src/commonMain/kotlin/.../route/**）——
+     表示 Claude 有意授权；泛泛的模块级 glob（如 core/data/src/**）不算
+  S3 注册表文件（Plugins.kt、BuiltInRules.kt）默认只允许新增行；任务卡把注册表文件本身单独列为「允许」
+     （不带「只允许新增」说明）或卡里写了「允许删除注册行」时可以改写
 """
 import fnmatch, os, re, subprocess, sys
 
@@ -35,6 +38,14 @@ def allowed_patterns(task_id):
     section = text.split("## 允许修改的路径", 1)[1].split("\n## ", 1)[0]
     return re.findall(r"- 允许：`([^`]+)`", section)
 
+def granted(path, allow, ro):
+    """允许路径 allow 是否「有意」覆盖只读区域 ro 里的 path：精确命中，或 allow 以只读区域的固定前缀开头。"""
+    if allow == path:
+        return True
+    ro_prefix = ro.split("*", 1)[0]
+    allow_prefix = allow.split("*", 1)[0]
+    return glob_match(path, allow) and allow_prefix.startswith(ro_prefix) and len(allow_prefix) >= len(ro_prefix)
+
 def readonly_patterns():
     path = os.path.join(ROOT, ".ds", "readonly.txt")
     return [l.strip() for l in open(path) if l.strip() and not l.startswith("#")]
@@ -49,12 +60,17 @@ def main():
         ok = any(glob_match(f, p) for p in allow)
         if not ok:
             problems.append(f"S1 {f}：不在允许修改的路径内")
-        elif any(glob_match(f, r) for r in readonly) and not any(p == f for p in allow):
-            problems.append(f"S2 {f}：只读路径（接口 / 构建 / 文档）")
+        else:
+            hit = [r for r in readonly if glob_match(f, r)]
+            if hit and not any(granted(f, p, r) for p in allow for r in hit):
+                problems.append(f"S2 {f}：只读路径（接口 / 构建 / 文档）")
     # 重构卡（任务卡里有「允许删除注册行」）可以删除 / 改写注册行；其余卡仍只许新增
     card = os.path.join("docs", "tasks", f"{task_id}.md")
-    registry_edit = os.path.exists(card) and "允许删除注册行" in open(card, encoding="utf-8").read()
-    for reg in ([] if registry_edit else APPEND_ONLY):
+    card_text = open(card, encoding="utf-8").read() if os.path.exists(card) else ""
+    registry_edit = "允许删除注册行" in card_text
+    # 注册表文件被单独列为「允许」且没有「只允许新增」的说明 → 这张卡就是要改接线
+    explicit = {reg for reg in APPEND_ONLY if re.search(r"- 允许：`" + re.escape(reg) + r"`(?!（只允许新增)", card_text)}
+    for reg in ([] if registry_edit else [r for r in APPEND_ONLY if r not in explicit]):
         if reg in files:
             diff = git("diff", "--unified=0", "HEAD", "--", reg)
             removed = [l for l in diff.splitlines() if l.startswith("-") and not l.startswith("---")]
