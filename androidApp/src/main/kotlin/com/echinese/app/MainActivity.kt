@@ -19,6 +19,7 @@ import com.echinese.app.platform.AndroidAudioPlayer
 import com.echinese.app.platform.AndroidCrashReporter
 import com.echinese.app.platform.AndroidDevice
 import com.echinese.app.platform.AndroidHaptics
+import com.echinese.app.platform.AndroidLinks
 import com.echinese.app.platform.AndroidRecorder
 import com.echinese.app.platform.AndroidSounds
 import com.echinese.app.platform.AndroidReminders
@@ -61,6 +62,10 @@ class MainActivity : ComponentActivity() {
     private val shareDelegate = lazy { AndroidShare(this) }
     private val share by shareDelegate
 
+    // 外部链接 / 深链（Y-03）：WhatsApp、LINE、网页都交给系统 ACTION_VIEW；没有应用时返回 false。
+    private val linksDelegate = lazy { AndroidLinks(this) }
+    private val links by linksDelegate
+
     private val graph by lazy {
         AppGraph(
             fakePlatform().copy(
@@ -73,6 +78,7 @@ class MainActivity : ComponentActivity() {
                 clock = { System.currentTimeMillis() },
                 reminders = reminders,
                 share = share,
+                links = links,
             ),
             mode = DataSourceMode.Demo,
             driver = AndroidSqliteDriver(EchineseDb.Schema, applicationContext, DB_NAME),

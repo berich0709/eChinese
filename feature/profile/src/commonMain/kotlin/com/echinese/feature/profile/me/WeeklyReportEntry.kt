@@ -13,10 +13,10 @@ import com.echinese.core.platform.api.ShareService
 import kotlin.reflect.KClass
 
 /**
- * P25 周报（[Route.WeeklyReportRoute]）：分享卡样式，底部「分享给家长（WhatsApp）」。
+ * P25 周报（[Route.WeeklyReportRoute]）：4:5 分享卡 + 底部「分享给家长（WhatsApp）」。
  *
- * 只依赖 [RepositoriesV2] 的周报与 v1 的账号昵称；分享走 [ShareService]，失败时由页面复制链接并 Toast。
- * 原型里这一页没有底部 Tab 栏，所以 [fullScreen] 用默认的 true。
+ * 只依赖 [RepositoriesV2] 的周报与 v1 的账号昵称；分享优先发图片，平台不支持时退回文字，
+ * 都失败由页面复制链接并 Toast。原型里这一页没有底部 Tab 栏，所以 [fullScreen] 用默认的 true。
  */
 class WeeklyReportEntry(
     private val repos: RepositoriesV2,

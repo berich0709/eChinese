@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.designsystem.i18n.DesignStrings
+import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
 import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
@@ -32,7 +35,8 @@ import kotlin.test.assertEquals
 /**
  * 截图：
  * - me_home：P24 我的（Rina、HSK 3 目标、本周记录 6 天 / 80 分钟、8 周 +46、周报 / 收藏 / 设置）。
- * - weekly_report：P25 周报（+9 分、5 天 / 68 分钟 / 32 词、7 天分钟条、WhatsApp 主按钮）。
+ * - weekly_share_card：Y-03 周报分享卡（360×450dp，+9 分、5 天 / 68 分钟 / 32 词、7 天分钟条、eChinese 页脚）。
+ * - weekly_report：P25 周报（分享卡、WhatsApp 主按钮、家长提示）。
  * - me_demo_section：Q-02 演示专区（载入 3 周学习记录 / 清空记录 + 仅演示版说明）。
  * 另外覆盖：demo 为 null 时不显示演示专区、执行中按钮显示加载态。
  */
@@ -102,6 +106,18 @@ class MeShotTest {
             waitForIdle()
             assertEquals(1, onAllNodesWithText(strings["profile.me.demo.loading"]).fetchSemanticsNodes().size)
             assertEquals(0, onAllNodesWithText(strings["profile.me.demo.load_action"]).fetchSemanticsNodes().size)
+        }
+    }
+
+    @Test
+    fun weeklyShareCard() {
+        shot(name = "weekly_share_card", expected = "eChinese") {
+            val strings = LocalStrings.current
+            val data = remember(strings) { weeklyShareCardUi(testWeeklyReport(), "", strings) }
+            val layer = rememberGraphicsLayer()
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                WeeklyShareCard(data, layer)
+            }
         }
     }
 

@@ -68,11 +68,14 @@ object MeStrings : StringTable {
         "profile.me.report.words" to "{0} kata",
         "profile.me.report.bars" to "Menit per hari",
         "profile.me.report.share" to "Bagikan ke WhatsApp",
-        "profile.me.report.tip" to "Orang tua tidak perlu memasang app, cukup buka tautannya.",
+        "profile.me.report.tip" to "Orang tua tidak perlu memasang app, cukup terima gambar + tautan.",
         "profile.me.report.empty" to "Belum ada laporan untuk minggu ini.",
         "profile.me.report.back" to "Kembali",
         "profile.me.report.share_copied" to "Berbagi tidak tersedia; tautan disalin.",
         "profile.me.report.share_unavailable" to "Berbagi tidak tersedia, coba lagi nanti.",
+        "profile.me.share.card.brand" to "eChinese",
+        "profile.me.share.card.link" to "echinese.app",
+        "profile.me.share.card.tagline" to "Orang tua bisa buka tautannya",
         "profile.me.share.text" to "{0} belajar {1} hari, {2} menit minggu ini, menguasai {3} kata. Perkiraan skor HSK {4}: {5} → {6} (estimasi). {7}",
     )
     override val en = mapOf(
@@ -133,11 +136,14 @@ object MeStrings : StringTable {
         "profile.me.report.words" to "{0} words",
         "profile.me.report.bars" to "Minutes per day",
         "profile.me.report.share" to "Share to WhatsApp",
-        "profile.me.report.tip" to "Parents don't need the app—just open the link.",
+        "profile.me.report.tip" to "Parents don't need the app—they get an image + link.",
         "profile.me.report.empty" to "No report for this week yet.",
         "profile.me.report.back" to "Back",
         "profile.me.report.share_copied" to "Sharing unavailable; link copied.",
         "profile.me.report.share_unavailable" to "Sharing unavailable, try again later.",
+        "profile.me.share.card.brand" to "eChinese",
+        "profile.me.share.card.link" to "echinese.app",
+        "profile.me.share.card.tagline" to "Parents can open the link",
         "profile.me.share.text" to "{0} studied {1} days and {2} minutes this week, learning {3} new words. HSK {4} estimated score: {5} → {6} (estimate). {7}",
     )
     override val zh = mapOf(
@@ -198,11 +204,14 @@ object MeStrings : StringTable {
         "profile.me.report.words" to "{0} 词",
         "profile.me.report.bars" to "每天分钟",
         "profile.me.report.share" to "分享给家长（WhatsApp）",
-        "profile.me.report.tip" to "家长不用装 App，打开链接就能看到。",
+        "profile.me.report.tip" to "家长不用装 App，收到的是一张图片 + 链接。",
         "profile.me.report.empty" to "本周还没有周报。",
         "profile.me.report.back" to "返回",
         "profile.me.report.share_copied" to "无法分享，已复制链接。",
         "profile.me.report.share_unavailable" to "无法分享，请稍后再试。",
+        "profile.me.share.card.brand" to "eChinese",
+        "profile.me.share.card.link" to "echinese.app",
+        "profile.me.share.card.tagline" to "家长打开链接即可查看",
         "profile.me.share.text" to "{0} 本周学了 {1} 天、{2} 分钟，学会 {3} 个词，HSK {4} 预计分数 {5} → {6}（估算）{7}",
     )
 }
