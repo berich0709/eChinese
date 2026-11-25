@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +32,7 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Skins
+import com.echinese.core.model.config.AppConfig
 
 /** 「我的」页里的面板：语言二级菜单、主题选择、声音与震动、每日提醒；只存在于页面状态，不注册路由。 */
 internal enum class ProfileSheet {
@@ -40,15 +42,24 @@ internal enum class ProfileSheet {
     Reminder,
 }
 
-/** 主题选择面板（designsystem 的 [BottomSheet]）：选项来自 [Skins.all]。 */
+/**
+ * 主题选择面板（designsystem 的 [BottomSheet]）：选项来自 [Skins.available]，
+ * 也就是 config.skins 里内置的 + 服务端下发的皮肤；内置显示文案键，服务端皮肤显示 SkinSpec.name。
+ */
 @Composable
 internal fun ThemeSheet(
     skinId: String,
+    config: AppConfig,
     onDismiss: () -> Unit,
     onSkin: (String) -> Unit,
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
+    val choices = remember(config) {
+        Skins.available(config).map { (id, name) ->
+            SkinChoice(id, name, Skins.resolve(id, config.skinThemes).colors.brand)
+        }
+    }
     BottomSheet(onDismiss = onDismiss) {
         EText(
             text = strings["profile.row.theme"],
@@ -58,17 +69,20 @@ internal fun ThemeSheet(
         )
         Spacer(Modifier.height(t.spacing.md))
         Column(verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
-            Skins.all.forEach { skin ->
+            choices.forEach { choice ->
                 OptionRow(
-                    label = strings["profile.skin.${skin.skinId}"],
-                    selected = skin.skinId == skinId,
-                    swatch = skin.colors.brand,
-                    onClick = { onSkin(skin.skinId) },
+                    label = choice.name ?: strings["profile.skin.${choice.id}"],
+                    selected = choice.id == skinId,
+                    swatch = choice.color,
+                    onClick = { onSkin(choice.id) },
                 )
             }
         }
     }
 }
+
+/** 面板里的一行皮肤：id、服务端显示名（内置为 null）、品牌色色块。 */
+private data class SkinChoice(val id: String, val name: String?, val color: Color)
 
 /** 一行选项：当前项品牌色浅底 + 描边 + 勾；语言与主题两个面板共用。 */
 @Composable

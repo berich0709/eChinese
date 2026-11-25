@@ -38,6 +38,7 @@ class MeModelTest {
         assertEquals(46, state.curve.delta)
         assertEquals(15, state.favorites)
         assertEquals(Langs.ID, state.settings.uiLang)
+        assertEquals("jade", state.settings.skinId)
         assertEquals("new_words", state.settings.pinyinDisplay)
         assertEquals(20 * 60, state.settings.reminderMinuteOfDay)
     }
@@ -69,6 +70,8 @@ class MeModelTest {
         assertFalse(v1.settings.settings.value.soundOn)
         model.selectHapticsOn(false)
         assertFalse(v1.settings.settings.value.hapticsOn)
+        model.selectSkin("sunset")
+        assertEquals("sunset", v1.settings.settings.value.skinId)
         model.selectReminderMinute(null)
         assertNull(v1.settings.settings.value.reminderMinuteOfDay)
     }
@@ -89,6 +92,7 @@ class MeModelTest {
         assertEquals(listOf(Langs.ID, "th"), state.uiLangs)
         assertEquals(listOf(Langs.EN, "th"), state.explainLangs)
         assertEquals("ไทย", state.langNames["th"])
+        assertEquals(AppConfig().skins, state.config.skins)
     }
 
     @Test

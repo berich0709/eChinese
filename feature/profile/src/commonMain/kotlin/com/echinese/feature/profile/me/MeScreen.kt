@@ -45,12 +45,14 @@ import com.echinese.feature.profile.MenuGroup
 import com.echinese.feature.profile.MenuRow
 import com.echinese.feature.profile.ReminderSheet
 import com.echinese.feature.profile.SoundSheet
+import com.echinese.feature.profile.ThemeSheet
 import com.echinese.feature.profile.languageName
 import com.echinese.feature.profile.reminderValueText
+import com.echinese.feature.profile.skinName
 import kotlinx.coroutines.launch
 
-/** 「我的」页里的面板：语言（界面 / 讲解 / 拼音）、声音与震动、每日提醒。复用 v1 设置页的实现。 */
-private enum class MeSheet { Language, Sound, Reminder }
+/** 「我的」页里的面板：语言（界面 / 讲解 / 拼音）、主题、声音与震动、每日提醒。复用 v1 设置页的实现。 */
+private enum class MeSheet { Language, Theme, Sound, Reminder }
 
 /**
  * P24 我的：头部、目标卡、本周记录、提分曲线、周报 / 收藏 / 设置入口；
@@ -65,6 +67,7 @@ internal fun MeScreen(
     onUiLang: (LangCode) -> Unit,
     onExplainLang: (LangCode) -> Unit,
     onPinyinDisplay: (String) -> Unit,
+    onSkin: (String) -> Unit,
     onSoundOn: (Boolean) -> Unit,
     onHapticsOn: (Boolean) -> Unit,
     onReminderMinute: (Int?) -> Unit,
@@ -150,6 +153,16 @@ internal fun MeScreen(
                     uiLangs = state.uiLangs,
                     explainLangs = state.explainLangs,
                     langNames = state.langNames,
+                )
+
+                MeSheet.Theme -> ThemeSheet(
+                    skinId = state.settings.skinId,
+                    config = state.config,
+                    onDismiss = { sheet = null },
+                    onSkin = { skinId ->
+                        sheet = null
+                        onSkin(skinId)
+                    },
                 )
 
                 MeSheet.Sound -> SoundSheet(
@@ -297,7 +310,7 @@ internal fun goalSubtitle(goal: Goal, examMs: Long?, strings: Strings): String =
         strings.format("profile.me.goal.sub_no_exam", goal.dailyMinutes)
     }
 
-/** 周报 / 收藏 / 语言 / 音效 / 提醒五个入口，一张分组卡。 */
+/** 周报 / 收藏 / 语言 / 主题 / 音效 / 提醒六个入口，一张分组卡。 */
 @Composable
 private fun MeMenu(state: MeUiState, nav: Navigator, onOpen: (MeSheet) -> Unit) {
     val s = LocalStrings.current
@@ -326,6 +339,12 @@ private fun MeMenu(state: MeUiState, nav: Navigator, onOpen: (MeSheet) -> Unit) 
             label = s["profile.me.row.language"],
             value = languageName(state.settings.uiLang, state.langNames),
             onClick = { onOpen(MeSheet.Language) },
+        )
+        MenuRow(
+            icon = EIcons.Palette,
+            label = s["profile.row.theme"],
+            value = skinName(state.settings.skinId, state.config, s),
+            onClick = { onOpen(MeSheet.Theme) },
         )
         MenuRow(
             icon = EIcons.Speaker,

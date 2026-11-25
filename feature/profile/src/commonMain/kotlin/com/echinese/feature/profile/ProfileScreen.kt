@@ -31,7 +31,6 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
@@ -142,7 +141,7 @@ internal fun ProfileScreen(
                     MenuRow(
                         icon = EIcons.Palette,
                         label = strings["profile.row.theme"],
-                        value = strings["profile.skin.${Skins.byId(state.skinId).skinId}"],
+                        value = skinName(state.skinId, state.config, strings),
                         onClick = { sheet = ProfileSheet.Theme },
                     )
                     MenuRow(
@@ -205,6 +204,7 @@ internal fun ProfileScreen(
 
                 ProfileSheet.Theme -> ThemeSheet(
                     skinId = state.skinId,
+                    config = state.config,
                     onDismiss = { sheet = null },
                     onSkin = { id ->
                         sheet = null

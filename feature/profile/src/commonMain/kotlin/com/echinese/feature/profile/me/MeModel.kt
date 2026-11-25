@@ -50,6 +50,8 @@ internal data class MeSettingsUi(
     val uiLang: LangCode = "id",
     val explainLang: LangCode = "id",
     val pinyinDisplay: String = "new_words",
+    /** 皮肤 id：内置 jade / sky / batik，或服务端 AppConfig.skinThemes 下发的 id。 */
+    val skinId: String = "jade",
     val soundOn: Boolean = true,
     val hapticsOn: Boolean = true,
     val reminderMinuteOfDay: Int? = null,
@@ -76,6 +78,8 @@ internal data class MeUiState(
     val uiLangs: List<LangCode> = AppConfig().uiLangs,
     val explainLangs: List<LangCode> = AppConfig().explainLangs,
     val langNames: Map<LangCode, String> = AppConfig().langNames,
+    /** 服务端配置：皮肤列表 / 皮肤定义（主题面板用 Skins.available / resolve）。 */
+    val config: AppConfig = AppConfig(),
 )
 
 /**
@@ -108,6 +112,7 @@ internal class MeModel(
                 uiLang = prefs.uiLang,
                 explainLang = prefs.explainLang,
                 pinyinDisplay = prefs.pinyinDisplay,
+                skinId = prefs.skinId,
                 soundOn = prefs.soundOn,
                 hapticsOn = prefs.hapticsOn,
                 reminderMinuteOfDay = prefs.reminderMinuteOfDay,
@@ -146,6 +151,7 @@ internal class MeModel(
             uiLangs = input.appConfig.uiLangs,
             explainLangs = input.appConfig.explainLangs,
             langNames = input.appConfig.langNames,
+            config = input.appConfig,
         )
     }
 
@@ -159,6 +165,11 @@ internal class MeModel(
 
     suspend fun selectPinyinDisplay(value: String) {
         settings.update { it.copy(pinyinDisplay = value) }
+    }
+
+    /** 皮肤 id 写回设置；App 根观察设置流后用 Skins.resolve 换主题。 */
+    suspend fun selectSkin(skinId: String) {
+        settings.update { it.copy(skinId = skinId) }
     }
 
     suspend fun selectSoundOn(value: Boolean) {

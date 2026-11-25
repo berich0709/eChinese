@@ -3,13 +3,15 @@ package com.echinese.core.data.mock.v2
 import com.echinese.core.data.api.ConfigApi
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.config.AppConfig
+import com.echinese.core.model.config.SkinSpec
 import com.echinese.core.model.config.StringBundle
 import com.echinese.core.model.config.SupportContact
 
 /*
  * 配置与界面文案的演示实现（Y-01）。
  *
- * - appConfig() 返回内置默认配置（语言仍是 id / en / zh，演示不露泰语），只补一个客服 WhatsApp；
+ * - appConfig() 返回内置默认配置（语言仍是 id / en / zh，演示不露泰语），并补一个客服 WhatsApp、
+ *   一套服务端下发的「Sunset」皮肤（Y-02：设置页里可以切到它，不用改代码）；
  * - uiStrings("th") 返回一张泰语示例覆盖表：Tab 名、学习首页主要文案、设置页的语言项。
  *   其他语言返回 null（内置三语已经打在包里，不需要覆盖表）；
  * - [version] 模拟服务端文案版本：带相同 knownVersion 读时返回 null（对应 304），改大即可模拟服务端更新；
@@ -47,7 +49,12 @@ class MockConfigApi : ConfigApi {
 
     override suspend fun appConfig(): AppConfig {
         hit()
-        return AppConfig().copy(support = SupportContact(whatsapp = MOCK_SUPPORT_WHATSAPP))
+        val base = AppConfig()
+        return base.copy(
+            skins = base.skins + MOCK_SUNSET_SKIN_ID,
+            skinThemes = listOf(MOCK_SUNSET_SKIN),
+            support = SupportContact(whatsapp = MOCK_SUPPORT_WHATSAPP),
+        )
     }
 
     override suspend fun uiStrings(lang: LangCode, knownVersion: Int?): StringBundle? {
@@ -61,6 +68,21 @@ class MockConfigApi : ConfigApi {
     companion object {
         /** 演示客服号码（国际区号写全）。 */
         const val MOCK_SUPPORT_WHATSAPP: String = "+6281234567890"
+
+        /** 演示用的「服务端皮肤」id：不在客户端内置列表里，由 [MOCK_SUNSET_SKIN] 定义。 */
+        const val MOCK_SUNSET_SKIN_ID: String = "sunset"
+
+        /** 演示用的 Sunset 皮肤：只给品牌色四件套，其余颜色沿用默认皮肤。 */
+        val MOCK_SUNSET_SKIN: SkinSpec = SkinSpec(
+            id = MOCK_SUNSET_SKIN_ID,
+            name = "Sunset",
+            colors = mapOf(
+                "brand" to "#E8702A",
+                "brandDark" to "#C2541A",
+                "brandSoft" to "#FDEBDF",
+                "brandInk" to "#A3461A",
+            ),
+        )
 
         /** 泰语示例表：只有界面文案，内容（汉字、拼音、释义）不在这里。 */
         internal val thaiEntries: Map<String, String> = mapOf(

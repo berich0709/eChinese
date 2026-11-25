@@ -61,6 +61,7 @@ class MeTab(
             onUiLang = { lang -> scope.launch { model.selectUiLang(lang) } },
             onExplainLang = { lang -> scope.launch { model.selectExplainLang(lang) } },
             onPinyinDisplay = { value -> scope.launch { model.selectPinyinDisplay(value) } },
+            onSkin = { skinId -> scope.launch { model.selectSkin(skinId) } },
             onSoundOn = { on -> scope.launch { model.selectSoundOn(on) } },
             onHapticsOn = { on -> scope.launch { model.selectHapticsOn(on) } },
             onReminderMinute = { minute -> scope.launch { model.selectReminderMinute(minute) } },

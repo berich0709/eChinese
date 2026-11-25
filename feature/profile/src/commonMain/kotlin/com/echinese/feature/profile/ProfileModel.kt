@@ -41,6 +41,8 @@ internal data class ProfileUiState(
     val uiLangs: List<LangCode> = AppConfig().uiLangs,
     val explainLangs: List<LangCode> = AppConfig().explainLangs,
     val langNames: Map<LangCode, String> = AppConfig().langNames,
+    /** 服务端配置：皮肤列表 / 皮肤定义（[Skins.available] / [Skins.resolve] 用），换肤不发版。 */
+    val config: AppConfig = AppConfig(),
 )
 
 /**
@@ -98,6 +100,7 @@ internal class ProfileModel(
                     uiLangs = config.uiLangs,
                     explainLangs = config.explainLangs,
                     langNames = config.langNames,
+                    config = config,
                 )
             }
         }

@@ -35,8 +35,10 @@ import com.echinese.core.designsystem.i18n.formatDate
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.account.LearningGoal
+import com.echinese.core.model.config.AppConfig
 
 /** 2×2 统计卡：连续天数、累计 XP、已掌握词、累计学习时长。 */
 @Composable
@@ -202,6 +204,17 @@ internal fun goalText(goal: LearningGoal, strings: Strings): String {
 internal fun languageName(lang: LangCode, langNames: Map<LangCode, String>): String {
     val name = langNames[lang]
     return if (name.isNullOrBlank()) lang else name
+}
+
+/**
+ * 皮肤在设置行和选项里的显示名：内置皮肤用文案键 `profile.skin.<id>`，
+ * 服务端皮肤用 [AppConfig.skinThemes] 里的 name（空时显示 id）；未知 id 按回退后的内置皮肤显示。
+ */
+internal fun skinName(id: String?, config: AppConfig, strings: Strings): String {
+    val resolved = Skins.resolve(id, config.skinThemes).skinId
+    if (Skins.all.any { it.skinId == resolved }) return strings["profile.skin.$resolved"]
+    val specName = config.skinThemes.firstOrNull { it.id == resolved }?.name.orEmpty()
+    return specName.ifBlank { resolved }
 }
 
 private val STAT_ICON = 26.dp

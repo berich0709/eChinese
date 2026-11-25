@@ -1,6 +1,8 @@
 package com.echinese.core.designsystem.tokens
 
 import androidx.compose.ui.graphics.Color
+import com.echinese.core.model.config.AppConfig
+import com.echinese.core.model.config.SkinSpec
 
 /** 内置皮肤。新增皮肤（新国家、机构定制）只在这里加一项；服务端配置决定可用哪些。 */
 object Skins {
@@ -26,4 +28,98 @@ object Skins {
     val default: Tokens = jade
 
     fun byId(id: String?): Tokens = all.firstOrNull { it.skinId == id } ?: default
+
+    /**
+     * 服务端皮肤定义 → Tokens（需求池 13）。[colors] 的键是 [Palette] 字段名，值是 `#RRGGBB` /
+     * `#AARRGGBB`；没给的字段沿用 [base]，不认识的键和解析不了的值直接跳过。
+     * 一个颜色都解析不出来时返回 null（调用方回退内置 / 默认皮肤）。
+     */
+    fun fromSpec(spec: SkinSpec, base: Tokens = default): Tokens? {
+        var colors = base.colors
+        var parsed = 0
+        for ((key, raw) in spec.colors) {
+            val color = parseHexColor(raw) ?: continue
+            val next = colors.withColor(key.trim(), color) ?: continue
+            colors = next
+            parsed++
+        }
+        if (parsed == 0) return null
+        return base.copy(skinId = spec.id, colors = colors)
+    }
+
+    /**
+     * 当前生效的皮肤：服务端有同 id 的定义就用它（可覆盖内置），否则回退内置 / 默认皮肤。
+     * 定义在但颜色全解析失败时同样回退。
+     */
+    fun resolve(id: String?, specs: List<SkinSpec>): Tokens =
+        specs.firstOrNull { it.id == id }?.let { fromSpec(it) } ?: byId(id)
+
+    /**
+     * 设置页可选的皮肤（按 [AppConfig.skins] 的顺序）：
+     * - 内置皮肤：显示名为 null，界面用文案键 `profile.skin.<id>`；
+     * - 服务端皮肤：显示名为 [SkinSpec.name]，空时用 id；
+     * - `config.skins` 里既不是内置、也没有对应 SkinSpec 的 id 忽略。
+     */
+    fun available(config: AppConfig): List<Pair<String, String?>> =
+        config.skins.distinct().mapNotNull { id ->
+            when {
+                all.any { it.skinId == id } -> id to null
+                else -> config.skinThemes.firstOrNull { it.id == id }?.let { id to it.name.ifBlank { id } }
+            }
+        }
 }
+
+/** `#RRGGBB`（不透明）/ `#AARRGGBB`（带 alpha）；其它格式返回 null。 */
+private fun parseHexColor(raw: String): Color? {
+    val text = raw.trim()
+    if (!text.startsWith("#")) return null
+    val hex = text.substring(1)
+    if (hex.length != RGB_HEX_LENGTH && hex.length != ARGB_HEX_LENGTH) return null
+    if (hex.any { it.digitToIntOrNull(16) == null }) return null
+    val value = hex.toLong(16)
+    val argb = if (hex.length == RGB_HEX_LENGTH) OPAQUE_ALPHA or value else value
+    return Color(argb)
+}
+
+/** 按 [Palette] 字段名替换一个颜色；不认识的键返回 null。 */
+private fun Palette.withColor(key: String, color: Color): Palette? = when (key) {
+    "brand" -> copy(brand = color)
+    "brandDark" -> copy(brandDark = color)
+    "brandSoft" -> copy(brandSoft = color)
+    "brandInk" -> copy(brandInk = color)
+    "gold" -> copy(gold = color)
+    "goldDark" -> copy(goldDark = color)
+    "goldSoft" -> copy(goldSoft = color)
+    "flame" -> copy(flame = color)
+    "blue" -> copy(blue = color)
+    "blueDark" -> copy(blueDark = color)
+    "blueSoft" -> copy(blueSoft = color)
+    "bg" -> copy(bg = color)
+    "card" -> copy(card = color)
+    "ink" -> copy(ink = color)
+    "ink2" -> copy(ink2 = color)
+    "muted" -> copy(muted = color)
+    "line" -> copy(line = color)
+    "ok" -> copy(ok = color)
+    "okDark" -> copy(okDark = color)
+    "okBg" -> copy(okBg = color)
+    "bad" -> copy(bad = color)
+    "badDark" -> copy(badDark = color)
+    "badBg" -> copy(badBg = color)
+    "exam" -> copy(exam = color)
+    "exam2" -> copy(exam2 = color)
+    "examSoft" -> copy(examSoft = color)
+    "lock" -> copy(lock = color)
+    "lockDark" -> copy(lockDark = color)
+    "lockInk" -> copy(lockInk = color)
+    "gridBorder" -> copy(gridBorder = color)
+    "gridLine" -> copy(gridLine = color)
+    "gridPaper" -> copy(gridPaper = color)
+    "onBrand" -> copy(onBrand = color)
+    "scrim" -> copy(scrim = color)
+    else -> null
+}
+
+private const val RGB_HEX_LENGTH = 6
+private const val ARGB_HEX_LENGTH = 8
+private const val OPAQUE_ALPHA = 0xFF000000L

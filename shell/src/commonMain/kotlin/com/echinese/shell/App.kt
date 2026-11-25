@@ -129,7 +129,7 @@ fun App(
         // v2「我的」页的设置面板通过环境取同一份 repos.config（Plugins 注册行不能改）。
         LocalConfigRepository provides graph.repos.config,
     ) {
-        ETheme(tokens = Skins.byId(settings.skinId), strings = strings, motion = motion, fontFamily = fontFamily, explainLang = settings.explainLang) {
+        ETheme(tokens = Skins.resolve(settings.skinId, config.skinThemes), strings = strings, motion = motion, fontFamily = fontFamily, explainLang = settings.explainLang) {
             when {
                 showWelcome -> welcomeEntry!!.Content(Route.WelcomeRoute, welcomeNav)
                 gated -> loginEntry!!.Content(Route.LoginRoute("start"), loginNav)

@@ -4,8 +4,10 @@ import com.echinese.core.data.mock.MockConfigRepository
 import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
+import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.Langs
 import com.echinese.core.model.config.AppConfig
+import com.echinese.core.model.config.SkinSpec
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -106,6 +108,26 @@ class ProfileModelTest {
         assertEquals("English", after.uiLang)
         assertEquals("中文", after.explainLang)
         assertEquals("Hidden", after.pinyinDisplay)
+    }
+
+    @Test
+    fun `皮肤列表与显示名来自服务端配置`() = runTest {
+        val config = AppConfig(
+            skins = listOf("jade", "sunset"),
+            skinThemes = listOf(SkinSpec("sunset", "Sunset", mapOf("brand" to "#E8702A"))),
+        )
+        val repos = mockRepositories(clock).copy(config = MockConfigRepository(config))
+        val state = ProfileModel(repos).state.first()
+        val strings = Strings(state.uiLang, listOf(ProfileStrings))
+
+        assertEquals(listOf("jade", "sunset"), Skins.available(state.config).map { it.first })
+        assertEquals("Hijau giok", skinName("jade", state.config, strings))
+        assertEquals("Sunset", skinName("sunset", state.config, strings))
+        // 配置里已经没有 / 客户端不认识的 id：回退默认皮肤显示名。
+        assertEquals("Hijau giok", skinName("ghost", state.config, strings))
+
+        val noName = config.copy(skinThemes = listOf(SkinSpec("sunset", "", mapOf("brand" to "#E8702A"))))
+        assertEquals("sunset", skinName("sunset", noName, strings))
     }
 
     @Test

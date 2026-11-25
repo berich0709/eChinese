@@ -1,0 +1,203 @@
+package com.echinese.core.designsystem.tokens
+
+import androidx.compose.ui.graphics.Color
+import com.echinese.core.model.config.AppConfig
+import com.echinese.core.model.config.SkinSpec
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+
+/** Y-02：服务端 SkinSpec → Tokens 的解析、回退与可选皮肤列表。 */
+class SkinsSpecTest {
+
+    @Test
+    fun `解析 RRGGBB 与 AARRGGBB`() {
+        val tokens = assertNotNull(
+            Skins.fromSpec(
+                SkinSpec(
+                    id = "sunset",
+                    colors = mapOf(
+                        "brand" to "#E8702A",
+                        "brandDark" to "#80C2541A",
+                        "brandSoft" to " #FDEBDF ",
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals("sunset", tokens.skinId)
+        assertEquals(Color(0xFFE8702A), tokens.colors.brand)
+        assertEquals(Color(0x80C2541A), tokens.colors.brandDark)
+        assertEquals(Color(0xFFFDEBDF), tokens.colors.brandSoft)
+    }
+
+    @Test
+    fun `Palette 的每个字段都能被服务端覆盖`() {
+        for ((key, read) in paletteFields) {
+            val tokens = Skins.fromSpec(SkinSpec("x", colors = mapOf(key to "#0A0B0C")), base = Skins.jade)
+            assertEquals(Color(0xFF0A0B0C), read(assertNotNull(tokens, key).colors), key)
+        }
+    }
+
+    @Test
+    fun `非法值和未知键跳过，有效项照常生效`() {
+        val base = Skins.sky
+        val tokens = assertNotNull(
+            Skins.fromSpec(
+                SkinSpec(
+                    id = "partial",
+                    colors = mapOf(
+                        "brand" to "#E8702A",
+                        "brandDark" to "E8702A",
+                        "brandSoft" to "#12345",
+                        "brandInk" to "#GGGGGG",
+                        "unknown" to "#FFFFFF",
+                        "gold" to "#80123456",
+                    ),
+                ),
+                base = base,
+            ),
+        )
+
+        assertEquals(Color(0xFFE8702A), tokens.colors.brand)
+        assertEquals(Color(0x80123456), tokens.colors.gold)
+        assertEquals(base.colors.brandDark, tokens.colors.brandDark)
+        assertEquals(base.colors.brandSoft, tokens.colors.brandSoft)
+        assertEquals(base.colors.brandInk, tokens.colors.brandInk)
+    }
+
+    @Test
+    fun `一个颜色都解析不出来返回 null`() {
+        assertNull(Skins.fromSpec(SkinSpec("empty")))
+        assertNull(
+            Skins.fromSpec(
+                SkinSpec(
+                    id = "bad",
+                    colors = mapOf("brand" to "red", "brandDark" to "#123", "nope" to "#FFFFFF"),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `没给的字段沿用 base`() {
+        val base = Skins.sky
+        val tokens = assertNotNull(
+            Skins.fromSpec(
+                SkinSpec("sunset", name = "Sunset", colors = mapOf("brand" to "#E8702A")),
+                base = base,
+            ),
+        )
+
+        assertEquals(base.colors.copy(brand = Color(0xFFE8702A)), tokens.colors)
+        assertEquals(base.radii, tokens.radii)
+        assertEquals(base.spacing, tokens.spacing)
+        assertEquals(base.buttonDepth, tokens.buttonDepth)
+        assertEquals(base.buttonHeight, tokens.buttonHeight)
+    }
+
+    @Test
+    fun `未知 id 回默认皮肤`() {
+        assertSame(Skins.default, Skins.resolve("nope", emptyList()))
+        assertSame(Skins.default, Skins.resolve(null, listOf(SkinSpec("sunset", colors = mapOf("brand" to "#E8702A")))))
+        // 有定义但颜色全部非法：回退 byId（未知 id → 默认）。
+        assertSame(Skins.default, Skins.resolve("broken", listOf(SkinSpec("broken", colors = mapOf("brand" to "nope")))))
+    }
+
+    @Test
+    fun `服务端皮肤按 id 生效`() {
+        val spec = SkinSpec("sunset", "Sunset", mapOf("brand" to "#E8702A"))
+        val tokens = Skins.resolve("sunset", listOf(spec))
+
+        assertEquals("sunset", tokens.skinId)
+        assertEquals(Color(0xFFE8702A), tokens.colors.brand)
+        assertEquals(Skins.default.colors.brandDark, tokens.colors.brandDark)
+    }
+
+    @Test
+    fun `服务端定义可以覆盖内置皮肤`() {
+        val spec = SkinSpec("jade", "Emerald", mapOf("brand" to "#E8702A"))
+        val tokens = Skins.resolve("jade", listOf(spec))
+
+        assertEquals("jade", tokens.skinId)
+        assertEquals(Color(0xFFE8702A), tokens.colors.brand)
+        assertEquals(Skins.jade.colors.brandDark, tokens.colors.brandDark)
+        assertNotEquals(Skins.jade.colors, tokens.colors)
+        // 内置皮肤本身不被修改。
+        assertEquals(Color(0xFF16A36F), Skins.jade.colors.brand)
+    }
+
+    @Test
+    fun `可选皮肤列表来自配置并保留内置与显示名规则`() {
+        val config = AppConfig(
+            skins = listOf("jade", "sunset", "night", "ghost", "sky"),
+            skinThemes = listOf(
+                SkinSpec("sunset", "Sunset", mapOf("brand" to "#E8702A")),
+                SkinSpec("night", "", mapOf("brand" to "#101820")),
+                SkinSpec("unused", "Unused", mapOf("brand" to "#123456")),
+            ),
+        )
+
+        val expected: List<Pair<String, String?>> = listOf(
+            "jade" to null,
+            "sunset" to "Sunset",
+            "night" to "night",
+            "sky" to null,
+        )
+        assertEquals(expected, Skins.available(config))
+    }
+
+    @Test
+    fun `覆盖内置 id 时显示名仍用内置文案键`() {
+        val config = AppConfig(
+            skins = listOf("jade"),
+            skinThemes = listOf(SkinSpec("jade", "Emerald", mapOf("brand" to "#123456"))),
+        )
+
+        val expected: List<Pair<String, String?>> = listOf("jade" to null)
+        assertEquals(expected, Skins.available(config))
+    }
+
+    private companion object {
+        /** Palette 的全部字段名 → 读取该字段；漏一个服务端就改不了那个颜色。 */
+        val paletteFields: List<Pair<String, (Palette) -> Color>> = listOf(
+            "brand" to { it.brand },
+            "brandDark" to { it.brandDark },
+            "brandSoft" to { it.brandSoft },
+            "brandInk" to { it.brandInk },
+            "gold" to { it.gold },
+            "goldDark" to { it.goldDark },
+            "goldSoft" to { it.goldSoft },
+            "flame" to { it.flame },
+            "blue" to { it.blue },
+            "blueDark" to { it.blueDark },
+            "blueSoft" to { it.blueSoft },
+            "bg" to { it.bg },
+            "card" to { it.card },
+            "ink" to { it.ink },
+            "ink2" to { it.ink2 },
+            "muted" to { it.muted },
+            "line" to { it.line },
+            "ok" to { it.ok },
+            "okDark" to { it.okDark },
+            "okBg" to { it.okBg },
+            "bad" to { it.bad },
+            "badDark" to { it.badDark },
+            "badBg" to { it.badBg },
+            "exam" to { it.exam },
+            "exam2" to { it.exam2 },
+            "examSoft" to { it.examSoft },
+            "lock" to { it.lock },
+            "lockDark" to { it.lockDark },
+            "lockInk" to { it.lockInk },
+            "gridBorder" to { it.gridBorder },
+            "gridLine" to { it.gridLine },
+            "gridPaper" to { it.gridPaper },
+            "onBrand" to { it.onBrand },
+            "scrim" to { it.scrim },
+        )
+    }
+}
