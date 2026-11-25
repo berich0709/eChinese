@@ -40,14 +40,16 @@ import com.echinese.core.model.LangCode
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.study.Goal
+import com.echinese.core.platform.api.Links
+import com.echinese.core.platform.api.NoopLinks
 import com.echinese.feature.profile.LanguageMenuSheet
 import com.echinese.feature.profile.ReminderSheet
 import com.echinese.feature.profile.SoundSheet
 import com.echinese.feature.profile.reminderValueText
 import kotlinx.coroutines.launch
 
-/** 「我的」页里的面板：语言（界面 / 讲解 / 拼音）、主题、声音与震动、每日提醒。复用 v1 设置页的实现。 */
-private enum class MeSheet { Language, Theme, Sound, Reminder }
+/** 「我的」页里的面板：语言（界面 / 讲解 / 拼音）、主题、声音与震动、每日提醒、联系老师。 */
+private enum class MeSheet { Language, Theme, Sound, Reminder, Contact }
 
 /**
  * P24 我的：头部、目标卡、本周记录、提分曲线、周报 / 收藏 / 设置入口；
@@ -66,12 +68,13 @@ internal fun MeScreen(
     onSoundOn: (Boolean) -> Unit,
     onHapticsOn: (Boolean) -> Unit,
     onReminderMinute: (Int?) -> Unit,
+    links: Links = NoopLinks,
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     var sheet by remember { mutableStateOf<MeSheet?>(null) }
     var demoBusy by remember { mutableStateOf<DemoAction?>(null) }
-    var demoToast by remember { mutableStateOf<String?>(null) }
+    var toast by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     var openLearnAfterToast by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -84,7 +87,7 @@ internal fun MeScreen(
             scope.launch {
                 val ok = runDemoAction { demoTools.loadDemoHistory() }
                 demoBusy = null
-                demoToast = s[if (ok) "profile.me.demo.loaded" else "profile.me.demo.failed"]
+                toast = s[if (ok) "profile.me.demo.loaded" else "profile.me.demo.failed"]
             }
         }
     }
@@ -99,7 +102,7 @@ internal fun MeScreen(
             scope.launch {
                 val ok = runDemoAction { demoTools.clearAll() }
                 demoBusy = null
-                demoToast = s[if (ok) "profile.me.demo.cleared" else "profile.me.demo.failed"]
+                toast = s[if (ok) "profile.me.demo.cleared" else "profile.me.demo.failed"]
                 // 清空后学习首页应回到新用户流程（V-10 的「设定目标」引导卡）；
                 // 等提示条播完再切 Tab，保证用户能看到「已清空」。
                 openLearnAfterToast = ok
@@ -173,6 +176,15 @@ internal fun MeScreen(
                     onDismiss = { sheet = null },
                     onMinuteSelected = onReminderMinute,
                 )
+
+                MeSheet.Contact -> ContactSheet(
+                    support = state.config.support,
+                    displayName = state.displayName,
+                    level = state.goal?.level,
+                    links = links,
+                    onDismiss = { sheet = null },
+                    onMissing = { message -> toast = message },
+                )
             }
         }
         if (confirmClear) {
@@ -187,10 +199,10 @@ internal fun MeScreen(
             )
         }
         Toast(
-            message = demoToast.orEmpty(),
-            visible = demoToast != null,
+            message = toast.orEmpty(),
+            visible = toast != null,
             onDismiss = {
-                demoToast = null
+                toast = null
                 if (openLearnAfterToast) {
                     openLearnAfterToast = false
                     // 先切到学习 Tab；再调一次让它清空自己的返回栈回到根页
@@ -329,6 +341,14 @@ private fun MeMenu(state: MeUiState, nav: Navigator, onOpen: (MeSheet) -> Unit) 
             value = s.format("profile.me.row.favorites_value", state.favorites),
             onClick = { nav.go(Route.PointsRoute(level, FAVORITE_KIND)) },
         )
+        // IM 一期：support 全空时整行不出现（不内置聊天，只做深链）。
+        if (state.config.support.any) {
+            MenuRow(
+                icon = EIcons.Wa,
+                label = s["profile.me.row.contact"],
+                onClick = { onOpen(MeSheet.Contact) },
+            )
+        }
         MenuRow(
             icon = EIcons.Globe,
             label = s["profile.me.row.language"],

@@ -16,16 +16,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.designsystem.components.basic.Chip
 import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.button.PrimaryButton
+import com.echinese.core.designsystem.components.overlay.Toast
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -33,30 +41,60 @@ import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.formatDaysLeft
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.slot.HomeModule
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.Registry
+import com.echinese.core.model.config.AppConfig
+import com.echinese.core.model.config.HomeModuleConfig
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.study.Goal
 import com.echinese.core.model.course.PlayIds
+import com.echinese.feature.learn.home.LocalHomeModuleFeedback
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** P05 首页：整页只读 [StudyHomeUiState]；点击只调 [Navigator]，仓库写入都在别的页面。 */
 @Composable
-internal fun StudyHomeScreen(state: StudyHomeUiState, nav: Navigator) {
+internal fun StudyHomeScreen(
+    state: StudyHomeUiState,
+    nav: Navigator,
+    homeModules: List<HomeModule> = emptyList(),
+    config: ConfigRepository? = null,
+) {
     val t = LocalTokens.current
     val goal = state.goal
-    Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
-        when {
-            !state.loaded -> Unit
-            goal == null -> GoalGuide(Modifier.align(Alignment.Center), nav)
-            state.courseMissing || state.courseId.isEmpty() -> NoCourse(goal.level, Modifier.align(Alignment.Center))
-            else -> StudyHomeList(state, goal, nav)
+    val modules = remember(homeModules) { Registry(homeModules) }
+    // 没有 config（预览 / 单测直接渲染）时用内置默认配置，保证 collectAsState 无条件执行。
+    val fallbackConfig = remember { MutableStateFlow(AppConfig()) }
+    val appConfig by (config?.config ?: fallbackConfig).collectAsState()
+    var toast by remember { mutableStateOf<String?>(null) }
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(
+            LocalHomeModuleFeedback provides { message -> toast = message },
+        ) {
+            Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
+                when {
+                    !state.loaded -> Unit
+                    goal == null -> GoalGuide(Modifier.align(Alignment.Center), nav)
+                    state.courseMissing || state.courseId.isEmpty() -> NoCourse(goal.level, Modifier.align(Alignment.Center))
+                    else -> StudyHomeList(state, goal, nav, modules, appConfig.homeModules)
+                }
+            }
         }
+        Toast(message = toast.orEmpty(), visible = toast != null, onDismiss = { toast = null })
     }
 }
 
 @Composable
-private fun StudyHomeList(state: StudyHomeUiState, goal: Goal, nav: Navigator) {
+private fun StudyHomeList(
+    state: StudyHomeUiState,
+    goal: Goal,
+    nav: Navigator,
+    modules: Registry<HomeModule>,
+    moduleConfigs: List<HomeModuleConfig>,
+) {
     val t = LocalTokens.current
+    val pageModules = moduleConfigs.mapNotNull { cfg -> modules[cfg.type]?.let { it to cfg } }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -87,6 +125,14 @@ private fun StudyHomeList(state: StudyHomeUiState, goal: Goal, nav: Navigator) {
         }
         state.unit?.let { unit ->
             item { UnitCard(courseId = state.courseId, unit = unit, nav = nav) }
+        }
+        // 首页模块按 AppConfig.homeModules 的顺序排在列表末尾；配置里没注册的类型已在 pageModules 里丢掉。
+        if (pageModules.isNotEmpty()) {
+            item(key = "home-modules") {
+                Column(verticalArrangement = Arrangement.spacedBy(t.spacing.md)) {
+                    pageModules.forEach { (module, cfg) -> module.Content(cfg.config, nav) }
+                }
+            }
         }
     }
 }

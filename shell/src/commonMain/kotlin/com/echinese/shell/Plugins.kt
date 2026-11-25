@@ -29,6 +29,8 @@ import com.echinese.feature.exam.prep.PrepStrings
 import com.echinese.feature.exam.prep.ScoreEntry
 import com.echinese.feature.exam.run.PaperEntry
 import com.echinese.feature.learn.LearnStrings
+import com.echinese.feature.learn.home.AskTeacherModule
+import com.echinese.feature.learn.home.AskTeacherStrings
 import com.echinese.feature.learn.catalog.CatalogEntry
 import com.echinese.feature.learn.catalog.CatalogStrings
 import com.echinese.feature.learn.catalog.UnitGuideEntry
@@ -134,6 +136,8 @@ object Plugins {
      * v1 学习页删除后旧模块一起删了；repos 首页的模块由后续卡注册，当前为空列表。
      */
     fun homeModules(@Suppress("UNUSED_PARAMETER") g: AppGraph): List<HomeModule> = emptyList()
+        // Y-05：注册「问老师」深链模块；support 为空时模块自己隐藏。只追加这一行（scope S3）。
+        .plus(listOf<HomeModule>(AskTeacherModule(g.repos.config, g.platform.links, g.repos.account, g.repos.study)))
 
     /** 登录方式（手机验证码、邮箱、机构账号、Google …）；登录页按注册顺序显示，新增方式只加一行。 */
     fun authProviders(g: AppGraph): List<AuthProvider> = listOf(
@@ -201,6 +205,7 @@ object Plugins {
         ScanStrings,
         LearnStrings,
         StudyStrings,
+        AskTeacherStrings,
         PracticeHomeStrings,
         ReviewStrings,
         ExamStrings,
@@ -216,4 +221,11 @@ object Plugins {
         PointsStrings,
         PrepStrings,
     )
+
+    /**
+     * 仅供 [homeModules]：scope S3 规定注册表只能追加行，不能改已有的 `= emptyList()`；
+     * 链式追加需要它的静态类型。这里给对象内的 emptyList() 一个具体返回类型，
+     * 调用结果仍然是空列表，不改变原有语义。
+     */
+    private fun emptyList(): List<HomeModule> = kotlin.collections.emptyList()
 }

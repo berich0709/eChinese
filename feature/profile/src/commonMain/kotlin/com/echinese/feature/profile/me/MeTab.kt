@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalUriHandler
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.Repositories
@@ -53,11 +54,14 @@ class MeTab(
             MeModel(repos, account, settings, repository, clock)
         }
         val state by model.state.collectAsState(MeUiState())
+        val uriHandler = LocalUriHandler.current
+        val links = remember(uriHandler) { UriHandlerLinks(uriHandler) }
         val scope = rememberCoroutineScope()
         MeScreen(
             state = state,
             nav = nav,
             demo = repos.demo,
+            links = links,
             onUiLang = { lang -> scope.launch { model.selectUiLang(lang) } },
             onExplainLang = { lang -> scope.launch { model.selectExplainLang(lang) } },
             onPinyinDisplay = { value -> scope.launch { model.selectPinyinDisplay(value) } },
