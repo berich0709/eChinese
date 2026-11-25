@@ -5,10 +5,6 @@ import kotlinx.coroutines.flow.flowOf
 import com.echinese.core.model.account.LearningGoal
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.account.UserSettings
-import com.echinese.core.model.classroom.Assignment
-import com.echinese.core.model.classroom.ClassInfo
-import com.echinese.core.model.classroom.Notice
-import com.echinese.core.model.classroom.ScheduledExam
 import com.echinese.core.model.commerce.Entitlement
 import com.echinese.core.model.commerce.Offer
 import com.echinese.core.model.config.AppConfig
@@ -115,19 +111,6 @@ interface EntitlementRepository {
     suspend fun redeem(code: String): RedeemResult
 }
 
-sealed interface JoinResult {
-    data class Joined(val classInfo: ClassInfo) : JoinResult
-    data class Failed(val messageKey: String) : JoinResult
-}
-
-interface ClassRepository {
-    fun classes(): Flow<List<ClassInfo>>
-    fun assignments(classId: String): Flow<List<Assignment>>
-    fun scheduledExams(classId: String): Flow<List<ScheduledExam>>
-    fun notices(classId: String): Flow<List<Notice>>
-    suspend fun join(code: String): JoinResult
-}
-
 interface ConfigRepository {
     val config: StateFlow<AppConfig>
 }
@@ -163,7 +146,6 @@ data class Repositories(
     val account: AccountRepository,
     val settings: SettingsRepository,
     val entitlements: EntitlementRepository,
-    val classes: ClassRepository,
     val config: ConfigRepository,
     val downloads: DownloadRepository,
 )

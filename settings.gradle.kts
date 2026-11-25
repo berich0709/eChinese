@@ -33,6 +33,6 @@ include(
     ":engine:step", ":engine:scoring", ":engine:lesson", ":engine:exam",
     ":interactions:objective", ":interactions:cards", ":interactions:speaking",
     ":feature:account", ":feature:learn", ":feature:practice", ":feature:exam",
-    ":feature:class", ":feature:commerce", ":feature:profile",
+    ":feature:commerce", ":feature:profile",
     ":shell", ":androidApp",
 )

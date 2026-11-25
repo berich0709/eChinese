@@ -19,24 +19,10 @@ class ScanFlowTest {
     }
 
     @Test
-    fun `join link joins the class`() = runTest {
-        val (repos, flow) = setup()
-        assertEquals(ScanAction.Joined, flow.handle("https://echinese.app/join/JAYA-HSK4-2711"))
-        assertTrue(repos.classes.classes().first().any { it.id == "c-jaya-hsk4" })
-    }
-
-    @Test
     fun `redeem link activates the entitlement`() = runTest {
         val (repos, flow) = setup()
         assertEquals(ScanAction.Redeemed, flow.handle("echinese://redeem/HSK4-MOCK-2026"))
         assertTrue(repos.entitlements.entitlements.value.any { it.id == "en-hsk4-mock" })
-    }
-
-    @Test
-    fun `raw class code joins the class`() = runTest {
-        val (repos, flow) = setup()
-        assertEquals(ScanAction.Joined, flow.handle("jaya-hsk4-2711"))
-        assertTrue(repos.classes.classes().first().any { it.id == "c-jaya-hsk4" })
     }
 
     @Test
@@ -72,7 +58,6 @@ class ScanFlowTest {
             "https://echinese.app/course/hsk2" to Route.CourseRoute("hsk2"),
             "echinese://lesson/hsk2/u1/ls1" to Route.LessonRoute("hsk2", "u1", "ls1"),
             "https://echinese.app/paper/pp-hsk4-m1?mode=practice" to Route.PaperRoute("pp-hsk4-m1", "practice"),
-            "echinese://assignment/as-1" to Route.AssignmentRoute("as-1"),
         )
         for ((uri, route) in cases) {
             assertEquals(ScanAction.Go(route), flow.handle(uri), "链接 $uri 应解析为 $route")

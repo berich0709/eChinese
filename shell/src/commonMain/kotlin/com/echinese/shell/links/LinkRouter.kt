@@ -24,12 +24,10 @@ class LinkRouter(private val handlers: List<RouteHandler>) {
     }
 }
 
-/** 内置链接：join / redeem / course / lesson / paper / assignment。 */
+/** 内置链接：redeem / course / lesson / paper。 */
 fun builtInLinkHandlers(): List<RouteHandler> = listOf(
-    JoinLinkHandler,
     RedeemLinkHandler,
     CourseLinkHandler,
     LessonLinkHandler,
     PaperLinkHandler,
-    AssignmentLinkHandler,
 )

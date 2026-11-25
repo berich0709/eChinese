@@ -18,7 +18,6 @@ import com.echinese.feature.account.onboard.OnboardStrings
 import com.echinese.feature.account.onboard.PlanResultEntry
 import com.echinese.feature.account.onboarding.OnboardingStrings
 import com.echinese.feature.account.onboarding.WelcomeEntry
-import com.echinese.feature.classroom.ClassStrings
 import com.echinese.feature.commerce.CommerceStrings
 import com.echinese.feature.commerce.unlock.UnlockEntry
 import com.echinese.feature.exam.ExamStrings
@@ -207,7 +206,6 @@ object Plugins {
         ExamStrings,
         QuickCheckStrings,
         CommerceStrings,
-        ClassStrings,
         ProfileStrings,
         MeStrings,
         AccountStrings,

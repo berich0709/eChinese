@@ -75,14 +75,12 @@ class LinkRouterTest {
     }
 
     @Test
-    fun `内置 handler 覆盖六种链接`() {
-        assertEquals(6, builtInLinkHandlers().size)
+    fun `内置 handler 覆盖四种链接`() {
+        assertEquals(4, builtInLinkHandlers().size)
         val router = LinkRouter(builtInLinkHandlers())
-        assertEquals(Route.JoinClassRoute("A"), router.route("echinese://join/a"))
         assertEquals(Route.RedeemRoute("B"), router.route("echinese://redeem/b"))
         assertEquals(Route.CourseRoute("c"), router.route("echinese://course/c"))
         assertEquals(Route.LessonRoute("c", "n", "l"), router.route("echinese://lesson/c/n/l"))
         assertEquals(Route.PaperRoute("p"), router.route("echinese://paper/p"))
-        assertEquals(Route.AssignmentRoute("d"), router.route("echinese://assignment/d"))
     }
 }

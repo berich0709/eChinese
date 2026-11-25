@@ -2,13 +2,11 @@ package com.echinese.core.data.mock
 
 import com.echinese.core.model.commerce.ALL_SCOPE
 import com.echinese.core.data.api.AccountRepository
-import com.echinese.core.data.api.ClassRepository
 import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.DownloadRepository
 import com.echinese.core.data.api.DownloadState
 import com.echinese.core.data.api.DownloadTask
 import com.echinese.core.data.api.EntitlementRepository
-import com.echinese.core.data.api.JoinResult
 import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.LearningRepository
 import com.echinese.core.data.api.RedeemResult
@@ -21,10 +19,6 @@ import com.echinese.core.model.Langs
 import com.echinese.core.model.account.LearningGoal
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.account.UserSettings
-import com.echinese.core.model.classroom.Assignment
-import com.echinese.core.model.classroom.ClassInfo
-import com.echinese.core.model.classroom.Notice
-import com.echinese.core.model.classroom.ScheduledExam
 import com.echinese.core.model.commerce.Entitlement
 import com.echinese.core.model.commerce.Offer
 import com.echinese.core.model.config.AppConfig
@@ -135,11 +129,7 @@ class MockSettingsRepository(initial: UserSettings = UserSettings(currentCourseI
 
 @Serializable
 private data class ClassroomData(
-    val classes: List<ClassInfo>,
-    val assignments: List<Assignment>,
-    val exams: List<ScheduledExam>,
-    val notices: List<Notice>,
-    val joinCodes: Map<String, String>,
+    // classroom.json 里的班级、作业、考试、通知、加入码随班级模块删除（标签 class-module-v1），只读兑换码与报价
     val redeemCodes: Map<String, Entitlement>,
     val offers: List<Offer>,
 )
@@ -153,25 +143,6 @@ class MockEntitlementRepository(initial: List<Entitlement> = emptyList()) : Enti
         val e = classroom.redeemCodes[code.trim().uppercase()] ?: return RedeemResult.Failed("commerce.redeem_invalid")
         entitlements.value = entitlements.value + e
         return RedeemResult.Success(e)
-    }
-}
-
-/** [account]：加入班级成功后把机构写进会话（真实后端会返回更新后的会话），班级 Tab 随之出现。 */
-class MockClassRepository(joined: Boolean = true, private val account: MockAccountRepository? = null) : ClassRepository {
-    private val mine = MutableStateFlow(if (joined) classroom.classes else emptyList())
-    override fun classes(): Flow<List<ClassInfo>> = mine
-    override fun assignments(classId: String): Flow<List<Assignment>> = MutableStateFlow(classroom.assignments.filter { it.classId == classId })
-    override fun scheduledExams(classId: String): Flow<List<ScheduledExam>> = MutableStateFlow(classroom.exams.filter { it.classId == classId })
-    override fun notices(classId: String): Flow<List<Notice>> = MutableStateFlow(classroom.notices.filter { it.classId == classId })
-    override suspend fun join(code: String): JoinResult {
-        val id = classroom.joinCodes[code.trim().uppercase()] ?: return JoinResult.Failed("class.join_invalid")
-        val c = classroom.classes.first { it.id == id }
-        mine.value = (mine.value + c).distinctBy { it.id }
-        account?.let { acc ->
-            val s = acc.session.value ?: Session("u-guest", guest = true)
-            acc.session.value = s.copy(orgIds = (s.orgIds + c.orgId).distinct())
-        }
-        return JoinResult.Joined(c)
     }
 }
 
@@ -258,7 +229,6 @@ private fun mockRepositoriesWith(
         firstRunSettings(languageTag, UserSettings(currentCourseId = "hsk2")),
     ),
     entitlements = MockEntitlementRepository(),
-    classes = MockClassRepository(joinedClass, account),
     config = MockConfigRepository(),
     downloads = MockDownloadRepository(),
 )

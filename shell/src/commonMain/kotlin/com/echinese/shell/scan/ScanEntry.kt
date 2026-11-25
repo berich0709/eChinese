@@ -47,12 +47,6 @@ class ScanEntry(
                     nav.go(action.route)
                 }
 
-                ScanAction.Joined -> {
-                    state = state.copy(busy = false, messageKey = "scan.toast.joined")
-                    delay(SUCCESS_TOAST_MILLIS)
-                    nav.back()
-                    nav.switchTab("class")
-                }
 
                 ScanAction.Redeemed -> {
                     state = state.copy(busy = false, messageKey = "scan.toast.redeemed")

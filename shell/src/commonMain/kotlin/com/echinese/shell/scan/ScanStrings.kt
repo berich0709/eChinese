@@ -13,7 +13,6 @@ object ScanStrings : StringTable {
         "scan.join" to "Gabung",
         "scan.processing" to "Memproses...",
         "scan.invalid" to "Kode tidak valid.",
-        "scan.toast.joined" to "Berhasil bergabung dengan kelas.",
         "scan.toast.redeemed" to "Kode berhasil diaktifkan.",
     )
     override val en = mapOf(
@@ -24,7 +23,6 @@ object ScanStrings : StringTable {
         "scan.join" to "Join",
         "scan.processing" to "Processing...",
         "scan.invalid" to "That code is invalid.",
-        "scan.toast.joined" to "Joined the class.",
         "scan.toast.redeemed" to "Code activated.",
     )
     override val zh = mapOf(
@@ -35,7 +33,6 @@ object ScanStrings : StringTable {
         "scan.join" to "加入",
         "scan.processing" to "处理中...",
         "scan.invalid" to "无效的码",
-        "scan.toast.joined" to "已加入班级",
         "scan.toast.redeemed" to "兑换成功",
     )
 }

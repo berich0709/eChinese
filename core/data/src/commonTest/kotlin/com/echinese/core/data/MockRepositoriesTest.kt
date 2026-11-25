@@ -1,6 +1,5 @@
 package com.echinese.core.data
 
-import com.echinese.core.data.api.JoinResult
 import com.echinese.core.data.api.RedeemResult
 import com.echinese.core.data.mock.MockCourseRepository
 import com.echinese.core.data.mock.mockRepositories
@@ -54,12 +53,10 @@ class MockRepositoriesTest {
         assertEquals(3, repos.papers.paper("pp-hsk4-m1").sections.size)
     }
 
-    @Test fun 兑换码与加入班级() = runTest {
+    @Test fun 兑换码() = runTest {
         assertIs<RedeemResult.Success>(repos.entitlements.redeem("hsk4-mock-2026"))
         assertIs<RedeemResult.Failed>(repos.entitlements.redeem("NOPE"))
         assertEquals(1, repos.entitlements.entitlements.value.size)
-        assertIs<JoinResult.Joined>(repos.classes.join("JAYA-HSK4-2711"))
-        assertEquals(3, repos.classes.assignments("c-jaya-hsk4").first().size)
     }
 
     @Test fun 学习事件累计XP与错题() = runTest {
@@ -91,10 +88,4 @@ class MockRepositoriesTest {
         assertEquals(230, papers.predictedScore("HSK 4").first())
     }
 
-    @Test fun 加入班级后会话带上机构() = runTest {
-        val fresh = mockRepositories(FakeClock(), joinedClass = false)
-        assertEquals(null, fresh.account.session.value)
-        assertTrue(fresh.classes.join("jaya-hsk4-2711") is JoinResult.Joined)
-        assertEquals(listOf("org-jaya"), fresh.account.session.value?.orgIds)
-    }
 }

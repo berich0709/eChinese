@@ -46,8 +46,6 @@ sealed interface Route {
     /** 快速水平测试（[count] 道题，默认 5）：没有保存进度的演示账号登录后自动进入，按结果设定学习起点。 */
     @Serializable @SerialName("quick_check") data class QuickCheckRoute(val count: Int = 5) : Route
     // 班级
-    @Serializable @SerialName("join_class") data class JoinClassRoute(val code: String) : Route
-    @Serializable @SerialName("assignment") data class AssignmentRoute(val assignmentId: String) : Route
     // 付费
     @Serializable @SerialName("unlock") data class UnlockRoute(val offerIds: List<String>) : Route
     @Serializable @SerialName("redeem") data class RedeemRoute(val code: String) : Route

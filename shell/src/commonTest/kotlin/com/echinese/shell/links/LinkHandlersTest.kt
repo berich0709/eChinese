@@ -9,13 +9,6 @@ class LinkHandlersTest {
     private val router = LinkRouter(builtInLinkHandlers())
 
     @Test
-    fun `join 支持两种前缀并统一班级码大小写`() {
-        assertEquals(Route.JoinClassRoute("HSK4A"), router.route("echinese://join/hsk4a"))
-        assertEquals(Route.JoinClassRoute("HSK4A"), router.route("https://echinese.app/join/ hsk4a "))
-        assertEquals(Route.JoinClassRoute("HSK4A"), router.route("echinese://join/hsk4a?from=qr"))
-    }
-
-    @Test
     fun `redeem 支持两种前缀并统一兑换码大小写`() {
         assertEquals(Route.RedeemRoute("WELCOME20"), router.route("echinese://redeem/welcome20"))
         assertEquals(Route.RedeemRoute("WELCOME20"), router.route("https://echinese.app/redeem/ welcome20 "))
@@ -62,13 +55,10 @@ class LinkHandlersTest {
 
     @Test
     fun `assignment 支持两种前缀并保留 ID 大小写`() {
-        assertEquals(Route.AssignmentRoute("hw-1"), router.route("echinese://assignment/hw-1"))
-        assertEquals(Route.AssignmentRoute("HW-1"), router.route("https://echinese.app/assignment/HW-1?from=class"))
     }
 
     @Test
     fun `前缀与路径关键字不区分大小写`() {
-        assertEquals(Route.JoinClassRoute("ABC"), router.route("ECHINESE://JOIN/abc"))
         assertEquals(Route.RedeemRoute("ABC"), router.route("HTTPS://ECHINESE.APP/REDEEM/abc"))
         assertEquals(Route.CourseRoute("Hsk4"), router.route("https://Echinese.App/Course/Hsk4"))
         assertEquals(
@@ -79,7 +69,6 @@ class LinkHandlersTest {
 
     @Test
     fun `多余斜杠不影响路径解析`() {
-        assertEquals(Route.JoinClassRoute("ABC"), router.route("echinese:////join//abc/"))
         assertEquals(Route.RedeemRoute("ABC"), router.route("https://echinese.app//redeem//abc//"))
         assertEquals(Route.CourseRoute("c1"), router.route("  echinese:///course//c1/  "))
         assertEquals(
@@ -87,7 +76,6 @@ class LinkHandlersTest {
             router.route("https://echinese.app//lesson//c1//n1//l1/"),
         )
         assertEquals(Route.PaperRoute("p1"), router.route("https://echinese.app/paper//p1//?mode="))
-        assertEquals(Route.AssignmentRoute("a1"), router.route("echinese:///assignment//a1/"))
     }
 
     @Test

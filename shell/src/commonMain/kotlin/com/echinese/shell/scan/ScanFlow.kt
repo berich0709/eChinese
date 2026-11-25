@@ -1,6 +1,5 @@
 package com.echinese.shell.scan
 
-import com.echinese.core.data.api.JoinResult
 import com.echinese.core.data.api.RedeemResult
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.model.route.Route
@@ -12,7 +11,6 @@ sealed interface ScanAction {
     data class Go(val route: Route) : ScanAction
 
     /** 班级码或 join 链接加入成功。 */
-    data object Joined : ScanAction
 
     /** 兑换码或 redeem 链接兑换成功。 */
     data object Redeemed : ScanAction
@@ -38,16 +36,12 @@ class ScanFlow(
         val route = links.route(text)
         if (route != null) return routeAction(route)
 
-        if (repos.classes.join(text) is JoinResult.Joined) return ScanAction.Joined
         if (repos.entitlements.redeem(text) is RedeemResult.Success) return ScanAction.Redeemed
         return ScanAction.Invalid
     }
 
     /** 链接解析成功后的动作：join / redeem 由本页执行，其余页面直接交给导航。 */
     private suspend fun routeAction(route: Route): ScanAction = when (route) {
-        is Route.JoinClassRoute ->
-            if (repos.classes.join(route.code) is JoinResult.Joined) ScanAction.Joined else ScanAction.Invalid
-
         is Route.RedeemRoute ->
             if (repos.entitlements.redeem(route.code) is RedeemResult.Success) ScanAction.Redeemed else ScanAction.Invalid
 
