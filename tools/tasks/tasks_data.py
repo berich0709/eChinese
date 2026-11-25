@@ -1697,9 +1697,10 @@ t(id="Z-12", ms="M15", title="首次启动皮肤取 AppConfig.defaultSkin（需�
   goal="首次启动（本机没保存过设置）时皮肤用服务端配置的 defaultSkin，而不是固定 jade；保存过设置后以本机为准。换国家默认皮肤不发版。",
   ctx=[PDOC,
        "core/data settings/FirstRunSettings.kt 的 firstRunSettings(languageTag, base, uiLangs)：加参数 defaultSkin: String = AppConfig().defaultSkin，返回 base.copy(..., skinId = defaultSkin)；DbSettingsRepository 与 AppGraph 里调用 firstRunSettings 的地方把 AppConfig 的 defaultSkin 传进去（AppGraph 用缓存里的 AppConfig：repos.config.config.value）",
-       "若 defaultSkin 既不是内置皮肤也不在 skinThemes 里，Skins.resolve 会回默认皮肤（已有），这里不用判断"],
+       "若 defaultSkin 既不是内置皮肤也不在 skinThemes 里，Skins.resolve 会回默认皮肤（已有），这里不用判断",
+       "评审第 1 轮更正（B 类，卡的取数方式不对）：AppGraph 构造时 repos 还没赋值、appConfigState 的初值是内置 AppConfig()，读不到缓存。改为方案 a：core/data config/CachedAppConfig.kt 暴露构造时已同步从 kv 读出的值 val cached: AppConfig（get() = current.value）；AppGraph 里 appConfigState 的初值用 appConfig.cached（appConfig 的声明类型改成 CachedAppConfig 或在 AppGraph 里保留一个 CachedAppConfig 引用），settingsRepository 构造时用 appConfig.cached.defaultSkin。首次安装没有缓存时仍是内置默认（jade），第二次启动起用服务端值——这是预期"],
   reqs=["改 firstRunSettings 与两处调用", "单测：首次启动取 defaultSkin；已保存设置不被覆盖"],
-  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**", "core/data/src/commonTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonTest/**"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/config/CachedAppConfig.kt", "core/data/src/commonTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonTest/**"],
   accept=["单测通过；./ci.sh 六项 0"])
 
 t(id="Z-13", ms="M15", title="推送消息可点击：带 route 的前台推送点了跳转（需求池 24）", module=DS, pkg="components/overlay", pre=["Y-06"],
