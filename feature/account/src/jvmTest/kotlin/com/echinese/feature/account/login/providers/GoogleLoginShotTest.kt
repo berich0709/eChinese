@@ -4,7 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
-import com.echinese.core.data.mock.content.MockAuthApi
+import com.echinese.core.data.mock.MockAuthApi
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
 import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX

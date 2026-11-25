@@ -22,7 +22,7 @@ import com.echinese.core.data.content.MockContentApi
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.data.db.createDatabase
 import com.echinese.core.data.mock.MockAccountRepository
-import com.echinese.core.data.mock.content.MockAuthApi
+import com.echinese.core.data.mock.MockAuthApi
 import com.echinese.core.data.mock.MockEntitlementRepository
 import com.echinese.core.data.mock.MockResumeStore
 import com.echinese.core.data.mock.MockSettingsRepository

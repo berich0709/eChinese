@@ -1,4 +1,4 @@
-package com.echinese.core.data.mock.content
+package com.echinese.core.data.mock
 
 import com.echinese.core.data.api.AuthApi
 import com.echinese.core.model.EJson

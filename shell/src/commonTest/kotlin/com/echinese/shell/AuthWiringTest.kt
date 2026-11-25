@@ -1,6 +1,6 @@
 package com.echinese.shell
 
-import com.echinese.core.data.mock.content.MockAuthApi
+import com.echinese.core.data.mock.MockAuthApi
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.feature.account.login.providers.GoogleProvider
 import kotlin.test.Test
