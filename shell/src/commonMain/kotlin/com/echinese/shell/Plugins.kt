@@ -11,6 +11,7 @@ import com.echinese.feature.account.onboard.GoalPlanEntry
 import com.echinese.feature.account.login.AccountStrings
 import com.echinese.feature.account.login.LoginEntry
 import com.echinese.feature.account.login.providers.EmailProvider
+import com.echinese.feature.account.login.providers.GoogleProvider
 import com.echinese.feature.account.login.providers.DemoAccountProvider
 import com.echinese.feature.account.login.providers.OrgAccountProvider
 import com.echinese.feature.account.login.providers.PhoneOtpProvider
@@ -139,6 +140,7 @@ object Plugins {
         DemoAccountProvider,
         PhoneOtpProvider("whatsapp"),
         PhoneOtpProvider("sms"),
+        GoogleProvider(g.platform.social, g.authApi),
         EmailProvider,
         OrgAccountProvider,
     )

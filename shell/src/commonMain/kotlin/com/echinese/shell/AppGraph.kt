@@ -5,6 +5,7 @@ import com.echinese.core.data.ai.MockAiService
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.AiService
 import com.echinese.core.data.api.AppConfigRepository
+import com.echinese.core.data.api.AuthApi
 import com.echinese.core.data.api.ConfigApi
 import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.DemoDataTools
@@ -21,6 +22,7 @@ import com.echinese.core.data.content.MockContentApi
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.data.db.createDatabase
 import com.echinese.core.data.mock.MockAccountRepository
+import com.echinese.core.data.mock.content.MockAuthApi
 import com.echinese.core.data.mock.MockEntitlementRepository
 import com.echinese.core.data.mock.MockResumeStore
 import com.echinese.core.data.mock.MockSettingsRepository
@@ -175,6 +177,12 @@ class AppGraph(
         config = configRepository,
         strings = uiStrings,
     )
+
+    /**
+     * 第三方登录与推送 token 登记的远端接口（Y-04）：Mock 阶段用演示实现，
+     * 后端联调时只把这一处换成 Ktor 实现，页面与 Provider 不变。
+     */
+    val authApi: AuthApi = MockAuthApi()
 
     /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
     val resume: LessonResumeStore = db?.let(::DbResumeStore) ?: MockResumeStore()

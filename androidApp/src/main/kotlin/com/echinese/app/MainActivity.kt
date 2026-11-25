@@ -24,6 +24,7 @@ import com.echinese.app.platform.AndroidRecorder
 import com.echinese.app.platform.AndroidSounds
 import com.echinese.app.platform.AndroidReminders
 import com.echinese.app.platform.AndroidShare
+import com.echinese.app.platform.AndroidSocialSignIn
 import com.echinese.app.platform.ReminderNotification
 import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
@@ -66,6 +67,10 @@ class MainActivity : ComponentActivity() {
     private val linksDelegate = lazy { AndroidLinks(this) }
     private val links by linksDelegate
 
+    // Google 登录（Y-04）：没配 GOOGLE_WEB_CLIENT_ID 时 available=false，登录页不显示按钮。
+    private val socialDelegate = lazy { AndroidSocialSignIn(this, crashReporter) }
+    private val social by socialDelegate
+
     private val graph by lazy {
         AppGraph(
             fakePlatform().copy(
@@ -79,6 +84,7 @@ class MainActivity : ComponentActivity() {
                 reminders = reminders,
                 share = share,
                 links = links,
+                social = social,
             ),
             mode = DataSourceMode.Demo,
             driver = AndroidSqliteDriver(EchineseDb.Schema, applicationContext, DB_NAME),

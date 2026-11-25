@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,6 +61,8 @@ fun LoginScreen(
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
+    // 平台 / 配置不可用的方式（没配 GOOGLE_WEB_CLIENT_ID、设备没有 Play 服务）整行不显示。
+    val visibleProviders = remember(providers) { providers.filter { it.enabled } }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -86,7 +89,7 @@ fun LoginScreen(
         when (state.stage) {
             LoginStage.Phone -> PhoneSection(
                 state = state,
-                providers = providers,
+                providers = visibleProviders,
                 onPhoneChange = onPhoneChange,
                 onSendCode = onSendCode,
             )
@@ -112,7 +115,7 @@ fun LoginScreen(
             OrDivider()
             OtherProviders(
                 state = state,
-                providers = providers,
+                providers = visibleProviders,
                 onOpenPassword = onOpenPassword,
                 onExternal = onExternal,
             )

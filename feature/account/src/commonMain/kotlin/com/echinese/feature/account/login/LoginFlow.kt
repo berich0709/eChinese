@@ -73,8 +73,14 @@ fun loginTitleKey(reason: String): String = when (reason) {
 class LoginFlow(
     reason: String,
     private val account: AccountRepository,
-    private val providers: List<AuthProvider>,
+    providers: List<AuthProvider>,
 ) {
+    /**
+     * 本设备可用的登录方式：enabled=false（没配 Google client id、平台不支持）的直接不进入列表，
+     * 页面不显示，[activeProvider] 也查不到。
+     */
+    val providers: List<AuthProvider> = providers.filter { it.enabled }
+
     private val _state = MutableStateFlow(LoginUiState(reason = reason))
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
 
