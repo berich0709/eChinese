@@ -1603,6 +1603,23 @@ t(id="W-01", ms="M14", title="删除未注册的旧界面与只服务旧路径�
                "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonTest/**", "shell/src/jvmTest/**"],
   accept=["./ci.sh rules / build / test / lint / scope 全 0；./ci.sh shot :shell W-01 0（整机截图不回退）", "报告里的删除清单"])
 
+
+t(id="W-04", ms="M14", title="页面与 shell 切到唯一容器：不再引用旧 Repositories", module=LRN, pkg="lesson", pre=["W-01"], registry_edit=True,
+  goal="W-03 已把账号、设置、权益、配置、学习事件、查词、播放收进唯一容器（RepositoriesV2 的 account / settings / entitlements / config / strings / events / lookup / play）。本卡让所有页面、Entry、Tab、shell 只用它；两个课时入口合成一个 LessonEntry。做完后除 AppGraph 外没有任何文件 import com.echinese.core.data.api.Repositories。",
+  ctx=[WDOC,
+       "契约（core/data api/RepositoriesV2.kt，只读）：RepositoriesV2(syllabus, courses, study, speech, demo, play: PlayRepository, events: LearningEvents, lookup: DictionaryRepository, account, settings, entitlements, config: ConfigRepository, strings)；PlayRepository { lesson(playId): Lesson?; paper(paperId): Paper? }（取不到返回 null）。AppGraph 的 g.v2 已是完整容器（暂时由旧容器的实例与桥接填充）",
+       "现在仍 import 旧容器的 13 个文件：feature/account login/LoginEntry；feature/commerce unlock/UnlockEntry；feature/exam quick/QuickCheckEntry、QuickCheckLogic、run/PaperEntry；feature/learn lesson/LessonEntry、LessonEntryModel、LessonRouteEntry、V2Completion；feature/practice session/ReviewEntry；shell scan/ScanEntry、ScanFlow（+ ScanFlowTest）",
+       "改法：构造参数改收 RepositoriesV2（或其中单个仓库，优先单个——更好测）；repos.courses.lesson(id) → repos.play.lesson(id)（null 时显示现有的错误 / 空态）；repos.papers.paper(id) → repos.play.paper(id)；repos.account / settings / entitlements / config → 容器同名字段；repos.learning.record → repos.events.record；旧 completeNode（路径节点完成）删掉——课进度已经由完成页写学习记录",
+       "课时入口：LessonRouteEntry + LessonEntry（旧）合成一个 lesson/LessonEntry.kt（类名 LessonEntry，路由仍是 Route.LessonRoute，播放 id 在 lessonId 字段；W-06 再改成 PlayRoute）；LessonEntryModel、V2Completion 并入或改名为 LessonCompletion（文件名、类名里不出现 V2）",
+       "ReviewEntry：现在没有入口（W-01 删了旧练习 Tab）。本卡先切到新容器：repos.learning.practiceLesson(source) 改为 repos.play.lesson(PlayIds 的复习来源)——如果 PlayIds 没有复习来源，就保持调用旧 practiceLesson 但从 g.repos.learning 取（只此一处，报告里写明，W-05 收口）",
+       "shell/Plugins.kt：所有 g.repos.xxx 改为 g.v2.xxx；LessonRouteEntry 行改为 LessonEntry；构造签名跟着各 Entry 改；Tab 的 StudyTab(…, g.repos.config) → g.v2.config，MeTab(g.v2, g.repos.account, g.repos.settings, …) → 只传 g.v2 或其字段",
+       "不要改 core/data、core/model、engine（只读或属 W-05）；AppGraph 只改 Plugins 需要的暴露字段（如有）"],
+  reqs=["13 个文件切到唯一容器；Plugins 全部改用 g.v2", "两个课时入口合并为 LessonEntry；去掉 V2 字样的类名 / 文件名（本卡涉及的）",
+        "测试跟着改；行为不变（整机截图与基线一致）",
+        "验收：grep -rln 'import com.echinese.core.data.api.Repositories$' feature shell/src/commonMain 只剩 shell/AppGraph.kt"],
+  extra_allow=["feature/*/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/scan/**", "shell/src/commonTest/**", "shell/src/jvmTest/**"],
+  accept=["./ci.sh rules / build / test / lint / scope 全 0；./ci.sh shot :shell W-04 0（整机截图不回退）", "grep 验收结果贴在报告里"])
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
