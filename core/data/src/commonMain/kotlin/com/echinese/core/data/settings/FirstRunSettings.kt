@@ -13,16 +13,21 @@ import com.echinese.core.model.config.AppConfig
  * [uiLangs] 是服务端 AppConfig 下发的可用界面语言（需求池 14）：调用方传入后，首次启动只接受
  * 列表里的语言——系统语言不在列表里时用列表中的印尼语（有的话），否则用第一个。服务端新增语言
  * （如 th）后，泰国设备把列表传进来就能直接落到泰语，不需要发版。
+ *
+ * 皮肤用服务端 AppConfig 的 [defaultSkin]（需求池 22）：换地区默认皮肤不发版。
+ * 这里不校验皮肤 id，内置皮肤与 skinThemes 都没有时由 Skins.resolve 回退默认皮肤。
  */
 fun firstRunSettings(
     languageTag: String,
     base: UserSettings = UserSettings(),
     uiLangs: List<LangCode> = AppConfig().uiLangs,
+    defaultSkin: String = AppConfig().defaultSkin,
 ): UserSettings {
     val uiLang = uiLangForLanguageTag(languageTag, uiLangs)
     return base.copy(
         uiLang = uiLang,
         explainLang = if (uiLang == Langs.ZH) Langs.ID else uiLang,
+        skinId = defaultSkin,
     )
 }
 

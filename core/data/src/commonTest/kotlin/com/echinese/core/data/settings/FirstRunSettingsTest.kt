@@ -2,6 +2,7 @@ package com.echinese.core.data.settings
 
 import com.echinese.core.model.Langs
 import com.echinese.core.model.account.UserSettings
+import com.echinese.core.model.config.AppConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -77,11 +78,30 @@ class FirstRunSettingsTest {
     }
 
     @Test
-    fun `系统语言以外的默认值保持不变`() {
+    fun `首次启动的皮肤取服务端 defaultSkin`() {
+        // 需求池 22：换地区默认皮肤只改服务端配置，客户端不发版。
+        assertEquals("batik", firstRunSettings("id", defaultSkin = "batik").skinId)
+        assertEquals("sky", firstRunSettings("zh", defaultSkin = "sky").skinId)
+    }
+
+    @Test
+    fun `不传 defaultSkin 时用 AppConfig 的默认皮肤`() {
+        assertEquals(AppConfig().defaultSkin, firstRunSettings("en").skinId)
+    }
+
+    @Test
+    fun `defaultSkin 不做校验，未知皮肤原样保留`() {
+        // 内置列表与 skinThemes 都没有的 id 交给 Skins.resolve 回退默认皮肤，这里不判断。
+        assertEquals("server-only", firstRunSettings("id", defaultSkin = "server-only").skinId)
+    }
+
+    @Test
+    fun `语言以外的默认值保持不变，皮肤以 defaultSkin 为准`() {
         val base = UserSettings(currentCourseId = "hsk1", skinId = "sky", dataSaver = true)
-        val settings = firstRunSettings("zh", base)
+        val settings = firstRunSettings("zh", base, defaultSkin = "batik")
         assertEquals("hsk1", settings.currentCourseId)
-        assertEquals("sky", settings.skinId)
         assertEquals(true, settings.dataSaver)
+        // 首次启动的皮肤由服务端配置决定，base 里的旧默认皮肤不再保留。
+        assertEquals("batik", settings.skinId)
     }
 }

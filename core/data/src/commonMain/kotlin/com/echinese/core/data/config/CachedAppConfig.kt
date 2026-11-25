@@ -26,6 +26,12 @@ class CachedAppConfig(
     /** 当前已知配置：缓存 → 默认值，远端成功后替换。 */
     private val current = MutableStateFlow(readCache() ?: AppConfig())
 
+    /**
+     * 构造时已经同步从 kv 读出的配置（没有缓存时是内置 [AppConfig]），供启动期就要取值的接线使用：
+     * 例如首次启动的默认皮肤。不 collect [config] 冷流也能拿到；远端成功后会随 [current] 更新。
+     */
+    val cached: AppConfig get() = current.value
+
     override val config: Flow<AppConfig> = flow {
         emit(current.value)
         val fresh = configFetchOrNull { api.appConfig() } ?: return@flow

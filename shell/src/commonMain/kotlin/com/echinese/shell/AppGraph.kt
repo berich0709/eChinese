@@ -4,7 +4,6 @@ import com.echinese.core.data.account.PersistentAccountRepository
 import com.echinese.core.data.ai.MockAiService
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.AiService
-import com.echinese.core.data.api.AppConfigRepository
 import com.echinese.core.data.api.AuthApi
 import com.echinese.core.data.api.ConfigApi
 import com.echinese.core.data.api.ConfigRepository
@@ -113,10 +112,11 @@ class AppGraph(
      * ui.strings.<lang> 与 app.config 都不在 StudyStore.clear() 清空的学习记录范围内，清进度不丢语言。
      */
     val uiStrings: UiStringsRepository = CachedUiStrings(configApi, store, appScope)
-    val appConfig: AppConfigRepository = CachedAppConfig(configApi, store)
-    /** 配置仓库是 StateFlow：由 appConfig 的冷流转成应用级热流，页面照旧 collect。 */
+    /** 具体类型暴露给启动期接线：构造时就能同步读到 kv 缓存（[CachedAppConfig.cached]）。 */
+    val appConfig: CachedAppConfig = CachedAppConfig(configApi, store)
+    /** 配置仓库是 StateFlow：由 appConfig 的冷流转成应用级热流，页面照旧 collect；初值直接用已读出的缓存。 */
     private val appConfigState: StateFlow<AppConfig> =
-        appConfig.config.stateIn(appScope, SharingStarted.Eagerly, AppConfig())
+        appConfig.config.stateIn(appScope, SharingStarted.Eagerly, appConfig.cached)
     private val configRepository: ConfigRepository = object : ConfigRepository {
         override val config: StateFlow<AppConfig> = appConfigState
     }
@@ -159,9 +159,18 @@ class AppGraph(
         PersistentAccountRepository(it, defaultAccount, appScope)
     } ?: defaultAccount
     private val settingsRepository: SettingsRepository = db?.let {
-        DbSettingsRepository(it, platform.device.languageTag, UserSettings(currentCourseId = firstRunCourseId))
+        DbSettingsRepository(
+            it,
+            platform.device.languageTag,
+            UserSettings(currentCourseId = firstRunCourseId),
+            defaultSkin = appConfig.cached.defaultSkin,
+        )
     } ?: MockSettingsRepository(
-        firstRunSettings(platform.device.languageTag, UserSettings(currentCourseId = firstRunCourseId)),
+        firstRunSettings(
+            platform.device.languageTag,
+            UserSettings(currentCourseId = firstRunCourseId),
+            defaultSkin = appConfig.cached.defaultSkin,
+        ),
     )
     private val entitlementsRepository: EntitlementRepository =
         if (mode == DataSourceMode.Demo) {

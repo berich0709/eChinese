@@ -121,6 +121,21 @@ class CachedConfigTest {
     }
 
     @Test
+    fun `cached 在构造时同步返回 kv 里的配置`() {
+        // Z-12：启动期接线（首次启动默认皮肤）不 collect 冷流，直接读构造时已同步读出的缓存。
+        val store = MemoryStudyStore().apply {
+            put(APP_CONFIG, json(AppConfig(defaultSkin = "batik")))
+        }
+
+        assertEquals("batik", CachedAppConfig(FakeConfigApi(), store).cached.defaultSkin)
+    }
+
+    @Test
+    fun `cached 没有缓存时返回内置默认配置`() {
+        assertEquals(AppConfig(), CachedAppConfig(FakeConfigApi(), MemoryStudyStore()).cached)
+    }
+
+    @Test
     fun `refresh 会拉远端并更新缓存`() = runTest {
         val store = MemoryStudyStore()
         val api = FakeConfigApi(appConfig = AppConfig(region = "TH", support = SupportContact(whatsapp = "+66")))
