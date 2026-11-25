@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.UriHandler
 import com.echinese.core.designsystem.components.overlay.BottomSheet
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
@@ -121,22 +120,6 @@ internal object ContactLinks {
     }
 
     private const val HEX = "0123456789ABCDEF"
-}
-
-/**
- * 把 Compose 的 [UriHandler] 适配成 [Links]，供「我的」页使用。
- *
- * 为什么不用 `g.platform.links`：`MeTab` 的注册行在 shell/Plugins.kt，本卡只允许追加注册行、
- * 不允许改已有行，所以拿不到 PlatformServices；UriHandler 在 Android 上同样是 ACTION_VIEW，
- * 行为一致。打开失败（没有对应 App）返回 false，由面板提示。
- */
-internal class UriHandlerLinks(private val handler: UriHandler) : Links {
-    override fun open(url: String): Boolean = try {
-        handler.openUri(url)
-        true
-    } catch (e: Exception) {
-        false
-    }
 }
 
 private fun channelIcon(type: String) = when (type) {

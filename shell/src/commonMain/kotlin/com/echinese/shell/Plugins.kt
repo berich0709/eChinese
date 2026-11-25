@@ -135,9 +135,10 @@ object Plugins {
      * 学习页底部模块（daily_quest / review_due …），需要数据的从 graph 取。
      * v1 学习页删除后旧模块一起删了；repos 首页的模块由后续卡注册，当前为空列表。
      */
-    fun homeModules(@Suppress("UNUSED_PARAMETER") g: AppGraph): List<HomeModule> = emptyList()
-        // Y-05：注册「问老师」深链模块；support 为空时模块自己隐藏。只追加这一行（scope S3）。
-        .plus(listOf<HomeModule>(AskTeacherModule(g.repos.config, g.platform.links, g.repos.account, g.repos.study)))
+    fun homeModules(g: AppGraph): List<HomeModule> = listOf(
+        // 「问老师」深链（需求池 18 一期）；AppConfig.support 为空时模块自己隐藏。
+        AskTeacherModule(g.repos.config, g.platform.links, g.repos.account, g.repos.study),
+    )
 
     /** 登录方式（手机验证码、邮箱、机构账号、Google …）；登录页按注册顺序显示，新增方式只加一行。 */
     fun authProviders(g: AppGraph): List<AuthProvider> = listOf(
@@ -155,7 +156,7 @@ object Plugins {
         StudyTab(g.repos, g.platform.clock, homeModules(g), g.repos.config),
         PracticeHomeTab(g.repos, g.platform.clock),
         PrepTab(g.repos, g.platform.clock),
-        MeTab(g.repos, g.repos.account, g.repos.settings, g.platform.clock),
+        MeTab(g.repos, g.repos.account, g.repos.settings, g.platform.clock, links = g.platform.links),
     )
 
     /** 二级页：一种 Route 一个页面。 */
@@ -222,10 +223,4 @@ object Plugins {
         PrepStrings,
     )
 
-    /**
-     * 仅供 [homeModules]：scope S3 规定注册表只能追加行，不能改已有的 `= emptyList()`；
-     * 链式追加需要它的静态类型。这里给对象内的 emptyList() 一个具体返回类型，
-     * 调用结果仍然是空列表，不改变原有语义。
-     */
-    private fun emptyList(): List<HomeModule> = kotlin.collections.emptyList()
 }

@@ -5,7 +5,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalUriHandler
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.Repositories
@@ -17,6 +16,8 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.platform.api.Clock
+import com.echinese.core.platform.api.Links
+import com.echinese.core.platform.api.NoopLinks
 import com.echinese.feature.profile.LocalConfigRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,8 @@ class MeTab(
     private val settings: SettingsRepository,
     private val clock: Clock,
     private val config: ConfigRepository? = null,
+    /** 打开外部链接（联系老师的 WhatsApp / LINE / 邮箱）。 */
+    private val links: Links = NoopLinks,
 ) : TabEntry {
     override val type = "me"
     override val labelKey = "profile.me.tab"
@@ -54,8 +57,6 @@ class MeTab(
             MeModel(repos, account, settings, repository, clock)
         }
         val state by model.state.collectAsState(MeUiState())
-        val uriHandler = LocalUriHandler.current
-        val links = remember(uriHandler) { UriHandlerLinks(uriHandler) }
         val scope = rememberCoroutineScope()
         MeScreen(
             state = state,
