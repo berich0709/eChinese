@@ -1,7 +1,9 @@
 package com.echinese.feature.exam.quick
 
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.LocalProgress
-import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.PaperRepository
+import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.model.content.Course
 import com.echinese.core.model.content.NodeTree
 import com.echinese.core.model.content.Step
@@ -98,11 +100,16 @@ internal fun firstLessonNodeId(tree: NodeTree): String? {
 }
 
 /** 载入定级卷、当前课程和第一课；失败时返回 null，页面显示可关闭的错误页而不是崩溃。 */
-internal suspend fun loadQuickCheckPlan(repos: Repositories, count: Int): QuickCheckPlan? = try {
-    val source = repos.papers.placementPaper()
-    val courses = repos.courses.courses(SUBJECT_ID).first()
-    val course = pickQuickCourse(courses, repos.settings.settings.value.currentCourseId)
-    val tree = course?.let { repos.courses.tree(it.id).first() }
+internal suspend fun loadQuickCheckPlan(
+    papers: PaperRepository,
+    courses: CourseRepository,
+    settings: SettingsRepository,
+    count: Int,
+): QuickCheckPlan? = try {
+    val source = papers.placementPaper()
+    val courseList = courses.courses(SUBJECT_ID).first()
+    val course = pickQuickCourse(courseList, settings.settings.value.currentCourseId)
+    val tree = course?.let { courses.tree(it.id).first() }
     QuickCheckPlan(
         paper = quickCheckPaper(source, count),
         courseId = course?.id.orEmpty(),
@@ -116,25 +123,26 @@ internal suspend fun loadQuickCheckPlan(repos: Repositories, count: Int): QuickC
 
 /** 跳过测试：直接把当前课程第一课设为起点，并把当前课程写回设置。 */
 internal suspend fun startQuickCheckFromFirstLesson(
-    repos: Repositories,
+    settings: SettingsRepository,
     localProgress: LocalProgress,
     plan: QuickCheckPlan,
 ): Boolean {
     val nodeId = plan.firstLessonNodeId ?: return false
     localProgress.startFrom(plan.courseId, nodeId)
-    repos.settings.update { it.copy(currentCourseId = plan.courseId) }
+    settings.update { it.copy(currentCourseId = plan.courseId) }
     return true
 }
 
 /** 交卷后：按服务端建议课程 / 起始节点设定本机进度；没有节点时退到该课程第一课。 */
 internal suspend fun applyQuickCheckOutcome(
-    repos: Repositories,
+    courses: CourseRepository,
+    settings: SettingsRepository,
     localProgress: LocalProgress,
     outcome: PlacementOutcome,
 ): Boolean {
-    val nodeId = outcome.startNodeId ?: firstLessonFor(repos, outcome.courseId) ?: return false
+    val nodeId = outcome.startNodeId ?: firstLessonFor(courses, outcome.courseId) ?: return false
     localProgress.startFrom(outcome.courseId, nodeId)
-    repos.settings.update { it.copy(currentCourseId = outcome.courseId) }
+    settings.update { it.copy(currentCourseId = outcome.courseId) }
     return true
 }
 
@@ -143,13 +151,13 @@ internal suspend fun applyQuickCheckOutcome(
  * 节点不是课时（例如测验）、没有 lessonId 或取不到课程树时返回 null，调用方退回学习路径。
  */
 internal suspend fun quickCheckLessonRoute(
-    repos: Repositories,
+    courses: CourseRepository,
     outcome: PlacementOutcome,
 ): Route.LessonRoute? {
     if (outcome.courseId.isBlank()) return null
-    val nodeId = outcome.startNodeId ?: firstLessonFor(repos, outcome.courseId) ?: return null
+    val nodeId = outcome.startNodeId ?: firstLessonFor(courses, outcome.courseId) ?: return null
     val node = try {
-        repos.courses.tree(outcome.courseId).first().nodes.firstOrNull { it.id == nodeId }
+        courses.tree(outcome.courseId).first().nodes.firstOrNull { it.id == nodeId }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -163,8 +171,8 @@ internal suspend fun quickCheckLessonRoute(
     return Route.LessonRoute(outcome.courseId, nodeId, lessonId)
 }
 
-private suspend fun firstLessonFor(repos: Repositories, courseId: String): String? = try {
-    firstLessonNodeId(repos.courses.tree(courseId).first())
+private suspend fun firstLessonFor(courses: CourseRepository, courseId: String): String? = try {
+    firstLessonNodeId(courses.tree(courseId).first())
 } catch (e: CancellationException) {
     throw e
 } catch (_: Exception) {

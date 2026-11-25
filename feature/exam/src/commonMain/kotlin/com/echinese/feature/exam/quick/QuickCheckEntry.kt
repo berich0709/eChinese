@@ -9,8 +9,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.LocalProgress
-import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.PaperRepository
+import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.model.ext.Navigator
@@ -40,7 +42,9 @@ import kotlin.reflect.KClass
  * 跳过时直接把当前课程第一课设为起点。作答页复用考试板块，计时 untimed、翻页 free。
  */
 class QuickCheckEntry(
-    private val repos: Repositories,
+    private val papers: PaperRepository,
+    private val courses: CourseRepository,
+    private val settings: SettingsRepository,
     private val exams: ExamRuntime,
     private val localProgress: LocalProgress,
 ) : ScreenEntry {
@@ -51,7 +55,7 @@ class QuickCheckEntry(
     override fun Content(route: Route, nav: Navigator) {
         val quickRoute = route as? Route.QuickCheckRoute ?: return
         val load by produceState(initialValue = QuickCheckLoad(), key1 = quickRoute.count) {
-            value = QuickCheckLoad(plan = loadQuickCheckPlan(repos, quickRoute.count), done = true)
+            value = QuickCheckLoad(plan = loadQuickCheckPlan(papers, courses, settings, quickRoute.count), done = true)
         }
         // 加载很快不显示占位；超过 150ms 才显示骨架，内容按 overlay.contentFadeMillis 淡入。
         ExamLoadingReveal(loaded = load.done, skeleton = { ExamLoadingSkeleton() }) {
@@ -60,7 +64,9 @@ class QuickCheckEntry(
                 plan == null -> QuickCheckStatusScreen("exam.quick.error", onClose = { nav.back() })
                 else -> QuickCheckFlow(
                     plan = plan,
-                    repos = repos,
+                    papers = papers,
+                    courses = courses,
+                    settings = settings,
                     exams = exams,
                     localProgress = localProgress,
                     nav = nav,
@@ -75,7 +81,9 @@ private data class QuickCheckLoad(val plan: QuickCheckPlan? = null, val done: Bo
 @Composable
 private fun QuickCheckFlow(
     plan: QuickCheckPlan,
-    repos: Repositories,
+    papers: PaperRepository,
+    courses: CourseRepository,
+    settings: SettingsRepository,
     exams: ExamRuntime,
     localProgress: LocalProgress,
     nav: Navigator,
@@ -92,7 +100,7 @@ private fun QuickCheckFlow(
     // 交卷后只请求一次定级结果；请求中是过渡页，失败时停在错误页（可关闭）。
     LaunchedEffect(result) {
         val finished = result ?: return@LaunchedEffect
-        if (outcome == null) outcome = loadQuickCheckOutcome(repos, finished)
+        if (outcome == null) outcome = loadQuickCheckOutcome(papers, finished)
     }
 
     val settled = outcome
@@ -102,7 +110,7 @@ private fun QuickCheckFlow(
             onStart = { started = true },
             onSkip = {
                 scope.launch {
-                    startQuickCheckFromFirstLesson(repos, localProgress, plan)
+                    startQuickCheckFromFirstLesson(settings, localProgress, plan)
                     nav.back()
                     nav.switchTab(QUICK_CHECK_LEARN_TAB)
                 }
@@ -114,8 +122,8 @@ private fun QuickCheckFlow(
             onStart = {
                 scope.launch {
                     // 结果页「开始学习」直接打开起点课时；起点不是课时（例如测验）时才回学习路径。
-                    val applied = applyQuickCheckOutcome(repos, localProgress, settled)
-                    val lesson = if (applied) quickCheckLessonRoute(repos, settled) else null
+                    val applied = applyQuickCheckOutcome(courses, settings, localProgress, settled)
+                    val lesson = if (applied) quickCheckLessonRoute(courses, settled) else null
                     nav.back()
                     if (lesson != null) nav.go(lesson) else nav.switchTab(QUICK_CHECK_LEARN_TAB)
                 }
@@ -172,10 +180,10 @@ private fun QuickCheckFlow(
 }
 
 private suspend fun loadQuickCheckOutcome(
-    repos: Repositories,
+    papers: PaperRepository,
     result: ExamResult,
 ): PlacementOutcome? = try {
-    repos.papers.placementOutcome(result.paperId, quickCheckSectionRates(result))
+    papers.placementOutcome(result.paperId, quickCheckSectionRates(result))
 } catch (e: CancellationException) {
     throw e
 } catch (_: Exception) {

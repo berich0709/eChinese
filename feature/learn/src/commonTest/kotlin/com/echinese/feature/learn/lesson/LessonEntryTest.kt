@@ -1,39 +1,89 @@
 package com.echinese.feature.learn.lesson
 
-import com.echinese.core.data.mock.mockRepositories
+import com.echinese.core.data.api.PlayRepository
+import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.content.Step
 import com.echinese.core.model.route.Route
-import com.echinese.core.platform.fake.FakeClock
+import com.echinese.core.model.v2.PlayIds
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class LessonEntryTest {
-    @Test
-    fun 副标题取父单元与节点的中文标题() = runTest {
-        val repos = mockRepositories(FakeClock())
+    private val playId: String = PlayIds.lesson("L-3-01")
 
-        val data = loadLessonEntry(repos, Route.LessonRoute(courseId = "hsk2", nodeId = "u3l3", lessonId = "ls-u3l3"))
+    private val lesson: Lesson = Lesson(
+        id = playId,
+        steps = listOf(
+            Step(
+                id = "word-1",
+                type = "word_card",
+                payload = buildJsonObject {
+                    put(
+                        "word",
+                        buildJsonObject {
+                            put("hanzi", "菜单")
+                            put("pinyin", "càidān")
+                            put(
+                                "meaning",
+                                buildJsonObject {
+                                    put("id", "menu")
+                                    put("en", "menu")
+                                    put("zh", "菜单")
+                                },
+                            )
+                        },
+                    )
+                },
+            ),
+        ),
+    )
+
+    private fun route(lessonId: String = playId) =
+        Route.LessonRoute(courseId = "hsk2", nodeId = PlayIds.NODE, lessonId = lessonId)
+
+    @Test
+    fun 副标题取大纲里父单元与本课的中文标题() = runTest {
+        val repos = lessonRepositories(lesson, lessonOutline(lessonId = "L-3-01"))
+
+        val data = loadLessonEntry(repos, route())
 
         assertEquals("在饭馆 · 点菜", data?.subtitle)
     }
 
     @Test
     fun 学到的词来自完整课时的词卡() = runTest {
-        val repos = mockRepositories(FakeClock())
+        val repos = lessonRepositories(lesson, lessonOutline(lessonId = "L-3-01"))
 
-        val data = loadLessonEntry(repos, Route.LessonRoute(courseId = "hsk2", nodeId = "u3l3", lessonId = "ls-u3l3"))
+        val data = loadLessonEntry(repos, route())
 
         assertEquals(listOf("菜单"), data?.learnedWords?.map { it.hanzi })
         assertEquals("càidān", data?.learnedWords?.single()?.pinyin)
     }
 
     @Test
-    fun 节点取不到时不显示副标题() = runTest {
-        val repos = mockRepositories(FakeClock())
+    fun 大纲里找不到本课时不显示副标题() = runTest {
+        val repos = lessonRepositories(lesson, lessonOutline(lessonId = "L-3-99"))
 
-        val data = loadLessonEntry(repos, Route.LessonRoute(courseId = "hsk2", nodeId = "missing", lessonId = "ls-u3l3"))
+        val data = loadLessonEntry(repos, route())
 
         assertNull(data?.subtitle)
+    }
+
+    @Test
+    fun 取不到课时时返回空而不是崩溃() = runTest {
+        val repos = lessonRepositories(lesson = lesson, outline = null).copy(play = NoPlayLesson)
+
+        assertNull(loadLessonEntry(repos, route()))
+    }
+
+    /** 内容取不到：PlayRepository 约定返回 null，页面保持加载态。 */
+    private object NoPlayLesson : PlayRepository {
+        override suspend fun lesson(playId: String): Lesson? = null
+        override suspend fun paper(paperId: String): Paper? = null
     }
 }

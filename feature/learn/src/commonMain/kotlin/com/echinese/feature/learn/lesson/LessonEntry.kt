@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import com.echinese.core.data.api.LessonResumeStore
-import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionSpec
@@ -29,6 +28,7 @@ import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.v2.PlayIds
 import com.echinese.core.platform.api.AudioPlayer
+import com.echinese.core.platform.api.Clock
 import com.echinese.engine.lesson.LessonResumeStats
 import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.lesson.LessonState
@@ -44,27 +44,26 @@ import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 
 /**
- * 课时页（[Route.LessonRoute]）宿主：按 lessonId 取课时、按课程树取副标题，再把播放、完成页与
- * 课末错题重做交给 [LessonFlow] / [LessonEntryModel]。中途关闭直接回路径；完成页的「继续」也回路径，
- * 路径因为 completeNode 的乐观进度已经刷新；有下一课时主按钮直接进去下一课（先回路径再压入新课，
- * 不会叠两层课时页）。
+ * 课时页（[Route.LessonRoute]）宿主：按 lessonId（v2 播放 id）取课时、按课程大纲取副标题，再把播放、
+ * 完成页与课末错题重做交给 [LessonFlow] / [LessonEntryModel]。中途关闭直接回来源页；完成页的「继续」回来源页，
+ * 有下一课时主按钮直接进去下一课（先回来源页再压入新课，不会叠两层课时页）。
  *
  * 首轮有错题时先显示过渡屏，点继续后以复习模式播放错题小课；完成进度在首轮结束时已经写好（B-4），
  * 整个流程结束后才显示完成页。
  *
  * [audio] 用于完成页点词发音；为空时（例如没有音频能力的宿主）完成页不显示发音图标。
- * [v2] 用于 v2 播放 id 的完成页数据（预计分数变化、学会的考点、课程大纲里的下一课）；v1 传 null。
  *
  * 快速测试（V-18，placement: 前缀的题组）走同一套播放器，走完最后一题不显示完成页：
- * 交卷（v2.study.submitPlacement）后弹掉本课，直接进入 P04 结果页（[Route.PlanResultRoute]）。
+ * 交卷（study.submitPlacement）后弹掉本课，直接进入 P04 结果页（[Route.PlanResultRoute]）。
  */
 class LessonEntry(
-    private val repos: Repositories,
+    private val repos: RepositoriesV2,
     private val runtime: LessonRuntime,
     /** 课时断点（E-06 接入「保存并退出 / 从上次的步骤继续」）。 */
     private val resume: LessonResumeStore,
+    /** 完成页的连续学习天数按设备时区算日历日（与今日计划同一口径）。 */
+    private val clock: Clock,
     private val audio: AudioPlayer? = null,
-    private val v2: RepositoriesV2? = null,
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.LessonRoute::class
 
@@ -75,8 +74,8 @@ class LessonEntry(
         var replay by remember { mutableStateOf(0) }
         // key 变化时连 produceState 的初始值一起重建：先回到加载态，播放器与完成页的临时状态全部丢弃。
         key(replay) {
-            val data by produceState<LessonEntryData?>(null, r.courseId, r.nodeId, r.lessonId, v2) {
-                value = loadLessonEntry(repos, r, resume, v2)
+            val data by produceState<LessonEntryData?>(null, r.courseId, r.nodeId, r.lessonId, repos) {
+                value = loadLessonEntry(repos, r, resume)
             }
             val loaded = data
             // 快速加载不显示占位：内容直接淡入；慢加载才显示骨架（见 LessonLoading.kt）。
@@ -93,7 +92,7 @@ class LessonEntry(
                         nav = nav,
                         resume = resume,
                         audio = audio,
-                        v2 = v2,
+                        clock = clock,
                         onReplay = { replay += 1 },
                     )
                 }
@@ -107,29 +106,28 @@ class LessonEntry(
 private fun LessonFlowView(
     data: LessonEntryData,
     route: Route.LessonRoute,
-    repos: Repositories,
+    repos: RepositoriesV2,
     runtime: LessonRuntime,
     nav: Navigator,
     resume: LessonResumeStore,
     audio: AudioPlayer?,
-    v2: RepositoriesV2?,
+    clock: Clock,
     onReplay: () -> Unit,
 ) {
-    // 今天的播放（PlayIds.today）完成页换成 P17 的今天完成页；其余仍是 engine:lesson 的课时完成页。
-    val isToday = v2 != null && PlayIds.parse(route.lessonId) is PlayIds.Target.Today
+    // 今天的播放（PlayIds.today）完成页换成 P17 的今天完成页；其余是 engine:lesson 的课时完成页。
+    val isToday = PlayIds.parse(route.lessonId) is PlayIds.Target.Today
     // 快速测试（V-18）：走完最后一题不显示完成页，交卷后进 P04 结果页。
-    val placement = remember(route.lessonId, v2) { v2?.let { placementPlayOf(route.lessonId) } }
-    val model = remember(route.courseId, route.lessonId, route.nodeId, data, resume, v2) {
+    val placement = remember(route.lessonId) { placementPlayOf(route.lessonId) }
+    val model = remember(route.courseId, route.lessonId, route.nodeId, data, resume, clock) {
         LessonEntryModel(
             repos = repos,
+            clock = clock,
             courseId = route.courseId,
-            nodeId = route.nodeId,
             lesson = data.lesson,
             subtitle = data.subtitle,
             resume = resume,
             resumeFrom = data.resumeFrom,
             resumeStats = data.resumeStats,
-            v2 = v2,
             catalog = runtime.catalog,
             fullLesson = data.fullLesson,
             scoreFrom = data.scoreFrom,
@@ -164,7 +162,7 @@ private fun LessonFlowView(
             // 进度偏移交给会话的 progressBefore：续播 = 断点前的步数，错题重做 = 首轮整课的步数
             // （进度条分母变成「首轮 + N」，B-3）。环节标签始终按整课显示（B-2）。
             val retrying = state.phase == LessonPhase.Retrying
-            // 引擎在走完最后一步的同一帧把播放器收掉，然后才回调 onFinished；完成写入（completeNode）
+            // 引擎在走完最后一步的同一帧把播放器收掉，然后才回调 onFinished；完成写入（完成页数据）
             // 还要等一两帧。这里在同一帧记下最后一题并画在播放器上层，避免中间露出一帧背景色。
             Box(Modifier.fillMaxSize()) {
                 runtime.Player(
@@ -186,13 +184,13 @@ private fun LessonFlowView(
                                 placementSubmitting = true
                                 if (lastFinished.value == null) lastFinished.value = result
                                 scope.launch {
-                                    submitPlacementPlay(v2, placement, result, data.fullLesson, runtime.catalog)
+                                    submitPlacementPlay(repos, placement, result, data.fullLesson, runtime.catalog)
                                     nav.back()
                                     nav.go(Route.PlanResultRoute)
                                 }
                             }
                         } else {
-                            // 同步记下最后一题（供同一帧的快照使用），再异步写进度、进完成页。
+                            // 同步记下最后一题（供同一帧的快照使用），再异步写完成页数据。
                             if (lastFinished.value == null) lastFinished.value = result
                             scope.launch { model.onFinished(result) }
                         }
@@ -222,7 +220,7 @@ private fun LessonFlowView(
             onContinue = { model.onStartRetry() },
         )
 
-        // 整个流程（含重做）走完：先等 completeNode 写完。期间继续显示最后一题，不露出整屏背景色。
+        // 整个流程（含重做）走完：先等完成页数据取好。期间继续显示最后一题，不露出整屏背景色。
         LessonPhase.Completing -> (lastFinished.value ?: state.result)?.let { result ->
             LessonSnapshot(
                 state = result,
@@ -254,26 +252,13 @@ private fun LessonFlowView(
                             onContinue = { nav.back() },
                         )
                     } else {
-                        val nextLesson = state.next
                         val nextCourse = state.nextCourseLesson
-                        val goNext: (() -> Unit)? = when {
-                            nextCourse != null -> {
-                                {
-                                    // 先弹掉本课，再进入下一课的课页（P08）；返回时不会叠两层课时页。
-                                    nav.back()
-                                    nav.go(Route.CourseLessonRoute(route.courseId, nextCourse.lessonId))
-                                }
+                        val goNext: (() -> Unit)? = nextCourse?.let {
+                            {
+                                // 先弹掉本课，再进入下一课的课页（P08）；返回时不会叠两层课时页。
+                                nav.back()
+                                nav.go(Route.CourseLessonRoute(route.courseId, it.lessonId))
                             }
-
-                            nextLesson != null -> {
-                                {
-                                    // v1：先弹掉本课，再进入下一课；返回时只回一层就到路径。
-                                    nav.back()
-                                    nav.go(Route.LessonRoute(route.courseId, nextLesson.nodeId, nextLesson.lessonId))
-                                }
-                            }
-
-                            else -> null
                         }
                         LessonDoneScreen(
                             state = result,
@@ -282,7 +267,7 @@ private fun LessonFlowView(
                             motion = motion,
                             onContinue = { nav.back() },
                             onSignUp = {
-                                // 先离开课时页（返回时停在路径上），再打开登录页保存进度
+                                // 先离开课时页（返回时停在来源页），再打开登录页保存进度
                                 nav.back()
                                 nav.go(Route.LoginRoute("save_progress"))
                             },
@@ -318,34 +303,31 @@ internal data class LessonEntryData(
     val learnedWords: List<LearnedWord> = emptyList(),
     /** 完整课时（未按断点裁剪）：完成页小测正确率与学到的词都看它。 */
     val fullLesson: Lesson = lesson,
-    /** 本课开始前的预计分数（v2）；v1 或取不到时为 null，完成页不显示预计分数卡。 */
+    /** 本课开始前的预计分数；取不到时为 null，完成页不显示预计分数卡。 */
     val scoreFrom: Int? = null,
 )
 
 /**
- * 课时 + 副标题 + 断点。副标题取课程树里父单元与节点的中文标题（如「在饭馆 · 点菜」）；
- * 节点、父单元或中文标题任一取不到就不显示，不影响课时播放。
+ * 课时 + 副标题 + 断点。副标题取课程大纲里父单元与本课的中文标题（如「在饭馆 · 点菜」）；
+ * 播放目标不是整课 / 单环节、大纲取不到或中文标题缺失时不显示，不影响课时播放。
  * 断点下标无效（越界）时按从头开始处理，坏统计 JSON 由 [LessonResumeStats.fromJson] 降级为 0。
  */
 internal suspend fun loadLessonEntry(
-    repos: Repositories,
+    repos: RepositoriesV2,
     route: Route.LessonRoute,
     resume: LessonResumeStore? = null,
-    v2: RepositoriesV2? = null,
 ): LessonEntryData? {
     val lesson = try {
-        repos.courses.lesson(route.lessonId)
+        repos.play.lesson(route.lessonId)
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
         return null
-    }
-    val v2Target = if (v2 != null) PlayIds.parse(route.lessonId) else null
+    } ?: return null
+    val target = PlayIds.parse(route.lessonId)
     // 课时与今天的播放都记下开始前的预计分数：完成页要显示「a → b」。
-    val scoreFrom = if (
-        v2 != null && (v2Target is PlayIds.Target.Lesson || v2Target is PlayIds.Target.Today)
-    ) {
-        loadScoreFrom(v2)
+    val scoreFrom = if (target is PlayIds.Target.Lesson || target is PlayIds.Target.Today) {
+        loadScoreFrom(repos)
     } else {
         null
     }
@@ -359,23 +341,9 @@ internal suspend fun loadLessonEntry(
     val valid = stored?.takeIf { it.stepIndex in lesson.steps.indices }
     val from = valid?.stepIndex ?: 0
     val stats = valid?.let { LessonResumeStats.fromJson(it.statsJson) } ?: LessonResumeStats.Empty
-    val tree = try {
-        repos.courses.tree(route.courseId).first()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
-    }
-    val subtitle = tree?.let { t ->
-        val node = t.nodes.firstOrNull { it.id == route.nodeId } ?: return@let null
-        val unit = node.parentId?.let { parentId -> t.nodes.firstOrNull { it.id == parentId } } ?: return@let null
-        val unitTitle = unit.title.values[Langs.ZH]?.takeIf { it.isNotBlank() } ?: return@let null
-        val nodeTitle = node.title.values[Langs.ZH]?.takeIf { it.isNotBlank() } ?: return@let null
-        "$unitTitle · $nodeTitle"
-    }
     return LessonEntryData(
         lesson = resumeLesson(lesson, from),
-        subtitle = subtitle,
+        subtitle = lessonSubtitle(repos, route.courseId, target),
         resumeFrom = from,
         resumeStats = stats,
         learnedWords = learnedWords(lesson),
@@ -384,9 +352,30 @@ internal suspend fun loadLessonEntry(
     )
 }
 
+/** 副标题：大纲里本课所属单元与本课的中文标题（「单元 · 课」）；任一取不到时不显示。 */
+private suspend fun lessonSubtitle(
+    repos: RepositoriesV2,
+    courseId: String,
+    target: PlayIds.Target?,
+): String? {
+    val lessonId = (target as? PlayIds.Target.Lesson)?.lessonId ?: return null
+    val outline = try {
+        repos.courses.outline(courseId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        return null
+    }
+    val unit = outline.units.firstOrNull { unit -> unit.lessons.any { it.id == lessonId } } ?: return null
+    val lesson = unit.lessons.firstOrNull { it.id == lessonId } ?: return null
+    val unitTitle = unit.title.values[Langs.ZH]?.takeIf { it.isNotBlank() } ?: return null
+    val lessonTitle = lesson.title.values[Langs.ZH]?.takeIf { it.isNotBlank() } ?: return null
+    return "$unitTitle · $lessonTitle"
+}
+
 /** 开始播放前记下当前预计分数；取不到按 null 处理（完成页只是不显示预计分数卡）。 */
-private suspend fun loadScoreFrom(v2: RepositoriesV2): Int? = try {
-    v2.study.scoreEstimate().first()?.total?.roundToInt()
+private suspend fun loadScoreFrom(repos: RepositoriesV2): Int? = try {
+    repos.study.scoreEstimate().first()?.total?.roundToInt()
 } catch (e: CancellationException) {
     throw e
 } catch (_: Exception) {

@@ -25,9 +25,9 @@ enum class LessonPhase {
  * 课时页的不可变状态。界面只渲染它，不自己判断「该播放还是该显示完成页」。
  *
  * [lesson] / [context] / [key] 是当前要播放的课时；[result] 是**首轮**作答的结果，完成页的统计、
- * 星级与 completeNode 都只看它（错题重做的统计不并进来）；[retryLesson] 是过渡屏要播放的错题小课
+ * 星级只看它（错题重做的统计不并进来）；[retryLesson] 是过渡屏要播放的错题小课
  * （没有错题时为 null，直接完成）；[awaitingCompletion] 为 true 表示整个流程（含重做）已经走完、
- * 但 completeNode 还没写，界面不显示完成页。
+ * 但完成页数据还没取好，界面不显示完成页。
  */
 data class LessonFlowState(
     val phase: LessonPhase,
@@ -41,8 +41,7 @@ data class LessonFlowState(
     val isGuest: Boolean = false,
     val subtitle: String? = null,
     /** 完成节点后算出的下一课（v1 课程树）；为空时完成页不显示「下一课」。 */
-    val next: NextLesson? = null,
-    /** 完成后再从课程大纲算出的下一课（v2）；与 [next] 二选一。 */
+    /** 完成后再从课程大纲算出的下一课；为空时完成页不显示「下一课」。 */
     val nextCourseLesson: CourseNextLesson? = null,
     /** 本课开始前的预计分数（v2）；与 [scoreTo] 同时有值时才显示「预计分数」卡。 */
     val scoreFrom: Int? = null,
@@ -60,7 +59,7 @@ data class LessonFlowState(
  *
  * - 首轮走完有错题：先停在 [LessonPhase.RetryIntro] 显示过渡屏，用户点继续才切到 [LessonPhase.Retrying]；
  *   没有错题或错题不在本课时直接进入 [LessonPhase.Completing]；
- * - 整个流程结束（含重做）才进入 [LessonPhase.Completing]，由宿主写一次 completeNode，
+ * - 整个流程结束（含重做）才进入 [LessonPhase.Completing]，由宿主取一次完成页数据，
  *   再调 [onCompletionSaved] 进入完成页；
  * - 重做完成不会再次进入过渡屏：再答错的题已经留给服务端按 retry 上下文放进错题本；
  * - 每次再练 key + 1，LessonRuntime 据此重建 LessonSession，保证从第一题重新开始。
@@ -121,13 +120,12 @@ class LessonFlow(
     }
 
     /**
-     * 整个流程走完、completeNode 已经写完：进入完成页，带回连续天数、游客状态、下一课与 v2 的完成页数据。
+     * 整个流程走完、完成页数据已经取好：进入完成页，带回连续天数、游客状态、下一课与课程数据。
      * 首轮有错题时 [LessonEntryModel] 在过渡屏之前就把完成进度写好了，重做结束后直接用这份数据进完成页。
      */
     fun onCompletionSaved(
         streakDays: Int,
         isGuest: Boolean,
-        next: NextLesson? = null,
         nextCourseLesson: CourseNextLesson? = null,
         scoreFrom: Int? = null,
         scoreTo: Int? = null,
@@ -141,7 +139,6 @@ class LessonFlow(
             awaitingCompletion = false,
             streakDays = streakDays,
             isGuest = isGuest,
-            next = next,
             nextCourseLesson = nextCourseLesson,
             scoreFrom = scoreFrom,
             scoreTo = scoreTo,

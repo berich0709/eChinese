@@ -1,6 +1,5 @@
 package com.echinese.feature.learn.lesson
 
-import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.v2.CourseOutline
@@ -21,10 +20,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /*
- * V-12 完成页数据（P14）：预计分数前后变化、学会的考点、课程大纲里的下一课。
+ * 完成页数据（P14）：预计分数前后变化、学会的考点、课程大纲里的下一课。
  *
- * 只处理 v2 播放 id（[PlayIds.Target.Lesson]）：v1 课时的下一课仍走课程树（[nextLessonAfter]），
- * 完成页的参数保持默认值。所有请求失败都降级为「没有这一块」，不阻塞完成页。
+ * 只处理课时与今天的播放（[PlayIds.Target.Lesson] / [PlayIds.Target.Today]）：
+ * 题组（快速测试 / 分项练习）与取不到大纲时，完成页只保留首轮统计与「再练一遍本课」，
+ * 所有请求失败都降级为「没有这一块」，不阻塞完成页。
  */
 
 /** 课程大纲里的下一课（P14 主按钮「下一课」→ [com.echinese.core.model.route.Route.CourseLessonRoute]）。 */
@@ -32,7 +32,6 @@ data class CourseNextLesson(val lessonId: String)
 
 /** 完成页额外数据；字段为空时对应区块不显示。 */
 internal data class LessonCompletionData(
-    val next: NextLesson? = null,
     val nextCourseLesson: CourseNextLesson? = null,
     val scoreFrom: Int? = null,
     val scoreTo: Int? = null,
@@ -41,20 +40,18 @@ internal data class LessonCompletionData(
 )
 
 /**
- * 首轮结束时加载完成页数据：先尽量等 v2 的环节完成落库（作答桥接异步写），
+ * 首轮结束时加载完成页数据：先尽量等环节完成落库（作答桥接异步写），
  * 再取一次预计分数与掌握状态。等待超时也不阻塞完成页，按当时的数据显示。
  */
 internal class LessonCompletionLoader(
-    private val v1: Repositories,
-    private val v2: RepositoriesV2?,
+    private val repos: RepositoriesV2,
     private val courseId: String,
-    private val nodeId: String,
     private val playId: String,
     private val fullLesson: Lesson,
     private val catalog: StepCatalog?,
     private val scoreFrom: Int?,
 ) {
-    suspend fun load(firstPass: LessonState, completed: Boolean): LessonCompletionData {
+    suspend fun load(firstPass: LessonState): LessonCompletionData {
         val parsed = PlayIds.parse(playId)
         val target = parsed as? PlayIds.Target.Lesson
         val quizRate = if (target != null && catalog != null) {
@@ -62,21 +59,19 @@ internal class LessonCompletionLoader(
         } else {
             null
         }
-        val repo = v2
         // 今天的播放（P17）：只要预计分数前后与学会的考点，没有下一课和小测再练。
         if (parsed is PlayIds.Target.Today) {
-            return if (repo == null) LessonCompletionData() else loadToday(repo, parsed)
+            return loadToday(parsed)
         }
-        if (target == null || repo == null) {
-            val next = if (completed) loadV1Next() else null
-            return LessonCompletionData(next = next, quizRate = quizRate)
+        if (target == null) {
+            return LessonCompletionData(scoreFrom = scoreFrom, quizRate = quizRate)
         }
-        val outline = loadOrNull { repo.courses.outline(courseId) }
+        val outline = loadOrNull { repos.courses.outline(courseId) }
             ?: return LessonCompletionData(scoreFrom = scoreFrom, quizRate = quizRate)
         val lesson = findLesson(outline, target.lessonId)
-        awaitSections(repo, target)
-        val scoreTo = loadOrNull { repo.study.scoreEstimate().first() }?.total?.roundToInt()
-        val learned = lesson?.let { loadLearnedPoints(repo, it.newPointIds) }.orEmpty()
+        awaitSections(target)
+        val scoreTo = loadOrNull { repos.study.scoreEstimate().first() }?.total?.roundToInt()
+        val learned = lesson?.let { loadLearnedPoints(it.newPointIds) }.orEmpty()
         return LessonCompletionData(
             nextCourseLesson = lesson?.let { nextCourseLesson(outline, it.id) },
             scoreFrom = scoreFrom,
@@ -90,31 +85,31 @@ internal class LessonCompletionLoader(
      * 今天完成页（P17）的数据：预计分数（前后两端，前端在开始播放前记下）、今天涉及的考点里此刻已掌握的。
      * 今日计划的复习 / 提分练习按题取考点，新内容段按大纲里该课的 newPointIds 取。
      */
-    private suspend fun loadToday(repo: RepositoriesV2, target: PlayIds.Target.Today): LessonCompletionData {
-        val scoreTo = loadOrNull { repo.study.scoreEstimate().first() }?.total?.roundToInt()
+    private suspend fun loadToday(target: PlayIds.Target.Today): LessonCompletionData {
+        val scoreTo = loadOrNull { repos.study.scoreEstimate().first() }?.total?.roundToInt()
         return LessonCompletionData(
             scoreFrom = scoreFrom,
             scoreTo = scoreTo,
-            learnedPoints = todayLearnedPoints(repo, target.date),
+            learnedPoints = todayLearnedPoints(target.date),
         )
     }
 
     /** 今日计划里出现过的考点，此刻已经掌握的，按大纲顺序取显示名。 */
-    private suspend fun todayLearnedPoints(repo: RepositoriesV2, date: String): List<LearnedPoint> {
-        val states = loadOrNull { repo.study.knowledgeStates().first() } ?: return emptyList()
-        val plan = loadOrNull { repo.study.today(date) } ?: return emptyList()
+    private suspend fun todayLearnedPoints(date: String): List<LearnedPoint> {
+        val states = loadOrNull { repos.study.knowledgeStates().first() } ?: return emptyList()
+        val plan = loadOrNull { repos.study.today(date) } ?: return emptyList()
         val pointIds = buildList {
             val itemIds = plan.parts
                 .filter { it.kind == TodayKind.REVIEW || it.kind == TodayKind.DRILL }
                 .flatMap { it.itemIds }
             if (itemIds.isNotEmpty()) {
-                loadOrNull { repo.courses.items(itemIds) }.orEmpty().forEach { addAll(it.allPointIds) }
+                loadOrNull { repos.courses.items(itemIds) }.orEmpty().forEach { addAll(it.allPointIds) }
             }
             val lessonIds = plan.parts
                 .filter { it.kind == TodayKind.LESSON_SECTION }
                 .mapNotNull { it.lessonId }
             if (lessonIds.isNotEmpty()) {
-                val outline = loadOrNull { repo.courses.outline(courseId) }
+                val outline = loadOrNull { repos.courses.outline(courseId) }
                 outline?.units.orEmpty()
                     .flatMap { it.lessons }
                     .filter { it.id in lessonIds }
@@ -123,25 +118,19 @@ internal class LessonCompletionLoader(
         }
         val mastered = pointIds.distinct().filter { states[it]?.mastered == true }
         if (mastered.isEmpty()) return emptyList()
-        val points = loadOrNull { repo.syllabus.pointsByIds(mastered) } ?: return emptyList()
+        val points = loadOrNull { repos.syllabus.pointsByIds(mastered) } ?: return emptyList()
         return points.mapNotNull { it.toLearnedPoint() }
     }
 
-    /** v1：完成节点后从课程树取下一个 Available 且带课时的节点（沿用 [nextLessonAfter]）。 */
-    private suspend fun loadV1Next(): NextLesson? {
-        val tree = loadOrNull { v1.courses.tree(courseId).first() } ?: return null
-        return nextLessonAfter(tree, nodeId)
-    }
-
     /**
-     * 等 v2 的环节完成写进本机进度。作答桥接在 complete 事件里异步写，直接读预计分数可能读早；
+     * 等环节完成写进本机进度。作答桥接在 complete 事件里异步写，直接读预计分数可能读早；
      * 最多等 [COMPLETION_WAIT_MS]，超时按没等到处理。
      */
-    private suspend fun awaitSections(repo: RepositoriesV2, target: PlayIds.Target.Lesson) {
+    private suspend fun awaitSections(target: PlayIds.Target.Lesson) {
         val expected = target.section?.let(::listOf) ?: SectionKind.ALL
         try {
             withTimeoutOrNull(COMPLETION_WAIT_MS) {
-                repo.study.lessonProgress(courseId).first { progress ->
+                repos.study.lessonProgress(courseId).first { progress ->
                     val current = progress.firstOrNull { it.lessonId == target.lessonId }
                     current != null && expected.all { it in current.sectionsDone }
                 }
@@ -154,11 +143,11 @@ internal class LessonCompletionLoader(
     }
 
     /** 本课 newPointIds 中此刻 mastered 的考点，按大纲顺序取显示名。 */
-    private suspend fun loadLearnedPoints(repo: RepositoriesV2, pointIds: List<String>): List<LearnedPoint> {
-        val states = loadOrNull { repo.study.knowledgeStates().first() } ?: return emptyList()
+    private suspend fun loadLearnedPoints(pointIds: List<String>): List<LearnedPoint> {
+        val states = loadOrNull { repos.study.knowledgeStates().first() } ?: return emptyList()
         val mastered = pointIds.distinct().filter { states[it]?.mastered == true }
         if (mastered.isEmpty()) return emptyList()
-        val points = loadOrNull { repo.syllabus.pointsByIds(mastered) } ?: return emptyList()
+        val points = loadOrNull { repos.syllabus.pointsByIds(mastered) } ?: return emptyList()
         return points.mapNotNull { it.toLearnedPoint() }
     }
 

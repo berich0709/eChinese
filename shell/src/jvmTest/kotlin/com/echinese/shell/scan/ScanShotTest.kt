@@ -63,7 +63,7 @@ class ScanShotTest {
 
     /** 测试专用：不返回扫码结果（模拟用户取消），进入页面后停在手动输入状态。 */
     private fun scanEntry(): ScanEntry = ScanEntry(
-        repos = mockRepositories(FakeClock()),
+        entitlements = mockRepositories(FakeClock()).entitlements,
         scanner = FakeScanner(result = null),
         links = LinkRouter(builtInLinkHandlers()),
     )

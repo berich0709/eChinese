@@ -7,9 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
-import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.mock.MockResumeStore
-import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.Strings
@@ -19,15 +17,12 @@ import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
 import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.model.Langs
-import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.Node
-import com.echinese.core.model.content.NodeState
-import com.echinese.core.model.content.NodeTree
 import com.echinese.core.model.content.ScoringSpec
 import com.echinese.core.model.content.Step
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
+import com.echinese.core.model.v2.PlayIds
 import com.echinese.core.platform.fake.FakeClock
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.engine.lesson.LessonRuntime
@@ -40,8 +35,6 @@ import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import com.echinese.engine.step.fallback.FallbackStrings
 import io.github.takahirom.roborazzi.captureRoboImage
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -59,15 +52,6 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class LessonRetryShotTest {
-    private class ShotCourseRepository(
-        private val base: CourseRepository,
-        private val lesson: Lesson,
-        private val tree: NodeTree,
-    ) : CourseRepository by base {
-        override suspend fun lesson(lessonId: String): Lesson = lesson
-        override fun tree(courseId: String): Flow<NodeTree> = MutableStateFlow(tree)
-    }
-
     /** 只有一个「选一个」按钮的作答插件：点按钮提交 [WrongChoice] 的固定错答。 */
     private object WrongChoice : StepPlugin<String, String> {
         override val type = "retry_shot_choice"
@@ -101,27 +85,10 @@ class LessonRetryShotTest {
         runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
             val clock = FakeClock()
             val platform = fakePlatform().copy(clock = clock)
-            val base = mockRepositories(platform.clock)
-            val unit = Node(
-                id = "retry-shot-unit",
-                type = "group",
-                order = 1,
-                title = LocalizedText.of(Langs.ID to "Di restoran", Langs.EN to "At the restaurant"),
-            )
-            val node = Node(
-                id = "retry-shot-node",
-                type = "lesson",
-                parentId = unit.id,
-                order = 0,
-                title = LocalizedText.of(Langs.ID to "Memesan", Langs.EN to "Ordering"),
-            )
-            val tree = NodeTree(
-                courseId = "hsk2",
-                nodes = listOf(unit, node),
-                states = mapOf(node.id to NodeState.Available),
-            )
+            val lessonId = "ls-retry-shot"
+            val playId = PlayIds.lesson(lessonId)
             val lesson = Lesson(
-                id = "ls-retry-shot",
+                id = playId,
                 steps = listOf(
                     Step(
                         id = "retry-shot-step",
@@ -131,12 +98,12 @@ class LessonRetryShotTest {
                     ),
                 ),
             )
-            val repos = base.copy(courses = ShotCourseRepository(base.courses, lesson, tree))
+            val repos = lessonRepositories(lesson, lessonOutline(lessonId = lessonId))
             val runtime = LessonRuntime(
                 catalog = StepCatalog(listOf(WrongChoice), emptyList(), emptyList()),
                 scoring = ScoringEngine(builtInRules()),
-                events = repos.learning,
-                lookup = repos.dictionary,
+                events = repos.events,
+                lookup = repos.lookup,
                 settings = repos.settings,
                 platform = platform,
                 pending = null,
@@ -147,8 +114,8 @@ class LessonRetryShotTest {
                         strings = Strings(Langs.ID, listOf(LessonStrings, DesignStrings, FallbackStrings)),
                         motion = MotionLevel.Off,
                     ) {
-                        LessonEntry(repos, runtime, MockResumeStore()).Content(
-                            route = Route.LessonRoute(courseId = "hsk2", nodeId = node.id, lessonId = lesson.id),
+                        LessonEntry(repos, runtime, MockResumeStore(), clock).Content(
+                            route = Route.LessonRoute(courseId = "hsk2", nodeId = PlayIds.NODE, lessonId = playId),
                             nav = SilentNavigator(),
                         )
                     }

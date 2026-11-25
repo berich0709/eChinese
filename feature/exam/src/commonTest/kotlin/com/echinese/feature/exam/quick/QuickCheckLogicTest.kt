@@ -91,7 +91,7 @@ class QuickCheckLogicTest {
             mapOf("listening" to 0.9f, "reading" to 0.9f, "writing" to 0.9f),
         )
 
-        assertTrue(applyQuickCheckOutcome(repos, progress, outcome))
+        assertTrue(applyQuickCheckOutcome(repos.courses, repos.settings, progress, outcome))
 
         assertTrue(progress.hasProgress.value)
         assertEquals("hsk1", repos.settings.settings.value.currentCourseId)
@@ -105,12 +105,12 @@ class QuickCheckLogicTest {
         val repos = demoRepositories(FakeClock())
         val courses = MockCourseRepository(demo = true)
         val progress = MockLocalProgress(courses)
-        val plan = assertNotNull(loadQuickCheckPlan(repos, 5))
+        val plan = assertNotNull(loadQuickCheckPlan(repos.papers, repos.courses, repos.settings, 5))
 
         assertEquals("hsk1", plan.courseId)
         assertEquals("u1l1", plan.firstLessonNodeId)
         assertEquals(5, plan.paper.sections.sumOf { section -> section.groups.sumOf { it.items.size } })
-        assertTrue(startQuickCheckFromFirstLesson(repos, progress, plan))
+        assertTrue(startQuickCheckFromFirstLesson(repos.settings, progress, plan))
 
         assertTrue(progress.hasProgress.value)
         assertEquals("hsk1", repos.settings.settings.value.currentCourseId)
@@ -128,7 +128,7 @@ class QuickCheckLogicTest {
         val progress = MockLocalProgress(MockCourseRepository(demo = true))
         val plan = QuickCheckPlan(paper = placement.placementPaper(), courseId = "", firstLessonNodeId = null)
 
-        assertFalse(startQuickCheckFromFirstLesson(repos, progress, plan))
+        assertFalse(startQuickCheckFromFirstLesson(repos.settings, progress, plan))
     }
 
     private fun section(id: String, score: Int, max: Int) =

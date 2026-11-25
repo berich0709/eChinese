@@ -30,7 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.PlayRepository
 import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.designsystem.components.basic.SkeletonBlock
 import com.echinese.core.designsystem.motion.LocalMotion
@@ -60,7 +60,6 @@ import kotlin.reflect.KClass
  * 取卷很快时不显示占位；超过 150ms 才显示试卷骨架，内容按 `overlay.contentFadeMillis` 淡入。
  */
 class PaperEntry(
-    private val repos: Repositories,
     private val exams: ExamRuntime,
     private val v2: RepositoriesV2,
 ) : ScreenEntry {
@@ -72,7 +71,7 @@ class PaperEntry(
         val paperRoute = route as Route.PaperRoute
         val scope = rememberCoroutineScope()
         val load by produceState(initialValue = ExamPaperLoad(), key1 = paperRoute.paperId) {
-            value = ExamPaperLoad(paper = loadPaper(repos, paperRoute.paperId), done = true)
+            value = ExamPaperLoad(paper = loadPaper(v2.play, paperRoute.paperId), done = true)
         }
         ExamLoadingReveal(loaded = load.done, skeleton = { ExamLoadingSkeleton() }) {
             val paper = load.paper
@@ -297,9 +296,9 @@ private const val PAPER_MODE_PRACTICE = "practice"
 /** 加载超过这个时间才显示骨架（与课时页一致）。 */
 private const val EXAM_SKELETON_DELAY_MS = 150L
 
-/** 取试卷；失败时返回 null，页面显示空背景而不是崩溃。 */
-internal suspend fun loadPaper(repos: Repositories, paperId: String): Paper? = try {
-    repos.papers.paper(paperId)
+/** 取试卷（内容模型 → 播放协议由唯一容器负责）；失败时返回 null，页面显示空背景而不是崩溃。 */
+internal suspend fun loadPaper(play: PlayRepository, paperId: String): Paper? = try {
+    play.paper(paperId)
 } catch (e: CancellationException) {
     throw e
 } catch (_: Exception) {

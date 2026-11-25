@@ -1,6 +1,6 @@
 package com.echinese.shell.scan
 
-import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.EntitlementRepository
 import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.model.route.Route
 import com.echinese.core.platform.fake.FakeClock
@@ -13,23 +13,23 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ScanFlowTest {
-    private fun setup(joinedClass: Boolean = false): Pair<Repositories, ScanFlow> {
-        val repos = mockRepositories(FakeClock(), joinedClass = joinedClass)
-        return repos to ScanFlow(repos, LinkRouter(builtInLinkHandlers()))
+    private fun setup(joinedClass: Boolean = false): Pair<EntitlementRepository, ScanFlow> {
+        val entitlements = mockRepositories(FakeClock(), joinedClass = joinedClass).entitlements
+        return entitlements to ScanFlow(entitlements, LinkRouter(builtInLinkHandlers()))
     }
 
     @Test
     fun `redeem link activates the entitlement`() = runTest {
-        val (repos, flow) = setup()
+        val (entitlements, flow) = setup()
         assertEquals(ScanAction.Redeemed, flow.handle("echinese://redeem/HSK4-MOCK-2026"))
-        assertTrue(repos.entitlements.entitlements.value.any { it.id == "en-hsk4-mock" })
+        assertTrue(entitlements.entitlements.value.any { it.id == "en-hsk4-mock" })
     }
 
     @Test
     fun `raw redeem code activates the entitlement`() = runTest {
-        val (repos, flow) = setup()
+        val (entitlements, flow) = setup()
         assertEquals(ScanAction.Redeemed, flow.handle("HSK-ADV-2026"))
-        assertTrue(repos.entitlements.entitlements.value.any { it.id == "en-hsk-adv" })
+        assertTrue(entitlements.entitlements.value.any { it.id == "en-hsk-adv" })
     }
 
     @Test

@@ -59,13 +59,13 @@ class LessonFlowTest {
         assertNull(saving.retryLesson)
         assertEquals(2, saving.result?.answered)
 
-        val next = NextLesson("next-node", "ls-next")
-        val done = flow.onCompletionSaved(streakDays = 12, isGuest = true, next = next)
+        val next = CourseNextLesson("L-3-02")
+        val done = flow.onCompletionSaved(streakDays = 12, isGuest = true, nextCourseLesson = next)
         assertEquals(LessonPhase.Done, done.phase)
         assertFalse(done.awaitingCompletion)
         assertEquals(12, done.streakDays)
         assertTrue(done.isGuest)
-        assertEquals(next, done.next)
+        assertEquals(next, done.nextCourseLesson)
     }
 
     @Test
@@ -108,7 +108,7 @@ class LessonFlowTest {
         val flow = LessonFlow(lesson)
         flow.onFinished(finished())
         val retryLesson = flow.startRetry().lesson
-        val next = NextLesson("next-node", "ls-next")
+        val next = CourseNextLesson("L-3-02")
 
         val doneRetry = flow.onFinished(
             finished(
@@ -133,10 +133,10 @@ class LessonFlowTest {
         // 完成回调重复到达不会改变状态，也不会再给一次完成机会。
         assertEquals(doneRetry, flow.onFinished(finished(lessonId = retryLesson.id)))
 
-        val done = flow.onCompletionSaved(streakDays = 7, isGuest = false, next = next)
+        val done = flow.onCompletionSaved(streakDays = 7, isGuest = false, nextCourseLesson = next)
         assertEquals(LessonPhase.Done, done.phase)
         assertEquals(2, done.result?.answered)
-        assertEquals(next, done.next)
+        assertEquals(next, done.nextCourseLesson)
     }
 
     @Test

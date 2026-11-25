@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.EntitlementRepository
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
@@ -24,7 +24,7 @@ import kotlin.reflect.KClass
  * 系统扫码由 [scanner] 提供，页面不自己开相机。
  */
 class ScanEntry(
-    private val repos: Repositories,
+    private val entitlements: EntitlementRepository,
     private val scanner: Scanner,
     private val links: LinkRouter,
 ) : ScreenEntry {
@@ -34,7 +34,7 @@ class ScanEntry(
     @Composable
     override fun Content(route: Route, nav: Navigator) {
         if (route !is Route.ScanRoute) return
-        val flow = remember(repos, links) { ScanFlow(repos, links) }
+        val flow = remember(entitlements, links) { ScanFlow(entitlements, links) }
         var state by remember { mutableStateOf(ScanUiState()) }
         val scope = rememberCoroutineScope()
 

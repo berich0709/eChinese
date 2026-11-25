@@ -61,7 +61,7 @@ import kotlinx.coroutines.flow.emptyFlow
  *
  * 这是 [com.echinese.engine.lesson.LessonScreen] 的静态复刻：同样的顶栏 / 题型 + 题干 + 插件 / 底部按钮，
  * 数据取自已检查的 [LessonState]（[state.result] 是判分结果，插件会显示对错）。期间不响应点击
- * （盖一层吞掉指针事件的透明层），避免在等 completeNode 时重复作答或误触退出。
+ * （盖一层吞掉指针事件的透明层），避免在等完成页数据时重复作答或误触退出。
  *
  * 只使用 engine 的公开能力（[StemColumn] / [RenderStep] / [StepHost]），不复制插件本身。
  */

@@ -17,7 +17,7 @@ class ReviewEntryTest {
             override suspend fun practiceLesson(source: String): Lesson = Lesson("practice-$source")
         }
 
-        val lesson = loadReviewLesson(base.copy(learning = empty), "due")
+        val lesson = loadReviewLesson(empty, "due")
 
         assertTrue(lesson != null && reviewIsEmpty(lesson))
     }
@@ -29,6 +29,6 @@ class ReviewEntryTest {
             override suspend fun practiceLesson(source: String): Lesson = error("network")
         }
 
-        assertNull(loadReviewLesson(base.copy(learning = failing), "wrong"))
+        assertNull(loadReviewLesson(failing, "wrong"))
     }
 }

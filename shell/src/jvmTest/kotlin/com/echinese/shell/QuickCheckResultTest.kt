@@ -67,7 +67,13 @@ class QuickCheckResultTest {
         setContent {
             PhoneFrame {
                 ETheme(strings = Strings("id", Plugins.strings), motion = MotionLevel.Off) {
-                    QuickCheckEntry(repos, graph.exams, graph.localProgress)
+                    QuickCheckEntry(
+                        papers = repos.papers,
+                        courses = repos.courses,
+                        settings = repos.settings,
+                        exams = graph.exams,
+                        localProgress = graph.localProgress,
+                    )
                         .Content(Route.QuickCheckRoute(count = 1), nav)
                 }
             }

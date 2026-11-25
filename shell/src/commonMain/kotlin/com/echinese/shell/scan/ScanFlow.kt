@@ -1,7 +1,7 @@
 package com.echinese.shell.scan
 
 import com.echinese.core.data.api.RedeemResult
-import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.EntitlementRepository
 import com.echinese.core.model.route.Route
 import com.echinese.shell.links.LinkRouter
 
@@ -26,7 +26,7 @@ sealed interface ScanAction {
  * 都失败才算无效。这里不碰导航、Toast 和界面状态，便于单测。
  */
 class ScanFlow(
-    private val repos: Repositories,
+    private val entitlements: EntitlementRepository,
     private val links: LinkRouter,
 ) {
     suspend fun handle(raw: String): ScanAction {
@@ -36,14 +36,14 @@ class ScanFlow(
         val route = links.route(text)
         if (route != null) return routeAction(route)
 
-        if (repos.entitlements.redeem(text) is RedeemResult.Success) return ScanAction.Redeemed
+        if (entitlements.redeem(text) is RedeemResult.Success) return ScanAction.Redeemed
         return ScanAction.Invalid
     }
 
     /** 链接解析成功后的动作：join / redeem 由本页执行，其余页面直接交给导航。 */
     private suspend fun routeAction(route: Route): ScanAction = when (route) {
         is Route.RedeemRoute ->
-            if (repos.entitlements.redeem(route.code) is RedeemResult.Success) ScanAction.Redeemed else ScanAction.Invalid
+            if (entitlements.redeem(route.code) is RedeemResult.Success) ScanAction.Redeemed else ScanAction.Invalid
 
         else -> ScanAction.Go(route)
     }
