@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 class NavTransitionTest {
     private val course = Route.CourseRoute("course-1")
     private val lesson = Route.LessonRoute("course-1", "node-1", "lesson-1")
-    private val picker = Route.CoursePickerRoute
+    private val picker = Route.PlanResultRoute
     private val unlock = Route.UnlockRoute(listOf("offer-1"))
 
     private fun page(
@@ -141,7 +141,7 @@ class NavTransitionTest {
         state.go(picker)
         val screens = listOf(
             NavTestScreen(Route.CourseRoute::class, fullScreen = false),
-            NavTestScreen(Route.CoursePickerRoute::class, sheet = true),
+            NavTestScreen(Route.PlanResultRoute::class, sheet = true),
         )
 
         val frame = navFrameOf(state.snapshot, screens)
@@ -156,7 +156,7 @@ class NavTransitionTest {
     fun `根页上的 sheet 深度为 0`() {
         val state = NavState()
         state.go(picker)
-        val screens = listOf(NavTestScreen(Route.CoursePickerRoute::class, sheet = true))
+        val screens = listOf(NavTestScreen(Route.PlanResultRoute::class, sheet = true))
 
         val frame = navFrameOf(state.snapshot, screens)
 

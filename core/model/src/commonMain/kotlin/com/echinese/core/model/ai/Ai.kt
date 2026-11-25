@@ -73,19 +73,6 @@ data class AiScenario(
     val unitId: String? = null,
 )
 
-/** 学习页「AI 今日建议」：一段话 + 最多 3 个可点的动作。 */
-@Serializable
-data class AiAdvice(
-    val text: String,
-    val actions: List<AiAction> = emptyList(),
-)
-
-@Serializable
-data class AiAction(
-    val label: LocalizedText,
-    val route: Route,
-)
-
 /** AI 次数（权益）：[limit] 为 null 表示不限。 */
 @Serializable
 data class AiQuota(

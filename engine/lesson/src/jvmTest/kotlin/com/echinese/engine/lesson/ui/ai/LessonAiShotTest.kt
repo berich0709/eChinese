@@ -28,7 +28,6 @@ import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
 import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.ai.AiAdvice
 import com.echinese.core.model.ai.AiChunk
 import com.echinese.core.model.ai.AiContext
 import com.echinese.core.model.ai.AiMessage
@@ -39,7 +38,6 @@ import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.content.ScoringSpec
 import com.echinese.core.model.content.StemBlock
 import com.echinese.core.model.content.Step
-import com.echinese.core.model.learning.ProgressSnapshot
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.platform.fake.FakeAudioPlayer
 import com.echinese.core.platform.fake.FakeClock
@@ -160,8 +158,6 @@ private class ShotAiService : AiService {
 
     override suspend fun scenarios(courseId: String): List<AiScenario> = emptyList()
 
-    override suspend fun advice(courseId: String, snapshot: ProgressSnapshot, context: AiContext): AiAdvice =
-        AiAdvice(text = "")
 
     override fun thread(threadId: String): Flow<List<AiMessage>> = flowOf(emptyList())
 

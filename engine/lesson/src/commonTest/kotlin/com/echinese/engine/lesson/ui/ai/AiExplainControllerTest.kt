@@ -1,7 +1,6 @@
 package com.echinese.engine.lesson.ui.ai
 
 import com.echinese.core.data.api.AiService
-import com.echinese.core.model.ai.AiAdvice
 import com.echinese.core.model.ai.AiChunk
 import com.echinese.core.model.ai.AiContext
 import com.echinese.core.model.ai.AiFailure
@@ -10,7 +9,6 @@ import com.echinese.core.model.ai.AiQuota
 import com.echinese.core.model.ai.AiRole
 import com.echinese.core.model.ai.AiScenario
 import com.echinese.core.model.content.Step
-import com.echinese.core.model.learning.ProgressSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -175,8 +173,6 @@ private class FakeAiService(
 
     override suspend fun scenarios(courseId: String): List<AiScenario> = emptyList()
 
-    override suspend fun advice(courseId: String, snapshot: ProgressSnapshot, context: AiContext): AiAdvice =
-        AiAdvice(text = "")
 
     override fun thread(threadId: String): Flow<List<AiMessage>> = flowOf(threads[threadId].orEmpty())
 

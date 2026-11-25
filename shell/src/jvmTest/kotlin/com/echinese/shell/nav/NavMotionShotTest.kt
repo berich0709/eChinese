@@ -98,7 +98,7 @@ class NavMotionShotTest {
 
     @Test
     fun motionOffSheet() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val state = NavState().apply { go(Route.CoursePickerRoute) }
+        val state = NavState().apply { go(Route.PlanResultRoute) }
         setMotionContent(
             state = state,
             screens = listOf(MotionFakeSheet()),
@@ -110,7 +110,7 @@ class NavMotionShotTest {
 
     @Test
     fun sheetScrimDismisses() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val state = NavState().apply { go(Route.CoursePickerRoute) }
+        val state = NavState().apply { go(Route.PlanResultRoute) }
         setMotionContent(
             state = state,
             screens = listOf(MotionFakeSheet()),
@@ -173,7 +173,7 @@ class NavMotionShotTest {
         )
         waitForIdle()
         mainClock.autoAdvance = false
-        state.go(Route.CoursePickerRoute)
+        state.go(Route.PlanResultRoute)
         mainClock.advanceTimeBy(120)
         onRoot().captureRoboImage("build/outputs/roborazzi/nav_sheet_mid.png")
     }
@@ -251,7 +251,7 @@ private class MotionFakeScreen(
 }
 
 private class MotionFakeSheet : ScreenEntry {
-    override val route: KClass<out Route> = Route.CoursePickerRoute::class
+    override val route: KClass<out Route> = Route.PlanResultRoute::class
     override val sheet: Boolean = true
 
     @Composable

@@ -1,7 +1,6 @@
 package com.echinese.core.data.ai
 
 import com.echinese.core.data.api.AiService
-import com.echinese.core.model.ai.AiAdvice
 import com.echinese.core.model.ai.AiChunk
 import com.echinese.core.model.ai.AiContext
 import com.echinese.core.model.ai.AiFailure
@@ -10,7 +9,6 @@ import com.echinese.core.model.ai.AiQuota
 import com.echinese.core.model.ai.AiRole
 import com.echinese.core.model.ai.AiScenario
 import com.echinese.core.model.content.Step
-import com.echinese.core.model.learning.ProgressSnapshot
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -85,9 +83,6 @@ class MockAiService(
         return ScenarioScripts.scenarios()
     }
 
-    /** 本地规则建议；离线也返回，不消耗 AI 次数。 */
-    override suspend fun advice(courseId: String, snapshot: ProgressSnapshot, context: AiContext): AiAdvice =
-        adviceFor(snapshot, context.lang)
 
     override fun thread(threadId: String): Flow<List<AiMessage>> = threads.map { it[threadId].orEmpty() }
 

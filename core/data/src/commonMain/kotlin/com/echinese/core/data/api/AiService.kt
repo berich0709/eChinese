@@ -1,13 +1,11 @@
 package com.echinese.core.data.api
 
-import com.echinese.core.model.ai.AiAdvice
 import com.echinese.core.model.ai.AiChunk
 import com.echinese.core.model.ai.AiContext
 import com.echinese.core.model.ai.AiMessage
 import com.echinese.core.model.ai.AiQuota
 import com.echinese.core.model.ai.AiScenario
 import com.echinese.core.model.content.Step
-import com.echinese.core.model.learning.ProgressSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
@@ -36,8 +34,6 @@ interface AiService {
     /** 某门课可用的情景对话（按单元顺序）。 */
     suspend fun scenarios(courseId: String): List<AiScenario>
 
-    /** 学习页「AI 今日建议」：按进度与考试日期给出今天做什么。离线时返回本地规则生成的建议。 */
-    suspend fun advice(courseId: String, snapshot: ProgressSnapshot, context: AiContext): AiAdvice
 
     /** 本机保存的对话线程（按时间顺序）。 */
     fun thread(threadId: String): Flow<List<AiMessage>>

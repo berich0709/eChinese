@@ -60,36 +60,6 @@ data class PaperScoring(
     val passLine: Int? = null,
 )
 
-/** 试卷列表项（考试 Tab 使用）。 */
-@Serializable
-data class PaperSummary(
-    val id: String,
-    val title: LocalizedText,
-    val level: String? = null,
-    val kind: String = "mock",
-    val questionCount: Int = 0,
-    val durationSec: Int? = null,
-    /** 免费，或需要的权益 offer。 */
-    val free: Boolean = false,
-    val offerIds: List<String> = emptyList(),
-    /** 最近一次成绩（成绩回写）。 */
-    val lastScore: Int? = null,
-    val lastPassed: Boolean? = null,
-    val lastAtMs: Long? = null,
-)
-
 object SectionListSerializer : LenientListSerializer<Section>(Section.serializer())
 object GroupListSerializer : LenientListSerializer<Group>(Group.serializer())
 
-/**
- * 定级结果（服务端按定级卷各部分得分计算）：建议等级、建议起始课程与单元，以及能力条。
- * [abilities] 键为能力类别（vocab / listening / reading / writing …），值 0..1。
- */
-@Serializable
-data class PlacementOutcome(
-    val level: String,
-    val courseId: String,
-    val unitNo: Int? = null,
-    val startNodeId: String? = null,
-    val abilities: Map<String, Float> = emptyMap(),
-)

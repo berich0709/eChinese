@@ -1,15 +1,10 @@
 package com.echinese.core.model
 
 import com.echinese.core.model.config.AppConfig
-import com.echinese.core.model.content.Course
 import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.content.LockReason
-import com.echinese.core.model.content.NodeState
-import com.echinese.core.model.content.NodeTree
 import com.echinese.core.model.content.Step
 import com.echinese.core.model.content.StemBlock
 import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.exam.PaperSummary
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.score.Grader
 import com.echinese.core.model.score.ScoreResult
@@ -57,31 +52,6 @@ class ProtocolTest {
     }
 
     @Test
-    fun 课程树的未知节点类型和未知状态都能降级() {
-        val tree = EJson.decodeFromString(NodeTree.serializer(), Samples.text("course/tree.json"))
-        assertTrue(tree.nodes.any { it.type == "future_node_type" })
-        assertEquals(NodeState.Unknown, tree.stateOf("x1"))
-        assertEquals(NodeState.Done(3), tree.stateOf("u3l1"))
-        assertEquals(NodeState.Available, tree.stateOf("u3l3"))
-        assertIs<LockReason.NoEntitlement>((tree.stateOf("u3t") as NodeState.Locked).reason)
-        assertIs<LockReason.NotYet>((tree.stateOf("u4l1") as NodeState.Locked).reason)
-        assertEquals(listOf("u3l1", "u3l2", "u3l3", "u3l4", "u3c1", "u3l5", "u3t"), tree.children("u3").map { it.id })
-        assertEquals(listOf("u3l4"), tree.nodes.first { it.id == "u3l3" }.unlockHints)
-    }
-
-    @Test
-    fun 课程列表和试卷能解析() {
-        val courses = EJson.decodeFromString(ListSerializer(Course.serializer()), Samples.text("course/courses.json"))
-        assertEquals(8, courses.size)
-        val paper = EJson.decodeFromString(Paper.serializer(), Samples.text("exam/paper_hsk4_mock1.json"))
-        assertEquals(listOf("listening", "reading", "writing"), paper.sections.map { it.id })
-        assertEquals(1, paper.sections[0].groups[0].audioPlays)
-        assertEquals(180, paper.scoring.passLine)
-        val papers = EJson.decodeFromString(ListSerializer(PaperSummary.serializer()), Samples.text("exam/papers.json"))
-        assertEquals(214, papers[0].lastScore)
-    }
-
-    @Test
     fun 判分结果往返与降级() {
         val graded: ScoreResult = ScoreResult.Graded(1.0, 1.0)
         val pending: ScoreResult = ScoreResult.Pending(Grader.Teacher, "t-1")
@@ -91,16 +61,6 @@ class ProtocolTest {
         }
         assertEquals(ScoreResult.Ungraded, EJson.decodeFromString(ScoreResult.serializer(), """{"kind":"something_new"}"""))
         assertTrue((graded as ScoreResult.Graded).correct)
-    }
-
-    @Test
-    fun 节点状态写出后带kind且能读回() {
-        val states = listOf(NodeState.Done(2), NodeState.Available, NodeState.Locked(LockReason.NotYet(5)), NodeState.Locked(LockReason.NoEntitlement(listOf("of"))))
-        states.forEach {
-            val json = EJson.encodeToString(NodeState.serializer(), it)
-            assertTrue("\"kind\"" in json, json)
-            assertEquals(it, EJson.decodeFromString(NodeState.serializer(), json), json)
-        }
     }
 
     @Test

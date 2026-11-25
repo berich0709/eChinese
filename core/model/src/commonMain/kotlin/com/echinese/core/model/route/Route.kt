@@ -12,7 +12,6 @@ sealed interface Route {
     // 学习
     @Serializable @SerialName("course") data class CourseRoute(val courseId: String) : Route
     @Serializable @SerialName("lesson") data class LessonRoute(val courseId: String, val nodeId: String, val lessonId: String) : Route
-    @Serializable @SerialName("course_picker") data object CoursePickerRoute : Route
     /** 「今天的学习」：按 TodayPlan 连续播放 复习 → 新课 → 针对练习（docs/学练融合方案.md）。 */
     /** 单元主题页：本单元的各节课、每课学什么、时长、复习与测验（SuperChinese 式）。 */
     @Serializable @SerialName("unit") data class UnitRoute(val courseId: String, val unitId: String) : Route
@@ -58,7 +57,6 @@ sealed interface Route {
      * AI 老师对话页。[thread] 见 AiService 的线程约定：free / scenario/<id> / explain/<stepId>；
      * [scenarioId] 不为空时是情景对话（页面顶部显示角色与目标清单）。
      */
-    @Serializable @SerialName("ai_chat") data class AiChatRoute(val thread: String = "free", val scenarioId: String? = null) : Route
     // Tab
     @Serializable @SerialName("tab") data class TabRoute(val tab: String) : Route
 }
