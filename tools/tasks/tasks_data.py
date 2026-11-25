@@ -1708,9 +1708,10 @@ t(id="Z-13", ms="M15", title="推送消息可点击：带 route 的前台推送�
   ctx=[PDOC,
        "designsystem components/overlay/Toast.kt：加可选参数 onClick: (() -> Unit)? = null；为 null 时行为与现在完全一样（不拦截下面的点击）；不为 null 时只有提示条本身可点（Box 的 clickable 只加在深色条上，不加在整屏），点后先 onClick 再 onDismiss；文案由调用方传",
        "shell App.kt：前台推送 Toast 处（pushToast）传 onClick = toast.route?.let { r -> { graph.links.route(r)?.let(graph.nav::go) } }（LinkRouter.route 已有；解析不了就不传 onClick）；PushMessage.route 已由 Y-06 解析",
-       "可点的提示条右侧加一个小箭头图标（EIcons 的 ChevR），提示可点"],
+       "可点的提示条右侧加一个小箭头图标（EIcons 的 ChevR），提示可点",
+       "评审第 1 轮更正（B 类）：AppGraph 构造 PushToast 时丢了 route——PushToast 加 val route: String? = null，collector 传 message.route（AppGraph.kt 已加入允许路径）"],
   reqs=["Toast onClick + App 接线", "截图：toast_clickable（designsystem 截图测试）；单测：route 解析失败时不可点"],
-  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonTest/**", "shell/src/jvmTest/**"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonTest/**", "shell/src/jvmTest/**"],
   accept=["截图：toast_clickable", "./ci.sh 六项 0"], ui=True)
 
 t(id="Z-14", ms="M15", title="LINE 图标（问老师 / 联系老师面板）", module=DS, pkg="icons", pre=["Y-06"],
