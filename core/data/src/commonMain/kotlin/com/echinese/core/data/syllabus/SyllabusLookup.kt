@@ -16,7 +16,7 @@ import kotlinx.coroutines.sync.withLock
  * 点字查词：从考纲考点直接生成词条（重构 W-05，不再用旧词典数据）。
  *
  * - 字：同名的 KnowledgePoint.Char 提供拼音；字考点自身没有释义，用「以该字开头的最短词」的释义；
- * - 组词：包含该字的 Word 考点，最多 [MAX_WORDS] 个，按级别、词长排序；
+ * - 组词：包含该字、且不是该字本身的 Word 考点（B-24），最多 [MAX_WORDS] 个，按级别、词长排序；
  * - 字和组词都没有时返回 null（查词面板显示「没找到」）。
  *
  * 考点按级别取一次后缓存在内存里：查词面板在课时里反复点同一个字，不重复请求。
@@ -38,13 +38,16 @@ class SyllabusLookup(private val syllabus: SyllabusRepository) : DictionaryRepos
         if (char.isBlank()) return null
         val loaded = index ?: loadIndex()
         val charPoint = loaded.chars[char]
-        val words = loaded.words
+        val candidates = loaded.words
             .filter { char in it.hanzi }
             .sortedWith(WORD_ORDER)
+        // B-24：组词不列查询字本身；该字的单字词只用于兜底释义，不作为组词。
+        val words = candidates
+            .filter { it.hanzi != char }
             .take(MAX_WORDS)
         // 字、组词都没有：面板显示「没找到」。
-        if (charPoint == null && words.isEmpty()) return null
-        val meaning = words
+        if (charPoint == null && candidates.isEmpty()) return null
+        val meaning = candidates
             .filter { it.hanzi.startsWith(char) }
             .minWithOrNull(WORD_ORDER)
             ?.meaning
