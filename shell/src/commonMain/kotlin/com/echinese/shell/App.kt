@@ -148,10 +148,24 @@ fun App(
                 // 前台推送 Toast：同一条消息重复到达时用 id 重新计时（Toast 内部按 message 重启延时）。
                 pushToast?.let { toast ->
                     key(toast.id) {
-                        Toast(message = toast.title, visible = true, onDismiss = graph::dismissPushToast)
+                        Toast(
+                            message = toast.title,
+                            visible = true,
+                            onDismiss = graph::dismissPushToast,
+                            // 下发的 route 能解析成导航目标才可点；解析不了不传 onClick。
+                            onClick = pushToastOnClick(graph, toast),
+                        )
                     }
                 }
             }
         }
     }
 }
+
+/**
+ * 前台推送 Toast 的点击动作（Z-13）：route 能解析成导航目标时返回跳转动作（Toast 据此可点），
+ * route 为空或解析失败时返回 null（Toast 不传 onClick，提示条不可点，也不拦截下面页面的点击）。
+ * 拆成普通函数是为了能在 commonTest 里验证「可点并导航 / 不可点」，界面只负责把它交给 Toast。
+ */
+internal fun pushToastOnClick(graph: AppGraph, toast: PushToast): (() -> Unit)? =
+    toast.route?.let { r -> graph.links.route(r)?.let { target -> { graph.nav.go(target) } } }

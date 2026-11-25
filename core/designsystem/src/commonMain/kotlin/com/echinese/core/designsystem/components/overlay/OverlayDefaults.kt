@@ -21,6 +21,9 @@ object OverlayDefaults {
 
     /** 原型 .toast 距屏幕底部 110dp（浮在 86dp 的 Tab 栏上方）。 */
     val ToastBottomOffset: Dp = 110.dp
+
+    /** 可点 Toast 右侧箭头（EIcons.ChevR）的尺寸，与 14sp 正文同一视觉高度。 */
+    val ToastChevronSize: Dp = 18.dp
 }
 
 /** 面板最大高度 = 屏幕高度 × [OverlayDefaults.SheetMaxHeightFraction]，独立成纯函数方便单测。 */

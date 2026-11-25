@@ -76,6 +76,11 @@ class OverlayShotTest {
 
     @Test
     fun toast() = shot("toast") { ToastPreview() }
+
+    @Test
+    fun toastClickable() = shot("toast_clickable") {
+        ToastPreview(message = "Waktunya review · 5 kata", onClick = {})
+    }
 }
 
 @Composable
@@ -256,7 +261,10 @@ private fun ConfirmSheetPreview() {
 }
 
 @Composable
-private fun ToastPreview() {
+private fun ToastPreview(
+    message: String = "Memutar audio…",
+    onClick: (() -> Unit)? = null,
+) {
     val t = LocalTokens.current
     val c = t.colors
     Box(Modifier.fillMaxSize().background(c.bg)) {
@@ -283,7 +291,7 @@ private fun ToastPreview() {
             PrimaryButton("Periksa", onClick = {}, enabled = false)
             Spacer(Modifier.height(t.spacing.md))
         }
-        Toast(message = "Memutar audio…", visible = true, onDismiss = {})
+        Toast(message = message, visible = true, onDismiss = {}, onClick = onClick)
     }
 }
 

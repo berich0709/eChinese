@@ -250,7 +250,7 @@ class AppGraph(
         appScope.launch {
             platform.push.messages.collect { data ->
                 val message = parsePushMessage(data) ?: return@collect
-                _pushToast.value = PushToast(++pushToastSeq, message.title)
+                _pushToast.value = PushToast(++pushToastSeq, message.title, message.route)
             }
         }
     }
@@ -273,8 +273,11 @@ class AppGraph(
     }
 }
 
-/** 前台推送提示：title 由服务端 data message 下发（不是界面文案），界面用 designsystem Toast 显示。 */
-data class PushToast(val id: Long, val title: String)
+/**
+ * 前台推送提示：title 由服务端 data message 下发（不是界面文案），界面用 designsystem Toast 显示。
+ * [route] 是服务端下发的深链（如 echinese://lesson/...），解析成导航目标后 Toast 才可点；为空表示不可点。
+ */
+data class PushToast(val id: Long, val title: String, val route: String? = null)
 
 /** FCM 数据消息（type / title / body / route）。未知 type 降级为 [PUSH_TYPE_UNKNOWN]，不抛异常。 */
 internal data class PushMessage(val type: String, val title: String, val body: String, val route: String?)

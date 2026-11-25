@@ -81,6 +81,30 @@ class PushWiringTest {
     }
 
     @Test
+    fun `前台数据消息把 route 带进推送提示`() = runTest {
+        val push = FakePushService(null)
+        val graph = AppGraph(fakePlatform().copy(push = push), scope = backgroundScope)
+        runCurrent()
+
+        push.incoming.emit(
+            mapOf(
+                "type" to "review_due",
+                "title" to "Waktunya review",
+                "route" to "echinese://lesson/hsk2/u1/l1",
+            ),
+        )
+        runCurrent()
+        assertEquals("echinese://lesson/hsk2/u1/l1", graph.pushToast.value?.route)
+
+        // 没下发 route 的消息：提示条没有可跳转目标。
+        graph.dismissPushToast()
+        push.incoming.emit(mapOf("type" to "notice", "title" to "Info kelas"))
+        runCurrent()
+        assertEquals("Info kelas", graph.pushToast.value?.title)
+        assertNull(graph.pushToast.value?.route)
+    }
+
+    @Test
     fun `标题为空时用正文，都为空则忽略`() = runTest {
         val push = FakePushService(null)
         val graph = AppGraph(fakePlatform().copy(push = push), scope = backgroundScope)
