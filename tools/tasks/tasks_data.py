@@ -1652,6 +1652,19 @@ t(id="W-08", ms="M14", title="删除旧容器与旧仓库实现、旧表（加�
                "core/model/src/commonMain/kotlin/com/echinese/core/model/route/Route.kt", "feature/*/src/**", "shell/src/**", "androidApp/src/main/kotlin/**"],
   accept=["./ci.sh rules / build / test / lint / scope / size 全 0；./ci.sh shot :shell W-08 0"])
 
+
+t(id="W-09", ms="M14", title="收尾清理：引擎测试夹具、兼容壳、无人使用的旧模型 / 接口 / 路由", module=DATA, pkg="", pre=["W-08"], registry_edit=True,
+  goal="W-08 为了不越界保留了几处兼容壳；另外 core:model 里还有只服务旧路径的模型。本卡全部清掉，为 Claude 的改名（W-06）留一个干净的底子。行为不变。",
+  ctx=[WDOC,
+       "① 引擎测试夹具：engine/exam commonTest session/ExamFixtures.kt 改用 core/data mock/ProtocolSamples.kt 的 samplePaper(...)；engine/lesson 与 engine/exam 的测试（LessonSessionTest、LessonExitShotTest、LessonScreenShotTest、FeedbackUiTest、LessonComboShotTest、LessonSectionsShotTest、Q05FeedbackShotTest、LessonAiShotTest）以及 feature/exam jvmTest（ExamRunShotTest、AnswerSheetShotTest）、feature/profile MeTestFixtures 里的 MockLearningRepository / mockRepositories(...) 改为测试内的小 fake（RecordingEvents : LearningEvents 记录事件即可）；然后删除 core/data 的 mockRepositories 兼容壳与 MockLearningRepository、MockContainerTest 里只测兼容壳的部分",
+       "② core/data api/Remote.kt（ContentApi / SyncApi / SyncAck 已无实现与使用者）删除",
+       "③ core:model 旧模型删除（先用编译器确认无正式引用，测试引用随测试一起改或删）：content/Course.kt（Subject / Course / Node / NodeTree / NodeListSerializer）、content/NodeState.kt；learning/Learning.kt 里的 ItemRef、ReviewQueue、ProgressSnapshot、TodayPlan、TodayPart（LearningEvent、EventContext 保留）；exam/Paper.kt 里的 PaperSummary、PlacementOutcome（Paper / Section / Group / PaperScoring 是考试播放协议，保留）",
+       "④ 路由：CoursePickerRoute、DownloadsRoute（若还在）——只被测试当作随便一个路由用的，测试改用现役路由（如 PointsRoute / ScoreRoute）后删除；AiChatRoute 与 core/data ai/AiAdvice（旧 AI Tab 的建议卡）若正式代码无人用就一起删（课时内「问 AI」用的 AiService / LessonAi 保留）",
+       "⑤ License.sq：确认无正式使用者后删除并在 2.sqm 之后新增 3.sqm DROP TABLE IF EXISTS license（或其真实表名）；若权益实现准备用它就保留并在报告说明"],
+  reqs=["①–⑤", "报告列删除清单与行数；grep 验收：mockRepositories、MockLearningRepository、NodeTree、ReviewQueue、PlacementOutcome、CoursePickerRoute 全仓 0 命中"],
+  extra_allow=["core/data/src/**", "core/model/src/**", "engine/*/src/commonTest/**", "engine/*/src/jvmTest/**", "feature/*/src/**", "shell/src/**"],
+  accept=["./ci.sh rules / build / test / lint / scope 全 0；./ci.sh shot :shell W-09 0"])
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
