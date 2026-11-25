@@ -49,7 +49,7 @@ class ReviewFlowTest {
         assertNull(next.result)
         assertNull(next.retryLesson)
         assertEquals("review", next.context.source)
-        assertEquals("due", next.context.id)
+        assertEquals("practice-due", next.context.id)
     }
 
     @Test

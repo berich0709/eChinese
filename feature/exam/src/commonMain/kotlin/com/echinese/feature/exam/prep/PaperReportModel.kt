@@ -167,7 +167,7 @@ internal class PaperReportModel(
     }
 }
 
-/** 「加入今天」的播放 key：练习来源（AttemptBridge 记为 DRILL）。 */
+/** 「加入今天」的播放 key：练习来源（AttemptRecorder 记为 DRILL）。 */
 private const val WEAK_KEY = "weak"
 
 /** 一次最多把多少道薄弱题放进练习（少量多练，别一次抛出整张卷）。 */

@@ -26,8 +26,6 @@ import com.echinese.feature.exam.prep.DrillsEntry
 import com.echinese.feature.exam.prep.PaperReportEntry
 import com.echinese.feature.exam.prep.PrepStrings
 import com.echinese.feature.exam.prep.ScoreEntry
-import com.echinese.feature.exam.quick.QuickCheckEntry
-import com.echinese.feature.exam.quick.QuickCheckStrings
 import com.echinese.feature.exam.run.PaperEntry
 import com.echinese.feature.learn.LearnStrings
 import com.echinese.feature.learn.catalog.CatalogEntry
@@ -162,10 +160,8 @@ object Plugins {
         UnlockEntry(g.v2.entitlements),
         // 试卷只有一条路径：交卷写 v2 学习记录并跳 P23 报告。
         PaperEntry(g.exams, g.v2),
-        // 快速测试仍用旧容器的定级卷 / 课程树（W-05 收口）；其余依赖走 v2。
-        QuickCheckEntry(g.repos.papers, g.repos.courses, g.v2.settings, g.exams, g.localProgress),
-        // 复习题仍由旧容器的 practiceLesson 编排（W-05 收口），账号 / 设置 / 学习记录走 v2。
-        ReviewEntry(g.v2, g.repos.learning, g.lessons, g.platform.clock),
+        // 复习题从学习记录算（due / wrong），再用唯一容器的播放实现播放。
+        ReviewEntry(g.v2, g.reviewItems, g.lessons, g.platform.clock),
         LoginEntry(g.v2.account, authProviders(g)),
         WelcomeEntry(g.v2.settings),
         GoalPlanEntry(g.v2, g.platform.clock),
@@ -206,7 +202,6 @@ object Plugins {
         PracticeHomeStrings,
         ReviewStrings,
         ExamStrings,
-        QuickCheckStrings,
         CommerceStrings,
         ProfileStrings,
         MeStrings,

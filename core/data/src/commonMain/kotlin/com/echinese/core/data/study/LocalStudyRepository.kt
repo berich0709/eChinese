@@ -183,7 +183,7 @@ class LocalStudyRepository(
         val existing = _goal.value
         val paper = tryOrNull { courses.paper(paperId) }
         val level = existing?.level ?: paper?.level ?: DEFAULT_LEVEL
-        // 快速测试的作答统一标成 placement；Q-06 ⑤：AttemptBridge 已在播放时按事件写过这些作答
+        // 快速测试的作答统一标成 placement；Q-06 ⑤：AttemptRecorder 已在播放时按事件写过这些作答
         // （id 不同），这里只用来计算起点课，不再写库，避免题型正确率重复计入。
         val stamped = attempts.map { attempt ->
             attempt.copy(

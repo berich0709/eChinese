@@ -1,13 +1,6 @@
 package com.echinese.core.data.study
 
 import com.echinese.core.data.api.CourseRepositoryV2
-import com.echinese.core.data.api.LearningRepository
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.learning.ItemRef
-import com.echinese.core.model.learning.LearningEvent
-import com.echinese.core.model.learning.ProgressSnapshot
-import com.echinese.core.model.learning.ReviewQueue
-import com.echinese.core.model.score.ScoreUpdate
 import com.echinese.core.model.v2.Attempt
 import com.echinese.core.model.v2.AttemptContext
 import com.echinese.core.model.v2.AttemptSource
@@ -22,14 +15,9 @@ import com.echinese.core.model.v2.PaperSummary
 import com.echinese.core.model.v2.PaperV2
 import com.echinese.core.model.v2.SectionKind
 import com.echinese.core.model.v2.SectionOutline
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flowOf
 
 /*
- * V-03 / V-04 单测共用的假实现：课程仓库（大纲 / 课时 / 题 / 试卷）与 v1 学习仓库。
+ * V-03 / V-04 单测共用的假实现：课程仓库（大纲 / 课时 / 题 / 试卷）。
  * 只用内存 Mock 数据，不联网。
  */
 
@@ -125,30 +113,6 @@ internal fun defaultSections(): List<SectionOutline> = SectionKind.ALL.map { kin
             else -> 3
         },
     )
-}
-
-/** 记录 delegate 收到的 v1 事件。 */
-internal class RecordingLearningRepository : LearningRepository {
-    val events = mutableListOf<LearningEvent>()
-
-    override suspend fun record(event: LearningEvent) {
-        events += event
-    }
-
-    override fun progress(courseId: String): StateFlow<ProgressSnapshot> =
-        MutableStateFlow(ProgressSnapshot(courseId = courseId))
-
-    override fun reviewQueue(): Flow<ReviewQueue> = flowOf(ReviewQueue())
-
-    override suspend fun practiceLesson(source: String): Lesson = Lesson(id = source)
-
-    override fun wrongBook(): Flow<List<ItemRef>> = flowOf(emptyList())
-
-    override fun wordBook(): Flow<List<ItemRef>> = flowOf(emptyList())
-
-    override suspend fun addWord(item: ItemRef) = Unit
-
-    override fun scoreUpdates(): Flow<ScoreUpdate> = emptyFlow()
 }
 
 /** 一条作答（本机 playback 的作答，来源 lesson；context.id 与断言无关）。 */

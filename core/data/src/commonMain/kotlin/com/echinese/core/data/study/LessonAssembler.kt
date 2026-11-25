@@ -1,6 +1,8 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.CourseRepositoryV2
+import com.echinese.core.data.api.StudyRepository
+import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.EJson
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
@@ -29,18 +31,19 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /*
- * V-05：把 v2 的课 / 今日计划 / 题组展开成 v1 课时页的步骤（[V2CourseBridge] 的实现细节）。
+ * 内容模型 → 播放协议：把一门课 / 今日计划 / 一组题展开成课时页可播放的 [Lesson]。
  *
- * 规则（docs/tasks/V-05.md）：
+ * 规则（docs/sop/09-一课的详细设计.md）：
  * - 整课按 Section 顺序；单环节只取该环节；
  * - dialogue 环节有 material 时先插展示步骤（type = dialogue，payload = Material JSON，
  *   knowledge = 课文里出现的 pointId）；
  * - grammar 环节有 grammarPointId 时先插 explain_card（块按 V-07 的格式由 GrammarPoint 生成）；
  * - 题目按 [Item.toStep] 转成步骤，section = 所属环节；
  * - word_card 的 payload 缺 word 时按 primaryPointId 的 WordPoint 填；
- * - 作答类题目的 pitfalls 取题目考点里的 GrammarPoint.pitfalls（audience 为空或 id）。
+ * - 作答类题目的 pitfalls 取题目考点里的 GrammarPoint.pitfalls（audience 为空或 id）；
+ * - items 目标里 review:due / review:wrong 的步骤带「复习」来源标签。
  *
- * 内容读取失败交给调用方（LessonEntry 会显示加载失败），状态 / 事件由引擎处理。
+ * 内容读取失败交给调用方（课时页显示加载失败），状态 / 事件由引擎处理。
  */
 
 /** 环节展示步骤的 id 后缀；同一课里每种展示步骤只有一个。 */
@@ -50,6 +53,7 @@ private const val EXPLAIN_STEP = "explain"
 private const val WORD_CARD = "word_card"
 private const val TAG_REVIEW = "review"
 private const val AUDIENCE_ID = "id"
+private const val REVIEW_KEY_PREFIX = "review:"
 
 /** 去重 pitfalls 用的分隔符（wrong / right 里不会出现 \u0000）。 */
 private const val PITFALL_SEPARATOR = "\u0000"
@@ -70,15 +74,26 @@ private val CONTRAST_TITLE = LocalizedText.of(
 private val LocalizedText.hasText: Boolean
     get() = values.any { (_, text) -> text.isNotBlank() }
 
-internal class V2PlayContent(private val v2: RepositoriesV2) {
+internal class LessonAssembler(
+    private val courses: CourseRepositoryV2,
+    private val syllabus: SyllabusRepository,
+    private val study: StudyRepository,
+) {
 
     /** 本课 / 今日计划内取过的考点（没取到也记 null，避免重复请求）。 */
     private val points = mutableMapOf<String, KnowledgePoint?>()
 
+    /** 播放 id + 解析后的目标 → 课时。不认识的播放目标由调用方在解析阶段过滤。 */
+    suspend fun assemble(playId: String, target: PlayIds.Target): Lesson = when (target) {
+        is PlayIds.Target.Lesson -> lesson(playId, target)
+        is PlayIds.Target.Today -> today(playId, target)
+        is PlayIds.Target.Items -> items(playId, target)
+    }
+
     // ── 播放目标 ──
 
-    suspend fun lesson(playId: String, target: PlayIds.Target.Lesson): Lesson {
-        val source = v2.courses.lesson(target.lessonId)
+    private suspend fun lesson(playId: String, target: PlayIds.Target.Lesson): Lesson {
+        val source = courses.lesson(target.lessonId)
         val sections = if (target.section == null) {
             source.sections
         } else {
@@ -88,8 +103,8 @@ internal class V2PlayContent(private val v2: RepositoriesV2) {
         return Lesson(id = playId, title = source.title, steps = stepsOf(source, sections))
     }
 
-    suspend fun today(playId: String, target: PlayIds.Target.Today): Lesson {
-        val plan = v2.study.today(target.date)
+    private suspend fun today(playId: String, target: PlayIds.Target.Today): Lesson {
+        val plan = study.today(target.date)
         val steps = mutableListOf<Step>()
         for (part in plan.parts) {
             when (part.kind) {
@@ -108,14 +123,17 @@ internal class V2PlayContent(private val v2: RepositoriesV2) {
         return Lesson(id = playId, title = TODAY_TITLE, steps = steps)
     }
 
-    suspend fun items(playId: String, target: PlayIds.Target.Items): Lesson =
-        Lesson(id = playId, title = TODAY_TITLE, steps = itemSteps(target.itemIds, tag = null, section = null))
+    private suspend fun items(playId: String, target: PlayIds.Target.Items): Lesson {
+        // 复习来源的题目在播放器里显示「复习」标签（与今日计划的复习段一致）。
+        val tag = if (target.key.startsWith(REVIEW_KEY_PREFIX)) TAG_REVIEW else null
+        return Lesson(id = playId, title = TODAY_TITLE, steps = itemSteps(target.itemIds, tag = tag, section = null))
+    }
 
     // ── 课 / 环节 → 步骤 ──
 
     /** 今日计划的环节段与整课 / 单环节用同一套规则：先展示步骤，再题。 */
     private suspend fun sectionSteps(lessonId: String, sectionKind: String): List<Step> {
-        val source = v2.courses.lesson(lessonId)
+        val source = courses.lesson(lessonId)
         val sections = source.sections.filter { it.kind == sectionKind }
         ensurePoints(neededPointIds(sections))
         return stepsOf(source, sections)
@@ -263,7 +281,7 @@ internal class V2PlayContent(private val v2: RepositoriesV2) {
     private suspend fun itemSteps(itemIds: List<String>, tag: String?, section: String?): List<Step> {
         val ids = itemIds.distinct()
         if (ids.isEmpty()) return emptyList()
-        val byId = v2.courses.items(ids).associateBy { it.id }
+        val byId = courses.items(ids).associateBy { it.id }
         // 内容里找不到的题跳过（可能是旧计划 / 已下架内容），不让整节课失败。
         val items = ids.mapNotNull { byId[it] }
         ensurePoints(items.flatMap { item -> item.allPointIds + if (item.type == WORD_CARD) listOf(item.primaryPointId) else emptyList() })
@@ -338,7 +356,7 @@ internal class V2PlayContent(private val v2: RepositoriesV2) {
     private suspend fun ensurePoints(ids: Collection<String>) {
         val missing = ids.filter { it.isNotBlank() && it !in points }.distinct()
         if (missing.isEmpty()) return
-        val found = tryOrNull { v2.syllabus.pointsByIds(missing) }.orEmpty().associateBy { it.id }
+        val found = tryOrNull { syllabus.pointsByIds(missing) }.orEmpty().associateBy { it.id }
         missing.forEach { points[it] = found[it] }
     }
 

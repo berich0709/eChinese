@@ -19,7 +19,7 @@ import kotlinx.coroutines.CancellationException
  * V-18：快速测试（placement）题组在课时页里的收尾。
  *
  * 快速测试复用课时播放器：GoalPlanEntry 打开 LessonRoute(courseId, PlayIds.NODE,
- * PlayIds.items("placement:<paperId>", 全部题 id))；AttemptBridge 已经把作答按 source = placement
+ * PlayIds.items("placement:<paperId>", 全部题 id))；AttemptRecorder 已经把作答按 source = placement
  * 写进 v2 作答表。走完最后一题后课时页不显示完成页，而是调用 StudyRepository.submitPlacement
  * 拿到预计分数 / 起点课 / 本周计划，再进 P04 结果页。
  *
@@ -28,7 +28,7 @@ import kotlinx.coroutines.CancellationException
  * id 由播放 id + 步骤 id 组成，同一次播放重复提交按 id 幂等（submitPlacement 写入时也只占一条）。
  */
 
-/** 快速测试播放 id 的来源前缀（与 AttemptBridge 的约定一致）。 */
+/** 快速测试播放 id 的来源前缀（与 AttemptRecorder 的约定一致）。 */
 private const val PLACEMENT_KEY_PREFIX = "placement:"
 
 /** 一次快速测试播放：[playId] 是课时页的播放 id（作答 id 用它保证幂等），[paperId] 是定级卷 id。 */
@@ -46,7 +46,7 @@ internal fun placementPlayOf(playId: String): PlacementPlay? {
  * 本次快速测试的作答（见文件头说明）。可判分且没被「现在不方便听 / 说」跳过的题各一条；
  * 展示类、不支持的题、跳过的类别不计入（与课时页的小测正确率口径一致）。
  *
- * pointIds 留空：掌握度由 AttemptBridge 在作答当时写入的真实作答决定，这里只用于
+ * pointIds 留空：掌握度由 AttemptRecorder 在作答当时写入的真实作答决定，这里只用于
  * submitPlacement 统计正确率与保存定级结果，不重复计入掌握度。
  */
 internal fun placementAttempts(

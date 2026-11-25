@@ -6,7 +6,7 @@ import com.echinese.core.model.v2.PaperV2
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class V2PaperTimingTest {
+class PaperAssemblerTest {
     private val paper = PaperV2(
         id = "mock-hsk3-1",
         kind = "mock",
@@ -17,13 +17,13 @@ class V2PaperTimingTest {
 
     @Test
     fun 分部没写时长时用试卷列表的整卷时长() {
-        val v1 = paper.toV1Paper(totalMax = 300, passLine = null, totalDurationSec = 1800)
-        assertEquals("paper_total", v1.timing)
-        assertEquals(1800, v1.durationSec)
+        val play = paper.toPaper(totalMax = 300, passLine = null, totalDurationSec = 1800)
+        assertEquals("paper_total", play.timing)
+        assertEquals(1800, play.durationSec)
     }
 
     @Test
     fun 都没有时长时仍降级为不限时() {
-        assertEquals("untimed", paper.toV1Paper(totalMax = 300, passLine = null).timing)
+        assertEquals("untimed", paper.toPaper(totalMax = 300, passLine = null).timing)
     }
 }

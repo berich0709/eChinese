@@ -184,9 +184,17 @@ private fun reviewItems(): List<Item> = reviewItemIds.map { answerItem(it, point
 
 private fun drillItems(): List<Item> = listOf(answerItem(drillItemIds.single(), pointId = "W-3"))
 
-internal fun playCourses(lesson: CourseLesson = playLesson()): FakeCourses = FakeCourses(
+internal fun playCourses(
+    lesson: CourseLesson = playLesson(),
+    outlines: Map<String, com.echinese.core.model.v2.CourseOutline> = emptyMap(),
+    summaries: List<com.echinese.core.model.v2.CourseSummary> = emptyList(),
+    papers: List<com.echinese.core.model.v2.PaperV2> = emptyList(),
+): FakeCourses = FakeCourses(
+    outlines = outlines,
+    summaries = summaries,
     lessons = mapOf(lesson.id to lesson),
     itemList = lesson.sections.flatMap { it.items } + reviewItems() + drillItems(),
+    paperList = papers,
 )
 
 internal fun threePartPlan(lessonId: String = "L-3-04"): TodayPlanV2 = TodayPlanV2(

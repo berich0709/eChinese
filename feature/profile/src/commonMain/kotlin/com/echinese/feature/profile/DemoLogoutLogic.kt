@@ -1,8 +1,7 @@
 package com.echinese.feature.profile
 
-import androidx.compose.runtime.staticCompositionLocalOf
 import com.echinese.core.data.api.AccountRepository
-import com.echinese.core.data.api.LocalProgress
+import com.echinese.core.data.api.DemoDataTools
 import com.echinese.core.model.account.Session
 
 /** 演示账号的固定 userId（与 feature:account 的 DemoAccountProvider 一致）。 */
@@ -15,20 +14,14 @@ internal const val DEMO_USER_ID = "u-demo"
 internal fun isDemoAccount(session: Session?): Boolean = session?.userId == DEMO_USER_ID
 
 /**
- * 演示账号退出：保存进度时只退出登录；不保存时先清空本机学习数据再退出（界面语言等设置由
- * [LocalProgress.clear] 的契约保留，这里不碰 settings）。
+ * 演示账号退出：保存进度时只退出登录；不保存时先清空本机学习记录（目标、作答、课进度、快照、收藏、成绩），
+ * 界面语言等设置保留。
  */
 internal suspend fun signOutDemo(
-    localProgress: LocalProgress?,
+    demo: DemoDataTools?,
     account: AccountRepository,
     saveProgress: Boolean,
 ) {
-    if (!saveProgress) localProgress?.clear()
+    if (!saveProgress) demo?.clearAll()
     account.signOut()
 }
-
-/**
- * 把 AppGraph.localProgress 提供给「我的」Tab。Tab 由 shell 注册，注册行不在这里改，
- * 所以用 CompositionLocal 注入；截图测试和单测可以传 null。
- */
-val LocalAppProgress = staticCompositionLocalOf<LocalProgress?> { null }

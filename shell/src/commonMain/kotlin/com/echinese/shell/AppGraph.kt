@@ -3,14 +3,15 @@ package com.echinese.shell
 import com.echinese.core.data.ai.MockAiService
 import com.echinese.core.data.api.AiService
 import com.echinese.core.data.api.AppConfigRepository
+import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.ConfigApi
 import com.echinese.core.data.api.ConfigRepository
+import com.echinese.core.data.api.EntitlementRepository
 import com.echinese.core.data.api.Repositories
-import com.echinese.core.data.api.PlayRepository
 import com.echinese.core.data.api.RepositoriesV2
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.exam.Paper
+import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.data.api.UiStringsRepository
+import com.echinese.core.data.api.DemoDataTools
 import com.echinese.core.data.mock.MockLocalProgress
 import com.echinese.core.data.progress.DbLocalProgress
 import com.echinese.core.data.progress.OverlayCourseRepository
@@ -34,16 +35,19 @@ import com.echinese.core.data.api.LessonResumeStore
 import com.echinese.core.data.settings.DbSettingsRepository
 import com.echinese.core.data.mock.MockSyncApi
 import com.echinese.core.data.learning.DbLearningRepository
-import com.echinese.core.data.study.AttemptBridge
+import com.echinese.core.data.study.AttemptRecorder
+import com.echinese.core.data.study.ContentPlayRepository
 import com.echinese.core.data.study.DbStudyStore
 import com.echinese.core.data.study.DemoSeed
 import com.echinese.core.data.study.LocalStudyRepository
 import com.echinese.core.data.study.MemoryStudyStore
 import com.echinese.core.data.study.PaperHistory
 import com.echinese.core.data.study.PaperResultOverlay
+import com.echinese.core.data.study.ReviewItemSource
 import com.echinese.core.data.study.StudyStore
 import com.echinese.core.data.study.V2CourseBridge
 import com.echinese.core.data.study.V2PaperBridge
+import com.echinese.core.data.syllabus.SyllabusLookup
 import com.echinese.core.data.db.createDatabase
 import com.echinese.core.data.db.EchineseDb
 import app.cash.sqldelight.db.SqlDriver
@@ -92,8 +96,8 @@ class AppGraph(
     /** 本地数据库（模块设计 6.1）。 */
     val db: EchineseDb? = driver?.let(::createDatabase)
 
-    /**
-     * v2 仓库（M10 过渡期与 v1 并存）：内容用演示接口 + 本地缓存，学习记录本机优先。
+    /*
+     * 内容与学习记录（唯一实现）：内容用演示接口 + 本地缓存，学习记录本机优先。
      * Real 模式暂时与 Mock 共用同一份演示内容，后端联调时只换实现。
      */
     private val v2Content = MockContentApiV2()
@@ -107,7 +111,7 @@ class AppGraph(
      */
     val uiStrings: UiStringsRepository = CachedUiStrings(configApi, v2Store, appScope)
     val appConfig: AppConfigRepository = CachedAppConfig(configApi, v2Store)
-    /** v1 的 ConfigRepository 是 StateFlow：由 appConfig 的冷流转成应用级热流，页面照旧 collect。 */
+    /** 旧容器的 ConfigRepository 是 StateFlow：由 appConfig 的冷流转成应用级热流，页面照旧 collect。 */
     private val appConfigState: StateFlow<AppConfig> =
         appConfig.config.stateIn(appScope, SharingStarted.Eagerly, AppConfig())
     private val configRepository: ConfigRepository = object : ConfigRepository {
@@ -115,41 +119,76 @@ class AppGraph(
     }
     /** zone 用 LocalStudyRepository 的默认值（设备时区）：shell 不直接依赖 kotlinx-datetime。 */
     private val v2Study = LocalStudyRepository(v2Store, v2Courses, v2Syllabus, platform.clock)
-    /** 内容与学习记录（重构过渡：旧容器的桥接只需要这几项；完整容器见下面的 [v2]）。 */
-    private val contentRepos: RepositoriesV2 = RepositoriesV2(
-        syllabus = v2Syllabus,
-        // Q-06 ④：备考页的模考行要看到本机交卷成绩（PaperHistory），不只内容里的 lastResult。
-        courses = PaperResultOverlay(v2Courses, v2Study),
-        study = v2Study,
-        speech = MockSpeechRepository(),
-        // Q-02：演示包才提供「载入 3 周 / 清空」工具，Mock / Real 为 null（界面不显示演示专区）。
-        demo = if (mode == DataSourceMode.Demo) {
-            DemoSeed(v2Store, v2Courses, v2Syllabus, platform.clock)
-        } else {
-            null
-        },
-    )
+    /** Q-06 ④：备考页的模考行要看到本机交卷成绩（PaperHistory），不只内容里的 lastResult。 */
+    private val v2CoursesWithResults = PaperResultOverlay(v2Courses, v2Study)
+    private val v2Speech = MockSpeechRepository()
+    /** Q-02：演示包才提供「载入 3 周 / 清空」工具，Mock / Real 为 null（界面不显示演示专区）。 */
+    private val demoData: DemoDataTools? = if (mode == DataSourceMode.Demo) {
+        DemoSeed(v2Store, v2Courses, v2Syllabus, platform.clock)
+    } else {
+        null
+    }
+    /** 播放：内容模型 → 播放协议。不认识的播放 id 返回 null。 */
+    private val contentPlay = ContentPlayRepository(v2CoursesWithResults, v2Syllabus, v2Study, platform.clock)
+    /** 学习事件出口：引擎事件直接写成学习记录（add_word → 收藏）。 */
+    private val events = AttemptRecorder(v2Study, platform.clock)
+    /** 点字查词：查考纲考点。 */
+    private val lookup = SyllabusLookup(v2Syllabus)
+    /** 复习取题：到期考点 / 最近错题（与播放同源，页面不再算题）。 */
+    val reviewItems: ReviewItemSource = contentPlay
     /** P23 模考报告要「和上次比」：本机学习仓库同时保存最近两次交卷成绩。 */
     val paperHistory: PaperHistory = v2Study
 
-    val repos: Repositories = run {
-        // Q-09：本机还没有保存过设置时，界面语言跟随系统语言（不支持的语言回退印尼语）。
+    /** 旧容器的数据源（Mock / 演示内容）；W-08 删除旧容器时一起消失。 */
+    private val base: Repositories = run {
         val languageTag = platform.device.languageTag
-        val base = when (mode) {
+        when (mode) {
             DataSourceMode.Demo -> demoRepositories(platform.clock, languageTag)
-            DataSourceMode.Mock, DataSourceMode.Real -> mockRepositories(platform.clock, languageTag = languageTag) // Real 在后端联调时接入
+            DataSourceMode.Mock, DataSourceMode.Real ->
+                mockRepositories(platform.clock, languageTag = languageTag) // Real 在后端联调时接入
         }
-        // v2 桥接：v1 页面照旧；播放 id 由 V2CourseBridge 展开、作答由 AttemptBridge 双写、
-        // v2 试卷由 V2PaperBridge 转成 v1 Paper 交给考试引擎。
-        fun withV2(local: Repositories): Repositories = local.copy(
-            courses = V2CourseBridge(local.courses, contentRepos, platform.clock),
-            learning = AttemptBridge(local.learning, contentRepos.study, platform.clock),
-            papers = V2PaperBridge(local.papers, contentRepos),
-            // B-02 / Y-01：Tab、语言、皮肤、客服渠道统一由服务端 AppConfig 下发。
-            // Mock 仓库保留给单测（MockConfigRepository）；壳里的实例改成 appConfig 的适配。
-            config = configRepository,
-        )
-        val local = db ?: return@run withV2(base)
+    }
+
+    /*
+     * 账号 / 设置 / 权益：直接构造旧容器里用的实现（Mock 模式用 Mock 版），不再从旧容器取。
+     * 有数据库时会话、目标、设置持久化；旧容器与 v2 共用同一实例，行为与重构前一致。
+     */
+    private val accountRepository: AccountRepository = db?.let {
+        PersistentAccountRepository(it, base.account, appScope)
+    } ?: base.account
+    private val settingsRepository: SettingsRepository = db?.let {
+        DbSettingsRepository(it, platform.device.languageTag, base.settings.settings.value)
+    } ?: base.settings
+    private val entitlementsRepository: EntitlementRepository = base.entitlements
+
+    /**
+     * 唯一的仓库容器（重构 W-03）：页面与引擎只用它。W-05 起每个字段都直接构造，
+     * 不再从旧容器 [repos] 拷贝；旧容器只为 W-08 删除而暂时保留。
+     */
+    val v2: RepositoriesV2 = RepositoriesV2(
+        syllabus = v2Syllabus,
+        courses = v2CoursesWithResults,
+        study = v2Study,
+        speech = v2Speech,
+        demo = demoData,
+        play = contentPlay,
+        events = events,
+        lookup = lookup,
+        account = accountRepository,
+        settings = settingsRepository,
+        entitlements = entitlementsRepository,
+        config = configRepository,
+        strings = uiStrings,
+    )
+
+    /**
+     * 旧仓库容器：只留到 W-08 删除。g.v2 不再读它；页面与测试应改用 [v2]。
+     * 有数据库时旧容器仍保留原持久化实现，避免 W-05 的回归基线（旧容器单测）行为变化。
+     */
+    val repos: Repositories = if (db == null) {
+        withPlay(base)
+    } else {
+        val local = db!!
         // 演示包内容更新后，清掉手机上旧的内容缓存（学习进度不受影响）
         if (mode == DataSourceMode.Demo) resetContentCacheIfChanged(local, demoContentVersion())
         // 已经有本地实现的仓库换成数据库版本：设置持久化、学习事件先落库再同步（上报暂用 Mock 接口）
@@ -162,13 +201,10 @@ class AppGraph(
             CachedCourseRepository(local, contentApi, appScope, base.courses, platform.clock),
             platform.clock,
         )
-        withV2(
+        withPlay(
             base.copy(
                 courses = courses,
                 papers = CachedPaperRepository(local, contentApi, appScope, base.papers, platform.clock),
-                // 首次启动（没有保存过设置）用系统语言；保存过设置后以本机值为准。
-                settings = DbSettingsRepository(local, languageTag, base.settings.settings.value),
-                account = PersistentAccountRepository(local, base.account, appScope),
                 learning = DbLearningRepository(
                     local,
                     MockSyncApi(),
@@ -181,26 +217,20 @@ class AppGraph(
             ),
         )
     }
-    /**
-     * 唯一的仓库容器（重构 W-03）：页面与引擎只用它。账号、设置、权益、学习事件、查词暂时指向旧容器里的实例，
-     * 播放由桥接实现；W-05 换成直接实现后删除旧容器 [repos]。
-     */
-    val v2: RepositoriesV2 = contentRepos.copy(
-        play = object : PlayRepository {
-            override suspend fun lesson(playId: String): Lesson? = runCatching { repos.courses.lesson(playId) }.getOrNull()
-            override suspend fun paper(paperId: String): Paper? = runCatching { repos.papers.paper(paperId) }.getOrNull()
-        },
-        events = repos.learning,
-        lookup = repos.dictionary,
-        account = repos.account,
-        settings = repos.settings,
-        entitlements = repos.entitlements,
+
+    /** 旧容器的兼容装配：播放 id 交给内容模型展开，账号 / 设置 / 权益 / 配置与 v2 共用实例。 */
+    private fun withPlay(local: Repositories): Repositories = local.copy(
+        courses = V2CourseBridge(local.courses, v2),
+        papers = V2PaperBridge(local.papers, v2),
+        // B-02 / Y-01：Tab、语言、皮肤、客服渠道统一由服务端 AppConfig 下发。
         config = configRepository,
-        strings = uiStrings,
+        account = accountRepository,
+        settings = settingsRepository,
+        entitlements = entitlementsRepository,
     )
     /** 本机学习进度（演示账号退出时保存 / 不保存、没有进度时先做快速测试）：有数据库时持久化，否则内存。 */
     val localProgress: LocalProgress = db?.let { DbLocalProgress(it, repos.courses, platform.clock) }
-        ?: MockLocalProgress(((repos.courses as? V2CourseBridge)?.v1 as? MockCourseRepository) ?: MockCourseRepository())
+        ?: MockLocalProgress((base.courses as? MockCourseRepository) ?: MockCourseRepository())
     /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
     val resume: LessonResumeStore = db?.let(::DbResumeStore) ?: MockResumeStore()
     val catalog = StepCatalog(Plugins.steps, Plugins.stems, Plugins.options)

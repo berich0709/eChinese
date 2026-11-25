@@ -170,7 +170,7 @@ class LocalStudyRepositoryV04Test {
                 itemId = "q$index",
             )
         }
-        // 播放时 AttemptBridge 已按事件写过这些作答（id 是播放事件 id，与交卷时还原的不同）。
+        // 播放时 AttemptRecorder 已按事件写过这些作答（id 是播放事件 id，与交卷时还原的不同）。
         val bridged = attempts.map { it.copy(id = "v2:items:placement:quick-hsk3|${it.id}") }
         repo.record(
             bridged.map { it.copy(context = it.context.copy(source = AttemptSource.PLACEMENT, id = "quick-hsk3")) },

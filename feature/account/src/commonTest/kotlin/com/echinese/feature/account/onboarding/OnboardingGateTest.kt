@@ -5,16 +5,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** O-01：登录后「目标 → 快速测试」的自动进入顺序与「每次登录只一次」。 */
+/** O-01：登录后自动进入目标页（目标页自己串起快速测试卷），每次登录只一次。 */
 class OnboardingGateTest {
     @Test
-    fun 登录且没有进度时先目标再快速测试() {
+    fun 登录且没有进度时打开目标页() {
         val gate = OnboardingGate()
 
         assertNull(gate.next(null, hasProgress = false, top = null))
         assertEquals(OnboardingStep.Goal, gate.next("u-demo", hasProgress = false, top = null))
         assertNull(gate.next("u-demo", hasProgress = false, top = Route.GoalRoute(onboarding = true)))
-        assertEquals(OnboardingStep.QuickCheck, gate.next("u-demo", hasProgress = false, top = null))
         assertNull(gate.next("u-demo", hasProgress = false, top = null))
     }
 
@@ -38,18 +37,16 @@ class OnboardingGateTest {
         val gate = OnboardingGate()
 
         assertEquals(OnboardingStep.Goal, gate.next("u-demo", hasProgress = false, top = null))
-        assertEquals(OnboardingStep.QuickCheck, gate.next("u-demo", hasProgress = false, top = null))
         assertNull(gate.next(null, hasProgress = false, top = null))
 
         assertEquals(OnboardingStep.Goal, gate.next("u-demo", hasProgress = false, top = null))
     }
 
     @Test
-    fun 关掉快速测试后不会在同一次登录里反复弹() {
+    fun 关掉目标页后不会在同一次登录里反复弹() {
         val gate = OnboardingGate()
 
         assertEquals(OnboardingStep.Goal, gate.next("u-demo", hasProgress = false, top = null))
-        assertEquals(OnboardingStep.QuickCheck, gate.next("u-demo", hasProgress = false, top = null))
         assertNull(gate.next("u-demo", hasProgress = false, top = null))
         assertNull(gate.next("u-demo", hasProgress = false, top = null))
     }
@@ -64,10 +61,10 @@ class OnboardingGateTest {
     }
 
     @Test
-    fun 已经打开快速测试时不会重复压栈() {
+    fun 停在已删除的快速测试页时改为去目标页() {
         val gate = OnboardingGate()
 
-        assertNull(gate.next("u-demo", hasProgress = false, top = Route.QuickCheckRoute()))
+        assertEquals(OnboardingStep.Goal, gate.next("u-demo", hasProgress = false, top = Route.QuickCheckRoute()))
         assertNull(gate.next("u-demo", hasProgress = false, top = null))
     }
 }

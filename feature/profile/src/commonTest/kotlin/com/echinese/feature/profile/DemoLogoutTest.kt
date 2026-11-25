@@ -1,13 +1,10 @@
 package com.echinese.feature.profile
 
+import com.echinese.core.data.api.DemoDataTools
 import com.echinese.core.data.mock.MockAccountRepository
-import com.echinese.core.data.mock.MockCourseRepository
-import com.echinese.core.data.mock.MockLocalProgress
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.account.Session
-import com.echinese.core.model.content.NodeState
 import com.echinese.core.platform.fake.FakeClock
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,35 +25,25 @@ class DemoLogoutTest {
     }
 
     @Test
-    fun 保存进度退出时进度仍然存在() = runTest {
-        val courses = MockCourseRepository(demo = true)
-        val progress = MockLocalProgress(courses)
+    fun 保存进度退出时不清空学习记录() = runTest {
+        val demo = RecordingDemoData()
         val account = account(Session("u-demo"))
-        progress.startFrom("hsk1", "u1l1")
 
-        signOutDemo(progress, account, saveProgress = true)
+        signOutDemo(demo, account, saveProgress = true)
 
         assertNull(account.session.value)
-        assertTrue(progress.hasProgress.value)
-        assertEquals(NodeState.Available, courses.tree("hsk1").first().stateOf("u1l1"))
+        assertFalse(demo.cleared)
     }
 
     @Test
-    fun 不保存退出时清空进度并回到初始状态() = runTest {
-        val courses = MockCourseRepository(demo = true)
-        val progress = MockLocalProgress(courses)
+    fun 不保存退出时清空学习记录并退出() = runTest {
+        val demo = RecordingDemoData()
         val account = account(Session("u-demo"))
-        progress.startFrom("hsk1", "u1l1")
 
-        signOutDemo(progress, account, saveProgress = false)
+        signOutDemo(demo, account, saveProgress = false)
 
         assertNull(account.session.value)
-        assertFalse(progress.hasProgress.value)
-        assertEquals(NodeState.Available, courses.tree("hsk1").first().stateOf("u1l1"))
-        assertEquals(
-            NodeState.Locked(com.echinese.core.model.content.LockReason.Prerequisite),
-            courses.tree("hsk1").first().stateOf("u1l2"),
-        )
+        assertTrue(demo.cleared)
     }
 
     @Test
@@ -73,6 +60,16 @@ class DemoLogoutTest {
             assertTrue(ProfileStrings.id.containsKey(key), "id 缺少 $key")
             assertTrue(ProfileStrings.en.containsKey(key), "en 缺少 $key")
             assertTrue(ProfileStrings.zh.containsKey(key), "zh 缺少 $key")
+        }
+    }
+
+    private class RecordingDemoData : DemoDataTools {
+        var cleared = false
+
+        override suspend fun loadDemoHistory() = Unit
+
+        override suspend fun clearAll() {
+            cleared = true
         }
     }
 }

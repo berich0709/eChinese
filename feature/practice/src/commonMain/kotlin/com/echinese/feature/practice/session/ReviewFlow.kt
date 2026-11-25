@@ -17,20 +17,22 @@ enum class ReviewPhase {
 /**
  * 复习页的不可变状态。界面只渲染它，不自己判断「该播放还是该显示完成页」。
  *
- * [lesson] 是当前要播放的课时（第一次是服务端编排的整节，再练时是错题子课）；
- * [source] 是来源（due / wrong / words / tone / listening / reading / hanzi），用于完成页副标题和事件上下文；
+ * [lesson] 是当前要播放的课时（第一次是先算复习题 id 拼出的整节，再练时是错题子课）；
+ * [playId] 是第一次进复习页时的播放 id（错题再练仍用它记事件，AttemptRecorder 才能解析出复习来源）；
+ * [source] 是来源（due / wrong …），用于完成页副标题；
  * [result] 是最近一次完成的结果；[retryLesson] 是「错题再练」要播放的课时（没有错题时为 null，入口隐藏）。
  */
 data class ReviewFlowState(
     val phase: ReviewPhase,
     val lesson: Lesson,
+    val playId: String,
     val source: String,
     val key: Int,
     val result: LessonState? = null,
     val retryLesson: Lesson? = null,
 ) {
-    /** 学习事件上下文：复习统一记到 review / source 下，错题再练仍是同一个来源。 */
-    val context: EventContext get() = EventContext(REVIEW_CONTEXT_SOURCE, source)
+    /** 学习事件上下文：复习统一记到 review / 播放 id 下，AttemptRecorder 据此写学习记录。 */
+    val context: EventContext get() = EventContext(REVIEW_CONTEXT_SOURCE, playId)
 
     /** 完成页副标题的文案键。 */
     val subtitleKey: String get() = reviewSubtitleKey(source)
@@ -47,11 +49,13 @@ internal const val REVIEW_CONTEXT_SOURCE = "review"
  */
 internal class ReviewFlow(lesson: Lesson, private val source: String) {
     private var generation = 0
+    private val playId = lesson.id
 
     private val _state = MutableStateFlow(
         ReviewFlowState(
             phase = ReviewPhase.Playing,
             lesson = lesson,
+            playId = playId,
             source = source,
             key = generation,
         ),

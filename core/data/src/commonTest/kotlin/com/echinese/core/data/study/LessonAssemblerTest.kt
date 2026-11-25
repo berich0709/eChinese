@@ -23,8 +23,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** V-05：课 / 单环节 → v1 步骤（顺序、展示步骤、语法讲解卡、词卡填充、常错、v1 回退）。 */
-class V2PlayBridgeTest {
+/* 课 / 单环节 → 播放步骤（顺序、展示步骤、语法讲解卡、词卡填充、常错）。
+ * 通过旧容器兼容层 V2CourseBridge 调用 [LessonAssembler]；旧容器在 W-08 删除，这里同时覆盖它的 v1 回退。 */
+class LessonAssemblerTest {
 
     private fun bridge(
         lesson: CourseLesson = playLesson(),

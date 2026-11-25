@@ -21,7 +21,6 @@ import com.echinese.core.model.route.Route
 import com.echinese.feature.account.onboarding.LocalOnboardingStore
 import com.echinese.feature.account.onboarding.OnboardingGate
 import com.echinese.feature.account.onboarding.OnboardingStep
-import com.echinese.feature.profile.LocalAppProgress
 import com.echinese.feature.profile.LocalConfigRepository
 import com.echinese.shell.nav.NavHost
 import com.echinese.shell.nav.NavState
@@ -33,8 +32,8 @@ import com.echinese.shell.tabs.planTabs
  * 系统返回键由平台壳调 [AppGraph.nav] 的 backOrExit()。
  *
  * 首次启动顺序：欢迎（[Route.WelcomeRoute]，整屏门）→ 登录（整屏门）→ 目标（[Route.GoalRoute]）
- * → 快速测试（[Route.QuickCheckRoute]）→ 学习页；之后启动直接进学习页。
- * 欢迎 / 登录不在导航栈里，避免未登录时露出底下的 Tab；目标和快速测试是正常二级页，系统返回可用。
+ * → 课时播放器播快速测试卷 → 结果页 → 学习页；之后启动直接进学习页。
+ * 欢迎 / 登录不在导航栈里，避免未登录时露出底下的 Tab；目标页和课时播放器是正常二级页，系统返回可用。
  */
 @Composable
 fun App(
@@ -44,9 +43,9 @@ fun App(
     /** 界面字体（Android 壳从 res/font 提供圆体）；null 用系统字体（截图测试）。 */
     fontFamily: FontFamily? = null,
 ) {
-    val settings by graph.repos.settings.settings.collectAsState()
-    val session by graph.repos.account.session.collectAsState()
-    val config by graph.repos.config.config.collectAsState()
+    val settings by graph.v2.settings.settings.collectAsState()
+    val session by graph.v2.account.session.collectAsState()
+    val config by graph.v2.config.config.collectAsState()
     // Y-01：服务端可下发某种语言的覆盖表（也可以是内置没有的新语言）。先发缓存再拉远端，
     // 没有缓存 / 断网时是空表，Strings 用内置三语按 id → en 回退。
     val overrides by graph.uiStrings.strings(settings.uiLang).collectAsState(emptyMap())
@@ -82,16 +81,15 @@ fun App(
     val navSnapshot by graph.nav.state.collectAsState()
     val onboardingGate = remember(graph) { OnboardingGate(initialUserId = session?.userId) }
 
-    // 登录成功后回到学习 Tab；目标 / 快速测试由 onboardingGate 决定是否自动压栈。
+    // 登录成功后回到学习 Tab；目标页由 onboardingGate 决定是否自动压栈（快速测试卷由目标页自己打开）。
     LaunchedEffect(session?.userId, requireLogin) {
         if (requireLogin && session != null) graph.nav.switchTab(NavState.LEARN_TAB)
     }
-    // 新手引导：登录且没有本机进度时，目标 → 快速测试；每步每次登录只自动进入一次。
+    // 新手引导：登录且没有本机进度时自动进目标页；目标页的「继续」自己接快速测试卷。
     LaunchedEffect(requireLogin, showWelcome, session?.userId, hasProgress, navSnapshot.top) {
         if (!requireLogin) return@LaunchedEffect
         when (onboardingGate.next(session?.userId, hasProgress, navSnapshot.top)) {
             OnboardingStep.Goal -> graph.nav.go(Route.GoalRoute(onboarding = true))
-            OnboardingStep.QuickCheck -> Unit
             null -> Unit
         }
     }
@@ -100,7 +98,7 @@ fun App(
         object : Navigator {
             override fun go(route: Route) = graph.nav.go(route)
             override fun back() {
-                if (graph.repos.account.session.value == null) welcomeAgain = true else graph.nav.back()
+                if (graph.v2.account.session.value == null) welcomeAgain = true else graph.nav.back()
             }
             override fun switchTab(tab: String) = graph.nav.switchTab(tab)
             override fun replaceAll(tab: String, routes: List<Route>) = graph.nav.replaceAll(tab, routes)
@@ -124,10 +122,9 @@ fun App(
         }
     }
     CompositionLocalProvider(
-        LocalAppProgress provides graph.localProgress,
         LocalOnboardingStore provides onboarding,
-        // v2「我的」页的设置面板通过环境取同一份 repos.config（Plugins 注册行不能改）。
-        LocalConfigRepository provides graph.repos.config,
+        // v2「我的」页的设置面板通过环境取同一份 v2.config（Plugins 注册行不能改）。
+        LocalConfigRepository provides graph.v2.config,
     ) {
         ETheme(tokens = Skins.resolve(settings.skinId, config.skinThemes), strings = strings, motion = motion, fontFamily = fontFamily, explainLang = settings.explainLang) {
             when {

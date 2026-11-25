@@ -1,23 +1,15 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.LearningRepository
+import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.data.api.StudyRepository
-import com.echinese.core.model.content.Lesson
-import com.echinese.core.model.learning.ItemRef
 import com.echinese.core.model.learning.LearningEvent
-import com.echinese.core.model.learning.ProgressSnapshot
-import com.echinese.core.model.learning.ReviewQueue
-import com.echinese.core.model.learning.TodayPlan
 import com.echinese.core.model.score.ScoreResult
-import com.echinese.core.model.score.ScoreUpdate
 import com.echinese.core.model.v2.Attempt
 import com.echinese.core.model.v2.AttemptContext
 import com.echinese.core.model.v2.AttemptSource
 import com.echinese.core.model.v2.PlayIds
 import com.echinese.core.model.v2.TodayKind
 import com.echinese.core.platform.api.Clock
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
@@ -27,27 +19,27 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /*
- * V-03：v1 学习事件 → v2 作答的桥接。
+ * 学习事件 → 学习记录（重构 W-05：直接实现 [LearningEvents]，不再经过旧学习仓库）。
  *
- * 课时播放器（engine:lesson）只认 v1 的 [LearningRepository]；V-03 起同一条事件同时写 v2 的 attempt 表，
- * 这样掌握度、预计分数、今日计划都能从考点维度的作答算出来，而播放器不用改。
+ * 课时播放器（engine:lesson）只认 [LearningEvents]；本类把事件写成 [Attempt] 交给 [StudyRepository.record]，
+ * 掌握度、预计分数、今日计划都从考点维度的作答算出来。
  *
  * 转换规则（docs/sop/09 一课的详细设计.md「每一步产生的数据」）：
  * - answer：correct = Graded.score ≥ max；Pending / Ungraded 为 null（待出分，不能算错）；
  * - skip：correct = null，response = {"skipped": 类别}，不计入正确率；
  * - view：展示类步骤看完，correct = null、response = null；
  * - complete：不是作答，只用来结算环节进度（见 [completeSections]），不写 Attempt；
- * - 其余 kind（lookup、exam_submit…）原样交给 v1，不写 Attempt。
+ * - add_word：加入生词本 → 收藏该步的考点（[LearningEvent.knowledge] 第一个），不写作答；
+ * - 其余 kind（lookup、appeal、exam_submit…）只丢弃，后端联调时再定上报。
  *
- * 只有 context.id 能按 [PlayIds] 解析出 v2 播放目标时才转换；v1 内容 / 考试等不受影响。
+ * 只有 context.id 能按 [PlayIds] 解析出播放目标时才转换；旧课时 / 考试等不受影响。
  * sectionKind / tag 取事件 extra（由 Item.toStep(section = …) 带上）。
  */
 
-class AttemptBridge(
-    private val delegate: LearningRepository,
+class AttemptRecorder(
     private val study: StudyRepository,
     private val clock: Clock = defaultStudyClock(),
-) : LearningRepository {
+) : LearningEvents {
 
     /** 串行化播放内的环节统计与作答写入；播放器可能从多个协程 record。 */
     private val lock = Mutex()
@@ -56,8 +48,13 @@ class AttemptBridge(
     private val plays = mutableMapOf<String, PlayTally>()
 
     override suspend fun record(event: LearningEvent) {
-        // v1 事件照旧落库：v1 页面、本机统计、同步队列都还依赖它。
-        delegate.record(event)
+        // 查词 / 加入生词本等非作答事件：目前只有「加入生词本」有本地落点（收藏考点），其余丢弃。
+        if (event.kind == KIND_ADD_WORD) {
+            event.knowledge.firstOrNull()?.takeIf { it.isNotBlank() }?.let { pointId ->
+                study.setFavorite(pointId, true)
+            }
+            return
+        }
 
         lock.withLock {
             val target = PlayIds.parse(event.context.id) ?: return@withLock
@@ -75,26 +72,6 @@ class AttemptBridge(
             study.record(listOf(attempt))
         }
     }
-
-    // ── LearningRepository：其余方法全部转给 delegate ──
-
-    override fun progress(courseId: String): StateFlow<ProgressSnapshot> = delegate.progress(courseId)
-
-    override fun reviewQueue(): Flow<ReviewQueue> = delegate.reviewQueue()
-
-    override suspend fun practiceLesson(source: String): Lesson = delegate.practiceLesson(source)
-
-    override fun mastery(): Flow<Map<String, Float>> = delegate.mastery()
-
-    override suspend fun todayPlan(courseId: String): TodayPlan = delegate.todayPlan(courseId)
-
-    override fun wrongBook(): Flow<List<ItemRef>> = delegate.wrongBook()
-
-    override fun wordBook(): Flow<List<ItemRef>> = delegate.wordBook()
-
-    override suspend fun addWord(item: ItemRef) = delegate.addWord(item)
-
-    override fun scoreUpdates(): Flow<ScoreUpdate> = delegate.scoreUpdates()
 
     // ── 事件 → 作答 ──
 
@@ -230,6 +207,7 @@ class AttemptBridge(
         const val KIND_SKIP = "skip"
         const val KIND_VIEW = "view"
         const val KIND_COMPLETE = "complete"
+        const val KIND_ADD_WORD = "add_word"
 
         const val TAG_RETRY = "retry"
 

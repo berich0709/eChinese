@@ -39,7 +39,7 @@ internal val LEVEL_OPTIONS: List<Int> = (1..9).toList()
 /** 目标页「继续」之后跳转的学习 Tab。 */
 internal const val LEARN_TAB = "learn"
 
-/** 快速测试播放 id 的来源前缀（AttemptBridge 据此把作答标成 placement）。 */
+/** 快速测试播放 id 的来源前缀（AttemptRecorder 据此把作答标成 placement）。 */
 internal const val PLACEMENT_PREFIX = "placement:"
 
 /** 结果页分项按考试部分固定顺序显示；考纲里出现未知部分时排在后面。 */
