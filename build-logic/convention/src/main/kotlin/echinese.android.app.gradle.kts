@@ -26,10 +26,12 @@ android {
         versionCode = 6
         versionName = "0.6.0"
         // 第三方服务参数来自 local.properties / 环境变量，不进仓库；为空时对应功能关闭（Google 登录按钮不显示、推送不初始化）
-        for (key in listOf("GOOGLE_WEB_CLIENT_ID", "FIREBASE_PROJECT_ID", "FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_SENDER_ID")) {
+        for (key in listOf("GOOGLE_WEB_CLIENT_ID", "FIREBASE_PROJECT_ID", "FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_SENDER_ID", "BUGLY_APP_ID")) {
             buildConfigField("String", key, "\"${secret(key)}\"")
         }
     }
+    // 只打包真机与模拟器常用的 ABI：第三方 native 库（Bugly）不带 armeabi / x86 32 位，省包体
+    defaultConfig { ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") } }
     buildFeatures { buildConfig = true }
     buildTypes {
         debug {

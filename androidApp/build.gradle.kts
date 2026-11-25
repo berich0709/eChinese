@@ -12,5 +12,7 @@ dependencies {
     implementation(libs.googleid)
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.fragment)
+    // 崩溃上报（BUGLY_APP_ID 为空时不初始化，只保留本地崩溃记录）
+    implementation(libs.tencent.bugly)
     testImplementation(kotlin("test-junit"))
 }

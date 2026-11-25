@@ -17,6 +17,7 @@ credentials = "1.5.0"
 googleid = "1.1.1"
 firebase-messaging = "24.1.1"
 fragment = "1.8.9"
+bugly = "4.1.9.7"
 android-compileSdk = "37"
 android-compileSdkMinor = "2"
 android-minSdk = "24"
@@ -57,6 +58,8 @@ androidx-credentials-play = { module = "androidx.credentials:credentials-play-se
 googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 # credentials-play-services 间接带入旧 fragment，显式抬到 ≥1.3（ActivityResult 要求，lintVital 会拦）
 androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
+# 崩溃上报：腾讯 Bugly 经典版（crashreport，含 native 崩溃；arm64 so 为 64KB 对齐，满足 16KB 页要求；bugly-pro 带性能监控约 4.8MB，不用）
+tencent-bugly = { module = "com.tencent.bugly:crashreport", version.ref = "bugly" }
 # 推送（需求池 17）：不用 google-services 插件，FirebaseApp 用 BuildConfig 里的参数手动初始化
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase-messaging" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
