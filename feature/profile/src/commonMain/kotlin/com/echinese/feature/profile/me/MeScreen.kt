@@ -41,14 +41,9 @@ import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.v2.Goal
 import com.echinese.feature.profile.LanguageMenuSheet
-import com.echinese.feature.profile.MenuGroup
-import com.echinese.feature.profile.MenuRow
 import com.echinese.feature.profile.ReminderSheet
 import com.echinese.feature.profile.SoundSheet
-import com.echinese.feature.profile.ThemeSheet
-import com.echinese.feature.profile.languageName
 import com.echinese.feature.profile.reminderValueText
-import com.echinese.feature.profile.skinName
 import kotlinx.coroutines.launch
 
 /** 「我的」页里的面板：语言（界面 / 讲解 / 拼音）、主题、声音与震动、每日提醒。复用 v1 设置页的实现。 */

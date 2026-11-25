@@ -1,113 +1,45 @@
-package com.echinese.feature.profile
+package com.echinese.feature.profile.me
 
-import com.echinese.core.designsystem.components.pressable
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.pressable
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
-import com.echinese.core.designsystem.i18n.Strings
-import com.echinese.core.designsystem.i18n.formatDate
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.account.LearningGoal
 import com.echinese.core.model.config.AppConfig
 
-/** 2×2 统计卡：连续天数、累计 XP、已掌握词、累计学习时长。 */
-@Composable
-internal fun ProfileStats(state: ProfileUiState, strings: Strings) {
-    val t = LocalTokens.current
-    val progress = state.progress
-    Column(verticalArrangement = Arrangement.spacedBy(STATS_GAP)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(STATS_GAP)) {
-            StatCard(
-                icon = EIcons.Flame,
-                iconColor = t.colors.flame,
-                value = (progress?.streakDays ?: 0).toString(),
-                label = strings["profile.stats.streak"],
-                modifier = Modifier.weight(1f),
-            )
-            StatCard(
-                icon = EIcons.Bolt,
-                iconColor = t.colors.goldDark,
-                value = formatXp(progress?.xpTotal ?: 0, strings.lang),
-                label = strings["profile.stats.xp"],
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(STATS_GAP)) {
-            StatCard(
-                icon = EIcons.Cards,
-                iconColor = t.colors.brand,
-                value = (progress?.wordsMastered ?: 0).toString(),
-                label = strings["profile.stats.words"],
-                modifier = Modifier.weight(1f),
-            )
-            StatCard(
-                icon = EIcons.Clock,
-                iconColor = t.colors.blue,
-                value = strings.format("profile.stats.hours_value", studyHours(progress?.studyMinutesTotal ?: 0)),
-                label = strings["profile.stats.hours"],
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatCard(
-    icon: ImageVector,
-    iconColor: Color,
-    value: String,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    val t = LocalTokens.current
-    ECard(
-        modifier = modifier,
-        borderColor = t.colors.line,
-        radius = t.radii.lg,
-        padding = PaddingValues(t.spacing.md),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
-        ) {
-            EIcon(icon, iconColor, size = STAT_ICON)
-            Column {
-                EText(value, style = TextStyles.H2, color = t.colors.ink, maxLines = 1)
-                EText(label, style = TextStyles.Micro, color = t.colors.muted, maxLines = 1)
-            }
-        }
-    }
-}
+/*
+ * 「我的」页的设置菜单与显示名。
+ * 原先在 ProfileParts.kt / ProfileModel.kt 里；旧 ProfileScreen 删除后，只保留 MeScreen 仍在用的部分，
+ * 搬到 me 包，避免业务页面互相引用已删除的旧设置页。
+ */
 
 /** 菜单分组：白底、2dp 描边、18dp 圆角，行之间 1dp 分隔线。 */
 @Composable
@@ -187,16 +119,6 @@ internal fun MenuRow(
     }
 }
 
-/** 目标行：有考试日期用 Designs 的 formatDate，没有日期时只显示目标等级。 */
-internal fun goalText(goal: LearningGoal, strings: Strings): String {
-    val examDate = goal.examDateMs
-    return if (examDate != null) {
-        strings.format("profile.goal", goal.targetLevel, strings.formatDate(examDate))
-    } else {
-        strings.format("profile.goal_no_date", goal.targetLevel)
-    }
-}
-
 /**
  * 语言在选项和行值里显示服务端下发的本地名（config.langNames）；没有时显示语言代码本身。
  * 名称由数据决定，界面不再内置 id / en / zh 三行文案——服务端加语言只加一条配置。
@@ -217,8 +139,6 @@ internal fun skinName(id: String?, config: AppConfig, strings: Strings): String 
     return specName.ifBlank { resolved }
 }
 
-private val STAT_ICON = 26.dp
-private val STATS_GAP = 10.dp
 private val MENU_GAP = 14.dp
 private val MENU_ICON_TILE = 36.dp
 private val MENU_ICON = 20.dp

@@ -30,6 +30,8 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.config.AppConfig
+import com.echinese.feature.profile.me.OptionRow
+import com.echinese.feature.profile.me.languageName
 
 /** 语言面板内的两级：菜单与某个子项的选项列表。 */
 private enum class LanguagePage(val titleKey: String) {

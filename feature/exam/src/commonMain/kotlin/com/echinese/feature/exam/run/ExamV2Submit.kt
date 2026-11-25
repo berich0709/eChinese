@@ -26,7 +26,7 @@ import kotlinx.serialization.json.JsonObject
  * - 考点快照取题目上的 knowledge（Item.toStep 写入的主考点 + 辅考点），source = paper、id = 试卷 id；
  * - atMs 用交卷时刻：引擎不记录每题时间，一次交卷视为同一时刻。
  *
- * 写入失败（离线、内容缺失）返回 false，由调用方退回 v1 的成绩页，不丢本次分数。
+ * 写入失败（离线、内容缺失）返回 false，由调用方留在已交卷的作答页（可关闭退出）。
  */
 
 /** 交卷后把作答写成 v2 的 Attempt 并调用仓库；返回是否写成功。v1 试卷不会走到这里。 */

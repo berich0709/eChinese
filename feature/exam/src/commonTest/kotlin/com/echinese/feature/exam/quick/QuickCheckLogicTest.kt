@@ -7,6 +7,7 @@ import com.echinese.core.data.mock.demoRepositories
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.content.NodeState
 import com.echinese.core.platform.fake.FakeClock
+import com.echinese.engine.exam.api.SectionResult
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
@@ -128,5 +129,46 @@ class QuickCheckLogicTest {
         val plan = QuickCheckPlan(paper = placement.placementPaper(), courseId = "", firstLessonNodeId = null)
 
         assertFalse(startQuickCheckFromFirstLesson(repos, progress, plan))
+    }
+
+    private fun section(id: String, score: Int, max: Int) =
+        SectionResult(sectionId = id, score = score, max = max, correct = 0, count = 0)
+
+    @Test
+    fun 分部得分率按得分除以满分计算() {
+        val rates = sectionScoreRates(
+            listOf(
+                section("listening", 42, 100),
+                section("reading", 0, 100),
+                section("writing", 100, 100),
+            ),
+        )
+        assertEquals(0.42f, rates["listening"])
+        assertEquals(0f, rates["reading"])
+        assertEquals(1f, rates["writing"])
+    }
+
+    @Test
+    fun 满分为零时得分率为零() {
+        val rates = sectionScoreRates(
+            listOf(
+                section("zero", 30, 0),
+                section("negative", 30, -10),
+            ),
+        )
+        assertEquals(0f, rates["zero"])
+        assertEquals(0f, rates["negative"])
+    }
+
+    @Test
+    fun 得分率收敛在零到一之间() {
+        val rates = sectionScoreRates(
+            listOf(
+                section("over", 120, 100),
+                section("under", -5, 100),
+            ),
+        )
+        assertEquals(1f, rates["over"])
+        assertEquals(0f, rates["under"])
     }
 }

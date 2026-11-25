@@ -28,7 +28,7 @@ internal suspend fun signOutDemo(
 }
 
 /**
- * 把 AppGraph.localProgress 提供给「我的」Tab。Tab 由 shell 注册，不能改 ProfileTab 的注册行
- * （Plugins.kt 只允许新增行），所以用 CompositionLocal 注入；截图测试和单测可以传 null。
+ * 把 AppGraph.localProgress 提供给「我的」Tab。Tab 由 shell 注册，注册行不在这里改，
+ * 所以用 CompositionLocal 注入；截图测试和单测可以传 null。
  */
 val LocalAppProgress = staticCompositionLocalOf<LocalProgress?> { null }

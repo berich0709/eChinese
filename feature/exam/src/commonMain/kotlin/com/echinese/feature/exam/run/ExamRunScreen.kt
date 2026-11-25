@@ -66,7 +66,7 @@ private const val DISABLED_BUTTON_ALPHA = 0.4f
 /**
  * 考试作答页（原型 #s-exam-run）：浅色头部 + 计时 / 分部标签 + 题组材料 + 插件作答 + 底部翻页。
  * 页面只读 [ExamSession.state]，作答通过插件写入 [ExamSession]，翻页直接调用引擎方法；
- * 交本部分 / 交卷只向宿主发请求（由宿主弹确认），计时循环也由宿主（[ExamEntry]）驱动，本屏保持纯渲染。
+ * 交本部分 / 交卷只向宿主发请求（由宿主弹确认），计时循环也由宿主（[PaperEntry]）驱动，本屏保持纯渲染。
  */
 @Composable
 internal fun ExamRunScreen(

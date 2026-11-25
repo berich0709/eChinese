@@ -9,7 +9,7 @@ import com.echinese.core.model.exam.Paper
 import com.echinese.core.model.exam.PlacementOutcome
 import com.echinese.core.model.route.Route
 import com.echinese.engine.exam.api.ExamResult
-import com.echinese.feature.exam.placement.sectionScoreRates
+import com.echinese.engine.exam.api.SectionResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonPrimitive
@@ -74,8 +74,18 @@ internal fun quickCheckPaper(source: Paper, count: Int, random: Random = Random.
 
 private data class Pick(val groupIndex: Int, val itemIndex: Int, val step: Step)
 
-/** 各分部得分率，交给服务端换定级结果（复用定级测试的同一套收敛规则）。 */
+/** 各分部得分率，交给服务端换定级结果。 */
 internal fun quickCheckSectionRates(result: ExamResult): Map<String, Float> = sectionScoreRates(result.sections)
+
+/**
+ * 分部得分率 = 得分 / 满分，收敛到 0..1；满分为 0（或负数）时按 0 处理，
+ * 避免除零把 NaN / Infinity 传给服务端。定级测试删掉后由快速测试继续使用。
+ */
+internal fun sectionScoreRates(sections: List<SectionResult>): Map<String, Float> =
+    sections.associate { section ->
+        val rate = if (section.max <= 0) 0f else section.score.toFloat() / section.max
+        section.sectionId to rate.coerceIn(0f, 1f)
+    }
 
 /** 当前课程：设置里的 id 优先，否则第一门主线课，最后退回第一门课。 */
 internal fun pickQuickCourse(courses: List<Course>, currentId: String?): Course? =

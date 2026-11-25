@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.RepositoriesV2
-import com.echinese.core.data.study.V2PaperBridge
 import com.echinese.core.designsystem.components.basic.SkeletonBlock
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionSpec
@@ -43,9 +42,6 @@ import com.echinese.core.model.exam.Paper
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.engine.exam.runtime.ExamRuntime
-import com.echinese.feature.exam.PAPER_MODE_PRACTICE
-import com.echinese.feature.exam.result.ExamResultScreen
-import com.echinese.feature.exam.result.ResultRecorder
 import com.echinese.feature.exam.sheet.AnswerSheet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -53,23 +49,20 @@ import kotlinx.coroutines.delay
 import kotlin.reflect.KClass
 
 /**
- * 考试作答页宿主（[Route.PaperRoute]）：按 paperId 取试卷、按 mode 决定练习 / 考试模式，
+ * 试卷作答页宿主（[Route.PaperRoute]）：按 paperId 取试卷、按 mode 决定练习 / 考试模式，
  * 打开 [ExamRuntime] 的会话并驱动每秒 `tick`。系统返回键由 [InterceptBack] 交给本页，
  * 与左上角关闭、底部 / 答题卡的交卷一起弹确认（逻辑在 [ConfirmLogic.kt]）；确认后退出直接 nav.back()。
- * 计时到点由引擎自动交卷，不经过这里的确认。交卷后 [session.result] 不为空时在同一路由内
- * 切换到 [ExamResultScreen]（成绩报告不另开路由），成绩回写只调用一次。
+ * 计时到点由引擎自动交卷，不经过这里的确认。
  *
- * v2 试卷（[v2] 不为空且内容仓库能按 id 取到 PaperV2）交卷后另走一条路：把作答写成 v2 的
- * Attempt（source = paper）调用 [RepositoriesV2.study] 的 submitPaper，然后退掉本页并打开
- * [Route.PaperReportRoute]（P23）。v1 试卷的取卷、成绩页、成绩回写都不变。
+ * 交卷后把作答写成学习记录的 v2 作答（source = paper）并打开 [Route.PaperReportRoute]（P23）；
+ * 写失败时留在作答页（已交卷、计时停止），可以关闭退出，不再有独立的 v1 成绩页。
  *
  * 取卷很快时不显示占位；超过 150ms 才显示试卷骨架，内容按 `overlay.contentFadeMillis` 淡入。
  */
-class ExamEntry(
+class PaperEntry(
     private val repos: Repositories,
     private val exams: ExamRuntime,
-    /** v2 仓库：只为 v2 试卷注入；为 null 时与 v1 行为一致。 */
-    private val v2: RepositoriesV2? = null,
+    private val v2: RepositoriesV2,
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.PaperRoute::class
     override val fullScreen = true
@@ -79,13 +72,7 @@ class ExamEntry(
         val paperRoute = route as Route.PaperRoute
         val scope = rememberCoroutineScope()
         val load by produceState(initialValue = ExamPaperLoad(), key1 = paperRoute.paperId) {
-            // 先取卷（V2PaperBridge 会记下这张卷是否来自 v2），再决定交卷后的去向。
-            val paper = loadPaper(repos, paperRoute.paperId)
-            value = ExamPaperLoad(
-                paper = paper,
-                v2Paper = isV2Paper(repos, v2, paperRoute.paperId),
-                done = true,
-            )
+            value = ExamPaperLoad(paper = loadPaper(repos, paperRoute.paperId), done = true)
         }
         ExamLoadingReveal(loaded = load.done, skeleton = { ExamLoadingSkeleton() }) {
             val paper = load.paper
@@ -93,7 +80,7 @@ class ExamEntry(
                 // 取卷失败：保持原来的空背景，不崩溃（不把失败当成一直在加载）。
                 Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg))
             } else {
-                ExamPaperContent(paperRoute, paper, repos, exams, scope, nav, if (load.v2Paper) v2 else null)
+                ExamPaperContent(paperRoute, paper, exams, scope, nav, v2)
             }
         }
     }
@@ -102,29 +89,17 @@ class ExamEntry(
 /** 取卷期间的状态：完成前即使 paper 为空也还在加载，不能把空值当成失败。 */
 private data class ExamPaperLoad(
     val paper: Paper? = null,
-    /** 这张卷来自 v2 内容仓库（交卷后写 v2 成绩并跳报告）。 */
-    val v2Paper: Boolean = false,
     val done: Boolean = false,
 )
-
-/**
- * 是否是 v2 试卷：装配了 v2 仓库、且取卷时 V2PaperBridge 确实从 v2 内容转换了这张卷。
- * 不再额外请求内容仓库（v1 卷不会多一次 404）。
- */
-private fun isV2Paper(repos: Repositories, v2: RepositoriesV2?, paperId: String): Boolean {
-    if (v2 == null) return false
-    return (repos.papers as? V2PaperBridge)?.isV2Paper(paperId) == true
-}
 
 @Composable
 private fun ExamPaperContent(
     paperRoute: Route.PaperRoute,
     loaded: Paper,
-    repos: Repositories,
     exams: ExamRuntime,
     scope: CoroutineScope,
     nav: Navigator,
-    v2: RepositoriesV2?,
+    v2: RepositoriesV2,
 ) {
     val practice = paperRoute.mode == PAPER_MODE_PRACTICE
     val session = remember(loaded, practice, exams, scope) { exams.open(loaded, practice, scope) }
@@ -138,16 +113,11 @@ private fun ExamPaperContent(
     var confirm by remember(session) { mutableStateOf<ConfirmSpec?>(null) }
     val state by session.state.collectAsState()
     val result by session.result.collectAsState()
-    val recorder = remember(session, repos) { ResultRecorder(repos.papers) }
-    // v2 交卷：写成绩成功后离开本页去报告；写失败时退回 v1 的成绩页（至少还能看到分数）。
+    // 交卷：写成绩成功后离开本页去报告；写失败时停在已交卷的作答页（可关闭），不重复提交。
     var v2Submitting by remember(session) { mutableStateOf(false) }
     var v2Failed by remember(session) { mutableStateOf(false) }
     LaunchedEffect(result) {
         val examResult = result ?: return@LaunchedEffect
-        if (v2 == null) {
-            recorder.record(examResult)
-            return@LaunchedEffect
-        }
         if (v2Submitting || v2Failed) return@LaunchedEffect
         v2Submitting = true
         val submitted = submitPaperToV2(
@@ -174,16 +144,8 @@ private fun ExamPaperContent(
     Box(Modifier.fillMaxSize()) {
         val examResult = result
         when {
-            // v2 试卷正在写成绩：短暂空白，随后跳报告。
-            examResult != null && v2 != null && !v2Failed -> Unit
-            examResult != null -> {
-                ExamResultScreen(
-                    result = examResult,
-                    paper = loaded,
-                    sheet = remember(examResult) { session.sheet() },
-                    onBack = { nav.back() },
-                )
-            }
+            // 写成绩期间短暂空白，随后跳报告。
+            examResult != null && !v2Failed -> Unit
             else -> {
                 ExamRunScreen(
                     session = session,
@@ -328,6 +290,9 @@ internal fun ExamLoadingSkeleton(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** 练习模式。[Route.PaperRoute.mode] 的取值；练习页不计时、可自由翻页。 */
+private const val PAPER_MODE_PRACTICE = "practice"
 
 /** 加载超过这个时间才显示骨架（与课时页一致）。 */
 private const val EXAM_SKELETON_DELAY_MS = 150L

@@ -2,10 +2,8 @@ package com.echinese.shell
 
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.StringTable
-import com.echinese.core.designsystem.slot.CourseLayout
 import com.echinese.core.model.ext.AuthProvider
 import com.echinese.core.designsystem.slot.HomeModule
-import com.echinese.core.designsystem.slot.NodePlugin
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
@@ -25,43 +23,23 @@ import com.echinese.feature.commerce.CommerceStrings
 import com.echinese.feature.commerce.unlock.UnlockEntry
 import com.echinese.feature.exam.ExamStrings
 import com.echinese.feature.exam.prep.PrepTab
-import com.echinese.feature.exam.placement.PlacementEntry
 import com.echinese.feature.exam.prep.DrillsEntry
 import com.echinese.feature.exam.prep.PaperReportEntry
 import com.echinese.feature.exam.prep.PrepStrings
 import com.echinese.feature.exam.prep.ScoreEntry
 import com.echinese.feature.exam.quick.QuickCheckEntry
 import com.echinese.feature.exam.quick.QuickCheckStrings
-import com.echinese.feature.exam.run.ExamEntry
-import com.echinese.feature.exam.run.PaperEntryV2
+import com.echinese.feature.exam.run.PaperEntry
 import com.echinese.feature.learn.LearnStrings
 import com.echinese.feature.learn.catalog.CatalogEntry
 import com.echinese.feature.learn.catalog.CatalogStrings
 import com.echinese.feature.learn.catalog.UnitGuideEntry
-import com.echinese.feature.learn.courses.CoursePickerEntry
-import com.echinese.feature.learn.courses.CourseStrings
 import com.echinese.feature.learn.study.StudyTab
-import com.echinese.feature.learn.hud.HudStrings
-import com.echinese.feature.learn.home.DailyQuestModule
-import com.echinese.feature.learn.home.HomeStrings
-import com.echinese.feature.learn.home.ReviewDueModule
-import com.echinese.feature.learn.layout.path.PathLayout
-import com.echinese.feature.learn.layout.path.PathStrings
-import com.echinese.feature.learn.lesson.LessonEntry
 import com.echinese.feature.learn.lesson.LessonRouteEntry
 import com.echinese.feature.learn.lessonpage.CourseLessonEntry
 import com.echinese.feature.learn.lessonpage.LessonPageStrings
-import com.echinese.feature.learn.nodes.CheckpointNode
-import com.echinese.feature.learn.nodes.LessonNode
-import com.echinese.feature.learn.nodes.MilestoneNode
-import com.echinese.feature.learn.nodes.NodeStrings
-import com.echinese.feature.learn.nodes.PaperNode
-import com.echinese.feature.learn.nodes.ReviewNode
 import com.echinese.feature.learn.study.StudyStrings
-import com.echinese.feature.practice.PracticeStrings
 import com.echinese.feature.practice.session.ReviewEntry
-import com.echinese.feature.practice.tools.PinyinChartEntry
-import com.echinese.feature.practice.tools.ToolsStrings
 import com.echinese.feature.practice.session.ReviewStrings
 import com.echinese.feature.practice.today.PracticeHomeStrings
 import com.echinese.feature.practice.points.PointEntry
@@ -153,25 +131,11 @@ object Plugins {
         ToneContourOption,
     )
 
-    /** 课程布局（path / list …）。 */
-    val layouts: List<CourseLayout> = listOf(
-        PathLayout,
-    )
-
-    /** 课程节点（lesson / checkpoint / review / paper / milestone …）。 */
-    val nodes: List<NodePlugin> = listOf(
-        LessonNode,
-        ReviewNode,
-        CheckpointNode,
-        PaperNode,
-        MilestoneNode,
-    )
-
-    /** 学习页底部模块（daily_quest / review_due …），需要数据的从 graph 取。 */
-    fun homeModules(g: AppGraph): List<HomeModule> = listOf(
-        DailyQuestModule(g.repos),
-        ReviewDueModule(g.repos),
-    )
+    /**
+     * 学习页底部模块（daily_quest / review_due …），需要数据的从 graph 取。
+     * v1 学习页删除后旧模块一起删了；v2 首页的模块由后续卡注册，当前为空列表。
+     */
+    fun homeModules(@Suppress("UNUSED_PARAMETER") g: AppGraph): List<HomeModule> = emptyList()
 
     /** 登录方式（手机验证码、邮箱、机构账号、Google …）；登录页按注册顺序显示，新增方式只加一行。 */
     fun authProviders(g: AppGraph): List<AuthProvider> = listOf(
@@ -193,23 +157,18 @@ object Plugins {
 
     /** 二级页：一种 Route 一个页面。 */
     fun screens(g: AppGraph): List<ScreenEntry> = listOf(
-        // v2 播放 id 需要 RepositoriesV2 的完成页数据；v1 课时仍交给下一行的 LessonEntry（注册顺序决定命中哪个）。
+        // v2 播放：学习页、单元页、作业共用；旧 v1 课时页（LessonEntry）已无入口，随本卡取消注册。
         LessonRouteEntry(g.repos, g.lessons, g.resume, g.platform.audio, g.v2),
         ScanEntry(g.repos, g.platform.scanner, g.links),
-        LessonEntry(g.repos, g.lessons, g.resume, g.platform.audio),
         UnlockEntry(g.repos),
-        CoursePickerEntry(g.repos, g.platform.clock),
-        // v2 试卷（P22 分项 / P23 模考）先命中：交卷写 v2 成绩并跳报告；v1 卷仍走下一行。
-        PaperEntryV2(g.repos, g.exams, g.v2),
-        ExamEntry(g.repos, g.exams),
-        PlacementEntry(g.repos, g.exams),
+        // 试卷只有一条路径：交卷写 v2 学习记录并跳 P23 报告。
+        PaperEntry(g.repos, g.exams, g.v2),
         QuickCheckEntry(g.repos, g.exams, g.localProgress),
         ReviewEntry(g.repos, g.lessons),
         LoginEntry(g.repos, authProviders(g)),
         WelcomeEntry(g.repos.settings),
         GoalPlanEntry(g.v2, g.platform.clock),
         PlanResultEntry(g.v2),
-        PinyinChartEntry(g.platform.audio),
         CatalogEntry(g.v2),
         CourseLessonEntry(g.v2),
         UnitGuideEntry(g.v2, g.platform.audio),
@@ -243,17 +202,10 @@ object Plugins {
         ScanStrings,
         LearnStrings,
         StudyStrings,
-        PracticeStrings,
         PracticeHomeStrings,
-        ToolsStrings,
         ReviewStrings,
         ExamStrings,
         QuickCheckStrings,
-        CourseStrings,
-        HudStrings,
-        HomeStrings,
-        PathStrings,
-        NodeStrings,
         CommerceStrings,
         ClassStrings,
         ProfileStrings,

@@ -3,12 +3,15 @@ package com.echinese.feature.practice.today
 import com.echinese.core.designsystem.i18n.StringTable
 
 /**
- * 练习首页（P15）的界面文案（前缀 practice.home.）。
+ * 练习首页（P15）的界面文案（前缀 practice.）。
+ *
  * 数量、分钟、掌握度都是带参数的数值文案；考点名与题型名是内容，来自数据，不放这里。
+ * `practice.tab` 是底部 Tab 的文案：旧练习 Tab 已删，这个键随首页一起保留（服务端覆盖按原键生效）。
  */
 object PracticeHomeStrings : StringTable {
-    override val prefix = "practice.home."
+    override val prefix = "practice."
     override val id = mapOf(
+        "practice.tab" to "Latihan",
         "practice.home.title" to "Latihan",
         "practice.home.separator" to " · ",
         "practice.home.today.title" to "Daftar latihan hari ini · {0} menit",
@@ -40,6 +43,7 @@ object PracticeHomeStrings : StringTable {
         "practice.home.no_goal.action" to "Tetapkan target",
     )
     override val en = mapOf(
+        "practice.tab" to "Practice",
         "practice.home.title" to "Practice",
         "practice.home.separator" to " · ",
         "practice.home.today.title" to "Today's plan · {0} min",
@@ -71,6 +75,7 @@ object PracticeHomeStrings : StringTable {
         "practice.home.no_goal.action" to "Set a goal",
     )
     override val zh = mapOf(
+        "practice.tab" to "练习",
         "practice.home.title" to "练习",
         "practice.home.separator" to " · ",
         "practice.home.today.title" to "今天的提分清单 · {0} 分钟",
