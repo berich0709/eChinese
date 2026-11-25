@@ -51,7 +51,10 @@ def main():
             problems.append(f"S1 {f}：不在允许修改的路径内")
         elif any(glob_match(f, r) for r in readonly) and not any(p == f for p in allow):
             problems.append(f"S2 {f}：只读路径（接口 / 构建 / 文档）")
-    for reg in APPEND_ONLY:
+    # 重构卡（任务卡里有「允许删除注册行」）可以删除 / 改写注册行；其余卡仍只许新增
+    card = os.path.join("docs", "tasks", f"{task_id}.md")
+    registry_edit = os.path.exists(card) and "允许删除注册行" in open(card, encoding="utf-8").read()
+    for reg in ([] if registry_edit else APPEND_ONLY):
         if reg in files:
             diff = git("diff", "--unified=0", "HEAD", "--", reg)
             removed = [l for l in diff.splitlines() if l.startswith("-") and not l.startswith("---")]

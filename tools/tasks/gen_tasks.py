@@ -64,6 +64,7 @@ def render(x):
            "不新增依赖；不修改任何构建脚本；不修改 `.ds/readonly.txt` 里登记的接口文件。"] + x["ctx"]
     L += ["## 背景与约束", ""] + [f"- {c}" for c in ctx] + [""]
     L += ["## 允许修改的路径", ""] + [f"- 允许：{a}" for a in allow(x)]
+    if x.get("registry_edit"): L += ["- 允许删除注册行：本卡是重构卡，可以删除 / 改写 `shell/.../Plugins.kt` 已有的注册行（scope S3 对本卡关闭）"]
     L += ["- 禁止：`**/build.gradle.kts`、`settings.gradle.kts`、`gradle/**`、`build-logic/**`、`.ds/**`、其他模块", "- 其余路径一律不动。", ""]
     if x["reqs"]: L += ["## 要求", ""] + [f"{i+1}. {r}" for i, r in enumerate(x["reqs"])] + [""]
     acc = list(x["accept"]) + ["改动只在「允许修改的路径」内", "不新增依赖"]

@@ -1580,6 +1580,29 @@ t(id="Y-06", ms="M13", title="推送：FCM 接入（手动初始化）、token �
                "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonTest/**"],
   accept=["单测通过；./ci.sh 六项 0；./ci.sh build 全仓 0；./ci.sh size 0（预算 10 MB）"])
 
+
+# ---------------- M14 v0.6 重构：彻底合并、按领域命名（docs/sop/12-v1合并方案.md、13-重构目标结构.md） ----------------
+WDOC = ("v0.6 重构：在现有代码上合并成一套、按领域命名，行为不变。目标结构见 docs/sop/13-重构目标结构.md（必读），删除依据见 docs/sop/12-v1合并方案.md 第 5 节。"
+        "回归基线：现有单测与截图测试；被删页面的测试随页面一起删，其他截图不得出现非预期差异。")
+
+t(id="W-01", ms="M14", title="删除未注册的旧界面与只服务旧路径的插件", module=LRN, pkg="", pre=["Y-03"], registry_edit=True,
+  goal="删掉已经没有入口的旧页面、旧 Tab、路径布局与节点插件、旧定级 / 选课页、旧试卷入口，只保留线上在用的一套。删除后编译、测试、截图全绿，线上页面行为不变。",
+  ctx=[WDOC,
+       "已核对的引用关系（删之前再用编译器确认一遍）：",
+       "feature:learn 删：LearnTab.kt、LearnScreen.kt、LearnModel.kt（已从只读清单移除）、layout/（PathLayout）、nodes/（含 kit/）、home/ 的 DailyQuestModule / ReviewDueModule（home 目录若只剩它们就整目录删）、hud/（只被 LearnScreen 用）、courses/（CoursePickerEntry / Model，只被旧路径与旧定级页用）",
+       "feature:exam 删：ExamTab.kt、ExamScreen.kt、ExamModel.kt、ExamLogic.kt、ExamPaperRow.kt、placement/（PlacementEntry，旧定级；新流程是 account 的快速测试）、result/（ExamResultScreen，只被旧 ExamEntry 用）；run/ExamEntry.kt 与 run/PaperEntryV2.kt 合并为一个 run/PaperEntry.kt（只保留新试卷路径：交卷写学习记录 → PaperReportRoute；ExamRunScreen 里对 ExamEntry 的引用一并改掉），类名 PaperEntry",
+       "feature:practice 删：PracticeTab.kt、PracticeScreen.kt、PracticeModel.kt、PracticeCards.kt、PracticeStrings.kt（先确认文案键没有被 today/ points/ session/ 用到；用到的键挪进对应模块的 Strings）、tools/（PracticeToolsSlot 只被旧 PracticeScreen 用）",
+       "feature:profile 删：ProfileTab.kt、ProfileScreen.kt、ProfileModel.kt、ProfileParts.kt、ProfileSheets.kt；仍被「我的」页用的 LanguageMenuSheet、ReminderSheet、DemoLogoutLogic、ConfigLocal、皮肤显示名逻辑保留，若它们引用了被删文件里的东西就把那部分挪进 me/ 或这些文件自身",
+       "feature:account 删：goal/GoalEntry.kt（GoalPlanEntry 若用了 goal/ 里的 GoalLogic 等，保留那些文件，只删 Entry）",
+       "shell/Plugins.kt：删除 layouts / nodes 两个列表及其注册行、homeModules 里的 DailyQuestModule / ReviewDueModule（列表可以为空）、screens 里的旧 LessonEntry、CoursePickerEntry、ExamEntry、PlacementEntry 行，PaperEntryV2 改为 PaperEntry；LessonRouteEntry 暂不改名（W-04 再统一）；被删页面的文案表注册行一起删",
+       "shell/AppGraph.kt 与 App.kt：去掉只被被删代码用到的字段（若有）",
+       "路由（core/model route，只读）本卡不改：死路由在 W-03 由 Claude 删"],
+  reqs=["按上面删除并修好编译", "被删代码对应的测试一起删；保留代码的测试全过",
+        "报告列出：删除的文件清单与行数、挪动的代码、仍引用旧概念但本卡没动的地方（留给 W-04 / W-05）"],
+  extra_allow=["feature/exam/src/**", "feature/practice/src/**", "feature/profile/src/**", "feature/account/src/**", "feature/learn/src/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonTest/**", "shell/src/jvmTest/**"],
+  accept=["./ci.sh rules / build / test / lint / scope 全 0；./ci.sh shot :shell W-01 0（整机截图不回退）", "报告里的删除清单"])
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册

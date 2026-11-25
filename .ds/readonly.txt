@@ -16,9 +16,6 @@ core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/slot/**
 core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/i18n/Strings.kt
 engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt
 engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonRuntime.kt
-feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/LearnTab.kt
-feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/LearnScreen.kt
-feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/LearnModel.kt
 engine/exam/src/commonMain/kotlin/com/echinese/engine/exam/api/**
 engine/exam/src/commonMain/kotlin/com/echinese/engine/exam/runtime/**
 engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonAi.kt
