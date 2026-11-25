@@ -1534,6 +1534,52 @@ t(id="Y-03", ms="M13", title="分享图片卡：周报卡渲染成图分享 + An
   extra_allow=["androidApp/src/main/kotlin/com/echinese/app/platform/AndroidShare.kt", "androidApp/src/main/kotlin/com/echinese/app/platform/AndroidLinks.kt", "androidApp/src/main/kotlin/com/echinese/app/MainActivity.kt", "androidApp/src/main/AndroidManifest.xml", "androidApp/src/main/res/xml/**", "androidApp/src/test/**"],
   accept=["截图：weekly_share_card、weekly_report", "单测通过；./ci.sh 六项 0；./ci.sh build 全仓（含 androidApp）0"], ui=True)
 
+
+t(id="Y-04", ms="M13", title="Google 登录：AuthProvider 插件 + Android Credential Manager + idToken 换会话", module=ACC, pkg="login/providers", pre=["Y-03"], proto=["v2-P02"],
+  goal="登录页加「用 Google 继续」：Android 用 Credential Manager 拿 idToken，交给 AuthApiV2.exchangeExternal 换会话；没配 GOOGLE_WEB_CLIENT_ID 或设备没有 Play 服务时按钮不显示。Apple（iOS 壳）、Facebook、LINE 以后按同一模式各加一个 Provider。",
+  ctx=[V5DOC,
+       "契约：core/platform api/Platform.kt SocialSignIn { available(provider): Boolean; signIn(provider): SocialCredential? }（SocialCredential(provider, idToken, email?, displayName?)），PlatformServices.social；core/data api/ApiV2.kt AuthApiV2 { exchangeExternal(provider, idToken): Session; registerPushToken(token, platform) }；core/model AuthProvider.enabled（默认 true，false 时登录页不显示）；AuthKind.External 已有，LoginFlow.externalSignIn(provider) 已有",
+       "依赖已加（androidApp）：androidx.credentials、credentials-play-services-auth、googleid；BuildConfig.GOOGLE_WEB_CLIENT_ID 来自 local.properties / 环境变量（没有则空串）",
+       "feature/account providers：GoogleProvider(social: SocialSignIn, auth: AuthApiV2) : AuthProvider——type = \"google\"，kind = External，labelKey = account.provider.google（三语：Lanjutkan dengan Google / Continue with Google / 用 Google 继续），icon = \"google\"（EIcons 没有就用通用 \"globe\" 并在报告里说明），enabled = social.available(\"google\")；start：social.signIn(\"google\") 为 null → AuthStep.Failed(account.error.cancelled)，否则 auth.exchangeExternal 成功 → 由 complete 返回 AuthResult.Success(session)（照 LoginFlow.externalSignIn 的调用顺序实现，先读它）",
+       "登录页 LoginScreen / LoginFlow：providers.filter { it.enabled }",
+       "core/data mock：MockAuthApiV2 : AuthApiV2——exchangeExternal 返回 Session(userId = \"u-google-<idToken 哈希前 8 位>\", displayName = 凭据里的 email 前缀或 \"Google user\", accessToken = \"mock-google-access\")；registerPushToken 记到一个 list 供测试断言",
+       "androidApp platform：AndroidSocialSignIn(activity) : SocialSignIn——available(\"google\") = BuildConfig.GOOGLE_WEB_CLIENT_ID 非空 && GoogleApiAvailability 可用（没有 play-services-base 依赖就只判 client id 非空 + 捕获 NoCredentialException）；signIn：CredentialManager.getCredential(GetCredentialRequest(GetGoogleIdOption(serverClientId = …, filterByAuthorizedAccounts = false)))，GoogleIdTokenCredential.createFrom(data) 取 idToken / id / displayName；GetCredentialCancellationException → null；其他异常 → null 并 crash.report；MainActivity 的 PlatformServices 加 social = AndroidSocialSignIn(this)",
+       "shell：AppGraph 建 authApi（Mock）并暴露；Plugins.authProviders 加一行 GoogleProvider(g.platform.social, g.authApi)（只增行）",
+       "本机没有 client id：真机上按钮不显示；截图测试用 FakeSocialSignIn(available = true) 让按钮出现"],
+  reqs=["GoogleProvider + 登录页按 enabled 过滤 + 三语文案", "MockAuthApiV2 + AppGraph / Plugins 接线", "AndroidSocialSignIn + MainActivity 接线",
+        "单测：enabled 跟随 available；取消 → Failed(cancelled)；成功 → Session 来自 exchangeExternal；截图：login_google（按钮出现）"],
+  extra_allow=["feature/account/src/commonMain/kotlin/com/echinese/feature/account/login/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/v2/MockAuthApiV2.kt", "core/data/src/commonTest/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonTest/**",
+               "androidApp/src/main/kotlin/com/echinese/app/platform/AndroidSocialSignIn.kt", "androidApp/src/main/kotlin/com/echinese/app/MainActivity.kt", "androidApp/src/test/**"],
+  accept=["截图：login_google", "单测通过；./ci.sh 六项 0；./ci.sh build 全仓 0；./ci.sh size 0"], ui=True, register=True)
+
+t(id="Y-05", ms="M13", title="「问老师」深链：首页模块 + 我的页入口 → WhatsApp / LINE（IM 一期）", module=LRN, pkg="home", pre=["Y-03"],
+  goal="IM 一期不内置聊天：AppConfig.support 有 WhatsApp / LINE 时，学习首页出现「问老师」模块、「我的」页出现「联系老师」行，点了用 Links 打开 wa.me / line.me 深链；没有配置时两处都不出现。",
+  ctx=[V5DOC,
+       "契约：AppConfig.support = SupportContact(whatsapp?, line?, email?)（any 为 true 才显示）；core/platform Links.open(url)（Y-03 已接 Android 实现）；HomeModule 插件接口（照 feature/learn home/DailyQuestModule.kt）；Mock 配置 support.whatsapp = \"+6281234567890\"（Y-01 已加）",
+       "深链：WhatsApp https://wa.me/<去掉 + 和空格的数字>?text=<URL 编码的问候语>；LINE https://line.me/R/ti/p/@<id>；邮箱 mailto:<email>；open 返回 false 时 Toast「没有安装 WhatsApp」(三语)",
+       "首页模块 AskTeacherModule(config: ConfigRepository, links: Links) : HomeModule，type = \"ask_teacher\"：一张小卡——头像占位 + 「有问题？问老师」+ 两个按钮（WhatsApp / LINE，按配置显示）；Plugins.homeModules 加一行；AppConfig 默认 homeModules 要出现它由 Claude 在契约里加（本卡假定默认列表已含 ask_teacher，位置在 review_due 之后）",
+       "我的页 MeScreen：收藏行下面加「联系老师」MenuRow（icon 用 EIcons 的聊天 / 消息图标），点开底部面板列渠道（复用 designsystem BottomSheet）；文案三语加到 MeStrings / LearnStrings",
+       "问候语模板（三语，含学员昵称与当前级别）：\"Halo, saya {0} (HSK {1}) dari eChinese, mau tanya…\""],
+  reqs=["AskTeacherModule + Plugins 注册行", "MeScreen 入口 + 渠道面板", "文案三语",
+        "单测：深链 URL 构造（号码清洗、URL 编码）；support 为空不显示；截图：home_ask_teacher、me_contact_sheet"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/me/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**"],
+  accept=["截图：home_ask_teacher、me_contact_sheet", "单测通过；./ci.sh 六项 0"], ui=True, register=True)
+
+t(id="Y-06", ms="M13", title="推送：FCM 接入（手动初始化）、token 登记、前台消息", module=APP, pkg="platform", pre=["Y-04"],
+  goal="接 Firebase Cloud Messaging 但不用 google-services 插件：Firebase 参数来自 BuildConfig（local.properties），为空时整个推送关闭；登录后把 token 登记到服务端；前台收到数据消息转成应用内 Toast / 通知。",
+  ctx=[V5DOC,
+       "契约：core/platform PushService { token(): String?; messages: Flow<Map<String,String>>; requestPermission(): Boolean }；AuthApiV2.registerPushToken(token, platform)；依赖 firebase-messaging 已加；BuildConfig.FIREBASE_PROJECT_ID / FIREBASE_APP_ID / FIREBASE_API_KEY / FIREBASE_SENDER_ID",
+       "androidApp platform：FcmPushService(context) : PushService——init 时若四个参数都非空则 FirebaseApp.initializeApp(context, FirebaseOptions.Builder().setProjectId().setApplicationId().setApiKey().setGcmSenderId().build())，否则 enabled = false；token() = enabled 时 FirebaseMessaging.getInstance().token.await()（捕获异常返回 null）；messages = MutableSharedFlow，由 EchineseMessagingService : FirebaseMessagingService 的 onMessageReceived(data) 投递、onNewToken 发到 tokenChanges；requestPermission：Android 13+ 用 ActivityResultContracts.RequestPermission(POST_NOTIFICATIONS)；AndroidManifest 注册 service（intent-filter com.google.firebase.MESSAGING_EVENT）；MainActivity 的 PlatformServices 加 push = FcmPushService(this)",
+       "shell AppGraph：appScope 里 combine(account.session, pushTokenChanges) → 有会话且 token 非空时 authApi.registerPushToken(token, \"android\")（去重：同一 token 只登记一次）；platform.push.messages 收到 { \"type\": \"review_due\" | \"weekly_report\" | \"notice\", \"title\", \"body\", \"route\"? } → 前台用 designsystem Toast 显示 title，带 route 的点击后 nav.go(Route 解析)（没有 RouteHandler 就只 Toast）",
+       "首页进入后（有会话）调用一次 requestPermission（Android 13+ 弹系统权限框；拒绝不再问）",
+       "本机没有 Firebase 参数：所有路径都走 enabled = false；用假 PushService 写 AppGraph 的登记 / 消息单测"],
+  reqs=["FcmPushService + MessagingService + Manifest + MainActivity 接线", "AppGraph token 登记与前台消息分发", "权限请求",
+        "单测：参数为空时 token() 为 null 且不调用 Firebase；登记去重；消息 → Toast 文案映射"],
+  extra_allow=["androidApp/src/main/AndroidManifest.xml", "androidApp/src/main/kotlin/com/echinese/app/MainActivity.kt", "androidApp/src/test/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonTest/**"],
+  accept=["单测通过；./ci.sh 六项 0；./ci.sh build 全仓 0；./ci.sh size 0（预算 10 MB）"])
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册

@@ -13,6 +13,9 @@ roborazzi = "1.79.0"
 lifecycle-cmp = "2.11.0"
 navigation-cmp = "2.10.0"
 activity-compose = "1.13.0"
+credentials = "1.5.0"
+googleid = "1.1.1"
+firebase-messaging = "24.1.1"
 android-compileSdk = "37"
 android-compileSdkMinor = "2"
 android-minSdk = "24"
@@ -47,6 +50,12 @@ compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "
 lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle-cmp" }
 navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigation-cmp" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
+# 第三方登录（需求池 15）：Credential Manager + Google ID；只在 androidApp 用
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
+# 推送（需求池 17）：不用 google-services 插件，FirebaseApp 用 BuildConfig 里的参数手动初始化
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase-messaging" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 roborazzi-compose-desktop = { module = "io.github.takahirom.roborazzi:roborazzi-compose-desktop", version.ref = "roborazzi" }

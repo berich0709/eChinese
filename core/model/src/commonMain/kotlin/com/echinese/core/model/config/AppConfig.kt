@@ -20,6 +20,8 @@ data class AppConfig(
     val homeModules: List<HomeModuleConfig> = listOf(
         HomeModuleConfig("daily_quest"),
         HomeModuleConfig("review_due"),
+        // 「问老师」深链（需求池 18 一期）：support 为空时模块自己不渲染
+        HomeModuleConfig("ask_teacher"),
     ),
     val region: String = "id-ID",
     val uiLangs: List<LangCode> = listOf("id", "en", "zh"),

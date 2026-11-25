@@ -96,10 +96,29 @@ interface Analytics {
     fun track(event: String, params: Map<String, Any?> = emptyMap())
 }
 
+/**
+ * 推送（需求池 17）。Android 用 FCM：[token] 在没有配置 Firebase（BuildConfig 为空）时返回 null，
+ * 上层据此不上报；[messages] 是前台收到的数据消息（键值对）；[requestPermission] 在 Android 13+ 弹通知权限。
+ */
 interface PushService {
     suspend fun token(): String?
     val messages: Flow<Map<String, String>>
+    suspend fun requestPermission(): Boolean = true
 }
+
+/**
+ * 第三方账号登录（需求池 15）：Google（Android Credential Manager）、Apple（iOS）、LINE……
+ * [available] 由平台决定（没配 client id / 设备没有 Play 服务 → false，登录页不显示该按钮）；
+ * [signIn] 返回带 idToken 的凭据，交给 AuthApiV2.exchangeExternal 换会话；用户取消返回 null。
+ */
+interface SocialSignIn {
+    fun available(provider: String): Boolean = false
+    suspend fun signIn(provider: String): SocialCredential? = null
+}
+
+data class SocialCredential(val provider: String, val idToken: String, val email: String? = null, val displayName: String? = null)
+
+object NoopSocialSignIn : SocialSignIn
 
 /** 扫码：用系统能力（Android：Google 码扫描服务），不打包扫码库。取消时返回 null。 */
 interface Scanner {
@@ -145,4 +164,5 @@ data class PlatformServices(
     val reminders: ReminderScheduler = NoopReminders,
     val share: ShareService = NoopShare,
     val links: Links = NoopLinks,
+    val social: SocialSignIn = NoopSocialSignIn,
 )

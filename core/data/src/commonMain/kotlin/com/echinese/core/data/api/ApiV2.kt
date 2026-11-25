@@ -1,6 +1,7 @@
 package com.echinese.core.data.api
 
 import com.echinese.core.model.LangCode
+import com.echinese.core.model.account.Session
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.config.StringBundle
 import com.echinese.core.model.v2.Attempt
@@ -34,6 +35,14 @@ import com.echinese.core.model.v2.WeeklyReport
  * 只描述客户端要什么，不涉及 HTTP；真实实现在后端联调时用 Ktor 接入，演示阶段由 mock/v2 实现同一套接口。
  * [knownVersion]：客户端已有版本，没有变化时返回 null（对应 304）。网络失败抛异常，由调用方重试。
  */
+
+/** 账号与设备（需求池 15 / 17）。 */
+interface AuthApiV2 {
+    /** POST /auth/external：第三方 idToken（google / apple / line …）换会话；服务端校验签名、首次自动注册。 */
+    suspend fun exchangeExternal(provider: String, idToken: String): Session
+    /** PUT /me/push-token：登记本设备推送 token（[platform] = android / ios）；登出或 token 变化时重新登记。 */
+    suspend fun registerPushToken(token: String, platform: String)
+}
 
 /** 配置与文案（需求池 13 / 14）。 */
 interface ConfigApi {

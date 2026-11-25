@@ -466,6 +466,22 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
 
+  /auth/external:
+    post:
+      tags: [账号]
+      summary: 第三方账号登录（Google / Apple / LINE 的 idToken 换会话，首次自动注册）
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [provider, idToken], properties: { provider: { type: string, enum: [google, apple, line, facebook] }, idToken: { type: string } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+        '401': { description: idToken 无效 }
+  /me/push-token:
+    put:
+      tags: [账号]
+      summary: 登记本设备推送 token（FCM / APNs）
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [token, platform], properties: { token: { type: string }, platform: { type: string, enum: [android, ios] } } } } } }
+      responses:
+        '204': { description: 已登记 }
   /config:
     get:
       tags: [配置]

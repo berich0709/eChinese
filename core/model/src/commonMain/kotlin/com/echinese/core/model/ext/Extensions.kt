@@ -79,6 +79,8 @@ interface AuthProvider : Keyed {
     /** 登录页按钮的文案键与图标名。 */
     val labelKey: String
     val icon: String
+    /** 本设备 / 本配置下是否可用（如 Google 登录没配 client id、没有 Play 服务）；false 时登录页不显示。 */
+    val enabled: Boolean get() = true
     suspend fun start(input: AuthInput): AuthStep
     suspend fun complete(input: AuthInput): AuthResult
 }
