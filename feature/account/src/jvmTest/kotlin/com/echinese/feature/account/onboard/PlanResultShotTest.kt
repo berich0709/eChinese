@@ -199,7 +199,7 @@ private fun planResultRepos(placement: PlacementResult, plan: WeeklyPlan): Repos
     )
     return RepositoriesV2(
         syllabus = FakeSyllabusRepository(),
-        courses = FakeCourseRepository(course, outline),
+        courses = FakeCourses(course, outline),
         study = FakeStudyRepository(
             placement = placement,
             plan = plan,
@@ -217,7 +217,7 @@ private class FakeSyllabusRepository : SyllabusRepository {
     override suspend fun questionTypes(level: Int): List<KnowledgePoint.QuestionType> = error("unused")
 }
 
-private class FakeCourseRepository(
+private class FakeCourses(
     private val course: CourseSummary,
     private val outline: CourseOutline,
 ) : CourseRepositoryV2 {

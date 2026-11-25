@@ -6,18 +6,21 @@ import com.echinese.core.model.v2.TodayPlanV2
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** V-05：今日计划三段展开与题组播放。 */
 class V2PlayTodayTest {
 
-    private fun bridge(plan: TodayPlanV2 = threePartPlan()): V2CourseBridge =
-        V2CourseBridge(RecordingCourses(), playRepositories(plan))
+    private fun play(plan: TodayPlanV2 = threePartPlan()): ContentPlayRepository {
+        val repos = playRepositories(plan)
+        return ContentPlayRepository(repos.courses, repos.syllabus, repos.study)
+    }
 
     @Test
     fun 今天按复习_环节_练习依次展开() = runTest {
         val playId = PlayIds.today(PLAY_DATE)
-        val lesson = bridge().lesson(playId)
+        val lesson = assertNotNull(play().lesson(playId))
 
         assertEquals(playId, lesson.id)
         assertEquals("今天的学习", lesson.title[Langs.ZH])
@@ -34,7 +37,7 @@ class V2PlayTodayTest {
 
     @Test
     fun 今天没有段落时是空课时() = runTest {
-        val lesson = bridge(TodayPlanV2(date = PLAY_DATE, minutes = 0)).lesson(PlayIds.today(PLAY_DATE))
+        val lesson = assertNotNull(play(TodayPlanV2(date = PLAY_DATE, minutes = 0)).lesson(PlayIds.today(PLAY_DATE)))
 
         assertTrue(lesson.steps.isEmpty())
         assertEquals("Today's study", lesson.title[Langs.EN])
@@ -49,7 +52,7 @@ class V2PlayTodayTest {
                 if (it.lessonId != null) it.copy(lessonId = "L-missing") else it
             },
         )
-        val lesson = bridge(plan).lesson(PlayIds.today(PLAY_DATE))
+        val lesson = assertNotNull(play(plan).lesson(PlayIds.today(PLAY_DATE)))
 
         // 缺课内容时 FakeCourses 返回空课，环节段没有步骤；复习与练习段照常。
         assertEquals(listOf("single_choice", "single_choice", "single_choice"), lesson.steps.map { it.type })
@@ -58,7 +61,7 @@ class V2PlayTodayTest {
     @Test
     fun 题组按itemIds顺序播放_未知题跳过() = runTest {
         val ids = listOf("it-drill-1", "it-missing", "it-review-2")
-        val lesson = bridge().lesson(PlayIds.items("weak", ids))
+        val lesson = assertNotNull(play().lesson(PlayIds.items("weak", ids)))
 
         assertEquals(ids.filter { it != "it-missing" }, lesson.steps.map { it.itemId })
         assertTrue(lesson.steps.all { it.section == null && it.tag == null })

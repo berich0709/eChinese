@@ -65,7 +65,7 @@ class AppFlowShotTest {
         waitForText(strings["account.provider.demo"])
         onRoot().captureRoboImage("build/outputs/roborazzi/demo_login.png")
         onAllNodesWithText(strings["account.provider.demo"])[0].performClick()
-        waitUntil(timeoutMillis = 3_000) { graph.repos.account.session.value != null }
+        waitUntil(timeoutMillis = 3_000) { graph.v2.account.session.value != null }
 
         // 登录后自动进 P02 目标页；「下一步：快速测试」在正文末尾，需要先滚到按钮。
         waitForText(strings["account.onboard.goal_title"])
@@ -96,7 +96,7 @@ class AppFlowShotTest {
         val first = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
         runBlocking {
             createOnboardingStore(first.db).complete()
-            first.repos.account.signIn(Session("u-demo", displayName = "Rina (demo)", orgIds = listOf("org-jaya")))
+            first.v2.account.signIn(Session("u-demo", displayName = "Rina (demo)", orgIds = listOf("org-jaya")))
             first.v2.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10))
         }
 
@@ -151,7 +151,7 @@ class AppFlowShotTest {
         waitForIdle()
         waitForText(strings["learn.study.score.estimate"])
 
-        val planned = planTabs(Plugins.tabs(graph), AppConfig().tabs, graph.repos.account.session.value)
+        val planned = planTabs(Plugins.tabs(graph), AppConfig().tabs, graph.v2.account.session.value)
         assertEquals(listOf("learn", "practice", "exam", "me"), planned.map { it.type })
         planned.forEachIndexed { index, tab ->
             onAllNodes(isSelectable())[index].performClick()
@@ -161,7 +161,7 @@ class AppFlowShotTest {
             onRoot().captureRoboImage("build/outputs/roborazzi/app_tab_${tab.type}.png")
         }
 
-        runBlocking { graph.repos.settings.update { it.copy(uiLang = "zh") } }
+        runBlocking { graph.v2.settings.update { it.copy(uiLang = "zh") } }
         waitForIdle()
         val zh = Strings(Langs.ZH, Plugins.strings)
         waitUntil(timeoutMillis = 3_000) {

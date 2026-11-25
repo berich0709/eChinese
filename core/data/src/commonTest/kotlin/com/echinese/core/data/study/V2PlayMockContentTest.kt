@@ -13,12 +13,13 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** V-05：用 V-01 的演示内容（不是手写夹具）验证桥接能真的把一课展开。 */
+/** V-05：用 V-01 的演示内容（不是手写夹具）验证播放仓库能真的把一课展开。 */
 class V2PlayMockContentTest {
 
-    private fun bridge(): V2CourseBridge {
+    private fun play(): ContentPlayRepository {
         val api = MockContentApiV2()
         val courses = CachedCourseRepositoryV2(api)
         val repositories = RepositoriesV2(
@@ -27,12 +28,12 @@ class V2PlayMockContentTest {
             study = todayStudy(TodayPlanV2(date = PLAY_DATE, minutes = 0)),
             speech = MockSpeechRepository(),
         )
-        return V2CourseBridge(RecordingCourses(), repositories)
+        return ContentPlayRepository(repositories.courses, repositories.syllabus, repositories.study)
     }
 
     @Test
     fun 演示内容整课展开_词卡与语法卡都有内容() = runTest {
-        val lesson = bridge().lesson(PlayIds.lesson("L-3-04"))
+        val lesson = assertNotNull(play().lesson(PlayIds.lesson("L-3-04")))
 
         assertEquals("在饭馆", lesson.title["zh"])
         assertTrue(lesson.steps.size > 10, "一课应该展开出全部步骤")

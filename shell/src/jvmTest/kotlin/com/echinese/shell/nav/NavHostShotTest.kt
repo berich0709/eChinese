@@ -65,7 +65,7 @@ class NavHostShotTest {
 
     @Test
     fun unknownRoute() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val state = NavState().apply { go(Route.DownloadsRoute) }
+        val state = NavState().apply { go(Route.ScanRoute) }
         setContentWithNav(tabs = fakeTabs(), state = state)
         onNodeWithText("Belum didukung").assertExists()
         // 未知 Route 按全屏页处理：底部 Tab 栏不显示，仍有系统返回键可退。

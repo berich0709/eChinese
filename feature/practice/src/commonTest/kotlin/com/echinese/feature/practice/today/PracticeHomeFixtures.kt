@@ -169,7 +169,7 @@ internal fun practiceHomeRepositories(
     outline: CourseOutline = testOutline,
 ): RepositoriesV2 = RepositoriesV2(
     syllabus = FakeSyllabusRepository(words, chars, grammar),
-    courses = FakeCourseRepository(course, outline, lessons),
+    courses = FakeCourses(course, outline, lessons),
     study = FakeStudyRepository(goal, plan, states, favorites),
     speech = FakeSpeechRepository,
 )
@@ -274,7 +274,7 @@ private class FakeStudyRepository(
     override suspend fun setFavorite(pointId: String, on: Boolean) = Unit
 }
 
-private class FakeCourseRepository(
+private class FakeCourses(
     private val course: CourseSummary?,
     private val outline: CourseOutline,
     private val lessons: Map<String, CourseLesson>,

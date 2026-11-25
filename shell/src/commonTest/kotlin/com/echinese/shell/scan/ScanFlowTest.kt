@@ -1,9 +1,8 @@
 package com.echinese.shell.scan
 
 import com.echinese.core.data.api.EntitlementRepository
-import com.echinese.core.data.mock.mockRepositories
+import com.echinese.core.data.mock.MockEntitlementRepository
 import com.echinese.core.model.route.Route
-import com.echinese.core.platform.fake.FakeClock
 import com.echinese.shell.links.LinkRouter
 import com.echinese.shell.links.builtInLinkHandlers
 import kotlinx.coroutines.flow.first
@@ -13,8 +12,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ScanFlowTest {
-    private fun setup(joinedClass: Boolean = false): Pair<EntitlementRepository, ScanFlow> {
-        val entitlements = mockRepositories(FakeClock(), joinedClass = joinedClass).entitlements
+    private fun setup(): Pair<EntitlementRepository, ScanFlow> {
+        val entitlements = MockEntitlementRepository()
         return entitlements to ScanFlow(entitlements, LinkRouter(builtInLinkHandlers()))
     }
 

@@ -169,11 +169,11 @@ class NavTransitionTest {
     @Test
     fun `未注册的页面按全屏页处理`() {
         val state = NavState()
-        state.go(Route.DownloadsRoute)
+        state.go(Route.ScanRoute)
 
         val frame = navFrameOf(state.snapshot, emptyList())
 
-        assertEquals(Route.DownloadsRoute, frame.page.route)
+        assertEquals(Route.ScanRoute, frame.page.route)
         assertTrue(frame.page.fullScreen)
         assertNull(frame.sheet)
     }

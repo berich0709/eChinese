@@ -1,7 +1,6 @@
 package com.echinese.feature.profile.me
 
 import com.echinese.core.data.mock.MockConfigRepository
-import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.model.Langs
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.platform.fake.FakeClock
@@ -20,8 +19,9 @@ class MeModelTest {
 
     @Test
     fun `聚合目标本周记录曲线收藏与设置`() = runTest {
-        val v1 = mockRepositories(clock)
-        val model = MeModel(meRepositories(), v1.account, v1.settings, v1.config, clock, TEST_ZONE)
+        val account = mockAccount(clock)
+        val settings = mockSettings()
+        val model = MeModel(meRepositories(), account, settings, MockConfigRepository(), clock, TEST_ZONE)
         val state = model.state.first()
 
         assertTrue(state.loaded)
@@ -45,8 +45,7 @@ class MeModelTest {
 
     @Test
     fun `没有目标时目标与考试日期为空`() = runTest {
-        val v1 = mockRepositories(clock)
-        val model = MeModel(meRepositories(goal = null), v1.account, v1.settings, v1.config, clock, TEST_ZONE)
+        val model = MeModel(meRepositories(goal = null), mockAccount(clock), mockSettings(), MockConfigRepository(), clock, TEST_ZONE)
         val state = model.state.first()
 
         assertTrue(state.loaded)
@@ -56,38 +55,37 @@ class MeModelTest {
     }
 
     @Test
-    fun `设置写回 v1 设置流`() = runTest {
-        val v1 = mockRepositories(clock)
-        val model = MeModel(meRepositories(), v1.account, v1.settings, v1.config, clock, TEST_ZONE)
+    fun `设置写回设置流`() = runTest {
+        val account = mockAccount(clock)
+        val settings = mockSettings()
+        val model = MeModel(meRepositories(), account, settings, MockConfigRepository(), clock, TEST_ZONE)
 
         model.selectUiLang(Langs.EN)
-        assertEquals(Langs.EN, v1.settings.settings.value.uiLang)
+        assertEquals(Langs.EN, settings.settings.value.uiLang)
         model.selectExplainLang(Langs.ZH)
-        assertEquals(Langs.ZH, v1.settings.settings.value.explainLang)
+        assertEquals(Langs.ZH, settings.settings.value.explainLang)
         model.selectPinyinDisplay("off")
-        assertEquals("off", v1.settings.settings.value.pinyinDisplay)
+        assertEquals("off", settings.settings.value.pinyinDisplay)
         model.selectSoundOn(false)
-        assertFalse(v1.settings.settings.value.soundOn)
+        assertFalse(settings.settings.value.soundOn)
         model.selectHapticsOn(false)
-        assertFalse(v1.settings.settings.value.hapticsOn)
+        assertFalse(settings.settings.value.hapticsOn)
         model.selectSkin("sunset")
-        assertEquals("sunset", v1.settings.settings.value.skinId)
+        assertEquals("sunset", settings.settings.value.skinId)
         model.selectReminderMinute(null)
-        assertNull(v1.settings.settings.value.reminderMinuteOfDay)
+        assertNull(settings.settings.value.reminderMinuteOfDay)
     }
 
     @Test
     fun `语言列表随 AppConfig 变化`() = runTest {
-        val v1 = mockRepositories(clock).copy(
-            config = MockConfigRepository(
-                AppConfig(
-                    uiLangs = listOf(Langs.ID, "th"),
-                    explainLangs = listOf(Langs.EN, "th"),
-                    langNames = mapOf(Langs.ID to "Bahasa Indonesia", Langs.EN to "English", "th" to "ไทย"),
-                ),
+        val config = MockConfigRepository(
+            AppConfig(
+                uiLangs = listOf(Langs.ID, "th"),
+                explainLangs = listOf(Langs.EN, "th"),
+                langNames = mapOf(Langs.ID to "Bahasa Indonesia", Langs.EN to "English", "th" to "ไทย"),
             ),
         )
-        val state = MeModel(meRepositories(), v1.account, v1.settings, v1.config, clock, TEST_ZONE).state.first()
+        val state = MeModel(meRepositories(), mockAccount(clock), mockSettings(), config, clock, TEST_ZONE).state.first()
 
         assertEquals(listOf(Langs.ID, "th"), state.uiLangs)
         assertEquals(listOf(Langs.EN, "th"), state.explainLangs)
@@ -97,8 +95,7 @@ class MeModelTest {
 
     @Test
     fun `周报模型返回报告与账号昵称`() = runTest {
-        val v1 = mockRepositories(clock)
-        val state = WeeklyReportModel(meRepositories(), v1.account, TEST_WEEK).state.first()
+        val state = WeeklyReportModel(meRepositories(), mockAccount(clock), TEST_WEEK).state.first()
 
         assertTrue(state.loaded)
         assertEquals("Rina", state.accountName)

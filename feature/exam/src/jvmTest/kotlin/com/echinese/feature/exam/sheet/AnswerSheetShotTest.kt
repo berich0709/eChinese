@@ -11,7 +11,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.echinese.core.data.mock.mockRepositories
+import com.echinese.core.data.mock.MockLearningRepository
+import com.echinese.core.data.mock.SAMPLE_PAPER_ID
+import com.echinese.core.data.mock.samplePaper
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.DesignStrings
@@ -44,7 +46,6 @@ import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -110,10 +111,9 @@ class AnswerSheetShotTest {
 
     private fun newSession(): Harness {
         val platform = fakePlatform()
-        val repos = mockRepositories(platform.clock)
-        val paper = runBlocking { repos.papers.paper("pp-hsk4-m1") }
+        val paper = samplePaper(SAMPLE_PAPER_ID)
         val catalog = StepCatalog(listOf(ShotChoice), emptyList(), emptyList())
-        val runtime = ExamRuntime(catalog, ScoringEngine(builtInRules()), repos.learning, platform)
+        val runtime = ExamRuntime(catalog, ScoringEngine(builtInRules()), MockLearningRepository(), platform)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val session = runtime.open(expand(paper), practice = false, scope = scope)
         session.onResponse("pq1", "B")

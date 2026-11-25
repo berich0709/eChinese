@@ -10,7 +10,6 @@ import com.echinese.core.model.v2.Material
 import com.echinese.core.model.v2.PlayIds
 import com.echinese.core.model.v2.SectionKind
 import com.echinese.core.model.v2.TodayPlanV2
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -20,22 +19,32 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertSame
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /* 课 / 单环节 → 播放步骤（顺序、展示步骤、语法讲解卡、词卡填充、常错）。
- * 通过旧容器兼容层 V2CourseBridge 调用 [LessonAssembler]；旧容器在 W-08 删除，这里同时覆盖它的 v1 回退。 */
+ * 通过唯一播放入口 [ContentPlayRepository] 调用 [LessonAssembler]（W-08 删掉旧容器兼容层后仍覆盖整条链路）。 */
 class LessonAssemblerTest {
 
-    private fun bridge(
+    private fun play(
         lesson: CourseLesson = playLesson(),
         plan: TodayPlanV2 = TodayPlanV2(date = PLAY_DATE, minutes = 0),
-    ): V2CourseBridge = V2CourseBridge(RecordingCourses(), playRepositories(plan, lesson))
+    ): ContentPlayRepository {
+        val repos = playRepositories(plan, lesson)
+        return ContentPlayRepository(repos.courses, repos.syllabus, repos.study)
+    }
+
+    /** 取一节课；测试只关心内容，取不到（null）直接失败。 */
+    private suspend fun lessonOf(
+        playId: String,
+        lesson: CourseLesson = playLesson(),
+        plan: TodayPlanV2 = TodayPlanV2(date = PLAY_DATE, minutes = 0),
+    ): Lesson = assertNotNull(play(lesson, plan).lesson(playId))
 
     @Test
     fun 整课按环节顺序展开_每步带所属环节() = runTest {
         val playId = PlayIds.lesson("L-3-04")
-        val lesson = bridge().lesson(playId)
+        val lesson = lessonOf(playId)
 
         assertEquals(playId, lesson.id, "课时 id 保持播放 id")
         assertEquals("在饭馆", lesson.title[Langs.ZH])
@@ -66,7 +75,7 @@ class LessonAssemblerTest {
     @Test
     fun 单环节只展开该环节() = runTest {
         val playId = PlayIds.lesson("L-3-04", SectionKind.GRAMMAR)
-        val lesson = bridge().lesson(playId)
+        val lesson = lessonOf(playId)
 
         assertEquals(playId, lesson.id)
         assertEquals(listOf("explain_card", "fill_blank"), lesson.steps.map { it.type })
@@ -75,7 +84,7 @@ class LessonAssemblerTest {
 
     @Test
     fun 课文环节先插dialogue步骤_带课文考点() = runTest {
-        val step = bridge().lesson(PlayIds.lesson("L-3-04")).steps.first()
+        val step = lessonOf(PlayIds.lesson("L-3-04")).steps.first()
 
         assertEquals("dialogue", step.type)
         assertEquals(SectionKind.DIALOGUE, step.section)
@@ -85,7 +94,7 @@ class LessonAssemblerTest {
 
     @Test
     fun 语法环节生成V07格式的讲解卡() = runTest {
-        val step = bridge().lesson(PlayIds.lesson("L-3-04")).steps.first { it.type == "explain_card" }
+        val step = lessonOf(PlayIds.lesson("L-3-04")).steps.first { it.type == "explain_card" }
 
         assertEquals(SectionKind.GRAMMAR, step.section)
         assertEquals(
@@ -123,7 +132,7 @@ class LessonAssemblerTest {
 
     @Test
     fun word_card空payload按WordPoint填充() = runTest {
-        val step = bridge().lesson(PlayIds.lesson("L-3-04", SectionKind.WORDS))
+        val step = lessonOf(PlayIds.lesson("L-3-04", SectionKind.WORDS))
             .steps
             .first { it.type == "word_card" }
         val word = EJson.decodeFromJsonElement(Word.serializer(), step.payload.getValue("word").jsonObject)
@@ -154,8 +163,7 @@ class LessonAssemblerTest {
                 },
             )
         }
-        val step = bridge(playLesson(wordPayload = custom))
-            .lesson(PlayIds.lesson("L-3-04", SectionKind.WORDS))
+        val step = lessonOf(PlayIds.lesson("L-3-04", SectionKind.WORDS), playLesson(wordPayload = custom))
             .steps
             .first { it.type == "word_card" }
 
@@ -164,7 +172,7 @@ class LessonAssemblerTest {
 
     @Test
     fun 作答题的常错取语法考点并过滤受众() = runTest {
-        val lesson = bridge().lesson(PlayIds.lesson("L-3-04"))
+        val lesson = lessonOf(PlayIds.lesson("L-3-04"))
 
         val fill = lesson.steps.first { it.type == "fill_blank" }
         assertEquals(listOf("我要一茶。", "我要杯一茶。"), fill.pitfalls.map { it.wrong })
@@ -177,20 +185,6 @@ class LessonAssemblerTest {
         assertTrue(lesson.steps.first { it.type == "word_card" }.pitfalls.isEmpty(), "展示类步骤不带常错")
     }
 
-    @Test
-    fun 非v2播放id交给delegate() = runTest {
-        val delegate = RecordingCourses(Lesson(id = "ls-u3l3", title = LocalizedText.of(Langs.ZH to "旧课")))
-        val bridge = V2CourseBridge(delegate, playRepositories())
-
-        val lesson = bridge.lesson("ls-u3l3")
-
-        assertSame(delegate.v1Lesson, lesson)
-        assertEquals("ls-u3l3", delegate.requestedLessonId)
-        bridge.completeNode("hsk1", "u1l1", 3)
-        assertEquals(Triple("hsk1", "u1l1", 3), delegate.completedNode)
-        assertTrue(bridge.courses("hsk1").first().isEmpty())
-        assertEquals("hsk1", bridge.tree("hsk1").first().courseId)
-    }
 }
 
 private fun JsonObject.string(key: String): String = getValue(key).jsonPrimitive.content

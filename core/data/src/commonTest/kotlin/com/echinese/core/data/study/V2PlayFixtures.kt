@@ -1,15 +1,11 @@
 package com.echinese.core.data.study
 
-import com.echinese.core.data.api.CourseRepository
 import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.mock.v2.MockSpeechRepository
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.content.Course
-import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.content.MediaRef
-import com.echinese.core.model.content.NodeTree
 import com.echinese.core.model.content.ScoringSpec
 import com.echinese.core.model.v2.CourseLesson
 import com.echinese.core.model.v2.Item
@@ -27,8 +23,6 @@ import com.echinese.core.model.v2.TodayPartV2
 import com.echinese.core.model.v2.TodayPlanV2
 import com.echinese.core.model.v2.TodayReason
 import com.echinese.core.platform.fake.FakeClock
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 
@@ -241,27 +235,3 @@ internal fun todayStudy(plan: TodayPlanV2): StudyRepository =
     ) {
         override suspend fun today(date: String): TodayPlanV2 = plan
     }
-
-/** 记录调用的 v1 课程仓库：v2 播放 id 不应该走到这里。 */
-internal class RecordingCourses(val v1Lesson: Lesson = Lesson(id = "v1-lesson")) : CourseRepository {
-
-    var requestedLessonId: String? = null
-        private set
-
-    var completedNode: Triple<String, String, Int>? = null
-        private set
-
-    override fun courses(subjectId: String): Flow<List<Course>> = flowOf(emptyList())
-
-    override fun tree(courseId: String): Flow<NodeTree> = flowOf(NodeTree(courseId = courseId))
-
-    override suspend fun lesson(lessonId: String): Lesson {
-        requestedLessonId = lessonId
-        return v1Lesson
-    }
-
-    override suspend fun completeNode(courseId: String, nodeId: String, stars: Int) {
-        completedNode = Triple(courseId, nodeId, stars)
-    }
-}
-

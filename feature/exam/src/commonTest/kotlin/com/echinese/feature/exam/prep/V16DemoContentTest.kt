@@ -1,19 +1,15 @@
 package com.echinese.feature.exam.prep
 
-import com.echinese.core.data.api.PaperRepository
 import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.data.content.v2.CachedCourseRepositoryV2
 import com.echinese.core.data.content.v2.CachedSyllabusRepository
 import com.echinese.core.data.content.v2.MockContentApiV2
 import com.echinese.core.data.mock.v2.MockSpeechRepository
+import com.echinese.core.data.study.ContentPlayRepository
 import com.echinese.core.data.study.LocalStudyRepository
 import com.echinese.core.data.study.MemoryStudyStore
 import com.echinese.core.data.study.PaperHistory
-import com.echinese.core.data.study.V2PaperBridge
 import com.echinese.core.model.Langs
-import com.echinese.core.model.exam.Paper
-import com.echinese.core.model.exam.PaperSummary
-import com.echinese.core.model.exam.PlacementOutcome
 import com.echinese.core.model.ext.Position
 import com.echinese.core.model.ext.TimerState
 import com.echinese.core.model.score.ScoreResult
@@ -22,8 +18,6 @@ import com.echinese.engine.exam.api.ExamResult
 import com.echinese.engine.exam.api.ExamState
 import com.echinese.engine.step.api.StepCatalog
 import com.echinese.feature.exam.run.submitPaperToV2
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,7 +34,7 @@ import kotlin.test.assertTrue
  */
 class V16DemoContentTest {
 
-    private fun demoRepositories(): RepositoriesV2 {
+    private fun demoContent(): RepositoriesV2 {
         val api = MockContentApiV2()
         val syllabus = CachedSyllabusRepository(api)
         val courses = CachedCourseRepositoryV2(api)
@@ -48,9 +42,13 @@ class V16DemoContentTest {
         return RepositoriesV2(syllabus = syllabus, courses = courses, study = study, speech = MockSpeechRepository())
     }
 
+    /** 唯一播放入口：内容模型 → 播放协议（W-08 删掉旧容器桥接后测试直接走它）。 */
+    private fun play(repos: RepositoriesV2): ContentPlayRepository =
+        ContentPlayRepository(repos.courses, repos.syllabus, repos.study)
+
     @Test
     fun 演示内容的分项练习每个部分都有可练的卷与题() = runTest {
-        val state = DrillsModel(demoRepositories()).load(3)
+        val state = DrillsModel(demoContent()).load(3)
 
         assertTrue(state.loaded)
         assertEquals(listOf(Skill.LISTENING, Skill.READING, Skill.WRITING), state.parts.map { it.part })
@@ -65,7 +63,7 @@ class V16DemoContentTest {
 
     @Test
     fun 演示内容每个题型都有一套六题的分项卷() = runTest {
-        val repos = demoRepositories()
+        val repos = demoContent()
         val qtypes = repos.syllabus.questionTypes(3)
         val sections = repos.courses.papers(3, PAPER_KIND_SECTION)
 
@@ -82,11 +80,9 @@ class V16DemoContentTest {
 
     @Test
     fun 演示内容的分项卷能转换成考试引擎的v1试卷() = runTest {
-        val bridge = V2PaperBridge(UnusedPaperDelegate, demoRepositories())
+        val repos = demoContent()
+        val paper = assertNotNull(play(repos).paper("section-Q-3-R1"))
 
-        val paper = bridge.paper("section-Q-3-R1")
-
-        assertTrue(bridge.isV2Paper("section-Q-3-R1"))
         assertEquals("HSK 3", paper.level)
         assertEquals("section", paper.kind)
         assertEquals(1, paper.sections.size)
@@ -100,9 +96,7 @@ class V16DemoContentTest {
 
     @Test
     fun 演示的模考卷三个部分都在且按试卷列表时长整卷计时() = runTest {
-        val bridge = V2PaperBridge(UnusedPaperDelegate, demoRepositories())
-
-        val paper = bridge.paper("mock-hsk3-1")
+        val paper = assertNotNull(play(demoContent()).paper("mock-hsk3-1"))
 
         assertEquals(3, paper.sections.size)
         // 听 9 题（3 个题型 × 3）、读 9 题、写 6 题：三部分覆盖 8 个题型，共 24 题。
@@ -116,9 +110,8 @@ class V16DemoContentTest {
 
     @Test
     fun 交卷写v2成绩后报告能读到这次与上次() = runTest {
-        val repos = demoRepositories()
-        val bridge = V2PaperBridge(UnusedPaperDelegate, repos)
-        val paper = bridge.paper("section-Q-3-R3")
+        val repos = demoContent()
+        val paper = assertNotNull(play(repos).paper("section-Q-3-R3"))
         val catalog = StepCatalog(listOf(FakeChoicePlugin), emptyList(), emptyList())
         val choiceIds = paper.sections[0].groups.flatMap { it.items }
             .filter { it.type == FakeChoicePlugin.type }
@@ -163,34 +156,4 @@ class V16DemoContentTest {
         assertTrue(report.weakPoints.isNotEmpty())
     }
 
-    @Test
-    fun v1卷不会被标记成v2() = runTest {
-        val bridge = V2PaperBridge(UnusedPaperDelegate, demoRepositories())
-
-        bridge.paper("pp-hsk4-m1")
-
-        assertFalse(bridge.isV2Paper("pp-hsk4-m1"))
-    }
-}
-
-/** v1 试卷的兜底仓库：演示内容都走 v2，只有 v1 卷 id 会落到这里。 */
-private object UnusedPaperDelegate : PaperRepository {
-    override fun papers(subjectId: String, level: String?): Flow<List<PaperSummary>> = flowOf(emptyList())
-
-    override suspend fun paper(paperId: String): Paper = Paper(
-        id = paperId,
-        subjectId = "hsk",
-        level = "HSK 4",
-        kind = "mock",
-        title = testTitle("模考 1", "Mock test 1", "Simulasi 1"),
-    )
-
-    override suspend fun recordResult(paperId: String, score: Int, passed: Boolean) = Unit
-
-    override fun predictedScore(level: String): Flow<Int?> = flowOf(null)
-
-    override suspend fun placementPaper(): Paper = error("not used")
-
-    override suspend fun placementOutcome(paperId: String, sectionScores: Map<String, Float>): PlacementOutcome =
-        PlacementOutcome(level = "HSK 3", courseId = "hsk3")
 }

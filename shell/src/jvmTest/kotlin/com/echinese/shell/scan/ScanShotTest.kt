@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
-import com.echinese.core.data.mock.mockRepositories
+import com.echinese.core.data.mock.MockEntitlementRepository
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
@@ -15,7 +15,6 @@ import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
 import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.model.route.Route
-import com.echinese.core.platform.fake.FakeClock
 import com.echinese.core.platform.fake.FakeScanner
 import com.echinese.shell.links.LinkRouter
 import com.echinese.shell.links.builtInLinkHandlers
@@ -63,7 +62,7 @@ class ScanShotTest {
 
     /** 测试专用：不返回扫码结果（模拟用户取消），进入页面后停在手动输入状态。 */
     private fun scanEntry(): ScanEntry = ScanEntry(
-        entitlements = mockRepositories(FakeClock()).entitlements,
+        entitlements = MockEntitlementRepository(),
         scanner = FakeScanner(result = null),
         links = LinkRouter(builtInLinkHandlers()),
     )

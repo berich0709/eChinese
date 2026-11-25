@@ -6,6 +6,9 @@ import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
+import com.echinese.core.data.mock.MockAccountRepository
+import com.echinese.core.data.mock.MockSettingsRepository
+import com.echinese.core.model.account.Session
 import com.echinese.core.model.v2.Attempt
 import com.echinese.core.model.v2.CourseLesson
 import com.echinese.core.model.v2.CourseOutline
@@ -30,6 +33,7 @@ import com.echinese.core.model.v2.WeeklyReport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import com.echinese.core.platform.api.Clock
 import kotlinx.datetime.TimeZone
 
 /*
@@ -106,7 +110,7 @@ internal fun meRepositories(
     demo: DemoDataTools? = null,
 ): RepositoriesV2 = RepositoriesV2(
     syllabus = EmptySyllabusRepository,
-    courses = EmptyCourseRepository,
+    courses = EmptyCourses,
     study = FakeStudyRepository(goal, history, summaries, report, favorites, week),
     speech = EmptySpeechRepository,
     demo = demo,
@@ -182,7 +186,7 @@ private object EmptySyllabusRepository : SyllabusRepository {
     override suspend fun questionTypes(level: Int): List<KnowledgePoint.QuestionType> = emptyList()
 }
 
-private object EmptyCourseRepository : CourseRepositoryV2 {
+private object EmptyCourses : CourseRepositoryV2 {
     override suspend fun courses(): List<CourseSummary> = emptyList()
     override suspend fun outline(courseId: String): CourseOutline = CourseOutline(id = courseId, level = 0, version = 1)
     override suspend fun lesson(lessonId: String): CourseLesson = error("lesson() is not used by P24 / P25")
@@ -197,3 +201,9 @@ private object EmptySpeechRepository : SpeechRepository {
 
     override suspend fun appeal(assessmentId: String, charIndexes: List<Int>) = Unit
 }
+
+/** W-08：旧容器删除后，账号 / 设置直接构造 Mock（不再走已删除的 mockRepositories）。 */
+internal fun mockAccount(clock: Clock): MockAccountRepository =
+    MockAccountRepository(clock, Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")))
+
+internal fun mockSettings(): MockSettingsRepository = MockSettingsRepository()

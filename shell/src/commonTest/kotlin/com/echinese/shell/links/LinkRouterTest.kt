@@ -29,10 +29,10 @@ class LinkRouterTest {
         val router = LinkRouter(
             listOf(
                 RouteHandler { null },
-                RouteHandler { Route.DownloadsRoute },
+                RouteHandler { Route.ScanRoute },
             ),
         )
-        assertEquals(Route.DownloadsRoute, router.route("anything"))
+        assertEquals(Route.ScanRoute, router.route("anything"))
     }
 
     @Test
@@ -48,7 +48,7 @@ class LinkRouterTest {
             listOf(
                 RouteHandler {
                     called = true
-                    Route.DownloadsRoute
+                    Route.ScanRoute
                 },
             ),
         )
@@ -62,10 +62,10 @@ class LinkRouterTest {
         val router = LinkRouter(
             listOf(
                 RouteHandler { error("boom") },
-                RouteHandler { Route.DownloadsRoute },
+                RouteHandler { Route.ScanRoute },
             ),
         )
-        assertEquals(Route.DownloadsRoute, router.route("anything"))
+        assertEquals(Route.ScanRoute, router.route("anything"))
     }
 
     @Test

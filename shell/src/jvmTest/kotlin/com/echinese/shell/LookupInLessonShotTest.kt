@@ -21,7 +21,6 @@ import com.echinese.engine.lesson.LessonHost
 import com.echinese.engine.lesson.LessonSession
 import com.echinese.engine.lesson.ui.LessonScreen
 import io.github.takahirom.roborazzi.captureRoboImage
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
 /** 集成验证：课时页提供查词控制器，hanzi_text 题干里的汉字可点并弹出查词面板。 */
@@ -30,7 +29,7 @@ class LookupInLessonShotTest {
     @Test
     fun tapCharOpensLookup() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = AppGraph(fakePlatform())
-        val full = runBlocking { graph.repos.courses.lesson("ls-u3l3") }
+        val full = sampleLesson
         val stem = EJson.decodeFromString(StemBlock.serializer(), javaClass.classLoader.getResource("stems/hanzi_text.json")?.readText()
             ?: """{"type":"hanzi_text","data":{"chars":[{"c":"喝","pinyin":"hē"},{"c":"茶","pinyin":"chá"}]}}""")
         val step = full.steps.first { it.id == "st-choice-1" }.copy(stem = listOf(stem))
@@ -39,8 +38,8 @@ class LookupInLessonShotTest {
             PhoneFrame {
                 ETheme(strings = Strings("id", Plugins.strings)) {
                     val scope = rememberCoroutineScope()
-                    val session = remember { LessonSession(lesson, graph.catalog, graph.scoring, graph.repos.learning, graph.platform.clock, scope) }
-                    val host = remember { LessonHost(session, graph.catalog, graph.repos.dictionary, "id", MotionLevel.Off, graph.platform.audio, graph.platform.recorder, "all") }
+                    val session = remember { LessonSession(lesson, graph.catalog, graph.scoring, graph.v2.events, graph.platform.clock, scope) }
+                    val host = remember { LessonHost(session, graph.catalog, sampleDictionary, "id", MotionLevel.Off, graph.platform.audio, graph.platform.recorder, "all") }
                     LessonScreen(session, graph.catalog, host, onClose = {}, onFinished = {})
                 }
             }

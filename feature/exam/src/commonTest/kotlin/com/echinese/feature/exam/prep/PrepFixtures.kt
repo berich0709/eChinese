@@ -236,7 +236,7 @@ internal fun fullPrepRepositories(
     sectionPapers: Map<String, PaperV2> = testSectionPapers,
 ): RepositoriesV2 = RepositoriesV2(
     syllabus = FakeSyllabusRepository(testQuestionTypes),
-    courses = FakeCourseRepository(
+    courses = FakeCourses(
         course = testCourse,
         mocks = testMockPapers,
         sections = testSectionSummaries(sectionPapers),
@@ -310,7 +310,7 @@ private class FakeStudyRepository(
     override suspend fun setFavorite(pointId: String, on: Boolean) = Unit
 }
 
-private class FakeCourseRepository(
+private class FakeCourses(
     private val course: CourseSummary?,
     private val mocks: List<PaperSummary>,
     private val sections: List<PaperSummary>,

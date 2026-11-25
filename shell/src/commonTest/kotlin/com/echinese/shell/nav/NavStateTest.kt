@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 class NavStateTest {
     private val course = Route.CourseRoute("course-1")
     private val lesson = Route.LessonRoute("course-1", "node-1", "lesson-1")
-    private val downloads = Route.DownloadsRoute
+    private val scan = Route.ScanRoute
 
     @Test
     fun `初始显示学习 Tab 的根页`() {
@@ -117,19 +117,19 @@ class NavStateTest {
         val state = NavState()
         val before = state.state.value
 
-        state.go(downloads)
+        state.go(scan)
 
         assertTrue(before.stack.isEmpty())
         assertNull(before.top)
-        assertEquals(listOf(downloads), state.stack)
+        assertEquals(listOf(scan), state.stack)
     }
 
     @Test
     fun `未注册的 Route 可以正常压栈和出栈`() {
         val state = NavState()
-        state.go(downloads)
+        state.go(scan)
 
-        assertEquals(downloads, state.top)
+        assertEquals(scan, state.top)
         assertTrue(state.backOrExit())
         assertNull(state.top)
     }
@@ -144,14 +144,14 @@ class NavStateTest {
         state.go(lesson)
 
         val start = Route.CourseLessonRoute("course-1", "lesson-1")
-        state.replaceAll(NavState.LEARN_TAB, listOf(start, downloads))
+        state.replaceAll(NavState.LEARN_TAB, listOf(start, scan))
 
         assertEquals(NavState.LEARN_TAB, state.currentTab)
-        assertEquals(listOf(start, downloads), state.stack)
+        assertEquals(listOf(start, scan), state.stack)
         assertTrue(state.stack("profile").isEmpty(), "其他 Tab 的栈一并清掉")
         assertTrue(state.stack("practice").isEmpty(), "其他 Tab 的栈一并清掉")
         // 其他 Tab 的条目整个消失，不是留一个空栈。
-        assertEquals(mapOf(NavState.LEARN_TAB to listOf(start, downloads)), state.stacks)
+        assertEquals(mapOf(NavState.LEARN_TAB to listOf(start, scan)), state.stacks)
     }
 
     @Test
@@ -187,7 +187,7 @@ class NavStateTest {
         val state = NavState()
         state.go(course)
         state.go(lesson)
-        state.go(downloads)
+        state.go(scan)
 
         state.popTo { it == lesson }
         assertEquals(listOf(course, lesson), state.stack, "不含匹配页时保留到匹配页为止")
@@ -204,7 +204,7 @@ class NavStateTest {
         state.switchTab("profile")
         state.go(Route.PlanResultRoute)
 
-        state.popTo { it == downloads }
+        state.popTo { it == scan }
 
         assertTrue(state.stack.isEmpty(), "找不到目标页时清到根页")
         assertEquals(listOf(course, lesson), state.stack("learn"), "只影响当前 Tab")

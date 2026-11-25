@@ -37,7 +37,7 @@ class SkinSunsetShotTest {
 
         // 配置先缓存后远端：等 MockConfigApi 的 sunset 定义到达再用设置页。
         waitUntil(timeoutMillis = 5_000) {
-            graph.repos.config.config.value.skins.contains(MockConfigApi.MOCK_SUNSET_SKIN_ID)
+            graph.v2.config.config.value.skins.contains(MockConfigApi.MOCK_SUNSET_SKIN_ID)
         }
         waitForText(THEME_ROW)
         onNode(hasScrollAction()).performScrollToNode(hasText(THEME_ROW))
@@ -47,13 +47,13 @@ class SkinSunsetShotTest {
         // 服务端皮肤用 SkinSpec.name 显示，而不是内置的 profile.skin.<id> 文案键。
         waitForText(MockConfigApi.MOCK_SUNSET_SKIN.name)
         onAllNodesWithText(MockConfigApi.MOCK_SUNSET_SKIN.name)[0].performClick()
-        waitUntil(timeoutMillis = 5_000) { graph.repos.settings.settings.value.skinId == MockConfigApi.MOCK_SUNSET_SKIN_ID }
+        waitUntil(timeoutMillis = 5_000) { graph.v2.settings.settings.value.skinId == MockConfigApi.MOCK_SUNSET_SKIN_ID }
         waitForIdle()
 
         // 桌面测试里指针停在选项上会留下 hover 底色，截图前先移开。
         onRoot().performMouseInput { moveTo(Offset(4f, 4f)) }
         waitForIdle()
-        assertEquals(MockConfigApi.MOCK_SUNSET_SKIN_ID, graph.repos.settings.settings.value.skinId)
+        assertEquals(MockConfigApi.MOCK_SUNSET_SKIN_ID, graph.v2.settings.settings.value.skinId)
         onRoot().captureRoboImage("build/outputs/roborazzi/skin_sunset.png")
     }
 

@@ -12,11 +12,6 @@ import kotlinx.serialization.KSerializer
  * 读取时优先返回固定（pinned）的版本，否则返回最新版本；固定版本用于「正在学的课时不被新版本打断」。
  */
 
-internal const val KIND_COURSE_LIST = "course_list"
-internal const val KIND_TREE = "tree"
-internal const val KIND_LESSON = "lesson"
-internal const val KIND_PAPER = "paper"
-
 /** 缓存时间戳走注入的 Clock；默认实现只用于没有平台服务的单测/预览。 */
 internal fun defaultCacheClock(): Clock = Clock { kotlin.time.Clock.System.now().toEpochMilliseconds() }
 

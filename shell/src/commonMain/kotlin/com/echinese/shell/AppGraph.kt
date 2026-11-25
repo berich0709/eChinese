@@ -1,40 +1,34 @@
 package com.echinese.shell
 
+import com.echinese.core.data.account.PersistentAccountRepository
 import com.echinese.core.data.ai.MockAiService
+import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.AiService
 import com.echinese.core.data.api.AppConfigRepository
-import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.ConfigApi
 import com.echinese.core.data.api.ConfigRepository
+import com.echinese.core.data.api.DemoDataTools
 import com.echinese.core.data.api.EntitlementRepository
-import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.LessonResumeStore
 import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.data.api.UiStringsRepository
-import com.echinese.core.data.api.DemoDataTools
-import com.echinese.core.data.mock.MockLocalProgress
-import com.echinese.core.data.progress.DbLocalProgress
-import com.echinese.core.data.progress.OverlayCourseRepository
-import com.echinese.core.data.api.LocalProgress
-import com.echinese.core.data.account.PersistentAccountRepository
-import com.echinese.core.data.mock.MockPaperRepository
-import com.echinese.core.data.mock.MockCourseRepository
-import com.echinese.core.data.mock.MockContentApi
-import com.echinese.core.data.content.CachedPaperRepository
-import com.echinese.core.data.content.CachedCourseRepository
 import com.echinese.core.data.config.CachedAppConfig
 import com.echinese.core.data.config.CachedUiStrings
 import com.echinese.core.data.content.v2.CachedCourseRepositoryV2
 import com.echinese.core.data.content.v2.CachedSyllabusRepository
 import com.echinese.core.data.content.v2.MockContentApiV2
+import com.echinese.core.data.db.EchineseDb
+import com.echinese.core.data.db.createDatabase
+import com.echinese.core.data.mock.MockAccountRepository
+import com.echinese.core.data.mock.MockEntitlementRepository
+import com.echinese.core.data.mock.MockResumeStore
+import com.echinese.core.data.mock.MockSettingsRepository
 import com.echinese.core.data.mock.v2.MockConfigApi
 import com.echinese.core.data.mock.v2.MockSpeechRepository
 import com.echinese.core.data.settings.DbResumeStore
-import com.echinese.core.data.mock.MockResumeStore
-import com.echinese.core.data.api.LessonResumeStore
 import com.echinese.core.data.settings.DbSettingsRepository
-import com.echinese.core.data.mock.MockSyncApi
-import com.echinese.core.data.learning.DbLearningRepository
+import com.echinese.core.data.settings.firstRunSettings
 import com.echinese.core.data.study.AttemptRecorder
 import com.echinese.core.data.study.ContentPlayRepository
 import com.echinese.core.data.study.DbStudyStore
@@ -45,34 +39,31 @@ import com.echinese.core.data.study.PaperHistory
 import com.echinese.core.data.study.PaperResultOverlay
 import com.echinese.core.data.study.ReviewItemSource
 import com.echinese.core.data.study.StudyStore
-import com.echinese.core.data.study.V2CourseBridge
-import com.echinese.core.data.study.V2PaperBridge
 import com.echinese.core.data.syllabus.SyllabusLookup
-import com.echinese.core.data.db.createDatabase
-import com.echinese.core.data.db.EchineseDb
-import app.cash.sqldelight.db.SqlDriver
-import com.echinese.core.data.mock.demoRepositories
-import com.echinese.core.data.mock.demoContentVersion
-import com.echinese.core.data.content.resetContentCacheIfChanged
-import com.echinese.core.data.mock.mockRepositories
+import com.echinese.core.model.account.LearningGoal
+import com.echinese.core.model.account.Session
+import com.echinese.core.model.account.UserSettings
+import com.echinese.core.model.commerce.ALL_SCOPE
+import com.echinese.core.model.commerce.Entitlement
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.platform.api.PlatformServices
+import com.echinese.engine.exam.runtime.ExamRuntime
+import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.scoring.api.PendingScoreService
 import com.echinese.engine.scoring.api.ScoringEngine
+import com.echinese.engine.scoring.rules.builtInRules
 import com.echinese.engine.scoring.rules.pending.MockPendingScoreService
+import com.echinese.engine.step.api.StepCatalog
+import com.echinese.shell.links.LinkRouter
+import com.echinese.shell.links.builtInLinkHandlers
+import com.echinese.shell.nav.NavState
+import app.cash.sqldelight.db.SqlDriver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import com.echinese.engine.scoring.rules.builtInRules
-import com.echinese.engine.step.api.StepCatalog
-import com.echinese.engine.lesson.LessonRuntime
-import com.echinese.engine.exam.runtime.ExamRuntime
-import com.echinese.shell.links.LinkRouter
-import com.echinese.shell.links.builtInLinkHandlers
-import com.echinese.shell.nav.NavState
 
 /** 数据来源：真实后端、单测用 Mock（协议示例）、真机演示（演示内容 + 启动先登录）。 */
 enum class DataSourceMode { Real, Mock, Demo }
@@ -100,76 +91,80 @@ class AppGraph(
      * 内容与学习记录（唯一实现）：内容用演示接口 + 本地缓存，学习记录本机优先。
      * Real 模式暂时与 Mock 共用同一份演示内容，后端联调时只换实现。
      */
-    private val v2Content = MockContentApiV2()
-    private val v2Syllabus = CachedSyllabusRepository(v2Content, db)
-    private val v2Courses = CachedCourseRepositoryV2(v2Content, db)
+    private val content = MockContentApiV2()
+    private val syllabus = CachedSyllabusRepository(content, db)
+    private val courses = CachedCourseRepositoryV2(content, db)
     /** 学习记录存储：演示数据工具与学习仓库共用同一个实例（DemoSeed 直接写库，仓库通过 observe 刷新）。 */
-    private val v2Store: StudyStore = db?.let(::DbStudyStore) ?: MemoryStudyStore()
+    private val store: StudyStore = db?.let(::DbStudyStore) ?: MemoryStudyStore()
     /**
      * 服务端配置与界面文案（Y-01）：先读本机缓存（kv 表），再拉远端并写回。
      * ui.strings.<lang> 与 app.config 都不在 StudyStore.clear() 清空的学习记录范围内，清进度不丢语言。
      */
-    val uiStrings: UiStringsRepository = CachedUiStrings(configApi, v2Store, appScope)
-    val appConfig: AppConfigRepository = CachedAppConfig(configApi, v2Store)
-    /** 旧容器的 ConfigRepository 是 StateFlow：由 appConfig 的冷流转成应用级热流，页面照旧 collect。 */
+    val uiStrings: UiStringsRepository = CachedUiStrings(configApi, store, appScope)
+    val appConfig: AppConfigRepository = CachedAppConfig(configApi, store)
+    /** 配置仓库是 StateFlow：由 appConfig 的冷流转成应用级热流，页面照旧 collect。 */
     private val appConfigState: StateFlow<AppConfig> =
         appConfig.config.stateIn(appScope, SharingStarted.Eagerly, AppConfig())
     private val configRepository: ConfigRepository = object : ConfigRepository {
         override val config: StateFlow<AppConfig> = appConfigState
     }
     /** zone 用 LocalStudyRepository 的默认值（设备时区）：shell 不直接依赖 kotlinx-datetime。 */
-    private val v2Study = LocalStudyRepository(v2Store, v2Courses, v2Syllabus, platform.clock)
+    private val study = LocalStudyRepository(store, courses, syllabus, platform.clock)
     /** Q-06 ④：备考页的模考行要看到本机交卷成绩（PaperHistory），不只内容里的 lastResult。 */
-    private val v2CoursesWithResults = PaperResultOverlay(v2Courses, v2Study)
-    private val v2Speech = MockSpeechRepository()
+    private val coursesWithResults = PaperResultOverlay(courses, study)
+    private val speech = MockSpeechRepository()
     /** Q-02：演示包才提供「载入 3 周 / 清空」工具，Mock / Real 为 null（界面不显示演示专区）。 */
     private val demoData: DemoDataTools? = if (mode == DataSourceMode.Demo) {
-        DemoSeed(v2Store, v2Courses, v2Syllabus, platform.clock)
+        DemoSeed(store, courses, syllabus, platform.clock)
     } else {
         null
     }
     /** 播放：内容模型 → 播放协议。不认识的播放 id 返回 null。 */
-    private val contentPlay = ContentPlayRepository(v2CoursesWithResults, v2Syllabus, v2Study, platform.clock)
+    private val contentPlay = ContentPlayRepository(coursesWithResults, syllabus, study, platform.clock)
     /** 学习事件出口：引擎事件直接写成学习记录（add_word → 收藏）。 */
-    private val events = AttemptRecorder(v2Study, platform.clock)
+    private val events = AttemptRecorder(study, platform.clock)
     /** 点字查词：查考纲考点。 */
-    private val lookup = SyllabusLookup(v2Syllabus)
+    private val lookup = SyllabusLookup(syllabus)
     /** 复习取题：到期考点 / 最近错题（与播放同源，页面不再算题）。 */
     val reviewItems: ReviewItemSource = contentPlay
     /** P23 模考报告要「和上次比」：本机学习仓库同时保存最近两次交卷成绩。 */
-    val paperHistory: PaperHistory = v2Study
-
-    /** 旧容器的数据源（Mock / 演示内容）；W-08 删除旧容器时一起消失。 */
-    private val base: Repositories = run {
-        val languageTag = platform.device.languageTag
-        when (mode) {
-            DataSourceMode.Demo -> demoRepositories(platform.clock, languageTag)
-            DataSourceMode.Mock, DataSourceMode.Real ->
-                mockRepositories(platform.clock, languageTag = languageTag) // Real 在后端联调时接入
-        }
-    }
+    val paperHistory: PaperHistory = study
 
     /*
-     * 账号 / 设置 / 权益：直接构造旧容器里用的实现（Mock 模式用 Mock 版），不再从旧容器取。
-     * 有数据库时会话、目标、设置持久化；旧容器与 v2 共用同一实例，行为与重构前一致。
+     * 账号 / 设置 / 权益：有数据库时持久化（会话、目标、设置写 kv 表），否则用内存 Mock。
+     * 演示包启动未登录、内容全开；Mock / Real 已登录原型用户 Rina（后端联调时换真实账号）。
      */
+    private val defaultAccount: MockAccountRepository = if (mode == DataSourceMode.Demo) {
+        MockAccountRepository(platform.clock, null).apply {
+            goal.value = LearningGoal(purpose = "exam", targetLevel = "HSK 1", examDateMs = DEMO_EXAM_MS)
+        }
+    } else {
+        MockAccountRepository(platform.clock, Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")))
+    }
+    /** 首次启动的当前课程：演示包 HSK 1，其余 HSK 2（沿用旧 Mock 默认值）。 */
+    private val firstRunCourseId: String = if (mode == DataSourceMode.Demo) "hsk1" else "hsk2"
     private val accountRepository: AccountRepository = db?.let {
-        PersistentAccountRepository(it, base.account, appScope)
-    } ?: base.account
+        PersistentAccountRepository(it, defaultAccount, appScope)
+    } ?: defaultAccount
     private val settingsRepository: SettingsRepository = db?.let {
-        DbSettingsRepository(it, platform.device.languageTag, base.settings.settings.value)
-    } ?: base.settings
-    private val entitlementsRepository: EntitlementRepository = base.entitlements
+        DbSettingsRepository(it, platform.device.languageTag, UserSettings(currentCourseId = firstRunCourseId))
+    } ?: MockSettingsRepository(
+        firstRunSettings(platform.device.languageTag, UserSettings(currentCourseId = firstRunCourseId)),
+    )
+    private val entitlementsRepository: EntitlementRepository =
+        if (mode == DataSourceMode.Demo) {
+            // 演示阶段全部内容开放：先把内容做全，最后再做权限隔离（讨论记录第 24 轮）
+            MockEntitlementRepository(listOf(Entitlement("dev-all", ALL_SCOPE, source = "dev")))
+        } else {
+            MockEntitlementRepository()
+        }
 
-    /**
-     * 唯一的仓库容器（重构 W-03）：页面与引擎只用它。W-05 起每个字段都直接构造，
-     * 不再从旧容器 [repos] 拷贝；旧容器只为 W-08 删除而暂时保留。
-     */
+    /** 唯一的仓库容器：页面与引擎只用它。 */
     val v2: RepositoriesV2 = RepositoriesV2(
-        syllabus = v2Syllabus,
-        courses = v2CoursesWithResults,
-        study = v2Study,
-        speech = v2Speech,
+        syllabus = syllabus,
+        courses = coursesWithResults,
+        study = study,
+        speech = speech,
         demo = demoData,
         play = contentPlay,
         events = events,
@@ -181,56 +176,6 @@ class AppGraph(
         strings = uiStrings,
     )
 
-    /**
-     * 旧仓库容器：只留到 W-08 删除。g.v2 不再读它；页面与测试应改用 [v2]。
-     * 有数据库时旧容器仍保留原持久化实现，避免 W-05 的回归基线（旧容器单测）行为变化。
-     */
-    val repos: Repositories = if (db == null) {
-        withPlay(base)
-    } else {
-        val local = db!!
-        // 演示包内容更新后，清掉手机上旧的内容缓存（学习进度不受影响）
-        if (mode == DataSourceMode.Demo) resetContentCacheIfChanged(local, demoContentVersion())
-        // 已经有本地实现的仓库换成数据库版本：设置持久化、学习事件先落库再同步（上报暂用 Mock 接口）
-        // 内容接口暂用 Mock（与 Mock 仓库共用同一份数据，乐观进度与成绩回写保持一致）
-        val contentApi = MockContentApi(base.courses as MockCourseRepository, base.papers as MockPaperRepository)
-        // 课程树 = 缓存的内容 + 本机进度叠加（完成节点、解锁、设定起点都落库，重启不丢）；
-        // 先建变量再传给 learning：两个仓库在同一个 copy 里构造，学习仓库要用同一份课程树做本机编排。
-        val courses = OverlayCourseRepository(
-            local,
-            CachedCourseRepository(local, contentApi, appScope, base.courses, platform.clock),
-            platform.clock,
-        )
-        withPlay(
-            base.copy(
-                courses = courses,
-                papers = CachedPaperRepository(local, contentApi, appScope, base.papers, platform.clock),
-                learning = DbLearningRepository(
-                    local,
-                    MockSyncApi(),
-                    platform.device.online,
-                    appScope,
-                    base.learning,
-                    platform.clock,
-                    courses = courses,
-                ),
-            ),
-        )
-    }
-
-    /** 旧容器的兼容装配：播放 id 交给内容模型展开，账号 / 设置 / 权益 / 配置与 v2 共用实例。 */
-    private fun withPlay(local: Repositories): Repositories = local.copy(
-        courses = V2CourseBridge(local.courses, v2),
-        papers = V2PaperBridge(local.papers, v2),
-        // B-02 / Y-01：Tab、语言、皮肤、客服渠道统一由服务端 AppConfig 下发。
-        config = configRepository,
-        account = accountRepository,
-        settings = settingsRepository,
-        entitlements = entitlementsRepository,
-    )
-    /** 本机学习进度（演示账号退出时保存 / 不保存、没有进度时先做快速测试）：有数据库时持久化，否则内存。 */
-    val localProgress: LocalProgress = db?.let { DbLocalProgress(it, repos.courses, platform.clock) }
-        ?: MockLocalProgress((base.courses as? MockCourseRepository) ?: MockCourseRepository())
     /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
     val resume: LessonResumeStore = db?.let(::DbResumeStore) ?: MockResumeStore()
     val catalog = StepCatalog(Plugins.steps, Plugins.stems, Plugins.options)
@@ -243,7 +188,10 @@ class AppGraph(
     val lessons = LessonRuntime(catalog, scoring, v2.events, v2.lookup, v2.settings, platform, pendingScores, ai, speech = v2.speech)
     /** 考试引擎入口：模考、分部练、定级测试、班级统一考试共用。 */
     val exams = ExamRuntime(catalog, scoring, v2.events, platform)
-    /** 导航状态：App 渲染它，平台壳的系统返回键调 [NavState.backOrExit]。 */
+    /** 导航状态：App 渲染它，平台壳的系统返回键调 [NavState]。 */
     val nav = NavState()
     val links = LinkRouter(builtInLinkHandlers())
 }
+
+/** 演示包的备考目标考试日（原型 HSK 1 演示账号）。 */
+private const val DEMO_EXAM_MS = 1_804_809_600_000L

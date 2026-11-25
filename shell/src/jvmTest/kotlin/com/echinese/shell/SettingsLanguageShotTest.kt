@@ -60,7 +60,7 @@ class SettingsLanguageShotTest {
 
         // 配置先缓存后远端；等远端 AppConfig 带回 th 再操作设置页。
         waitUntil(timeoutMillis = 5_000) {
-            graph.repos.config.config.value.uiLangs.contains(MOCK_THAI_LANG)
+            graph.v2.config.config.value.uiLangs.contains(MOCK_THAI_LANG)
         }
         waitForText(ME_GOAL_TITLE)
         onNode(hasScrollAction()).performScrollToNode(hasText(LANGUAGE_ROW))

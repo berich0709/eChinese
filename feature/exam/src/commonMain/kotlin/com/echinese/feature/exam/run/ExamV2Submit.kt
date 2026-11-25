@@ -48,7 +48,7 @@ internal suspend fun submitPaperToV2(
     }
 }
 
-/** v1 试卷（由 V2PaperBridge 从 PaperV2 转换）+ 引擎状态 → v2 作答（纯函数，单测可覆盖）。 */
+/** 播放协议试卷（由 PaperAssembler 从内容试卷转换）+ 引擎状态 → 学习记录作答（纯函数，单测可覆盖）。 */
 internal fun Paper.v2Attempts(
     result: ExamResult,
     state: ExamState,

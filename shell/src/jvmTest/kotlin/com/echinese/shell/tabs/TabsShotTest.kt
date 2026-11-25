@@ -51,7 +51,7 @@ class TabsShotTest {
         waitForText(strings["learn.study.score.estimate"])
 
         val registered = Plugins.tabs(graph)
-        val planned = planTabs(registered, AppConfig().tabs, graph.repos.account.session.value)
+        val planned = planTabs(registered, AppConfig().tabs, graph.v2.account.session.value)
         assertEquals(listOf("learn", "practice", "exam", "me"), planned.map { it.type }, "默认配置的 4 个 Tab")
         assertEquals(
             listOf(

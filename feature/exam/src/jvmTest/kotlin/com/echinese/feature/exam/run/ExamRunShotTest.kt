@@ -20,7 +20,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.echinese.core.data.mock.mockRepositories
+import com.echinese.core.data.mock.MockLearningRepository
+import com.echinese.core.data.mock.SAMPLE_PAPER_ID
+import com.echinese.core.data.mock.samplePaper as protocolSamplePaper
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.DesignStrings
@@ -38,7 +40,6 @@ import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.exam.Paper
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.Recorder
-import com.echinese.core.platform.fake.FakeClock
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.engine.exam.api.ExamSession
 import com.echinese.engine.exam.runtime.ExamRuntime
@@ -59,7 +60,6 @@ import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -143,9 +143,7 @@ private fun OptionLetter(index: Int, selected: Boolean) {
  */
 @OptIn(ExperimentalTestApi::class)
 class ExamRunShotTest {
-    private fun samplePaper(): Paper = runBlocking {
-        val repos = mockRepositories(FakeClock())
-        val paper = repos.papers.paper("pp-hsk4-m1")
+    private fun samplePaper(): Paper = protocolSamplePaper(SAMPLE_PAPER_ID).let { paper ->
         // Mock 试卷的第一题没有指令；补上参考图里的题目说明，让题干 + 插件区域完整呈现。
         paper.copy(
             sections = paper.sections.mapIndexed { sectionIndex, section ->
@@ -190,10 +188,9 @@ class ExamRunShotTest {
 
     private fun newSession(): ShotSession {
         val platform = fakePlatform()
-        val repos = mockRepositories(platform.clock)
         val choice = ShotChoice()
         val catalog = StepCatalog(listOf(choice), emptyList(), emptyList())
-        val runtime = ExamRuntime(catalog, ScoringEngine(builtInRules()), repos.learning, platform)
+        val runtime = ExamRuntime(catalog, ScoringEngine(builtInRules()), MockLearningRepository(), platform)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val session = runtime.open(samplePaper(), practice = false, scope = scope)
         session.onResponse("pq1", "B")

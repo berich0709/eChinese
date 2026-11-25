@@ -105,8 +105,9 @@ class LocalStudyRepository(
         return attempts.flatMap { it.pointIds }.distinct().mapNotNull { states[it] }
     }
 
-    override fun knowledgeStates(): Flow<Map<String, KnowledgeState>> =
-        revision.map { computeStates() }.distinctUntilChanged()
+    override fun knowledgeStates(): Flow<Map<String, KnowledgeState>> = revision.map { computeStates() }.distinctUntilChanged()
+
+    override fun hasAttempts(): Flow<Boolean> = revision.map { store.all().isNotEmpty() }.distinctUntilChanged()
 
     override suspend fun setFamiliar(pointId: String, familiar: Boolean) {
         val changed = lock.withLock {
@@ -387,8 +388,7 @@ class LocalStudyRepository(
         else -> 1
     }
 
-    private fun parseDate(value: String): LocalDate? =
-        runCatching { LocalDate.parse(value) }.getOrNull()
+    private fun parseDate(value: String): LocalDate? = runCatching { LocalDate.parse(value) }.getOrNull()
 
     private companion object {
         const val DEFAULT_LEVEL = 1

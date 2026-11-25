@@ -1,0 +1,9 @@
+-- v1 → v0.6（重构 W-08）：删掉只服务旧容器（v1 课程缓存 / 学习事件同步 / 本机进度 / 下载）的表。
+-- 学习记录在 attempt 表、小数据在 kv 表，升级后都保留；content_blob 保留给内容缓存，
+-- 只清掉旧仓库用过的 v1 kind（v2 内容用 v2_outline / v2_lesson / v2_paper / v2_points）。
+DELETE FROM content_blob WHERE kind IN ('course_list', 'tree', 'lesson', 'paper');
+
+DROP TABLE IF EXISTS download;
+DROP TABLE IF EXISTS learning_event;
+DROP TABLE IF EXISTS outbox;
+DROP TABLE IF EXISTS progress_overlay;

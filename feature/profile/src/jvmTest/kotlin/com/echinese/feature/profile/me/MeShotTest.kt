@@ -13,7 +13,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
-import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
@@ -50,9 +49,10 @@ class MeShotTest {
 
     @Test
     fun meHome() {
-        val v1 = mockRepositories(FakeClock(TEST_NOW_MS))
+        val account = mockAccount(FakeClock(TEST_NOW_MS))
+        val settings = mockSettings()
         shot(name = "me_home", expected = "Rekap minggu ini") {
-            val tab = remember(v1) { MeTab(meRepositories(), v1.account, v1.settings, FakeClock(TEST_NOW_MS)) }
+            val tab = remember(account) { MeTab(meRepositories(), account, settings, FakeClock(TEST_NOW_MS)) }
             tab.Root(SilentNavigator)
         }
     }
@@ -123,9 +123,9 @@ class MeShotTest {
 
     @Test
     fun weeklyReport() {
-        val v1 = mockRepositories(FakeClock(TEST_NOW_MS))
+        val account = mockAccount(FakeClock(TEST_NOW_MS))
         shot(name = "weekly_report", expected = "Belajar") {
-            val entry = remember(v1) { WeeklyReportEntry(meRepositories(), v1.account, NoopShare) }
+            val entry = remember(account) { WeeklyReportEntry(meRepositories(), account, NoopShare) }
             entry.Content(Route.WeeklyReportRoute(TEST_WEEK), SilentNavigator)
         }
     }

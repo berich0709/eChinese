@@ -52,11 +52,11 @@ fun App(
     val strings = remember(settings.uiLang, overrides) {
         Strings(settings.uiLang, Plugins.strings, overrides)
     }
-    // 契约 v2：设定过目标就算「已开始」（v1 本机进度保留兼容）；新用户只自动进目标页，
+    // 学习记录：设过目标或已有作答就算「已开始」；新用户只自动进目标页，
     // 快速测试与结果页由目标页（GoalPlanEntry）自己串起来。
-    val v1Progress by graph.localProgress.hasProgress.collectAsState()
-    val v2Goal by graph.v2.study.goal().collectAsState()
-    val hasProgress = v1Progress || v2Goal != null
+    val studyGoal by graph.v2.study.goal().collectAsState()
+    val hasAttempts by graph.v2.study.hasAttempts().collectAsState(false)
+    val hasProgress = studyGoal != null || hasAttempts
     // 每日学习提醒：设置变化就重排本机通知；桌面 / 测试环境注入的是 NoopReminders。
     LaunchedEffect(settings.reminderMinuteOfDay) {
         graph.platform.reminders.schedule(settings.reminderMinuteOfDay)

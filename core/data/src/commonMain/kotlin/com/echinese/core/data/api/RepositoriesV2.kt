@@ -98,6 +98,9 @@ interface StudyRepository {
 
     fun favorites(): Flow<Set<String>>
     suspend fun setFavorite(pointId: String, on: Boolean)
+
+    /** 本机是否已有作答（新手引导据此判断老用户；新用户没有作答）。 */
+    fun hasAttempts(): Flow<Boolean> = flowOf(false)
 }
 
 /** 跟读评测。 */
@@ -117,11 +120,10 @@ interface DemoDataTools {
     suspend fun clearAll()
 }
 
-/** v2 仓库集合（AppGraph 按数据源组装；与 v1 [Repositories] 过渡期并存）。 */
 /**
  * 唯一的仓库容器（重构 W-03，docs/sop/13）：页面、引擎、shell 只依赖它或它的单个字段。
- * 原 v1 容器里仍有用的部分（账号、设置、权益、配置、学习事件、查词）与「播放」一起收进来；
- * 新字段带安全默认值（内存 / 空实现），单测照旧只传自己关心的仓库。v1 容器在 W-05 删除。
+ * 账号 / 设置 / 权益 / 配置 / 查词 / 断点与「播放」「学习事件」都在这里；
+ * 新字段带安全默认值（内存 / 空实现），单测照旧只传自己关心的仓库。
  */
 data class RepositoriesV2(
     val syllabus: SyllabusRepository,
@@ -159,7 +161,7 @@ interface AppConfigRepository {
     suspend fun refresh()
 }
 
-/** 引擎记学习事件的唯一出口（重构 W-03）：v1 LearningRepository 继承它，W-05 起由学习记录直接实现。 */
+/** 引擎记学习事件的唯一出口（重构 W-03）：W-05 起由学习记录（AttemptRecorder）直接实现。 */
 interface LearningEvents {
     suspend fun record(event: LearningEvent)
 }
@@ -215,3 +217,53 @@ class MemorySettings(initial: UserSettings = UserSettings()) : SettingsRepositor
     override val settings = MutableStateFlow(initial)
     override suspend fun update(transform: (UserSettings) -> UserSettings) { settings.value = transform(settings.value) }
 }
+
+/** 点字查词：一个汉字 → 字义 + 组词。实现见 `syllabus/SyllabusLookup`（重构 W-05 起查考纲考点）。 */
+interface DictionaryRepository {
+    suspend fun lookup(char: String): DictEntry?
+}
+
+/** 登录状态与目标（账号实现由外壳按数据源注入：本机持久化 / Mock）。 */
+interface AccountRepository {
+    val session: StateFlow<Session?>
+    val goal: StateFlow<LearningGoal?>
+    suspend fun startGuest(): Session
+    suspend fun signIn(session: Session)
+    suspend fun signOut()
+    suspend fun saveGoal(goal: LearningGoal)
+}
+
+/** 界面设置（语言、皮肤、提醒、省流量…）：整份不可变 [UserSettings]，改动走 [update]。 */
+interface SettingsRepository {
+    val settings: StateFlow<UserSettings>
+    suspend fun update(transform: (UserSettings) -> UserSettings)
+}
+
+sealed interface RedeemResult {
+    data class Success(val entitlement: Entitlement) : RedeemResult
+    data class Failed(val messageKey: String) : RedeemResult
+}
+
+/** 权益：兑换码、报价与已解锁内容。 */
+interface EntitlementRepository {
+    val entitlements: StateFlow<List<Entitlement>>
+    suspend fun offers(ids: List<String>): List<Offer>
+    suspend fun redeem(code: String): RedeemResult
+}
+
+/** 服务端配置（Tab、首页模块、语言、皮肤、联系渠道）。 */
+interface ConfigRepository {
+    val config: StateFlow<AppConfig>
+}
+
+/**
+ * 课时断点：退出时保存做到第几步，下次进入从那一步继续（E-06）。
+ * 只存步骤下标和已完成的统计（JSON），不存插件的临时作答。
+ */
+interface LessonResumeStore {
+    suspend fun save(lessonId: String, stepIndex: Int, statsJson: String)
+    suspend fun load(lessonId: String): LessonResume?
+    suspend fun clear(lessonId: String)
+}
+
+data class LessonResume(val lessonId: String, val stepIndex: Int, val statsJson: String)
