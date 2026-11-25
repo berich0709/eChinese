@@ -1,6 +1,7 @@
 """代码规范检查（门禁）。用法：python3 tools/ci/lint.py [:模块路径]
 
 规则（只检查正式代码，不检查测试）：
+  不带参数时扫描 core / engine / interactions / feature / shell / androidApp 全部模块。
   L1、L2 只用于 engine / interactions / feature / shell —— core:designsystem 正是定义颜色和文案的地方，
   core:model / core:data 里的示例与 Mock 数据也允许出现汉字。其余规则所有模块都检查。
   L1 不能硬编码颜色：Color(0x…)、Color.Red 之类、"#RRGGBB"
@@ -15,15 +16,17 @@ import os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAYERS = ("engine", "interactions", "feature", "shell")
+# 不带模块参数时扫描的全部层：core 也要查 L3–L7（需求池 11：曾漏过 core:data 的 400 行超限）；L1、L2 仍只查 LAYERS
+ALL_LAYERS = ("core",) + LAYERS + ("androidApp",)
 MAX_LINES = 400
 
 def module_dirs(arg):
     if arg:
         return [os.path.join(ROOT, *arg.strip(":").split(":"))]
     out = []
-    for layer in LAYERS:
+    for layer in ALL_LAYERS:
         base = os.path.join(ROOT, layer)
-        if layer == "shell":
+        if layer in ("shell", "androidApp"):
             out.append(base)
         elif os.path.isdir(base):
             out += [os.path.join(base, d) for d in sorted(os.listdir(base)) if os.path.isdir(os.path.join(base, d))]
