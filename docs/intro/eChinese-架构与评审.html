@@ -1,0 +1,332 @@
+<title>eChinese v2 架构评审</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 布局：单栏技术文档，左右 16px 起的页边距；图表自适应宽度；代码/表格可横向滚动 */
+:root{
+  --bg:#f6f7f5; --fg:#1b2420; --muted:#5c6b64; --line:#d9e0dc; --card:#ffffff;
+  --brand:#167a55; --brand-soft:#e3f2ea; --warn:#b4650f; --warn-soft:#fbefdc; --bad:#b4323a; --bad-soft:#fae6e7;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"IBM Plex Sans",-apple-system,"PingFang SC","Noto Sans CJK SC","Helvetica Neue",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121715;--fg:#e6ebe8;--muted:#9aa8a1;--line:#2a332e;--card:#1a211d;--brand:#4fc08d;--brand-soft:#17302483;--warn:#e3a04a;--warn-soft:#3a2a12;--bad:#e8737a;--bad-soft:#3a1c1e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121715;--fg:#e6ebe8;--muted:#9aa8a1;--line:#2a332e;--card:#1a211d;--brand:#4fc08d;--brand-soft:#17302483;--warn:#e3a04a;--warn-soft:#3a2a12;--bad:#e8737a;--bad-soft:#3a1c1e;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.6;font-size:15px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+main{max-width:980px;margin:0 auto;display:grid;gap:40px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h2{font-size:20px;margin:0 0 14px;padding-top:6px;border-top:1px solid var(--line);padding-top:18px;text-wrap:balance}
+h3{font-size:16px;margin:18px 0 8px}
+p{margin:0 0 10px;max-width:70ch}
+.lead{color:var(--muted);font-size:15px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-family:var(--mono)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:24px;font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--brand)}
+.stat span{font-size:12px;color:var(--muted)}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto}
+figure svg{display:block;max-width:100%;height:auto;min-width:640px}
+figcaption{font-size:13px;color:var(--muted);margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px;letter-spacing:.04em;background:color-mix(in srgb,var(--card) 80%,var(--bg))}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right;font-family:var(--mono)}
+code,.k{font-family:var(--mono);font-size:12.5px;background:var(--brand-soft);color:var(--fg);padding:1px 5px;border-radius:4px}
+.tag{display:inline-block;font-size:11px;font-family:var(--mono);padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.hi{background:var(--brand-soft);color:var(--brand);border-color:transparent}
+.tag.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.tag.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.box h3{margin-top:0}
+ul,ol{margin:0 0 8px;padding-left:20px}
+li{margin:3px 0}
+.path{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.callout{border-left:3px solid var(--brand);background:var(--brand-soft);padding:10px 14px;border-radius:0 10px 10px 0;max-width:none}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.seq{display:grid;gap:8px}
+.seq .step{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.seq .no{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-family:var(--mono);font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+@media (max-width:520px){figure svg{min-width:560px}}
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">eChinese v2 · 2026-11-25 · 提交 452 · 标签 v0.4</div>
+  <h1>架构与代码评审指南</h1>
+  <p class="lead">Kotlin Multiplatform + Compose Multiplatform，Android 先行。一个主仓库、20 个 Gradle 模块、分 6 层，层间依赖由构建强制。本页讲清：代码怎么分层、一道题从内容到屏幕怎么走、契约在哪、评审该看哪里。</p>
+  <div class="stats">
+    <div class="stat"><b>57,527</b><span>正式代码行（commonMain + Android 壳）</span></div>
+    <div class="stat"><b>40,277</b><span>测试代码行 · 1,712 个用例 · 85 个截图测试</span></div>
+    <div class="stat"><b>20</b><span>模块 · 497 个 Kotlin 源文件 · 最大文件 400 行</span></div>
+    <div class="stat"><b>2.8 MB</b><span>Release 包（预算 10 MB）</span></div>
+    <div class="stat"><b>3,019</b><span>只读契约行（model / data api / platform api / step api）</span></div>
+    <div class="stat"><b>147</b><span>DeepSeek 完成的任务卡；评审手改率 v0.4 为 0</span></div>
+  </div>
+</header>
+
+<section>
+  <h2>1. 分层与依赖</h2>
+  <p>六层、只能向下依赖，规则 R1–R7 写在 <span class="path">build-logic/convention/.../ModuleRules.kt</span>，<code>./ci.sh rules</code> 违规即失败。关键约束：feature 之间不互相依赖（R1），引擎不认识任何题型（R2），题型插件只能看引擎的步骤接口和设计系统（R3），第三方 SDK 只能出现在 androidApp（R6），只有 shell 同时认识所有插件（R7）。</p>
+  <figure>
+    <svg viewBox="0 0 900 560" role="img" aria-label="六层模块图：androidApp 在顶，依次是 shell、feature、engine 与 interactions 并列、core 在底；箭头表示允许的依赖方向">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g font-family="IBM Plex Sans, sans-serif" font-size="12" fill="currentColor">
+        <!-- layer bands -->
+        <g stroke="currentColor" stroke-opacity=".25" fill="none">
+          <rect x="20" y="20" width="860" height="56" rx="8"/>
+          <rect x="20" y="96" width="860" height="56" rx="8"/>
+          <rect x="20" y="172" width="860" height="108" rx="8"/>
+          <rect x="20" y="300" width="440" height="108" rx="8"/>
+          <rect x="480" y="300" width="400" height="108" rx="8"/>
+          <rect x="20" y="428" width="860" height="108" rx="8"/>
+        </g>
+        <!-- layer labels -->
+        <g font-size="11" fill-opacity=".65">
+          <text x="30" y="36">平台壳 androidApp（1.5k 行）</text>
+          <text x="30" y="112">组装 shell（2.1k）</text>
+          <text x="30" y="188">板块 feature（27.3k）</text>
+          <text x="30" y="316">引擎 engine（7.6k）</text>
+          <text x="490" y="316">题型 interactions（5.2k）</text>
+          <text x="30" y="444">基础 core（13.5k）</text>
+        </g>
+        <!-- androidApp boxes -->
+        <g>
+          <rect x="300" y="30" width="300" height="36" rx="6" fill="#167a55" fill-opacity=".12" stroke="#167a55"/>
+          <text x="450" y="53" text-anchor="middle">MainActivity · 平台服务实现 · 第三方 SDK（FCM / Credential Manager）</text>
+        </g>
+        <!-- shell -->
+        <g>
+          <rect x="200" y="106" width="160" height="36" rx="6" fill="#167a55" fill-opacity=".12" stroke="#167a55"/>
+          <text x="280" y="129" text-anchor="middle">Plugins 注册表</text>
+          <rect x="380" y="106" width="150" height="36" rx="6" fill="#167a55" fill-opacity=".12" stroke="#167a55"/>
+          <text x="455" y="129" text-anchor="middle">AppGraph 装配</text>
+          <rect x="550" y="106" width="150" height="36" rx="6" fill="#167a55" fill-opacity=".12" stroke="#167a55"/>
+          <text x="625" y="129" text-anchor="middle">NavState / App</text>
+        </g>
+        <!-- feature -->
+        <g fill-opacity="1">
+          <g stroke="currentColor" stroke-opacity=".5" fill="none">
+            <rect x="30" y="200" width="112" height="60" rx="6"/><rect x="152" y="200" width="112" height="60" rx="6"/><rect x="274" y="200" width="112" height="60" rx="6"/><rect x="396" y="200" width="112" height="60" rx="6"/><rect x="518" y="200" width="112" height="60" rx="6"/><rect x="640" y="200" width="112" height="60" rx="6"/><rect x="762" y="200" width="108" height="60" rx="6"/>
+          </g>
+          <text x="86" y="224" text-anchor="middle">learn</text><text x="86" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">6.9k · 首页/课/课时</text>
+          <text x="208" y="224" text-anchor="middle">exam</text><text x="208" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">7.3k · 备考/模考</text>
+          <text x="330" y="224" text-anchor="middle">practice</text><text x="330" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">4.3k · 知识库/复习</text>
+          <text x="452" y="224" text-anchor="middle">account</text><text x="452" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">4.0k · 登录/目标/定级</text>
+          <text x="574" y="224" text-anchor="middle">profile</text><text x="574" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">3.7k · 我的/周报</text>
+          <text x="696" y="224" text-anchor="middle">class</text><text x="696" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">0.7k · 搁置</text>
+          <text x="816" y="224" text-anchor="middle">commerce</text><text x="816" y="242" text-anchor="middle" font-size="10" fill-opacity=".6">0.4k · 最后做</text>
+        </g>
+        <!-- engine -->
+        <g>
+          <g stroke="currentColor" stroke-opacity=".5" fill="none">
+            <rect x="30" y="330" width="100" height="60" rx="6"/><rect x="140" y="330" width="100" height="60" rx="6"/><rect x="250" y="330" width="100" height="60" rx="6"/><rect x="360" y="330" width="90" height="60" rx="6"/>
+          </g>
+          <text x="80" y="354" text-anchor="middle">lesson</text><text x="80" y="372" text-anchor="middle" font-size="10" fill-opacity=".6">课时播放器 3.3k</text>
+          <text x="190" y="354" text-anchor="middle">exam</text><text x="190" y="372" text-anchor="middle" font-size="10" fill-opacity=".6">考试引擎 0.7k</text>
+          <text x="300" y="354" text-anchor="middle">scoring</text><text x="300" y="372" text-anchor="middle" font-size="10" fill-opacity=".6">判分规则 0.7k</text>
+          <text x="405" y="354" text-anchor="middle">step</text><text x="405" y="372" text-anchor="middle" font-size="10" fill-opacity=".6">插件接口 2.9k</text>
+        </g>
+        <!-- interactions -->
+        <g>
+          <g stroke="currentColor" stroke-opacity=".5" fill="none">
+            <rect x="490" y="330" width="230" height="60" rx="6"/><rect x="730" y="330" width="140" height="60" rx="6"/>
+          </g>
+          <text x="605" y="354" text-anchor="middle">objective · 13 种题型插件</text><text x="605" y="372" text-anchor="middle" font-size="10" fill-opacity=".6">选择/填空/配对/排序/描红/组字… 4.1k</text>
+          <text x="800" y="354" text-anchor="middle">speaking</text><text x="800" y="372" text-anchor="middle" font-size="10" fill-opacity=".6">跟读 1.1k</text>
+        </g>
+        <!-- core -->
+        <g>
+          <g stroke="currentColor" stroke-opacity=".5" fill="none">
+            <rect x="30" y="458" width="200" height="60" rx="6"/><rect x="240" y="458" width="200" height="60" rx="6"/><rect x="450" y="458" width="200" height="60" rx="6"/><rect x="660" y="458" width="210" height="60" rx="6"/>
+          </g>
+          <text x="130" y="482" text-anchor="middle">model</text><text x="130" y="500" text-anchor="middle" font-size="10" fill-opacity=".6">协议 / 路由 / 契约 v2 · 2.1k 只读</text>
+          <text x="340" y="482" text-anchor="middle">data</text><text x="340" y="500" text-anchor="middle" font-size="10" fill-opacity=".6">仓库 / 算分 / 缓存 / Mock · 7.2k</text>
+          <text x="550" y="482" text-anchor="middle">designsystem</text><text x="550" y="500" text-anchor="middle" font-size="10" fill-opacity=".6">token / 组件 / 文案 / 动效 · 3.9k</text>
+          <text x="765" y="482" text-anchor="middle">platform</text><text x="765" y="500" text-anchor="middle" font-size="10" fill-opacity=".6">音频 / 分享 / 推送 / 登录接口 · 0.3k</text>
+        </g>
+        <!-- arrows (allowed deps) -->
+        <g stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+          <line x1="450" y1="66" x2="450" y2="104"/>
+          <line x1="280" y1="142" x2="280" y2="198"/>
+          <line x1="625" y1="142" x2="605" y2="328"/>
+          <line x1="280" y1="260" x2="200" y2="328"/>
+          <line x1="600" y1="260" x2="430" y2="328"/>
+          <line x1="130" y1="390" x2="130" y2="456"/>
+          <line x1="605" y1="390" x2="450" y2="400"/>
+          <line x1="700" y1="390" x2="560" y2="456"/>
+        </g>
+        <g font-size="10" fill-opacity=".75">
+          <text x="456" y="90">只依赖 shell + core</text>
+          <text x="286" y="175">R7 只有 shell 注册插件</text>
+          <text x="618" y="300" text-anchor="end">R7</text>
+          <text x="245" y="300">feature → engine（R1 板块间不依赖）</text>
+          <text x="470" y="412">R3 插件只看 step 接口</text>
+          <text x="140" y="425">所有层 → core（R5 core 只依赖 core）</text>
+        </g>
+      </g>
+    </svg>
+    <figcaption>箭头是允许的依赖方向；没画的方向就是禁止的。括号里是各模块正式代码行数（千行）。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>2. 一道题从内容到屏幕</h2>
+  <p>这是整个架构的主线。评审时只要沿着这条链读，就能看懂 80% 的代码。</p>
+  <figure>
+    <svg viewBox="0 0 900 300" role="img" aria-label="数据流：内容仓库给出课时步骤，课时会话按步骤类型从注册表找插件，插件渲染并产出结构化作答，判分引擎判分，作答桥接写入学习仓库，算分得到预计分数，再回到首页与备考页">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g font-family="IBM Plex Sans, sans-serif" font-size="12" fill="currentColor">
+        <g stroke="currentColor" stroke-opacity=".5" fill="none">
+          <rect x="20" y="40" width="150" height="64" rx="8"/>
+          <rect x="220" y="40" width="170" height="64" rx="8"/>
+          <rect x="440" y="40" width="180" height="64" rx="8"/>
+          <rect x="670" y="40" width="210" height="64" rx="8"/>
+          <rect x="670" y="180" width="210" height="64" rx="8"/>
+          <rect x="440" y="180" width="180" height="64" rx="8"/>
+          <rect x="220" y="180" width="170" height="64" rx="8"/>
+          <rect x="20" y="180" width="150" height="64" rx="8"/>
+        </g>
+        <text x="95" y="66" text-anchor="middle">CourseRepositoryV2</text><text x="95" y="84" text-anchor="middle" font-size="10" fill-opacity=".6">课时 = 步骤列表（type 开放）</text>
+        <text x="305" y="66" text-anchor="middle">LessonSession</text><text x="305" y="84" text-anchor="middle" font-size="10" fill-opacity=".6">engine:lesson · 进度/连对/事件</text>
+        <text x="530" y="66" text-anchor="middle">StepResolver → StepCatalog</text><text x="530" y="84" text-anchor="middle" font-size="10" fill-opacity=".6">按 type 找插件，不认识走 fallback</text>
+        <text x="775" y="66" text-anchor="middle">StepPlugin.Content</text><text x="775" y="84" text-anchor="middle" font-size="10" fill-opacity=".6">interactions · 只管界面与作答结构</text>
+        <text x="775" y="206" text-anchor="middle">ScoringEngine</text><text x="775" y="224" text-anchor="middle" font-size="10" fill-opacity=".6">exact / per_blank / remote（跟读待出分）</text>
+        <text x="530" y="206" text-anchor="middle">LearningRepository → AttemptBridge</text><text x="530" y="224" text-anchor="middle" font-size="10" fill-opacity=".6">事件 → Attempt（考点、环节、来源）</text>
+        <text x="305" y="206" text-anchor="middle">LocalStudyRepository</text><text x="305" y="224" text-anchor="middle" font-size="10" fill-opacity=".6">ScoreCalc / WeekCalc / 掌握状态</text>
+        <text x="95" y="206" text-anchor="middle">首页 · 备考 · 周报</text><text x="95" y="224" text-anchor="middle" font-size="10" fill-opacity=".6">预计分数、今天、最快提分</text>
+        <g stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar2)">
+          <line x1="170" y1="72" x2="218" y2="72"/>
+          <line x1="390" y1="72" x2="438" y2="72"/>
+          <line x1="620" y1="72" x2="668" y2="72"/>
+          <line x1="775" y1="104" x2="775" y2="178"/>
+          <line x1="670" y1="212" x2="622" y2="212"/>
+          <line x1="440" y1="212" x2="392" y2="212"/>
+          <line x1="220" y1="212" x2="172" y2="212"/>
+        </g>
+        <g font-size="10" fill-opacity=".75">
+          <text x="194" y="62" text-anchor="middle">steps</text>
+          <text x="414" y="62" text-anchor="middle">step.type</text>
+          <text x="644" y="62" text-anchor="middle">plugin</text>
+          <text x="782" y="146">check(): 作答 JSON</text>
+          <text x="646" y="202" text-anchor="middle">result</text>
+          <text x="416" y="202" text-anchor="middle">attempts</text>
+          <text x="196" y="202" text-anchor="middle">Flow</text>
+        </g>
+        <text x="450" y="280" text-anchor="middle" font-size="11" fill-opacity=".7">新增题型 = 新建一个插件包 + Plugins.kt 加一行；引擎、页面、数据层零改动。老版本客户端靠内容里的 fallback 链降级。</text>
+      </g>
+    </svg>
+    <figcaption>上排是「播放」方向，下排是「数据回流」方向。首页的预计分数不是直接算出来的，是作答落库后由 ScoreCalc 按考纲覆盖 + 题型正确率加权得到。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>3. 模块清单与代码量</h2>
+  <div class="tw"><table>
+    <thead><tr><th>模块</th><th>负责</th><th class="n">正式</th><th class="n">测试</th><th>评审关注</th></tr></thead>
+    <tbody>
+      <tr><td><code>core:model</code> <span class="tag hi">只读</span></td><td>协议（课程 / 步骤 / 试卷 / 考点 / 作答）、路由、Navigator、AppConfig</td><td class="n">2,074</td><td class="n">315</td><td>字段含义与 openapi 是否一致；未知类型是否降级为 Unknown</td></tr>
+      <tr><td><code>core:data</code></td><td>仓库接口（api/ 只读）、本地 SQLDelight、算分、周计划、缓存、Mock 内容</td><td class="n">7,245</td><td class="n">7,010</td><td><b>ScoreCalc / WeekCalc 的公式</b>；AttemptBridge 的去重；缓存失效</td></tr>
+      <tr><td><code>core:designsystem</code></td><td>token、皮肤、组件、文案表、动效分级、图标</td><td class="n">3,904</td><td class="n">1,928</td><td>组件是否被业务模块绕开自造；文案三语一致</td></tr>
+      <tr><td><code>core:platform</code> <span class="tag hi">只读</span></td><td>音频 / 录音 / 分享 / 推送 / 登录 / 链接 等平台能力接口</td><td class="n">260</td><td class="n">0</td><td>接口是否够薄；默认 Noop 是否安全</td></tr>
+      <tr><td><code>engine:step</code></td><td>插件接口（api/ 只读）、题干块、选项渲染、点字查词</td><td class="n">2,916</td><td class="n">2,301</td><td>StepHost 暴露给插件的东西是否最小</td></tr>
+      <tr><td><code>engine:scoring</code></td><td>判分规则注册表、待出分服务</td><td class="n">712</td><td class="n">1,089</td><td>规则是否纯函数；remote 规则的票据流</td></tr>
+      <tr><td><code>engine:lesson</code></td><td>课时会话、宿主、反馈条、环节标签、进度、完成页</td><td class="n">3,320</td><td class="n">3,323</td><td><b>LessonSession 状态机</b>（续播 / 重做 / 跳过 / 待出分）</td></tr>
+      <tr><td><code>engine:exam</code></td><td>考试引擎（计时、分部锁定、标记、交卷）</td><td class="n">658</td><td class="n">772</td><td>计时到点与交卷的竞态</td></tr>
+      <tr><td><code>interactions:objective</code></td><td>13 个客观题插件</td><td class="n">4,090</td><td class="n">4,100</td><td>每个插件是否只做界面 + 作答结构；无判分、无 IO</td></tr>
+      <tr><td><code>interactions:speaking</code></td><td>跟读（录音、评分回填、申诉）</td><td class="n">1,146</td><td class="n">590</td><td>录音权限与资源释放</td></tr>
+      <tr><td><code>feature:learn</code></td><td>学习首页、今天、课程目录、课页、课时宿主、单元指南</td><td class="n">6,874</td><td class="n">5,071</td><td>LessonEntry（续播 / 重做 / 快速测试三条路）</td></tr>
+      <tr><td><code>feature:exam</code></td><td>备考首页、预计分数、分项练习、模考、报告</td><td class="n">7,273</td><td class="n">3,900</td><td>最大的 feature；PrepModel 的数据聚合</td></tr>
+      <tr><td><code>feature:practice</code></td><td>练习 Tab、知识库、词条、复习、错题</td><td class="n">4,286</td><td class="n">2,459</td><td>PointsModel 的筛选与「练这些」</td></tr>
+      <tr><td><code>feature:account</code></td><td>登录（AuthProvider 插件）、目标、快速测试、结果页</td><td class="n">4,045</td><td class="n">1,831</td><td>OnboardLogic 的计划倒推展示</td></tr>
+      <tr><td><code>feature:profile</code></td><td>我的、周报、设置、演示专区</td><td class="n">3,681</td><td class="n">1,017</td><td>测试覆盖偏低</td></tr>
+      <tr><td><code>feature:class</code> / <code>commerce</code></td><td>班级、付费（搁置 / 最后做）</td><td class="n">1,145</td><td class="n">569</td><td>暂不评审</td></tr>
+      <tr><td><code>shell</code></td><td>Plugins 注册表（105 行注册）、AppGraph、导航、App</td><td class="n">2,095</td><td class="n">2,053</td><td><b>AppGraph 是唯一的装配点</b>；NavState 栈语义</td></tr>
+      <tr><td><code>androidApp</code></td><td>Activity、平台服务实现、提醒、分享、（即将）FCM / Google 登录</td><td class="n">1,512</td><td class="n">0</td><td>生命周期、权限、FileProvider</td></tr>
+    </tbody>
+  </table></div>
+  <p class="lead" style="margin-top:10px">合计正式 57,527 行、测试 40,277 行（测试 / 正式 = 0.70）。另有构建脚本 758 行、SQL 271 行、OpenAPI 1,092 行（42 个接口、47 个 schema）、演示内容 JSON 1.1 MB、文档 15,849 行、派单 / 门禁工具 3,204 行。</p>
+</section>
+
+<section>
+  <h2>4. 契约：谁可以改什么</h2>
+  <div class="cols">
+    <div class="box">
+      <h3>只读契约（Claude 维护，<code>.ds/readonly.txt</code>）</h3>
+      <ul>
+        <li><span class="path">core/model/**</span> 协议与路由</li>
+        <li><span class="path">core/data/api/**</span> 仓库与远端接口（v1 Repositories、v2 RepositoriesV2 / ApiV2）</li>
+        <li><span class="path">core/platform/api/**</span> 平台能力</li>
+        <li><span class="path">engine/step/api/**</span>、<span class="path">engine/scoring/api/**</span>、<span class="path">engine/exam/api|runtime/**</span></li>
+        <li><span class="path">engine/lesson/LessonSession.kt · LessonRuntime.kt</span>、<span class="path">feature/learn/LearnScreen|Model|Tab.kt</span></li>
+        <li>所有构建脚本、<span class="path">docs/**</span>、<span class="path">AGENTS.md</span></li>
+      </ul>
+      <p>改这些 = 改契约，走 <span class="path">sop/10</span> 第 ⑤ 步，先更新 openapi 与文档。</p>
+    </div>
+    <div class="box">
+      <h3>扩展点（只加一行注册）</h3>
+      <ul>
+        <li>题型 <code>StepPlugin</code>、题干块 <code>StemRenderer</code>、选项 <code>OptionRenderer</code></li>
+        <li>课程布局 <code>CourseLayout</code>、节点 <code>NodePlugin</code>、首页模块 <code>HomeModule</code></li>
+        <li>登录方式 <code>AuthProvider</code>、Tab <code>TabEntry</code>、页面 <code>ScreenEntry</code>、文案表 <code>StringTable</code></li>
+        <li>判分规则 <code>ScoringRule</code>（engine:scoring 的 BuiltInRules）</li>
+      </ul>
+      <p>服务端能不发版改的：Tab 顺序、首页模块、可用语言与显示名、皮肤（v0.5 起含颜色）、联系渠道、文案覆盖、内容与题目（含 fallback）。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>5. 评审建议：按这个顺序看</h2>
+  <p>一共约 5.8 万行，不可能逐行看。建议按「契约 → 主线 → 算法 → 抽查」四步，一天内能形成判断。</p>
+  <div class="seq">
+    <div class="step"><div class="no">1</div><div><b>契约（半天）</b>：<span class="path">core/model/content/Lesson.kt</span>（Step / fallback）、<span class="path">core/model/v2/*</span>（Course / Syllabus / Record）、<span class="path">core/data/api/RepositoriesV2.kt + ApiV2.kt</span>、<span class="path">engine/step/api/StepHost.kt</span>、<span class="path">docs/api/openapi.yaml</span>。问三个问题：字段够不够后端实现？哪些字段其实没人用？未知值是否都能降级？</div></div>
+    <div class="step"><div class="no">2</div><div><b>主线（半天）</b>：按第 2 节的图读 <span class="path">LessonSession.kt</span>（360 行，状态机全在这）→ <span class="path">LessonHost.kt</span> → 任选一个插件（推荐 <span class="path">interactions/objective/fillblank</span>，最复杂）→ <span class="path">core/data/study/AttemptBridge.kt</span> → <span class="path">ScoreCalc.kt</span>。重点看续播、错题重做、跳过听力、待出分回填四条分支。</div></div>
+    <div class="step"><div class="no">3</div><div><b>算法（2 小时）</b>：<span class="path">ScoreCalc.kt</span>（预计分数 = 覆盖率先验 + 题型正确率，w ≤ 0.6）、<span class="path">WeekCalc.kt</span>（计划倒推、周报基线）、<span class="path">PaperCalc.kt</span>（交卷、漏答计错）。这些是产品差异化所在，也是最容易「看起来对、数字不对」的地方；每个都有单测，先读测试再读实现。</div></div>
+    <div class="step"><div class="no">4</div><div><b>抽查（2 小时）</b>：<span class="path">shell/AppGraph.kt</span>（唯一装配点，看依赖图是否清楚）、<span class="path">shell/nav/NavState.kt</span>（每 Tab 一个栈）、<span class="path">feature/learn/lesson/LessonEntry.kt</span>（397 行，三条播放路径）、<span class="path">feature/exam/prep/PrepModel.kt</span>（最大的数据聚合）。</div></div>
+  </div>
+
+  <h3>我自己认为的风险点（请重点挑）</h3>
+  <div class="cols">
+    <div class="box">
+      <h3><span class="tag bad">高</span> 两套仓库并存</h3>
+      <p>v1 <code>Repositories</code>（账号、设置、配置、下载、班级）和 v2 <code>RepositoriesV2</code>（考纲、课程、学习记录、跟读）同时存在，AppGraph 里 v1 的 <code>config</code> 即将由 v2 的 <code>AppConfigRepository</code> 适配。后端联调前应该合成一套，否则两边各有一份 Mock、一份缓存。</p>
+    </div>
+    <div class="box">
+      <h3><span class="tag bad">高</span> 学习记录全在本机算</h3>
+      <p>预计分数、掌握状态、周报都由 <code>LocalStudyRepository</code> 从本机作答算出来；服务端只收作答。多设备、换机、服务端校准都要求这套算法在服务端也有一份。评审时请判断：算法是否足够纯、能否原样搬到后端。</p>
+    </div>
+    <div class="box">
+      <h3><span class="tag warn">中</span> 演示内容编译进包</h3>
+      <p>1.1 MB JSON 生成成 Kotlin 编译进 dex。后端一接上就要从 release 剔除（需求池 19），否则包体和启动时间都受影响。</p>
+    </div>
+    <div class="box">
+      <h3><span class="tag warn">中</span> 文件行数上限 400 的副作用</h3>
+      <p>lint 强制单文件 ≤ 400 行，好处是没有巨型文件；副作用是有些类被机械拆成 Cards / Logic / Screen 三个文件，读的时候要来回跳。LessonEntry、ExamRunScreen、DemoSeed 都贴着上限。</p>
+    </div>
+    <div class="box">
+      <h3><span class="tag warn">中</span> 测试偏重截图</h3>
+      <p>85 个截图测试保证了界面不回退，但对状态机的分支覆盖主要靠 LessonSession / WeekCalc 的单测；feature:profile 测试 / 正式只有 0.28，androidApp 没有测试。</p>
+    </div>
+    <div class="box">
+      <h3><span class="tag">低</span> 没有脚本运行时</h3>
+      <p>新交互必须发版（多邻国也一样）。这是刻意选择：换来 2.8 MB 的包和低端机流畅。评审时确认这一点是否仍符合产品判断。</p>
+    </div>
+  </div>
+
+  <h3>代码风格上值得统一的地方</h3>
+  <ul>
+    <li>每个模块都有 <code>XxxStrings</code> 三语表，键名前缀靠约定；可以考虑生成器校验「键没被引用」。</li>
+    <li>UiState 一律不可变 data class + 单向数据流，做到了；但 Model 的构造参数有的收 <code>Repositories</code> 整包、有的收单个仓库，建议统一成单个仓库（更好测）。</li>
+    <li>注释是中文、面向维护者，密度高；对外发布前英文 KDoc 要补。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>6. 开发方式（评审时顺带看）</h2>
+  <p>需求 → 定义 → 设计 → 契约 → 拆卡 → 实现 → 门禁 → 评审 → 合并，记录在 <span class="path">docs/sop/10、11</span>。Claude 写契约和卡、跑独立门禁、评审；DeepSeek 按卡实现（147 张完成）。门禁 <code>./ci.sh rules / build / test / lint / shot / scope / size</code> 七项；每张卡的 <span class="path">.ds/runs/&lt;ID&gt;/</span> 留有任务书、执行日志、门禁记录、评审意见，可以追溯任何一行代码是哪张卡、为什么这样写。</p>
+  <p class="callout">评审入口建议：先看 <span class="path">docs/sop/05-产品设计.md</span>（6 条流程）和 <span class="path">docs/模块设计.md</span>（分层规则）各 10 分钟，再按第 5 节的顺序读代码。</p>
+</section>
+</main>
