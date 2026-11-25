@@ -1,4 +1,4 @@
-package com.echinese.core.data.mock.content
+package com.echinese.core.data.mock
 
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.test.runTest
