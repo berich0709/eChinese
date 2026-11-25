@@ -1672,6 +1672,56 @@ t(id="Z-10", ms="M13", title="B-24 点字查词：组词不列字本身", module
   reqs=["过滤 + 单测（查「菜」组词不含「菜」、含「菜单」「点菜」）"],
   accept=["单测通过；./ci.sh 六项 0"])
 
+
+# ---------------- M15 平台与细节（后端联调前可做的事；按 sop/11 第 9 节写卡：精确路径、契约先补） ----------------
+APPMAIN = "androidApp/src/main/"
+PDOC = ("现在的名字：唯一容器 Repositories（core/data api/Repositories.kt），AppGraph 字段 repos；平台能力接口在 core/platform api/Platform.kt。"
+        "遇到卡的限制只能绕路时停下报告（preamble 第 5 条）。")
+
+t(id="Z-11", ms="M15", title="接入腾讯 Bugly 崩溃上报（Android 壳）", module=APP, pkg="platform", pre=["Y-06"],
+  goal="崩溃与已捕获异常上报到腾讯 Bugly；BUGLY_APP_ID 为空（本机开发、演示包没配）时不初始化，只保留现有的本地崩溃记录。属于 Android 壳（第三方 SDK 只能在 androidApp，规则 R6），业务代码通过 core/platform 的 CrashReporter 接口使用，不感知 Bugly。",
+  ctx=[PDOC,
+       "契约与依赖已由 Claude 加好：com.tencent.bugly:crashreport:4.1.9.7（libs.tencent.bugly，已在 androidApp 依赖）、BuildConfig.BUGLY_APP_ID（local.properties / 环境变量，空串表示不启用）、androidApp/proguard-rules.pro 的 Bugly 规则、ABI 只打 arm64-v8a / armeabi-v7a / x86_64。不要再改构建脚本",
+       "接口（只读）：CrashReporter { record(t, context); breadcrumb(message); setUser(id) }",
+       "实现：① 新建 EchineseApp : Application（androidApp/src/main/kotlin/com/echinese/app/EchineseApp.kt），onCreate 里尽早初始化：BUGLY_APP_ID 非空时 CrashReport.initCrashReport(context, appId, BuildConfig.DEBUG, UserStrategy(context).apply { appVersion = versionName; appChannel = if (DEBUG) \"dev\" else \"release\"; isUploadProcess = 仅主进程 })；AndroidManifest 的 <application> 加 android:name=\".EchineseApp\"",
+       "② 新建 BuglyCrashReporter(local: AndroidCrashReporter, enabled: Boolean) : CrashReporter——record：本地照写 + enabled 时 context 逐项 CrashReport.putUserData（键只用字母数字，最多 50 个）后 CrashReport.postCatchedException(t)；breadcrumb：本地照写 + enabled 时 CrashReport.setUserSceneTag 不用，用 putUserData(\"last_step\", message 截断 200)；setUser：本地照写 + CrashReport.setUserId(id ?: \"guest\")",
+       "③ MainActivity 的 PlatformServices.crash 换成 BuglyCrashReporter(AndroidCrashReporter(this), enabled = BuildConfig.BUGLY_APP_ID.isNotBlank())；AppGraph（shell）里在会话变化时调用 platform.crash.setUser(session?.userId)——若已有就不动，没有就加（shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt 已列入允许）",
+       "④ 隐私：不要上报手机号、验证码、token；putUserData 的值里出现这些键名（phone / code / token）时丢弃",
+       "⑤ 调试入口：debug 包「我的 → 演示专区」不改；如需验证，用 adb 触发：本卡不加测试崩溃按钮"],
+  reqs=["①–④", "单测（androidApp/src/test）：BuglyCrashReporter 在 enabled = false 时不调用 Bugly（用可替换的上报函数接口包一层，单测注入假实现）；敏感键过滤；userId 为空时写 guest"],
+  extra_allow=[APPMAIN+"kotlin/com/echinese/app/EchineseApp.kt", APPMAIN+"kotlin/com/echinese/app/MainActivity.kt", APPMAIN+"kotlin/com/echinese/app/platform/**", APPMAIN+"AndroidManifest.xml", "androidApp/src/test/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonTest/**"],
+  accept=["./ci.sh rules / build / test / lint / scope / size 全 0（size 预算 10 MB）", "报告写明：BUGLY_APP_ID 为空时启动日志里没有 Bugly 初始化"])
+
+t(id="Z-12", ms="M15", title="首次启动皮肤取 AppConfig.defaultSkin（需求池 22）", module=DATA, pkg="settings", pre=["Y-06"],
+  goal="首次启动（本机没保存过设置）时皮肤用服务端配置的 defaultSkin，而不是固定 jade；保存过设置后以本机为准。换国家默认皮肤不发版。",
+  ctx=[PDOC,
+       "core/data settings/FirstRunSettings.kt 的 firstRunSettings(languageTag, base, uiLangs)：加参数 defaultSkin: String = AppConfig().defaultSkin，返回 base.copy(..., skinId = defaultSkin)；DbSettingsRepository 与 AppGraph 里调用 firstRunSettings 的地方把 AppConfig 的 defaultSkin 传进去（AppGraph 用缓存里的 AppConfig：repos.config.config.value）",
+       "若 defaultSkin 既不是内置皮肤也不在 skinThemes 里，Skins.resolve 会回默认皮肤（已有），这里不用判断"],
+  reqs=["改 firstRunSettings 与两处调用", "单测：首次启动取 defaultSkin；已保存设置不被覆盖"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**", "core/data/src/commonTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonTest/**"],
+  accept=["单测通过；./ci.sh 六项 0"])
+
+t(id="Z-13", ms="M15", title="推送消息可点击：带 route 的前台推送点了跳转（需求池 24）", module=DS, pkg="components/overlay", pre=["Y-06"],
+  goal="前台推送现在只显示一条 Toast；消息带 route（如 echinese://lesson/...、/points/...）时，点 Toast 跳到对应页面。",
+  ctx=[PDOC,
+       "designsystem components/overlay/Toast.kt：加可选参数 onClick: (() -> Unit)? = null；为 null 时行为与现在完全一样（不拦截下面的点击）；不为 null 时只有提示条本身可点（Box 的 clickable 只加在深色条上，不加在整屏），点后先 onClick 再 onDismiss；文案由调用方传",
+       "shell App.kt：前台推送 Toast 处（pushToast）传 onClick = toast.route?.let { r -> { graph.links.route(r)?.let(graph.nav::go) } }（LinkRouter.route 已有；解析不了就不传 onClick）；PushMessage.route 已由 Y-06 解析",
+       "可点的提示条右侧加一个小箭头图标（EIcons 的 ChevR），提示可点"],
+  reqs=["Toast onClick + App 接线", "截图：toast_clickable（designsystem 截图测试）；单测：route 解析失败时不可点"],
+  extra_allow=["shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonTest/**", "shell/src/jvmTest/**"],
+  accept=["截图：toast_clickable", "./ci.sh 六项 0"], ui=True)
+
+t(id="Z-14", ms="M15", title="LINE 图标（问老师 / 联系老师面板）", module=DS, pkg="icons", pre=["Y-06"],
+  goal="「问老师」卡和「我的 → 联系老师」面板的 LINE 按钮现在借用 WhatsApp 图标。新增单色 LINE 图标（与现有线性图标同风格：24dp 视框、描边、圆角端点），两处换上。",
+  ctx=[PDOC,
+       "图标写在 core/designsystem icons/（照 LineIcons4.kt 里 IconWhatsApp 的写法，用 IconBuilder），EIcons 里加 val Line；不要用 LINE 官方带底色的商标图，只画对话气泡里写 LINE 字样的单色线稿（品牌合规：单色、不变形）",
+       "替换：feature/learn home/AskTeacherModule（或其所在文件）里 LINE 按钮的图标；feature/profile me/MeContactSheet.kt 的 channelIcon(LINE) 由 EIcons.Wa 改为 EIcons.Line",
+       "图标画廊（designsystem 截图测试里的图标总览）若有列表，把 Line 加进去"],
+  reqs=["图标 + 两处替换", "截图：icon_line（designsystem）、home_ask_teacher、me_contact_sheet 重录"],
+  extra_allow=["feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/home/**", "feature/learn/src/jvmTest/**", "feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/me/MeContactSheet.kt", "feature/profile/src/jvmTest/**"],
+  accept=["截图：icon_line、home_ask_teacher、me_contact_sheet", "./ci.sh 六项 0"], ui=True)
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
