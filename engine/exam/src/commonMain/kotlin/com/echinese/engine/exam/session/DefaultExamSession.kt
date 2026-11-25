@@ -1,6 +1,6 @@
 package com.echinese.engine.exam.session
 
-import com.echinese.core.data.api.LearningRepository
+import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.model.Registry
 import com.echinese.core.model.content.ScoringSpec
 import com.echinese.core.model.content.Step
@@ -51,7 +51,7 @@ class DefaultExamSession(
     private val scoring: ScoringEngine,
     timing: Registry<TimingPolicy>,
     navigation: Registry<NavigationPolicy>,
-    private val learning: LearningRepository,
+    private val learning: LearningEvents,
     private val clock: Clock,
     private val scope: CoroutineScope,
 ) : ExamSession {

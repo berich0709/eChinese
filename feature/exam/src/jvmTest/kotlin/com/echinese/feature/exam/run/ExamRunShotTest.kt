@@ -193,7 +193,7 @@ class ExamRunShotTest {
         val repos = mockRepositories(platform.clock)
         val choice = ShotChoice()
         val catalog = StepCatalog(listOf(choice), emptyList(), emptyList())
-        val runtime = ExamRuntime(catalog, ScoringEngine(builtInRules()), repos, platform)
+        val runtime = ExamRuntime(catalog, ScoringEngine(builtInRules()), repos.learning, platform)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val session = runtime.open(samplePaper(), practice = false, scope = scope)
         session.onResponse("pq1", "B")

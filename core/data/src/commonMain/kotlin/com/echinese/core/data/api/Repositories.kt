@@ -54,9 +54,9 @@ interface PaperRepository {
     suspend fun placementOutcome(paperId: String, sectionScores: Map<String, Float>): PlacementOutcome
 }
 
-interface LearningRepository {
+interface LearningRepository : LearningEvents {
     /** 记一条学习事件：先写本地，再进入同步队列。 */
-    suspend fun record(event: LearningEvent)
+    override suspend fun record(event: LearningEvent)
     fun progress(courseId: String): StateFlow<ProgressSnapshot>
     fun reviewQueue(): Flow<ReviewQueue>
     /**

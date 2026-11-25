@@ -1,6 +1,6 @@
 package com.echinese.engine.lesson
 
-import com.echinese.core.data.api.LearningRepository
+import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.model.content.Lesson
 import com.echinese.core.model.content.Step
@@ -64,13 +64,13 @@ data class LessonState(
 
 /**
  * 课时播放器（学习、复习、班级作业共用）。不认识任何具体题型：
- * 通过 [StepResolver] 找插件、[ScoringEngine] 判分、[LearningRepository] 记事件。
+ * 通过 [StepResolver] 找插件、[ScoringEngine] 判分、[LearningEvents] 记事件。
  */
 class LessonSession(
     private val lesson: Lesson,
     private val catalog: StepCatalog,
     private val scoring: ScoringEngine,
-    private val learning: LearningRepository,
+    private val learning: LearningEvents,
     private val clock: Clock,
     private val scope: CoroutineScope,
     val mode: StepMode = StepMode.Learn,

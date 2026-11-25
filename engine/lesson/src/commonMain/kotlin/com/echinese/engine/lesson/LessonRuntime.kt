@@ -7,7 +7,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.DictionaryRepository
+import com.echinese.core.data.api.LearningEvents
+import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.model.content.Lesson
@@ -26,7 +28,10 @@ import com.echinese.engine.step.api.StepMode
 class LessonRuntime(
     val catalog: StepCatalog,
     val scoring: ScoringEngine,
-    private val repos: Repositories,
+    /** 学习事件出口、点字查词、设置（讲解语言、拼音显示）：只收需要的三项，不收整个仓库容器。 */
+    private val events: LearningEvents,
+    private val lookup: DictionaryRepository,
+    private val settings: SettingsRepository,
     private val platform: PlatformServices,
     private val pending: PendingScoreService?,
     /** AI 老师（课时内讲解，AI-04）；为 null 时不显示「问 AI」。 */
@@ -55,12 +60,12 @@ class LessonRuntime(
         /** 错题重做：不计连对，见 [LessonState.retry]（B-3）。 */
         retry: Boolean = false,
     ) {
-        val settings by repos.settings.settings.collectAsState()
+        val settings by settings.settings.collectAsState()
         val motion = LocalMotion.current
         val scope = rememberCoroutineScope()
         val session = remember(lesson, mode, key, sections, progressBefore, retry) {
             LessonSession(
-                lesson, catalog, scoring, repos.learning, platform.clock, scope, mode, context,
+                lesson, catalog, scoring, events, platform.clock, scope, mode, context,
                 pending = pending,
                 sections = sections ?: lessonSections(lesson.steps),
                 progressBefore = progressBefore,
@@ -69,7 +74,7 @@ class LessonRuntime(
             )
         }
         val host = remember(session, settings.explainLang, settings.pinyinDisplay, motion) {
-            LessonHost(session, catalog, repos.dictionary, settings.explainLang, motion, platform.audio, platform.recorder, settings.pinyinDisplay)
+            LessonHost(session, catalog, lookup, settings.explainLang, motion, platform.audio, platform.recorder, settings.pinyinDisplay)
         }
         val lessonAi = if (mode == StepMode.Exam) null else lessonAi
         CompositionLocalProvider(LocalLessonAi provides lessonAi) {

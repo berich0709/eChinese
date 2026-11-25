@@ -6,7 +6,10 @@ import com.echinese.core.data.api.AppConfigRepository
 import com.echinese.core.data.api.ConfigApi
 import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.PlayRepository
 import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.exam.Paper
 import com.echinese.core.data.api.UiStringsRepository
 import com.echinese.core.data.mock.MockLocalProgress
 import com.echinese.core.data.progress.DbLocalProgress
@@ -112,7 +115,8 @@ class AppGraph(
     }
     /** zone 用 LocalStudyRepository 的默认值（设备时区）：shell 不直接依赖 kotlinx-datetime。 */
     private val v2Study = LocalStudyRepository(v2Store, v2Courses, v2Syllabus, platform.clock)
-    val v2: RepositoriesV2 = RepositoriesV2(
+    /** 内容与学习记录（重构过渡：旧容器的桥接只需要这几项；完整容器见下面的 [v2]）。 */
+    private val contentRepos: RepositoriesV2 = RepositoriesV2(
         syllabus = v2Syllabus,
         // Q-06 ④：备考页的模考行要看到本机交卷成绩（PaperHistory），不只内容里的 lastResult。
         courses = PaperResultOverlay(v2Courses, v2Study),
@@ -138,9 +142,9 @@ class AppGraph(
         // v2 桥接：v1 页面照旧；播放 id 由 V2CourseBridge 展开、作答由 AttemptBridge 双写、
         // v2 试卷由 V2PaperBridge 转成 v1 Paper 交给考试引擎。
         fun withV2(local: Repositories): Repositories = local.copy(
-            courses = V2CourseBridge(local.courses, v2, platform.clock),
-            learning = AttemptBridge(local.learning, v2.study, platform.clock),
-            papers = V2PaperBridge(local.papers, v2),
+            courses = V2CourseBridge(local.courses, contentRepos, platform.clock),
+            learning = AttemptBridge(local.learning, contentRepos.study, platform.clock),
+            papers = V2PaperBridge(local.papers, contentRepos),
             // B-02 / Y-01：Tab、语言、皮肤、客服渠道统一由服务端 AppConfig 下发。
             // Mock 仓库保留给单测（MockConfigRepository）；壳里的实例改成 appConfig 的适配。
             config = configRepository,
@@ -177,6 +181,23 @@ class AppGraph(
             ),
         )
     }
+    /**
+     * 唯一的仓库容器（重构 W-03）：页面与引擎只用它。账号、设置、权益、学习事件、查词暂时指向旧容器里的实例，
+     * 播放由桥接实现；W-05 换成直接实现后删除旧容器 [repos]。
+     */
+    val v2: RepositoriesV2 = contentRepos.copy(
+        play = object : PlayRepository {
+            override suspend fun lesson(playId: String): Lesson? = runCatching { repos.courses.lesson(playId) }.getOrNull()
+            override suspend fun paper(paperId: String): Paper? = runCatching { repos.papers.paper(paperId) }.getOrNull()
+        },
+        events = repos.learning,
+        lookup = repos.dictionary,
+        account = repos.account,
+        settings = repos.settings,
+        entitlements = repos.entitlements,
+        config = configRepository,
+        strings = uiStrings,
+    )
     /** 本机学习进度（演示账号退出时保存 / 不保存、没有进度时先做快速测试）：有数据库时持久化，否则内存。 */
     val localProgress: LocalProgress = db?.let { DbLocalProgress(it, repos.courses, platform.clock) }
         ?: MockLocalProgress(((repos.courses as? V2CourseBridge)?.v1 as? MockCourseRepository) ?: MockCourseRepository())
@@ -189,9 +210,9 @@ class AppGraph(
     /** AI 老师：演示阶段用 Mock（预设回复逐字流出），接入服务端代理后只换实现。 */
     val ai: AiService = MockAiService(platform.device.online, platform.clock)
     /** 课时播放器入口：学习、复习、班级作业共用。 */
-    val lessons = LessonRuntime(catalog, scoring, repos, platform, pendingScores, ai, speech = v2.speech)
+    val lessons = LessonRuntime(catalog, scoring, v2.events, v2.lookup, v2.settings, platform, pendingScores, ai, speech = v2.speech)
     /** 考试引擎入口：模考、分部练、定级测试、班级统一考试共用。 */
-    val exams = ExamRuntime(catalog, scoring, repos, platform)
+    val exams = ExamRuntime(catalog, scoring, v2.events, platform)
     /** 导航状态：App 渲染它，平台壳的系统返回键调 [NavState.backOrExit]。 */
     val nav = NavState()
     val links = LinkRouter(builtInLinkHandlers())

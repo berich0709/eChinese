@@ -187,7 +187,9 @@ class LessonRetryProgressShotTest {
             val runtime = LessonRuntime(
                 catalog = StepCatalog(listOf(ShotDisplay, ShotChoice), emptyList(), emptyList()),
                 scoring = ScoringEngine(builtInRules()),
-                repos = repos,
+                events = repos.learning,
+                lookup = repos.dictionary,
+                settings = repos.settings,
                 platform = platform,
                 pending = null,
             )

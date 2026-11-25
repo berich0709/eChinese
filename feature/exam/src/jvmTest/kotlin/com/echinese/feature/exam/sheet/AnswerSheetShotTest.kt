@@ -113,7 +113,7 @@ class AnswerSheetShotTest {
         val repos = mockRepositories(platform.clock)
         val paper = runBlocking { repos.papers.paper("pp-hsk4-m1") }
         val catalog = StepCatalog(listOf(ShotChoice), emptyList(), emptyList())
-        val runtime = ExamRuntime(catalog, ScoringEngine(builtInRules()), repos, platform)
+        val runtime = ExamRuntime(catalog, ScoringEngine(builtInRules()), repos.learning, platform)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val session = runtime.open(expand(paper), practice = false, scope = scope)
         session.onResponse("pq1", "B")

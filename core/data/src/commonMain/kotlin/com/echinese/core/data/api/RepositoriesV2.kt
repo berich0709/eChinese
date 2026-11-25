@@ -23,7 +23,18 @@ import com.echinese.core.model.v2.WeeklyReport
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.config.AppConfig
 import kotlinx.coroutines.flow.Flow
+import com.echinese.core.model.account.LearningGoal
+import com.echinese.core.model.account.Session
+import com.echinese.core.model.account.UserSettings
+import com.echinese.core.model.commerce.Entitlement
+import com.echinese.core.model.commerce.Offer
+import com.echinese.core.model.content.DictEntry
+import com.echinese.core.model.content.Lesson
+import com.echinese.core.model.exam.Paper
+import com.echinese.core.model.learning.LearningEvent
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 
 /*
  * 契约 v2 · 仓库：界面（feature:*）只依赖这些接口。
@@ -107,6 +118,11 @@ interface DemoDataTools {
 }
 
 /** v2 仓库集合（AppGraph 按数据源组装；与 v1 [Repositories] 过渡期并存）。 */
+/**
+ * 唯一的仓库容器（重构 W-03，docs/sop/13）：页面、引擎、shell 只依赖它或它的单个字段。
+ * 原 v1 容器里仍有用的部分（账号、设置、权益、配置、学习事件、查词）与「播放」一起收进来；
+ * 新字段带安全默认值（内存 / 空实现），单测照旧只传自己关心的仓库。v1 容器在 W-05 删除。
+ */
 data class RepositoriesV2(
     val syllabus: SyllabusRepository,
     val courses: CourseRepositoryV2,
@@ -114,6 +130,19 @@ data class RepositoriesV2(
     val speech: SpeechRepository,
     /** 演示数据工具；正式包为 null（界面不显示演示专区）。 */
     val demo: DemoDataTools? = null,
+    /** 播放：内容 → 播放协议（课时 / 试卷），课时播放器与考试引擎的唯一取数口。 */
+    val play: PlayRepository = NoPlay,
+    /** 学习事件出口（课时 / 考试引擎记作答、查词、跳过…）。 */
+    val events: LearningEvents = NoEvents,
+    /** 点字查词。 */
+    val lookup: DictionaryRepository = NoLookup,
+    val account: AccountRepository = MemoryAccount(),
+    val settings: SettingsRepository = MemorySettings(),
+    val entitlements: EntitlementRepository = NoEntitlements,
+    /** 服务端配置（Tab、首页模块、语言、皮肤、联系渠道）。 */
+    val config: ConfigRepository = DefaultConfig,
+    /** 服务端界面文案覆盖。 */
+    val strings: UiStringsRepository = NoUiStrings,
 )
 
 /**
@@ -128,4 +157,61 @@ interface UiStringsRepository {
 interface AppConfigRepository {
     val config: Flow<AppConfig>
     suspend fun refresh()
+}
+
+/** 引擎记学习事件的唯一出口（重构 W-03）：v1 LearningRepository 继承它，W-05 起由学习记录直接实现。 */
+interface LearningEvents {
+    suspend fun record(event: LearningEvent)
+}
+
+/**
+ * 播放（重构 W-03）：把内容拼成播放协议。课时按播放 id（[com.echinese.core.model.v2.PlayIds]：整课、单环节、今日、
+ * 题组、复习来源）取；试卷按 id 取。取不到（不存在、离线且无缓存）返回 null，宿主显示错误态。
+ */
+interface PlayRepository {
+    suspend fun lesson(playId: String): Lesson?
+    suspend fun paper(paperId: String): Paper?
+}
+
+object NoPlay : PlayRepository {
+    override suspend fun lesson(playId: String): Lesson? = null
+    override suspend fun paper(paperId: String): Paper? = null
+}
+
+object NoEvents : LearningEvents {
+    override suspend fun record(event: LearningEvent) = Unit
+}
+
+object NoLookup : DictionaryRepository {
+    override suspend fun lookup(char: String): DictEntry? = null
+}
+
+object NoEntitlements : EntitlementRepository {
+    override val entitlements: StateFlow<List<Entitlement>> = MutableStateFlow(emptyList())
+    override suspend fun offers(ids: List<String>): List<Offer> = emptyList()
+    override suspend fun redeem(code: String): RedeemResult = RedeemResult.Failed("commerce.redeem_invalid")
+}
+
+object DefaultConfig : ConfigRepository {
+    override val config: StateFlow<AppConfig> = MutableStateFlow(AppConfig())
+}
+
+object NoUiStrings : UiStringsRepository {
+    override fun strings(lang: LangCode): Flow<Map<String, String>> = flowOf(emptyMap())
+}
+
+/** 内存账号（单测默认）：游客会话按需创建。 */
+class MemoryAccount(initial: Session? = null) : AccountRepository {
+    override val session = MutableStateFlow(initial)
+    override val goal = MutableStateFlow<LearningGoal?>(null)
+    override suspend fun startGuest(): Session = Session("u-guest", guest = true).also { session.value = it }
+    override suspend fun signIn(session: Session) { this.session.value = session }
+    override suspend fun signOut() { session.value = null }
+    override suspend fun saveGoal(goal: LearningGoal) { this.goal.value = goal }
+}
+
+/** 内存设置（单测默认）。 */
+class MemorySettings(initial: UserSettings = UserSettings()) : SettingsRepository {
+    override val settings = MutableStateFlow(initial)
+    override suspend fun update(transform: (UserSettings) -> UserSettings) { settings.value = transform(settings.value) }
 }

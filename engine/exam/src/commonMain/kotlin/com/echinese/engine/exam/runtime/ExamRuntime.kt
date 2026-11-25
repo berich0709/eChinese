@@ -1,6 +1,6 @@
 package com.echinese.engine.exam.runtime
 
-import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.model.Registry
 import com.echinese.core.model.exam.Paper
 import com.echinese.core.platform.api.PlatformServices
@@ -19,7 +19,8 @@ import kotlinx.coroutines.CoroutineScope
 class ExamRuntime(
     val catalog: StepCatalog,
     private val scoring: ScoringEngine,
-    private val repos: Repositories,
+    /** 学习事件出口（作答、交卷）。 */
+    private val events: LearningEvents,
     val platform: PlatformServices,
 ) {
     private val timing = Registry(builtInTiming())
@@ -27,5 +28,5 @@ class ExamRuntime(
 
     /** [practice]：练习模式（分部练）可暂停；考试模式不行。[scope] 用页面的协程作用域，离开页面即取消。 */
     fun open(paper: Paper, practice: Boolean, scope: CoroutineScope): ExamSession =
-        DefaultExamSession(paper, practice, catalog, scoring, timing, navigation, repos.learning, platform.clock, scope)
+        DefaultExamSession(paper, practice, catalog, scoring, timing, navigation, events, platform.clock, scope)
 }
