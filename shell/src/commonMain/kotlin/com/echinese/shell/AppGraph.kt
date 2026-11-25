@@ -60,12 +60,20 @@ import com.echinese.shell.links.LinkRouter
 import com.echinese.shell.links.builtInLinkHandlers
 import com.echinese.shell.nav.NavState
 import app.cash.sqldelight.db.SqlDriver
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** 数据来源：真实后端、单测用 Mock（协议示例）、真机演示（演示内容 + 启动先登录）。 */
 enum class DataSourceMode { Real, Mock, Demo }
@@ -81,11 +89,15 @@ class AppGraph(
     driver: SqlDriver? = null,
     /** 配置 / 文案接口（Y-01）：默认演示实现；测试可注入带新语言（th）的配置。 */
     configApi: ConfigApi = MockConfigApi(),
+    /** FCM onNewToken 的变化流（Android 壳传 FcmPushService.tokenChanges）；没有推送的平台上为空流。 */
+    private val pushTokenChanges: Flow<String> = emptyFlow(),
+    /** 应用级作用域（后台同步、待出分回填）；单测注入 TestScope 让推送协程可控。 */
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     /** 演示与正式模式启动时必须先登录；单测用的 Mock 模式直接进入（整机截图测试不受影响）。 */
     val requireLogin: Boolean = mode != DataSourceMode.Mock
     /** 应用级协程作用域（后台同步、待出分回填）。 */
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val appScope: CoroutineScope = scope
     /** 本地数据库（模块设计 6.1）。 */
     val db: EchineseDb? = driver?.let(::createDatabase)
 
@@ -199,6 +211,78 @@ class AppGraph(
     /** 导航状态：App 渲染它，平台壳的系统返回键调 [NavState]。 */
     val nav = NavState()
     val links = LinkRouter(builtInLinkHandlers())
+
+    /*
+     * 推送（需求池 17）：有会话时把 FCM token 登记到服务端，前台收到的数据消息转成应用内 Toast。
+     * token 轮换由 FCM onNewToken 经 [pushTokenChanges] 触发；同一 token 只登记一次。
+     */
+    private val registeredPushTokens = mutableSetOf<String>()
+    private var pushToastSeq = 0L
+    private val _pushToast = MutableStateFlow<PushToast?>(null)
+
+    /** 前台推送提示；界面显示后调用 [dismissPushToast] 收起。 */
+    val pushToast: StateFlow<PushToast?> = _pushToast.asStateFlow()
+
+    init {
+        appScope.launch {
+            combine(repos.account.session, pushTokenChanges.onStart { emit("") }) { session, token ->
+                session to token
+            }.collect { (session, token) ->
+                if (session == null) return@collect
+                // 刚登录时 FCM 可能还没回调 onNewToken：托底主动取一次当前 token。
+                val current = if (token.isBlank()) platform.push.token() else token
+                registerPushToken(current)
+            }
+        }
+        appScope.launch {
+            platform.push.messages.collect { data ->
+                val message = parsePushMessage(data) ?: return@collect
+                _pushToast.value = PushToast(++pushToastSeq, message.title)
+            }
+        }
+    }
+
+    /** 收起当前推送提示（Toast 到时或用户关闭）。 */
+    fun dismissPushToast() {
+        _pushToast.value = null
+    }
+
+    private suspend fun registerPushToken(token: String?) {
+        if (token.isNullOrBlank() || !registeredPushTokens.add(token)) return
+        try {
+            authApi.registerPushToken(token, PUSH_PLATFORM)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            // 网络失败不回滚会话：下次登录 / token 变化时重新登记。
+            registeredPushTokens.remove(token)
+        }
+    }
+}
+
+/** 前台推送提示：title 由服务端 data message 下发（不是界面文案），界面用 designsystem Toast 显示。 */
+data class PushToast(val id: Long, val title: String)
+
+/** FCM 数据消息（type / title / body / route）。未知 type 降级为 [PUSH_TYPE_UNKNOWN]，不抛异常。 */
+internal data class PushMessage(val type: String, val title: String, val body: String, val route: String?)
+
+internal const val PUSH_TYPE_UNKNOWN: String = "unknown"
+
+private val PUSH_TYPES: Set<String> = setOf("review_due", "weekly_report", "notice")
+private const val PUSH_PLATFORM: String = "android"
+
+/** 解析 FCM data：标题为空时用正文；两者都为空的消息忽略（不弹空 Toast）。 */
+internal fun parsePushMessage(data: Map<String, String>): PushMessage? {
+    val title = data["title"].orEmpty().trim()
+    val body = data["body"].orEmpty().trim()
+    if (title.isEmpty() && body.isEmpty()) return null
+    val rawType = data["type"].orEmpty().trim()
+    return PushMessage(
+        type = if (rawType in PUSH_TYPES) rawType else PUSH_TYPE_UNKNOWN,
+        title = title.ifEmpty { body },
+        body = body,
+        route = data["route"]?.trim()?.takeIf { it.isNotEmpty() },
+    )
 }
 
 /** 演示包的备考目标考试日（原型 HSK 1 演示账号）。 */

@@ -42,6 +42,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- 推送（需求池 17）：FCM 数据消息交给 EchineseMessagingService，再由 AppGraph 转成前台 Toast。
+             Firebase 参数来自 BuildConfig；未配置时不会初始化 Firebase，service 不会被触发。 -->
+        <service
+            android:name=".platform.EchineseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- 周报图片分享：把 cacheDir/share/weekly.png 以 content:// 暴露给系统分享面板。
              authority 与 AndroidShare 里 ${context.packageName}.files 一致。 -->
         <provider

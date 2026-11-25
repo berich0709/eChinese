@@ -25,6 +25,7 @@ import com.echinese.app.platform.AndroidSounds
 import com.echinese.app.platform.AndroidReminders
 import com.echinese.app.platform.AndroidShare
 import com.echinese.app.platform.AndroidSocialSignIn
+import com.echinese.app.platform.FcmPushService
 import com.echinese.app.platform.ReminderNotification
 import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
@@ -71,6 +72,10 @@ class MainActivity : ComponentActivity() {
     private val socialDelegate = lazy { AndroidSocialSignIn(this, crashReporter) }
     private val social by socialDelegate
 
+    // 推送（Y-06）：BuildConfig 里没有 Firebase 参数时不初始化；onCreate 里创建以注册 Android 13+ 权限 launcher。
+    private val pushDelegate = lazy { FcmPushService(this) }
+    private val push by pushDelegate
+
     private val graph by lazy {
         AppGraph(
             fakePlatform().copy(
@@ -85,9 +90,11 @@ class MainActivity : ComponentActivity() {
                 share = share,
                 links = links,
                 social = social,
+                push = push,
             ),
             mode = DataSourceMode.Demo,
             driver = AndroidSqliteDriver(EchineseDb.Schema, applicationContext, DB_NAME),
+            pushTokenChanges = push.tokenChanges,
         )
     }
 
@@ -107,6 +114,8 @@ class MainActivity : ComponentActivity() {
         // TTS 也尽早初始化，等进入跟读题时已经就绪；音效同样提前预加载，第一下点选就没有延迟。
         audioDelegate.value
         recorderDelegate.value
+        // 推送的权限 launcher 也必须在 Activity STARTED 之前注册（Android 13+ 通知权限）。
+        pushDelegate.value
         // 崩溃日志尽早挂钩；设备档位 / 网络状态进入界面前就绪（调试面板和动效分级都要用）。
         crashDelegate.value
         deviceDelegate.value

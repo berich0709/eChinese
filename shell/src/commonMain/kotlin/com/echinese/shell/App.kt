@@ -1,15 +1,20 @@
 package com.echinese.shell
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import com.echinese.core.data.settings.createOnboardingStore
+import com.echinese.core.designsystem.components.overlay.Toast
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionDeviceTier
 import com.echinese.core.designsystem.motion.MotionLevel
@@ -45,6 +50,8 @@ fun App(
 ) {
     val settings by graph.repos.settings.settings.collectAsState()
     val session by graph.repos.account.session.collectAsState()
+    // 推送提示：前台收到的数据消息，显示服务端下发的 title（不是界面文案）。
+    val pushToast by graph.pushToast.collectAsState()
     val config by graph.repos.config.config.collectAsState()
     // Y-01：服务端可下发某种语言的覆盖表（也可以是内置没有的新语言）。先发缓存再拉远端，
     // 没有缓存 / 断网时是空表，Strings 用内置三语按 id → en 回退。
@@ -84,6 +91,11 @@ fun App(
     // 登录成功后回到学习 Tab；目标页由 onboardingGate 决定是否自动压栈（快速测试卷由目标页自己打开）。
     LaunchedEffect(session?.userId, requireLogin) {
         if (requireLogin && session != null) graph.nav.switchTab(NavState.LEARN_TAB)
+    }
+    // 推送（需求池 17）：进入首页且有会话时请求一次通知权限（Android 13+）；
+    // FcmPushService 记住已经问过，用户拒绝后不再弹框。
+    LaunchedEffect(session?.userId) {
+        if (session != null) graph.platform.push.requestPermission()
     }
     // 新手引导：登录且没有本机进度时自动进目标页；目标页的「继续」自己接快速测试卷。
     LaunchedEffect(requireLogin, showWelcome, session?.userId, hasProgress, navSnapshot.top) {
@@ -127,10 +139,18 @@ fun App(
         LocalConfigRepository provides graph.repos.config,
     ) {
         ETheme(tokens = Skins.resolve(settings.skinId, config.skinThemes), strings = strings, motion = motion, fontFamily = fontFamily, explainLang = settings.explainLang) {
-            when {
-                showWelcome -> welcomeEntry!!.Content(Route.WelcomeRoute, welcomeNav)
-                gated -> loginEntry!!.Content(Route.LoginRoute("start"), loginNav)
-                else -> NavHost(tabs, screens, graph.nav, session)
+            Box(Modifier.fillMaxSize()) {
+                when {
+                    showWelcome -> welcomeEntry!!.Content(Route.WelcomeRoute, welcomeNav)
+                    gated -> loginEntry!!.Content(Route.LoginRoute("start"), loginNav)
+                    else -> NavHost(tabs, screens, graph.nav, session)
+                }
+                // 前台推送 Toast：同一条消息重复到达时用 id 重新计时（Toast 内部按 message 重启延时）。
+                pushToast?.let { toast ->
+                    key(toast.id) {
+                        Toast(message = toast.title, visible = true, onDismiss = graph::dismissPushToast)
+                    }
+                }
             }
         }
     }
