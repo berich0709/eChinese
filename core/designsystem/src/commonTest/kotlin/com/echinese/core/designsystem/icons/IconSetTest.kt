@@ -18,10 +18,21 @@ class IconSetTest {
         "Flame", "Bolt", "Spark", "Wa", "ToneGrid",
     )
 
+    /** 原型之外、按需求池 18 新增的渠道品牌图标（Z-14）。 */
+    private val brandIcons = setOf("Line")
+
     @Test
-    fun 原型里每个symbol都有对应图标() {
-        assertEquals(prototypeIcons, EIcons.All.map { it.name }.toSet())
-        assertEquals(prototypeIcons.size, EIcons.All.size)
+    fun 原型symbol与渠道品牌图标都有对应图标() {
+        val names = EIcons.All.map { it.name }
+        assertEquals(prototypeIcons + brandIcons, names.toSet())
+        assertEquals(names.size, names.toSet().size)
+    }
+
+    @Test
+    fun LINE图标是气泡描边加实心字样() {
+        val paths = EIcons.Line.root.filterIsInstance<VectorPath>()
+        assertEquals(1, paths.count { it.stroke != null }, "LINE 应有一个描边气泡")
+        assertEquals(4, paths.count { it.fill != null }, "LINE 字样应由 L / I / N / E 四个实心路径组成")
     }
 
     @Test

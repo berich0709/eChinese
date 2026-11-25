@@ -118,7 +118,7 @@ private fun AskTeacherCard(channels: List<AskChannel>, onOpen: (AskChannel) -> U
                         text = strings[if (whatsapp) "learn.ask.whatsapp" else "learn.ask.line"],
                         onClick = { onOpen(channel) },
                         modifier = Modifier.weight(1f),
-                        leadingIcon = if (whatsapp) EIcons.WhatsApp else EIcons.Wa,
+                        leadingIcon = if (whatsapp) EIcons.WhatsApp else EIcons.Line,
                     )
                 }
             }

@@ -124,7 +124,7 @@ internal object ContactLinks {
 
 private fun channelIcon(type: String) = when (type) {
     ContactLinks.WHATSAPP -> EIcons.WhatsApp
-    ContactLinks.LINE -> EIcons.Wa
+    ContactLinks.LINE -> EIcons.Line
     else -> EIcons.Mail
 }
 

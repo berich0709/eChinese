@@ -6,6 +6,7 @@ object EIcons {
     val Check: ImageVector get() = IconCheck
     val Lock: ImageVector get() = IconLock
     val WhatsApp: ImageVector get() = IconWhatsApp
+    val Line: ImageVector get() = IconLine
     val Eye: ImageVector get() = IconEye
     val EyeOff: ImageVector get() = IconEyeOff
     val Chest: ImageVector get() = IconChest
@@ -92,6 +93,7 @@ object EIcons {
             Bolt,
             Spark,
             Wa,
+            Line,
             ToneGrid,
         )
     }
