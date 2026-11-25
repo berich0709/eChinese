@@ -94,7 +94,6 @@ class MainActivity : ComponentActivity() {
             ),
             mode = DataSourceMode.Demo,
             driver = AndroidSqliteDriver(EchineseDb.Schema, applicationContext, DB_NAME),
-            pushTokenChanges = push.tokenChanges,
         )
     }
 

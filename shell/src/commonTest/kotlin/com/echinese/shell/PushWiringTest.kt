@@ -22,7 +22,7 @@ class PushWiringTest {
     @Test
     fun `登录后登记 token 且同一 token 只登记一次`() = runTest {
         val push = FakePushService("token-1")
-        val graph = AppGraph(fakePlatform().copy(push = push), pushTokenChanges = push.changes, scope = backgroundScope)
+        val graph = AppGraph(fakePlatform().copy(push = push), scope = backgroundScope)
         runCurrent()
         val auth = graph.authApi as MockAuthApi
         assertEquals(listOf("token-1" to "android"), auth.pushTokens)
@@ -44,7 +44,6 @@ class PushWiringTest {
         val graph = AppGraph(
             fakePlatform().copy(push = push),
             mode = DataSourceMode.Demo,
-            pushTokenChanges = push.changes,
             scope = backgroundScope,
         )
         runCurrent()
@@ -59,7 +58,7 @@ class PushWiringTest {
     @Test
     fun `没有 token 时不登记`() = runTest {
         val push = FakePushService(null)
-        val graph = AppGraph(fakePlatform().copy(push = push), pushTokenChanges = push.changes, scope = backgroundScope)
+        val graph = AppGraph(fakePlatform().copy(push = push), scope = backgroundScope)
         runCurrent()
 
         assertTrue((graph.authApi as MockAuthApi).pushTokens.isEmpty())
@@ -68,7 +67,7 @@ class PushWiringTest {
     @Test
     fun `前台数据消息显示服务端标题`() = runTest {
         val push = FakePushService(null)
-        val graph = AppGraph(fakePlatform().copy(push = push), pushTokenChanges = push.changes, scope = backgroundScope)
+        val graph = AppGraph(fakePlatform().copy(push = push), scope = backgroundScope)
         runCurrent()
 
         push.incoming.emit(
@@ -84,7 +83,7 @@ class PushWiringTest {
     @Test
     fun `标题为空时用正文，都为空则忽略`() = runTest {
         val push = FakePushService(null)
-        val graph = AppGraph(fakePlatform().copy(push = push), pushTokenChanges = push.changes, scope = backgroundScope)
+        val graph = AppGraph(fakePlatform().copy(push = push), scope = backgroundScope)
         runCurrent()
 
         push.incoming.emit(mapOf("type" to "notice", "body" to "Jadwal ujian berubah"))
@@ -115,5 +114,6 @@ private class FakePushService(private val currentToken: String?) : PushService {
 
     override suspend fun token(): String? = currentToken
     override val messages: Flow<Map<String, String>> = incoming
+    override val tokenChanges: Flow<String> = changes
     override suspend fun requestPermission(): Boolean = true
 }

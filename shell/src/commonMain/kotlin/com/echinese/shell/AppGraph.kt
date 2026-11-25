@@ -89,8 +89,6 @@ class AppGraph(
     driver: SqlDriver? = null,
     /** 配置 / 文案接口（Y-01）：默认演示实现；测试可注入带新语言（th）的配置。 */
     configApi: ConfigApi = MockConfigApi(),
-    /** FCM onNewToken 的变化流（Android 壳传 FcmPushService.tokenChanges）；没有推送的平台上为空流。 */
-    private val pushTokenChanges: Flow<String> = emptyFlow(),
     /** 应用级作用域（后台同步、待出分回填）；单测注入 TestScope 让推送协程可控。 */
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
@@ -214,7 +212,7 @@ class AppGraph(
 
     /*
      * 推送（需求池 17）：有会话时把 FCM token 登记到服务端，前台收到的数据消息转成应用内 Toast。
-     * token 轮换由 FCM onNewToken 经 [pushTokenChanges] 触发；同一 token 只登记一次。
+     * token 轮换由 FCM onNewToken 经 PushService.tokenChanges 触发；同一 token 只登记一次。
      */
     private val registeredPushTokens = mutableSetOf<String>()
     private var pushToastSeq = 0L
@@ -225,7 +223,7 @@ class AppGraph(
 
     init {
         appScope.launch {
-            combine(repos.account.session, pushTokenChanges.onStart { emit("") }) { session, token ->
+            combine(repos.account.session, platform.push.tokenChanges.onStart { emit("") }) { session, token ->
                 session to token
             }.collect { (session, token) ->
                 if (session == null) return@collect

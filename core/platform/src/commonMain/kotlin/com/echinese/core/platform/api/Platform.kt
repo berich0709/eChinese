@@ -2,6 +2,7 @@ package com.echinese.core.platform.api
 
 import com.echinese.core.model.play.MediaRef
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /*
@@ -103,6 +104,8 @@ interface Analytics {
 interface PushService {
     suspend fun token(): String?
     val messages: Flow<Map<String, String>>
+    /** token 轮换（FCM onNewToken）：有新 token 时发出，壳据此重新登记。默认不发。 */
+    val tokenChanges: Flow<String> get() = emptyFlow()
     suspend fun requestPermission(): Boolean = true
 }
 

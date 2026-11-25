@@ -70,7 +70,7 @@ class FcmPushService internal constructor(
     )
 
     /** FCM onNewToken：同一 token 可能重复回调，登记方自己做去重。 */
-    val tokenChanges: Flow<String> = FcmEventBus.tokenChanges
+    override val tokenChanges: Flow<String> = FcmEventBus.tokenChanges
 
     override val messages: Flow<Map<String, String>> = FcmEventBus.messages
 
