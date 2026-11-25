@@ -6,7 +6,9 @@ import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
 import com.echinese.core.model.account.LearningGoal
 import com.echinese.core.model.account.Session
+import com.echinese.core.model.account.UserSettings
 import com.echinese.core.model.content.Course
+import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.learning.ProgressSnapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -35,13 +37,17 @@ internal data class ProfileUiState(
     val hapticsOn: Boolean = true,
     /** 每日学习提醒时间（当天第几分钟）；null 表示关闭。 */
     val reminderMinuteOfDay: Int? = DEFAULT_REMINDER_MINUTE,
+    /** 服务端下发的可选界面语言 / 讲解语言与显示名（Settings 的语言列表）。 */
+    val uiLangs: List<LangCode> = AppConfig().uiLangs,
+    val explainLangs: List<LangCode> = AppConfig().explainLangs,
+    val langNames: Map<LangCode, String> = AppConfig().langNames,
 )
 
 /**
- * 把账号、目标、当前课程进度、权益、下载、班级和设置拼成 [ProfileUiState]。
+ * 把账号、目标、当前课程进度、权益、下载、班级、设置和服务端配置拼成 [ProfileUiState]。
  *
  * 当前课程与学习 Tab 用同一条规则：设置里的 currentCourseId，没有就取第一门主线课。
- * 设置流在 [flatMapLatest] 外层，换语言 / 换肤后整页状态会用新的设置重新拼一次。
+ * 设置流与配置流在 [flatMapLatest] 外层，换语言 / 换肤 / 服务端新增语言后整页状态会重新拼一次。
  */
 internal class ProfileModel(
     private val repos: Repositories,
@@ -49,9 +55,16 @@ internal class ProfileModel(
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: Flow<ProfileUiState> =
-        combine(repos.settings.settings, repos.courses.courses(subjectId)) { settings, courses ->
-            settings to pickCurrentCourse(courses, settings.currentCourseId)
-        }.flatMapLatest { (settings, course) ->
+        combine(
+            repos.settings.settings,
+            repos.courses.courses(subjectId),
+            repos.config.config,
+        ) { settings, courses, config ->
+            ProfileInput(settings, pickCurrentCourse(courses, settings.currentCourseId), config)
+        }.flatMapLatest { input ->
+            val settings = input.settings
+            val course = input.course
+            val config = input.config
             val progress = course?.let { repos.learning.progress(it.id) } ?: flowOf(EMPTY_PROGRESS)
             val counts = combine(
                 repos.entitlements.entitlements,
@@ -82,6 +95,9 @@ internal class ProfileModel(
                     soundOn = settings.soundOn,
                     hapticsOn = settings.hapticsOn,
                     reminderMinuteOfDay = settings.reminderMinuteOfDay,
+                    uiLangs = config.uiLangs,
+                    explainLangs = config.explainLangs,
+                    langNames = config.langNames,
                 )
             }
         }
@@ -116,6 +132,12 @@ internal class ProfileModel(
     suspend fun selectReminderMinute(minuteOfDay: Int?) {
         repos.settings.update { it.copy(reminderMinuteOfDay = minuteOfDay) }
     }
+
+    private data class ProfileInput(
+        val settings: UserSettings,
+        val course: Course?,
+        val config: AppConfig,
+    )
 
     private data class Counts(val entitlements: Int, val usedBytes: Long, val words: Int)
 

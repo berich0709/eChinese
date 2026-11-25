@@ -1,9 +1,11 @@
 package com.echinese.feature.profile
 
+import com.echinese.core.data.mock.MockConfigRepository
 import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
+import com.echinese.core.model.config.AppConfig
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -88,6 +90,7 @@ class ProfileModelTest {
             explainLang = state.explainLang,
             pinyinDisplay = state.pinyinDisplay,
             strings = Strings(state.uiLang, listOf(ProfileStrings)),
+            langNames = state.langNames,
         )
 
         val before = values(model.state.first())
@@ -103,6 +106,23 @@ class ProfileModelTest {
         assertEquals("English", after.uiLang)
         assertEquals("中文", after.explainLang)
         assertEquals("Hidden", after.pinyinDisplay)
+    }
+
+    @Test
+    fun `语言列表随 AppConfig 变化`() = runTest {
+        val config = AppConfig(
+            uiLangs = listOf(Langs.ID, "th"),
+            explainLangs = listOf(Langs.EN, "th"),
+            langNames = mapOf(Langs.ID to "Bahasa Indonesia", Langs.EN to "English", "th" to "ไทย"),
+        )
+        val repos = mockRepositories(clock).copy(config = MockConfigRepository(config))
+
+        val state = ProfileModel(repos).state.first()
+        assertEquals(listOf(Langs.ID, "th"), state.uiLangs)
+        assertEquals(listOf(Langs.EN, "th"), state.explainLangs)
+        assertEquals("ไทย", state.langNames["th"])
+        assertEquals("ไทย", languageName("th", state.langNames))
+        assertEquals("vi", languageName("vi", state.langNames), "配置里没有名称时显示语言代码")
     }
 
     @Test

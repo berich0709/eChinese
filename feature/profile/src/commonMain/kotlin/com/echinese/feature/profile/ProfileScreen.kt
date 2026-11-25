@@ -135,7 +135,7 @@ internal fun ProfileScreen(
                     MenuRow(
                         icon = EIcons.Globe,
                         label = strings["profile.lang.title"],
-                        value = languageName(state.uiLang, strings),
+                        value = languageName(state.uiLang, state.langNames),
                         onClick = { sheet = ProfileSheet.Language },
                         first = true,
                     )
@@ -198,6 +198,9 @@ internal fun ProfileScreen(
                     onUiLang = onUiLangSelected,
                     onExplainLang = onExplainLangSelected,
                     onPinyinDisplay = onPinyinDisplaySelected,
+                    uiLangs = state.uiLangs,
+                    explainLangs = state.explainLangs,
+                    langNames = state.langNames,
                 )
 
                 ProfileSheet.Theme -> ThemeSheet(

@@ -1,10 +1,12 @@
 package com.echinese.feature.profile.me
 
 import com.echinese.core.data.api.AccountRepository
+import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.designsystem.i18n.localDate
 import com.echinese.core.model.LangCode
+import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.v2.DailySummaries
 import com.echinese.core.model.v2.Goal
 import com.echinese.core.platform.api.Clock
@@ -24,8 +26,8 @@ import kotlinx.datetime.minus
  * 「我的」v2（P24）的状态与计算。
  *
  * 数据：v2 的 goal / weeklyPlan / dailySummaries / scoreHistory / favorites；账号昵称与设置仍来自 v1
- * （AccountRepository / SettingsRepository）。当前时间用注入的 Clock，日期按设备时区算日历日；
- * 界面只渲染 [MeUiState]，不含任何仓库调用。
+ * （AccountRepository / SettingsRepository）；语言列表来自 v1 的 ConfigRepository（服务端 AppConfig）。
+ * 当前时间用注入的 Clock，日期按设备时区算日历日；界面只渲染 [MeUiState]，不含任何仓库调用。
  */
 
 /** 7 天柱状的一根：分钟数与「是不是今天」。 */
@@ -70,6 +72,10 @@ internal data class MeUiState(
     val curve: ScoreCurveUi = ScoreCurveUi(),
     val favorites: Int = 0,
     val settings: MeSettingsUi = MeSettingsUi(),
+    /** 服务端下发的可选界面语言 / 讲解语言与显示名（设置页语言列表）。 */
+    val uiLangs: List<LangCode> = AppConfig().uiLangs,
+    val explainLangs: List<LangCode> = AppConfig().explainLangs,
+    val langNames: Map<LangCode, String> = AppConfig().langNames,
 )
 
 /**
@@ -82,6 +88,7 @@ internal class MeModel(
     private val repos: RepositoriesV2,
     private val account: AccountRepository,
     private val settings: SettingsRepository,
+    private val config: ConfigRepository,
     private val clock: Clock,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
@@ -91,7 +98,8 @@ internal class MeModel(
         account.session,
         settings.settings,
         repos.study.favorites(),
-    ) { goal, session, prefs, favorites ->
+        config.config,
+    ) { goal, session, prefs, favorites, appConfig ->
         MeInput(
             goal = goal,
             displayName = session?.displayName.orEmpty(),
@@ -105,6 +113,7 @@ internal class MeModel(
                 reminderMinuteOfDay = prefs.reminderMinuteOfDay,
             ),
             favorites = favorites.size,
+            appConfig = appConfig,
         )
     }.mapLatest { input -> load(input) }.distinctUntilChanged()
 
@@ -134,6 +143,9 @@ internal class MeModel(
             curve = curveUi(history, weekStart.minus(CURVE_DAYS, DateTimeUnit.DAY), today),
             favorites = input.favorites,
             settings = input.prefs,
+            uiLangs = input.appConfig.uiLangs,
+            explainLangs = input.appConfig.explainLangs,
+            langNames = input.appConfig.langNames,
         )
     }
 
@@ -167,6 +179,7 @@ internal class MeModel(
         val guest: Boolean,
         val prefs: MeSettingsUi,
         val favorites: Int,
+        val appConfig: AppConfig,
     )
 
     /** 辅助请求失败按空数据降级；协程取消照常抛出，不吞掉。 */

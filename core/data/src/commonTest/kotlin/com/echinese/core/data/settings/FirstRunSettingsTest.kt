@@ -47,6 +47,36 @@ class FirstRunSettingsTest {
     }
 
     @Test
+    fun `配置里的新语言参与首次启动匹配`() {
+        val uiLangs = listOf(Langs.ID, Langs.EN, Langs.ZH, "th")
+        val settings = firstRunSettings("th", uiLangs = uiLangs)
+        assertEquals("th", settings.uiLang)
+        assertEquals("th", settings.explainLang)
+        assertEquals("th", firstRunSettings("th-TH", uiLangs = uiLangs).uiLang)
+    }
+
+    @Test
+    fun `uiLangs 不含系统语言时回退列表里的印尼语`() {
+        val settings = firstRunSettings("zh", uiLangs = listOf(Langs.ID, Langs.EN))
+        assertEquals(Langs.ID, settings.uiLang)
+        assertEquals(Langs.ID, settings.explainLang)
+    }
+
+    @Test
+    fun `uiLangs 不含印尼语时回退第一个`() {
+        val settings = firstRunSettings("zh", uiLangs = listOf(Langs.EN, "th"))
+        assertEquals(Langs.EN, settings.uiLang)
+        assertEquals(Langs.EN, settings.explainLang)
+    }
+
+    @Test
+    fun `uiLangs 为空时仍回退印尼语`() {
+        val settings = firstRunSettings("en", uiLangs = emptyList())
+        assertEquals(Langs.ID, settings.uiLang)
+        assertEquals(Langs.ID, settings.explainLang)
+    }
+
+    @Test
     fun `系统语言以外的默认值保持不变`() {
         val base = UserSettings(currentCourseId = "hsk1", skinId = "sky", dataSaver = true)
         val settings = firstRunSettings("zh", base)

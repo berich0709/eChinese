@@ -1,7 +1,9 @@
 package com.echinese.feature.profile.me
 
+import com.echinese.core.data.mock.MockConfigRepository
 import com.echinese.core.data.mock.mockRepositories
 import com.echinese.core.model.Langs
+import com.echinese.core.model.config.AppConfig
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -19,7 +21,7 @@ class MeModelTest {
     @Test
     fun `聚合目标本周记录曲线收藏与设置`() = runTest {
         val v1 = mockRepositories(clock)
-        val model = MeModel(meRepositories(), v1.account, v1.settings, clock, TEST_ZONE)
+        val model = MeModel(meRepositories(), v1.account, v1.settings, v1.config, clock, TEST_ZONE)
         val state = model.state.first()
 
         assertTrue(state.loaded)
@@ -43,7 +45,7 @@ class MeModelTest {
     @Test
     fun `没有目标时目标与考试日期为空`() = runTest {
         val v1 = mockRepositories(clock)
-        val model = MeModel(meRepositories(goal = null), v1.account, v1.settings, clock, TEST_ZONE)
+        val model = MeModel(meRepositories(goal = null), v1.account, v1.settings, v1.config, clock, TEST_ZONE)
         val state = model.state.first()
 
         assertTrue(state.loaded)
@@ -55,7 +57,7 @@ class MeModelTest {
     @Test
     fun `设置写回 v1 设置流`() = runTest {
         val v1 = mockRepositories(clock)
-        val model = MeModel(meRepositories(), v1.account, v1.settings, clock, TEST_ZONE)
+        val model = MeModel(meRepositories(), v1.account, v1.settings, v1.config, clock, TEST_ZONE)
 
         model.selectUiLang(Langs.EN)
         assertEquals(Langs.EN, v1.settings.settings.value.uiLang)
@@ -69,6 +71,24 @@ class MeModelTest {
         assertFalse(v1.settings.settings.value.hapticsOn)
         model.selectReminderMinute(null)
         assertNull(v1.settings.settings.value.reminderMinuteOfDay)
+    }
+
+    @Test
+    fun `语言列表随 AppConfig 变化`() = runTest {
+        val v1 = mockRepositories(clock).copy(
+            config = MockConfigRepository(
+                AppConfig(
+                    uiLangs = listOf(Langs.ID, "th"),
+                    explainLangs = listOf(Langs.EN, "th"),
+                    langNames = mapOf(Langs.ID to "Bahasa Indonesia", Langs.EN to "English", "th" to "ไทย"),
+                ),
+            ),
+        )
+        val state = MeModel(meRepositories(), v1.account, v1.settings, v1.config, clock, TEST_ZONE).state.first()
+
+        assertEquals(listOf(Langs.ID, "th"), state.uiLangs)
+        assertEquals(listOf(Langs.EN, "th"), state.explainLangs)
+        assertEquals("ไทย", state.langNames["th"])
     }
 
     @Test

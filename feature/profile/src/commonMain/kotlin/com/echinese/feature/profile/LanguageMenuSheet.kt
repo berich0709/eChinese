@@ -29,7 +29,7 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.Langs
+import com.echinese.core.model.config.AppConfig
 
 /** 语言面板内的两级：菜单与某个子项的选项列表。 */
 private enum class LanguagePage(val titleKey: String) {
@@ -45,6 +45,9 @@ private enum class LanguagePage(val titleKey: String) {
  *
  * 选中后只把新值交给调用方写设置：面板不关闭，设置流回推后菜单上的当前值随之更新；
  * 界面语言变了以后，整个面板的文案由 App 根重新提供的 LocalStrings 立刻切换。
+ *
+ * 选项来自服务端 AppConfig：界面语言 [uiLangs]、讲解语言 [explainLangs]，显示名取 [langNames]；
+ * 列表里出现内置没有的语言（如 th）也能直接选，不再写死 id / en / zh。
  */
 @Composable
 internal fun LanguageMenuSheet(
@@ -55,6 +58,9 @@ internal fun LanguageMenuSheet(
     onUiLang: (LangCode) -> Unit,
     onExplainLang: (LangCode) -> Unit,
     onPinyinDisplay: (String) -> Unit,
+    uiLangs: List<LangCode> = AppConfig().uiLangs,
+    explainLangs: List<LangCode> = AppConfig().explainLangs,
+    langNames: Map<LangCode, String> = AppConfig().langNames,
 ) {
     var page by remember { mutableStateOf(LanguagePage.Menu) }
     BottomSheet(onDismiss = onDismiss) {
@@ -63,6 +69,7 @@ internal fun LanguageMenuSheet(
                 uiLang = uiLang,
                 explainLang = explainLang,
                 pinyinDisplay = pinyinDisplay,
+                langNames = langNames,
                 onOpen = { page = it },
             )
 
@@ -71,6 +78,9 @@ internal fun LanguageMenuSheet(
                 uiLang = uiLang,
                 explainLang = explainLang,
                 pinyinDisplay = pinyinDisplay,
+                uiLangs = uiLangs,
+                explainLangs = explainLangs,
+                langNames = langNames,
                 onBack = { page = LanguagePage.Menu },
                 onUiLang = { lang ->
                     onUiLang(lang)
@@ -95,11 +105,12 @@ private fun LanguageMenu(
     uiLang: LangCode,
     explainLang: LangCode,
     pinyinDisplay: String,
+    langNames: Map<LangCode, String>,
     onOpen: (LanguagePage) -> Unit,
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
-    val values = languageMenuValues(uiLang, explainLang, pinyinDisplay, strings)
+    val values = languageMenuValues(uiLang, explainLang, pinyinDisplay, strings, langNames)
     EText(
         text = strings[LanguagePage.Menu.titleKey],
         style = TextStyles.H2,
@@ -185,6 +196,9 @@ private fun LanguageOptions(
     uiLang: LangCode,
     explainLang: LangCode,
     pinyinDisplay: String,
+    uiLangs: List<LangCode>,
+    explainLangs: List<LangCode>,
+    langNames: Map<LangCode, String>,
     onBack: () -> Unit,
     onUiLang: (LangCode) -> Unit,
     onExplainLang: (LangCode) -> Unit,
@@ -214,17 +228,17 @@ private fun LanguageOptions(
     Spacer(Modifier.height(t.spacing.sm))
     Column(verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
         when (page) {
-            LanguagePage.UiLang -> LANGUAGES.forEach { lang ->
+            LanguagePage.UiLang -> uiLangs.filter { it.isNotBlank() }.distinct().forEach { lang ->
                 OptionRow(
-                    label = languageName(lang, strings),
+                    label = languageName(lang, langNames),
                     selected = lang == uiLang,
                     onClick = { onUiLang(lang) },
                 )
             }
 
-            LanguagePage.ExplainLang -> LANGUAGES.forEach { lang ->
+            LanguagePage.ExplainLang -> explainLangs.filter { it.isNotBlank() }.distinct().forEach { lang ->
                 OptionRow(
-                    label = languageName(lang, strings),
+                    label = languageName(lang, langNames),
                     selected = lang == explainLang,
                     onClick = { onExplainLang(lang) },
                 )
@@ -268,13 +282,13 @@ internal fun languageMenuValues(
     explainLang: LangCode,
     pinyinDisplay: String,
     strings: Strings,
+    langNames: Map<LangCode, String> = AppConfig().langNames,
 ): LanguageMenuValues = LanguageMenuValues(
-    uiLang = languageName(uiLang, strings),
-    explainLang = languageName(explainLang, strings),
+    uiLang = languageName(uiLang, langNames),
+    explainLang = languageName(explainLang, langNames),
     pinyinDisplay = strings[PinyinDisplay.from(pinyinDisplay).labelKey],
 )
 
-private val LANGUAGES = listOf(Langs.ID, Langs.EN, Langs.ZH)
 private val MENU_ROW_GAP = 2.dp
 private val MENU_CHEVRON = 18.dp
 

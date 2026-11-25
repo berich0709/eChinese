@@ -147,6 +147,9 @@ internal fun MeScreen(
                     onUiLang = onUiLang,
                     onExplainLang = onExplainLang,
                     onPinyinDisplay = onPinyinDisplay,
+                    uiLangs = state.uiLangs,
+                    explainLangs = state.explainLangs,
+                    langNames = state.langNames,
                 )
 
                 MeSheet.Sound -> SoundSheet(
@@ -321,7 +324,7 @@ private fun MeMenu(state: MeUiState, nav: Navigator, onOpen: (MeSheet) -> Unit) 
         MenuRow(
             icon = EIcons.Globe,
             label = s["profile.me.row.language"],
-            value = languageName(state.settings.uiLang, s),
+            value = languageName(state.settings.uiLang, state.langNames),
             onClick = { onOpen(MeSheet.Language) },
         )
         MenuRow(

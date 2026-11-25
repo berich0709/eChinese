@@ -36,7 +36,6 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.Langs
 import com.echinese.core.model.account.LearningGoal
 
 /** 2×2 统计卡：连续天数、累计 XP、已掌握词、累计学习时长。 */
@@ -196,12 +195,13 @@ internal fun goalText(goal: LearningGoal, strings: Strings): String {
     }
 }
 
-/** 语言在选项和行值里显示各自的本地名。 */
-internal fun languageName(lang: LangCode, strings: Strings): String = when (lang) {
-    Langs.ID -> strings["profile.lang.id"]
-    Langs.EN -> strings["profile.lang.en"]
-    Langs.ZH -> strings["profile.lang.zh"]
-    else -> lang
+/**
+ * 语言在选项和行值里显示服务端下发的本地名（config.langNames）；没有时显示语言代码本身。
+ * 名称由数据决定，界面不再内置 id / en / zh 三行文案——服务端加语言只加一条配置。
+ */
+internal fun languageName(lang: LangCode, langNames: Map<LangCode, String>): String {
+    val name = langNames[lang]
+    return if (name.isNullOrBlank()) lang else name
 }
 
 private val STAT_ICON = 26.dp

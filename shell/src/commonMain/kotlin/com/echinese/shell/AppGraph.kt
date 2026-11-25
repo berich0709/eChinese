@@ -2,8 +2,12 @@ package com.echinese.shell
 
 import com.echinese.core.data.ai.MockAiService
 import com.echinese.core.data.api.AiService
+import com.echinese.core.data.api.AppConfigRepository
+import com.echinese.core.data.api.ConfigApi
+import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.RepositoriesV2
+import com.echinese.core.data.api.UiStringsRepository
 import com.echinese.core.data.mock.MockLocalProgress
 import com.echinese.core.data.progress.DbLocalProgress
 import com.echinese.core.data.progress.OverlayCourseRepository
@@ -14,9 +18,12 @@ import com.echinese.core.data.mock.MockCourseRepository
 import com.echinese.core.data.mock.MockContentApi
 import com.echinese.core.data.content.CachedPaperRepository
 import com.echinese.core.data.content.CachedCourseRepository
+import com.echinese.core.data.config.CachedAppConfig
+import com.echinese.core.data.config.CachedUiStrings
 import com.echinese.core.data.content.v2.CachedCourseRepositoryV2
 import com.echinese.core.data.content.v2.CachedSyllabusRepository
 import com.echinese.core.data.content.v2.MockContentApiV2
+import com.echinese.core.data.mock.v2.MockConfigApi
 import com.echinese.core.data.mock.v2.MockSpeechRepository
 import com.echinese.core.data.settings.DbResumeStore
 import com.echinese.core.data.mock.MockResumeStore
@@ -41,6 +48,7 @@ import com.echinese.core.data.mock.demoRepositories
 import com.echinese.core.data.mock.demoContentVersion
 import com.echinese.core.data.content.resetContentCacheIfChanged
 import com.echinese.core.data.mock.mockRepositories
+import com.echinese.core.model.config.AppConfig
 import com.echinese.core.platform.api.PlatformServices
 import com.echinese.engine.scoring.api.PendingScoreService
 import com.echinese.engine.scoring.api.ScoringEngine
@@ -48,6 +56,9 @@ import com.echinese.engine.scoring.rules.pending.MockPendingScoreService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import com.echinese.engine.scoring.rules.builtInRules
 import com.echinese.engine.step.api.StepCatalog
 import com.echinese.engine.lesson.LessonRuntime
@@ -68,6 +79,8 @@ class AppGraph(
     mode: DataSourceMode = DataSourceMode.Mock,
     /** 本地数据库驱动（Android 壳传 AndroidSqliteDriver）；为 null 时全部用内存 Mock（截图测试、预览）。 */
     driver: SqlDriver? = null,
+    /** 配置 / 文案接口（Y-01）：默认演示实现；测试可注入带新语言（th）的配置。 */
+    configApi: ConfigApi = MockConfigApi(),
 ) {
     /** 演示与正式模式启动时必须先登录；单测用的 Mock 模式直接进入（整机截图测试不受影响）。 */
     val requireLogin: Boolean = mode != DataSourceMode.Mock
@@ -85,6 +98,18 @@ class AppGraph(
     private val v2Courses = CachedCourseRepositoryV2(v2Content, db)
     /** 学习记录存储：演示数据工具与学习仓库共用同一个实例（DemoSeed 直接写库，仓库通过 observe 刷新）。 */
     private val v2Store: StudyStore = db?.let(::DbStudyStore) ?: MemoryStudyStore()
+    /**
+     * 服务端配置与界面文案（Y-01）：先读本机缓存（kv 表），再拉远端并写回。
+     * ui.strings.<lang> 与 app.config 都不在 StudyStore.clear() 清空的学习记录范围内，清进度不丢语言。
+     */
+    val uiStrings: UiStringsRepository = CachedUiStrings(configApi, v2Store, appScope)
+    val appConfig: AppConfigRepository = CachedAppConfig(configApi, v2Store)
+    /** v1 的 ConfigRepository 是 StateFlow：由 appConfig 的冷流转成应用级热流，页面照旧 collect。 */
+    private val appConfigState: StateFlow<AppConfig> =
+        appConfig.config.stateIn(appScope, SharingStarted.Eagerly, AppConfig())
+    private val configRepository: ConfigRepository = object : ConfigRepository {
+        override val config: StateFlow<AppConfig> = appConfigState
+    }
     /** zone 用 LocalStudyRepository 的默认值（设备时区）：shell 不直接依赖 kotlinx-datetime。 */
     private val v2Study = LocalStudyRepository(v2Store, v2Courses, v2Syllabus, platform.clock)
     val v2: RepositoriesV2 = RepositoriesV2(
@@ -116,6 +141,9 @@ class AppGraph(
             courses = V2CourseBridge(local.courses, v2, platform.clock),
             learning = AttemptBridge(local.learning, v2.study, platform.clock),
             papers = V2PaperBridge(local.papers, v2),
+            // B-02 / Y-01：Tab、语言、皮肤、客服渠道统一由服务端 AppConfig 下发。
+            // Mock 仓库保留给单测（MockConfigRepository）；壳里的实例改成 appConfig 的适配。
+            config = configRepository,
         )
         val local = db ?: return@run withV2(base)
         // 演示包内容更新后，清掉手机上旧的内容缓存（学习进度不受影响）

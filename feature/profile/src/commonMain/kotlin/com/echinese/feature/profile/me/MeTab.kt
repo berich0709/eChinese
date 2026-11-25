@@ -6,27 +6,34 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.echinese.core.data.api.AccountRepository
+import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.RepositoriesV2
 import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.platform.api.Clock
+import com.echinese.feature.profile.LocalConfigRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
  * 「我的」Tab 的 v2 页面（P24）：目标、本周记录、提分曲线、周报、收藏与设置。
  *
  * 只依赖 [RepositoriesV2] 的 v2 数据；昵称与设置仍来自 v1 的 [AccountRepository] / [SettingsRepository]。
- * 本卡先不注册到 Plugins.tabs（V-19 统一切换），由截图测试直接渲染 [Root]。
+ * 设置页的语言列表来自服务端配置（Y-01）：优先用构造参数 [config]，没有时取 App 根提供的
+ * [LocalConfigRepository]（Plugins 注册行不能改），再没有就用内置 AppConfig 默认值。
  */
 class MeTab(
     private val repos: RepositoriesV2,
     private val account: AccountRepository,
     private val settings: SettingsRepository,
     private val clock: Clock,
+    private val config: ConfigRepository? = null,
 ) : TabEntry {
     override val type = "me"
     override val labelKey = "profile.me.tab"
@@ -39,7 +46,12 @@ class MeTab(
 
     @Composable
     override fun Root(nav: Navigator) {
-        val model = remember(repos, account, settings, clock) { MeModel(repos, account, settings, clock) }
+        // remember 无条件执行，保证组合槽位顺序稳定；配置仓库优先用构造参数。
+        val fallback = remember { StaticConfigRepository() }
+        val repository = config ?: LocalConfigRepository.current ?: fallback
+        val model = remember(repos, account, settings, clock, repository) {
+            MeModel(repos, account, settings, repository, clock)
+        }
         val state by model.state.collectAsState(MeUiState())
         val scope = rememberCoroutineScope()
         MeScreen(
@@ -54,4 +66,9 @@ class MeTab(
             onReminderMinute = { minute -> scope.launch { model.selectReminderMinute(minute) } },
         )
     }
+}
+
+/** 没有 App 根与构造参数时（预览 / 单测）的内置配置：语言列表就是 AppConfig 默认的三语。 */
+private class StaticConfigRepository : ConfigRepository {
+    override val config: StateFlow<AppConfig> = MutableStateFlow(AppConfig())
 }

@@ -22,6 +22,7 @@ import com.echinese.feature.account.onboarding.LocalOnboardingStore
 import com.echinese.feature.account.onboarding.OnboardingGate
 import com.echinese.feature.account.onboarding.OnboardingStep
 import com.echinese.feature.profile.LocalAppProgress
+import com.echinese.feature.profile.LocalConfigRepository
 import com.echinese.shell.nav.NavHost
 import com.echinese.shell.nav.NavState
 import com.echinese.shell.tabs.fallbackTab
@@ -46,6 +47,12 @@ fun App(
     val settings by graph.repos.settings.settings.collectAsState()
     val session by graph.repos.account.session.collectAsState()
     val config by graph.repos.config.config.collectAsState()
+    // Y-01：服务端可下发某种语言的覆盖表（也可以是内置没有的新语言）。先发缓存再拉远端，
+    // 没有缓存 / 断网时是空表，Strings 用内置三语按 id → en 回退。
+    val overrides by graph.uiStrings.strings(settings.uiLang).collectAsState(emptyMap())
+    val strings = remember(settings.uiLang, overrides) {
+        Strings(settings.uiLang, Plugins.strings, overrides)
+    }
     // 契约 v2：设定过目标就算「已开始」（v1 本机进度保留兼容）；新用户只自动进目标页，
     // 快速测试与结果页由目标页（GoalPlanEntry）自己串起来。
     val v1Progress by graph.localProgress.hasProgress.collectAsState()
@@ -119,8 +126,10 @@ fun App(
     CompositionLocalProvider(
         LocalAppProgress provides graph.localProgress,
         LocalOnboardingStore provides onboarding,
+        // v2「我的」页的设置面板通过环境取同一份 repos.config（Plugins 注册行不能改）。
+        LocalConfigRepository provides graph.repos.config,
     ) {
-        ETheme(tokens = Skins.byId(settings.skinId), strings = Strings(settings.uiLang, Plugins.strings), motion = motion, fontFamily = fontFamily, explainLang = settings.explainLang) {
+        ETheme(tokens = Skins.byId(settings.skinId), strings = strings, motion = motion, fontFamily = fontFamily, explainLang = settings.explainLang) {
             when {
                 showWelcome -> welcomeEntry!!.Content(Route.WelcomeRoute, welcomeNav)
                 gated -> loginEntry!!.Content(Route.LoginRoute("start"), loginNav)
