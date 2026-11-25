@@ -202,7 +202,7 @@ private object EmptySpeechRepository : SpeechRepository {
     override suspend fun appeal(assessmentId: String, charIndexes: List<Int>) = Unit
 }
 
-/** W-08：旧容器删除后，账号 / 设置直接构造 Mock（不再走已删除的 mockRepositories）。 */
+/** 账号 / 设置直接构造 Mock，不经过任何容器。 */
 internal fun mockAccount(clock: Clock): MockAccountRepository =
     MockAccountRepository(clock, Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")))
 

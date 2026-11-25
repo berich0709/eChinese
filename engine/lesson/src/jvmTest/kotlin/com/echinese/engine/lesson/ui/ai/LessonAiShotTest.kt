@@ -20,7 +20,6 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.echinese.core.data.api.AiService
 import com.echinese.core.data.api.DictionaryRepository
-import com.echinese.core.data.mock.MockLearningRepository
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionLevel
@@ -50,6 +49,7 @@ import com.echinese.engine.lesson.LessonHost
 import com.echinese.engine.lesson.LessonSession
 import com.echinese.engine.lesson.LessonStrings
 import com.echinese.engine.lesson.LocalLessonAi
+import com.echinese.engine.lesson.RecordingEvents
 import com.echinese.engine.lesson.ui.LessonScreen
 import com.echinese.engine.scoring.api.ScoringEngine
 import com.echinese.engine.scoring.rules.builtInRules
@@ -221,7 +221,7 @@ class LessonAiShotTest {
         lesson = Lesson("ai-04-shot", steps = listOf(step("1"), step("2"), step("3"), step("4"))),
         catalog = catalog,
         scoring = ScoringEngine(builtInRules()),
-        learning = MockLearningRepository(),
+        learning = RecordingEvents(),
         clock = FakeClock(),
         scope = CoroutineScope(Dispatchers.Unconfined),
     )

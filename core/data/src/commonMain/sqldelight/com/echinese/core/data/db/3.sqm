@@ -1,0 +1,2 @@
+-- v0.6（重构 W-09）：离线许可表没有正式使用者（权益走 EntitlementRepository 的 Mock / 内存实现），删表。
+DROP TABLE IF EXISTS license;

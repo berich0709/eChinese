@@ -18,7 +18,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.echinese.core.data.api.DictionaryRepository
-import com.echinese.core.data.mock.MockLearningRepository
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
@@ -43,6 +42,7 @@ import com.echinese.core.platform.fake.FakeRecorder
 import com.echinese.engine.lesson.LessonHost
 import com.echinese.engine.lesson.LessonSession
 import com.echinese.engine.lesson.LessonStrings
+import com.echinese.engine.lesson.RecordingEvents
 import com.echinese.engine.scoring.api.ScoringEngine
 import com.echinese.engine.scoring.rules.builtInRules
 import com.echinese.engine.step.api.OptionVisual
@@ -218,7 +218,7 @@ class LessonSectionsShotTest {
         lesson = lesson,
         catalog = catalog,
         scoring = ScoringEngine(builtInRules()),
-        learning = MockLearningRepository(),
+        learning = RecordingEvents(),
         clock = FakeClock(),
         scope = CoroutineScope(Dispatchers.Unconfined),
     )

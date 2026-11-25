@@ -4,8 +4,6 @@ import com.echinese.core.data.api.RedeemResult
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.account.UserSettings
 import com.echinese.core.model.config.AppConfig
-import com.echinese.core.model.learning.EventContext
-import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -74,23 +72,11 @@ class MockContainerTest {
     }
 
     @Test
-    fun 事件出口按顺序记录事件() = runTest {
-        val events = MockLearningRepository()
-        val first = LearningEvent("ev-1", 1_000, "answer", EventContext("lesson", "ls-1"))
-        val second = first.copy(id = "ev-2", atMs = 2_000)
-        events.record(first)
-        events.record(second)
-        assertEquals(listOf("ev-1", "ev-2"), events.events.map { it.id })
-    }
-
-    @Test
     fun 示例卷可读且换成任意id() = runTest {
         val paper = samplePaper()
         assertEquals(SAMPLE_PAPER_ID, paper.id)
         assertEquals(3, paper.sections.size)
         assertEquals("custom-paper", samplePaper("custom-paper").id)
-        // engine:exam 的夹具仍通过这层兼容壳取示例卷（W-06 迁移后删除）。
-        assertEquals(paper.id, mockRepositories(clock).papers.paper(SAMPLE_PAPER_ID).id)
     }
 
     @Test

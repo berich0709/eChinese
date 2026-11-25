@@ -11,10 +11,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * W-08 迁移：已经安装的 v0.5 数据库（schema 2）升级到 v0.6（schema 3）。
+ * W-08 / W-09 迁移：已经安装的 v0.5 数据库（schema 2）升级到当前 schema（4）。
  *
- * 旧容器专用的 download / learning_event / outbox / progress_overlay 表被删；
- * 学习记录 attempt、小数据 kv、离线许可 license、内容缓存 content_blob 保留，
+ * 旧容器专用的 download / learning_event / outbox / progress_overlay 表被删，离线许可 license 表随 W-09 删除；
+ * 学习记录 attempt、小数据 kv、内容缓存 content_blob 保留，
  * 内容缓存里只服务旧仓库的 v1 kind 被清掉（v2 缓存不受影响）。
  */
 class MigrationV2Test {
@@ -22,7 +22,7 @@ class MigrationV2Test {
     @Test
     fun `升级后学习记录与kv还在_旧表被删`() {
         val driver = legacyDatabase()
-        assertEquals(3L, EchineseDb.Schema.version)
+        assertEquals(4L, EchineseDb.Schema.version)
 
         EchineseDb.Schema.migrate(driver, 2, EchineseDb.Schema.version)
 
@@ -38,13 +38,13 @@ class MigrationV2Test {
         // 内容缓存：表保留；v1 kind 清掉，v2 缓存还在。
         assertEquals(1, db.contentBlobQueries.byKind("v2_lesson").executeAsList().size)
         assertTrue(db.contentBlobQueries.byKind("lesson").executeAsList().isEmpty())
-        // 离线许可表保留。
-        assertEquals(1, db.licenseQueries.all().executeAsList().size)
+        // 离线许可表随 W-09 删除（没有正式使用者）。
+        assertFalse(tableExists(driver, "license"), "license 应该被迁移删除")
         // 旧容器专用的表不存在；保留的表都存在。
         for (table in listOf("download", "learning_event", "outbox", "progress_overlay")) {
             assertFalse(tableExists(driver, table), "$table 应该被迁移删除")
         }
-        for (table in listOf("attempt", "kv", "content_blob", "license")) {
+        for (table in listOf("attempt", "kv", "content_blob")) {
             assertTrue(tableExists(driver, table), "$table 应该保留")
         }
         // 应用启动路径：设置仓库读到迁移前的 kv，学习记录仓库读到迁移前的作答。

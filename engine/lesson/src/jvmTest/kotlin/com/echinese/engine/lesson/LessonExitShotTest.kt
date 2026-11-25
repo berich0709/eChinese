@@ -17,7 +17,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.echinese.core.data.api.DictionaryRepository
-import com.echinese.core.data.mock.MockLearningRepository
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.DesignStrings
@@ -116,7 +115,7 @@ class LessonExitShotTest {
         ),
         catalog = catalog,
         scoring = ScoringEngine(builtInRules()),
-        learning = MockLearningRepository(),
+        learning = RecordingEvents(),
         clock = FakeClock(),
         scope = CoroutineScope(Dispatchers.Unconfined),
     )

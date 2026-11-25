@@ -1,8 +1,9 @@
 package com.echinese.engine.exam.session
 
 import androidx.compose.runtime.Composable
-import com.echinese.core.data.mock.MockLearningRepository
-import com.echinese.core.data.mock.mockRepositories
+import com.echinese.core.data.api.LearningEvents
+import com.echinese.core.data.mock.SAMPLE_PAPER_ID
+import com.echinese.core.data.mock.samplePaper
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.Registry
 import com.echinese.core.model.content.ScoringSpec
@@ -13,6 +14,7 @@ import com.echinese.core.model.exam.PaperScoring
 import com.echinese.core.model.exam.Section
 import com.echinese.core.model.ext.NavigationPolicy
 import com.echinese.core.model.ext.TimingPolicy
+import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.platform.fake.FakeClock
 import com.echinese.engine.scoring.api.ScoringEngine
 import com.echinese.engine.scoring.rules.builtInRules
@@ -87,12 +89,21 @@ internal fun testPaper(
 
 internal fun answer(value: String): JsonObject = JsonObject(mapOf("answer" to JsonPrimitive(value)))
 
-internal suspend fun examplePaper(): Paper = mockRepositories(FakeClock()).papers.paper("pp-hsk4-m1")
+internal suspend fun examplePaper(): Paper = samplePaper(SAMPLE_PAPER_ID)
 
-/** 一套测试夹具：会话 + 可断言的假仓库 / 可拨动的时钟。 */
+/** 测试内的事件出口：引擎只在作答 / 交卷时记录事件，断言用。 */
+internal class RecordingEvents : LearningEvents {
+    val events = mutableListOf<LearningEvent>()
+
+    override suspend fun record(event: LearningEvent) {
+        events += event
+    }
+}
+
+/** 一套测试夹具：会话 + 可断言的假事件出口 / 可拨动的时钟。 */
 internal class ExamHarness(
     val session: DefaultExamSession,
-    val learning: MockLearningRepository,
+    val learning: RecordingEvents,
     val clock: FakeClock,
 )
 
@@ -102,7 +113,7 @@ internal fun CoroutineScope.harness(
     timing: List<TimingPolicy> = com.echinese.engine.exam.timing.builtInTiming(),
     navigation: List<NavigationPolicy> = com.echinese.engine.exam.navigation.builtInNavigation(),
 ): ExamHarness {
-    val learning = MockLearningRepository()
+    val learning = RecordingEvents()
     val clock = FakeClock()
     val session = DefaultExamSession(
         paper = paper,

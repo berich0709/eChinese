@@ -3,7 +3,6 @@ package com.echinese.core.data.mock
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.EntitlementRepository
-import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.data.api.RedeemResult
 import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.model.EJson
@@ -13,24 +12,15 @@ import com.echinese.core.model.account.UserSettings
 import com.echinese.core.model.commerce.Entitlement
 import com.echinese.core.model.commerce.Offer
 import com.echinese.core.model.config.AppConfig
-import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 
 /**
- * 学习事件出口的内存实现：只把事件收进 [events]，供引擎单测断言。
- * 正式装配用 `AttemptRecorder`（事件 → 学习记录）；本类不实现任何仓库接口。
+ * 账号 / 设置 / 权益 / 配置的内存 Mock。学习事件出口由各测试自己的小 fake 实现（正式装配用
+ * `AttemptRecorder`）；本文件只保留仍被页面与 shell 使用的 Mock。
  */
-class MockLearningRepository : LearningEvents {
-    val events = mutableListOf<LearningEvent>()
-
-    override suspend fun record(event: LearningEvent) {
-        events += event
-    }
-}
-
 class MockAccountRepository(private val clock: Clock, initial: Session? = null) : AccountRepository {
     override val session = MutableStateFlow(initial)
     /** 原型里的备考目标：HSK 4，考试日 2027-03-12。 */

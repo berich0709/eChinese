@@ -2,7 +2,6 @@ package com.echinese.engine.lesson
 
 import androidx.compose.runtime.Composable
 import com.echinese.core.data.api.SpeechRepository
-import com.echinese.core.data.mock.MockLearningRepository
 import com.echinese.core.data.mock.v2.MockSpeechRepository
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.content.Lesson
@@ -78,7 +77,7 @@ class LessonSessionTest {
         scoring = ScoringSpec("exact", JsonObject(mapOf("answer" to JsonPrimitive(answer)))),
     )
     private val catalog = StepCatalog(listOf(FakeChoice, FakeCard), emptyList(), emptyList())
-    private val learning = MockLearningRepository()
+    private val learning = RecordingEvents()
 
     private fun TestScope.session(
         vararg steps: Step,

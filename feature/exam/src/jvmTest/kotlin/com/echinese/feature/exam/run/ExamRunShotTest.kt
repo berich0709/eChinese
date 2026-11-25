@@ -20,7 +20,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.echinese.core.data.mock.MockLearningRepository
 import com.echinese.core.data.mock.SAMPLE_PAPER_ID
 import com.echinese.core.data.mock.samplePaper as protocolSamplePaper
 import com.echinese.core.designsystem.components.text.EText
@@ -56,6 +55,7 @@ import com.echinese.engine.step.kit.OptionCard
 import com.echinese.engine.step.kit.OptionStyle
 import com.echinese.engine.step.stem.TextOption
 import com.echinese.feature.exam.ExamStrings
+import com.echinese.feature.exam.RecordingEvents
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -190,7 +190,7 @@ class ExamRunShotTest {
         val platform = fakePlatform()
         val choice = ShotChoice()
         val catalog = StepCatalog(listOf(choice), emptyList(), emptyList())
-        val runtime = ExamRuntime(catalog, ScoringEngine(builtInRules()), MockLearningRepository(), platform)
+        val runtime = ExamRuntime(catalog, ScoringEngine(builtInRules()), RecordingEvents(), platform)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val session = runtime.open(samplePaper(), practice = false, scope = scope)
         session.onResponse("pq1", "B")
