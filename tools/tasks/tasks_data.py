@@ -1620,6 +1620,37 @@ t(id="W-04", ms="M14", title="页面与 shell 切到唯一容器：不再引用�
   extra_allow=["feature/*/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/scan/**", "shell/src/commonTest/**", "shell/src/jvmTest/**"],
   accept=["./ci.sh rules / build / test / lint / scope 全 0；./ci.sh shot :shell W-04 0（整机截图不回退）", "grep 验收结果贴在报告里"])
 
+
+t(id="W-05", ms="M14", title="数据层直接实现唯一容器：播放、学习事件、查词、复习不再经过旧仓库", module=DATA, pkg="study", pre=["W-04"], registry_edit=True,
+  goal="把唯一容器里现在还靠旧容器填充的字段换成直接实现，做完后 AppGraph 构造 g.v2 不再读 repos（旧容器），旧容器只剩给 W-08 删除。行为不变。",
+  ctx=[WDOC,
+       "① play（PlayRepository）：新建 study/LessonAssembler.kt + study/PaperAssembler.kt，把 V2PlayBridge.kt（V2CourseBridge 里「播放 id → Lesson」的展开）和 V2PaperBridge.kt（PaperV2 → 播放协议 Paper 的 toV1Paper 转换）的逻辑搬过去，去掉对旧 CourseRepository / PaperRepository 的委托；一个类 ContentPlayRepository(courses: CourseRepositoryV2, syllabus, study, clock) : PlayRepository 实现 lesson(playId) / paper(paperId)；不认识的播放 id 返回 null。复习：PlayIds 加复习来源由 Claude 在契约里做——本卡用现有 PlayIds.items(\"review:due\" | \"review:wrong\", itemIds)：itemIds 从学习记录算（wrong = 最近一次答错且之后没答对的题；due = 掌握状态到期的考点对应的题，算法照 LocalStudyRepository.today() 里复习部分的取题），ReviewEntry 改为先算 itemIds 再 play.lesson(PlayIds.items(...))",
+       "② events（LearningEvents）：AttemptBridge 改名 AttemptRecorder，去掉旧 LearningRepository 委托，直接 : LearningEvents，把事件写成 Attempt 交给 study.record（现有转换逻辑不变）；查词 / 加入生词本等非作答事件：add_word 改成 study.setFavorite(考点 id)，其余只丢弃（后端联调时再定上报）",
+       "③ lookup（DictionaryRepository）：新建 syllabus/SyllabusLookup.kt : DictionaryRepository——lookup(char)：找 KnowledgePoint.Char（char 相同）给 pinyin / 释义（字考点没有释义时用以该字开头的最短词的释义），words = 含这个字的 Word 考点（最多 6 个，按级别、长度排序）；都没有返回 null",
+       "④ 快速测试：删 feature/exam quick/（QuickCheckEntry、QuickCheckLogic 及测试）和 Plugins 注册行；OnboardingGate 里 QuickCheckRoute 分支改为去目标页 GoalRoute(onboarding = true)（新流程：目标 → 课时播放器播快速测试卷 → 结果页，已在 v0.3 真机验证）；App.kt 注释同步",
+       "⑤ App.kt 里仍读 graph.repos.settings / account / config 的地方改为 graph.v2；DemoLogoutLogic 的 localProgress.clear() 改为 v2.demo?.clearAll() 或 study 的清空（看现有 DemoDataTools），AppGraph.localProgress 若无人再用就删",
+       "⑥ AppGraph：g.v2 改为直接构造（不再 contentRepos.copy(... repos.xxx)）：play = ContentPlayRepository(...)、events = AttemptRecorder(...)、lookup = SyllabusLookup(...)、account / settings / entitlements 直接 new 现在旧容器里用的实现（PersistentAccountRepository、DbSettingsRepository、MockEntitlementRepository，Mock 模式用 Mock 版）、config / strings 不变；LessonRuntime / ExamRuntime 照旧取 g.v2 字段；旧容器 repos 暂时保留（W-08 删），但不能再被 g.v2 引用",
+       "数据库与旧仓库实现、Mock 的删除不在本卡（W-08）"],
+  reqs=["①–⑥ 全部完成", "单测：ContentPlayRepository（整课 / 单环节 / 今日 / 题组 / 复习 / 试卷 / 未知 id）、AttemptRecorder（作答 → Attempt、add_word → 收藏）、SyllabusLookup（字、无字考点、无结果）、复习取题（due / wrong）",
+        "整机截图与基线一致；报告写明旧容器 repos 剩下谁在用（应只剩 AppGraph 自身构造与测试）"],
+  extra_allow=["core/data/src/**", "core/data/mock/**", "feature/*/src/**", "shell/src/**"],
+  accept=["./ci.sh rules / build / test / lint / scope 全 0；./ci.sh shot :shell W-05 0"], ui=False)
+
+t(id="W-08", ms="M14", title="删除旧容器与旧仓库实现、旧表（加迁移）、旧 Mock", module=DATA, pkg="", pre=["W-05"], registry_edit=True,
+  goal="W-05 之后旧容器 Repositories 已无人用。本卡删掉它和只服务它的接口、实现、Mock、数据库表，并为已安装的设备写迁移。",
+  ctx=[WDOC,
+       "删除接口（core/data api/Repositories.kt 只读，本卡显式允许）：data class Repositories、CourseRepository、PaperRepository、旧 LearningRepository（LearningEvents 保留，移到 RepositoriesV2.kt 已有）、DownloadRepository；保留并移动到 RepositoriesV2.kt：AccountRepository、SettingsRepository、EntitlementRepository、RedeemResult、ConfigRepository、DictionaryRepository；Repositories.kt 删空后删除文件",
+       "删除实现：content/CachedCourseRepository、CachedPaperRepository；progress/OverlayCourseRepository、DbLocalProgress（及 LocalProgress 接口若无人用）；learning/DbLearningRepository、LocalPractice、同步相关（MockSyncApi 等，若只服务旧事件）；study/V2PlayBridge.kt、V2PaperBridge.kt（逻辑已在 W-05 搬到 Assembler）；mock/MockContent.kt（旧课程 / 试卷 / 词典 Mock）、MockRemote.kt、MockLocalProgress、mockRepositories / demoRepositories；DownloadsRoute 若无页面就删（core/model route 只读，本卡显式允许）",
+       "数据库（sqldelight）：删除 ContentBlob.sq（若只缓存旧课程 / 试卷）、Download.sq、LearningEvent.sq、Outbox.sq（若只同步旧事件）、ProgressOverlay.sq；新增迁移 2.sqm（DROP TABLE IF EXISTS 对应表）；Kv.sq、Attempt.sq、License.sq（若仍用于权益）保留。先确认每张表的使用者再删",
+       "Mock 生成（core/data build.gradle.kts 的 generateMockJson，只读——不要改；Claude 会在 W-06 改成只编 core/data/mock）：本卡不动构建脚本",
+       "测试：删除只测旧实现的测试；MockRepositoriesTest 等改为测新容器或删除",
+       "AppGraph 删 repos 字段与旧装配；shell 测试里 mockRepositories(...) 的用法改为新容器"],
+  reqs=["删除并修好编译", "迁移：旧版本库升级后应用正常启动、学习记录（Attempt / kv）还在——写一个 sqldelight 迁移测试或 JVM 驱动的升级测试",
+        "验收：grep -rn 'data class Repositories\\b\\|CourseRepository\\b\\|PaperRepository\\b\\|DbLearningRepository\\|OverlayCourseRepository' --include='*.kt' 只剩 CourseRepositoryV2 相关命中；报告列删除清单与行数"],
+  extra_allow=["core/data/src/**", "core/data/mock/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/api/Repositories.kt", "core/data/src/commonMain/kotlin/com/echinese/core/data/api/RepositoriesV2.kt",
+               "core/model/src/commonMain/kotlin/com/echinese/core/model/route/Route.kt", "feature/*/src/**", "shell/src/**", "androidApp/src/main/kotlin/**"],
+  accept=["./ci.sh rules / build / test / lint / scope / size 全 0；./ci.sh shot :shell W-08 0"])
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
