@@ -222,6 +222,12 @@ class AppGraph(
     val pushToast: StateFlow<PushToast?> = _pushToast.asStateFlow()
 
     init {
+        // 崩溃上报（Z-11）：会话变化时同步用户 id；未登录传 null，平台实现按 guest 处理。
+        appScope.launch {
+            repos.account.session.collect { session ->
+                platform.crash.setUser(session?.userId)
+            }
+        }
         appScope.launch {
             combine(repos.account.session, platform.push.tokenChanges.onStart { emit("") }) { session, token ->
                 session to token

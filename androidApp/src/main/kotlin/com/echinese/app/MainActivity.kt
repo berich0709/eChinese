@@ -25,6 +25,7 @@ import com.echinese.app.platform.AndroidSounds
 import com.echinese.app.platform.AndroidReminders
 import com.echinese.app.platform.AndroidShare
 import com.echinese.app.platform.AndroidSocialSignIn
+import com.echinese.app.platform.BuglyCrashReporter
 import com.echinese.app.platform.FcmPushService
 import com.echinese.app.platform.ReminderNotification
 import com.echinese.core.data.db.DB_NAME
@@ -50,10 +51,15 @@ class MainActivity : ComponentActivity() {
     private val hapticsDelegate = lazy { AndroidHaptics(this) }
     private val haptics by hapticsDelegate
 
-    // 设备档位 / 网络状态与本地崩溃记录（P-12）；其余平台服务暂时仍用假实现（C-06 的契约）。
+    // 设备档位 / 网络状态与本地崩溃记录（P-12）、Bugly 上报（Z-11）；其余平台服务暂时仍用假实现（C-06 的契约）。
     private val deviceDelegate = lazy { AndroidDevice(this) }
     private val device by deviceDelegate
-    private val crashDelegate = lazy { AndroidCrashReporter(this) }
+    private val localCrashDelegate = lazy { AndroidCrashReporter(this) }
+    private val localCrash by localCrashDelegate
+    // BUGLY_APP_ID 为空时不初始化 Bugly，只保留本地崩溃记录（演示包 / 本机开发）。
+    private val crashDelegate = lazy {
+        BuglyCrashReporter(localCrash, enabled = BuildConfig.BUGLY_APP_ID.isNotBlank())
+    }
     private val crashReporter by crashDelegate
 
     // 每日学习提醒（P-11）：需要 Activity 才能请求 Android 13+ 的通知权限。
@@ -144,7 +150,7 @@ class MainActivity : ComponentActivity() {
                     online = online,
                     metered = metered,
                     appVersionCode = device.appVersionCode,
-                    recentCrashes = { crashReporter.recentCrashFiles().map { it.name } },
+                    recentCrashes = { localCrash.recentCrashFiles().map { it.name } },
                     // 实测入口：2 分钟后发一条测试提醒（权限未授予时先请求）。
                     testReminder = { reminders.scheduleTestIn() },
                 )
