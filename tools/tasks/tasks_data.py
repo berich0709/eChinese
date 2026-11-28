@@ -1724,6 +1724,20 @@ t(id="Z-14", ms="M15", title="LINE 图标（问老师 / 联系老师面板）", 
   extra_allow=["feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/home/**", "feature/learn/src/jvmTest/**", "feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/me/MeContactSheet.kt", "feature/profile/src/jvmTest/**"],
   accept=["截图：icon_line、home_ask_teacher、me_contact_sheet", "./ci.sh 六项 0"], ui=True)
 
+
+t(id="Z-15", ms="M15", title="「我的」页恢复「退出登录」（W-01 回归）", module=PRF, pkg="me", pre=["Z-14"],
+  goal="退出登录的入口原来在旧设置页 ProfileScreen，W-01 删旧页面时一起没了，现在 App 里无法退出账户。在「我的」页底部加回「退出登录」。",
+  ctx=[PDOC,
+       "已核对的数据链路（Claude 派卡前在代码里走过）：退出逻辑还在 feature/profile DemoLogoutLogic.kt——isDemoAccount(session)、signOutDemo(demo, account, saveProgress)；MeTab 构造已收 repos（含 repos.demo）和 account；文案键已在 ProfileStrings：profile.logout（退出登录）、profile.logout.demo.title / message / save / discard / cancel，三语齐全，直接用",
+       "退出后的去向：shell App.kt 在 requireLogin 且 session == null 时自动显示登录页（gated），不需要页面自己跳；页面只需在 signOut 后调用 nav.replaceAll(\"learn\") 清掉各 Tab 的返回栈，避免重新登录后回到旧页面",
+       "界面：MeScreen 菜单（学习提醒那组）下面、演示专区上面，加一行红字的「退出登录」（designsystem 的 MenuRow 或 OutlineButton，文字色用 tokens 的 bad）；没有会话时不显示",
+       "点击：演示账号 → 底部面板（designsystem BottomSheet）：标题、说明、两个按钮「保存进度并退出」「不保存，清空进度」+ 取消；其他账号 → 确认面板一个按钮「退出登录」+ 取消（文案复用 profile.logout 与 profile.logout.demo.cancel，不新增键）",
+       "MeScreen.kt 已 389 行（上限 400）：面板和按钮写在新文件 me/MeLogout.kt，MeScreen 只加一行调用；MeTab 把 account 与 repos.demo 传进去并在协程里执行 signOutDemo / account.signOut"],
+  reqs=["入口 + 两种面板 + 退出后清栈", "单测：演示账号选保存 → 只 signOut；选清空 → clearAll 后 signOut；普通账号直接 signOut；无会话不显示入口",
+        "截图：me_logout_row、me_logout_demo_sheet"],
+  extra_allow=["feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/DemoLogoutLogic.kt", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**"],
+  accept=["截图：me_logout_row、me_logout_demo_sheet", "./ci.sh 六项 0"], ui=True)
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册

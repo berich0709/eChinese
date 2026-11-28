@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iChinese（爱中文）体验报告</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+/* 布局：左侧固定目录 + 右侧阅读栏；窄屏目录收起到顶部 */
+:root{
+  --bg:#F4F6F5; --surface:#FFFFFF; --ink:#16211D; --muted:#5D6C66; --line:#DCE4E0;
+  --accent:#0D7F53; --accent-soft:#E0F2E9; --warn:#9A5A00; --warn-soft:#FFF1D2;
+  --font:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0F1513; --surface:#18201D; --ink:#E5EDE9; --muted:#9AA9A3; --line:#2A3631;
+  --accent:#55D3A2; --accent-soft:#16312A; --warn:#FFC566; --warn-soft:#2E2616; color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.75}
+a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+a:hover{text-decoration-thickness:2px}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1320px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line);font-size:13px;line-height:1.5}
+nav.toc .title{font-weight:900;font-size:15px;margin-bottom:12px}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 8px;border-radius:6px;word-break:normal}
+nav.toc a.l3{padding-left:20px;font-size:12px}
+nav.toc a:hover{background:var(--accent-soft);color:var(--accent)}
+main{padding:36px clamp(16px,4vw,56px) 80px;min-width:0}
+main>*{max-width:960px}
+h1{font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.3;margin:0 0 18px;text-wrap:balance}
+h2{font-size:23px;font-weight:900;margin:48px 0 14px;padding-top:14px;border-top:2px solid var(--ink);text-wrap:balance}
+h3{font-size:18px;font-weight:700;margin:32px 0 10px;text-wrap:balance}
+h4{font-size:15px;font-weight:700;margin:22px 0 8px}
+p,ul,ol{margin:0 0 12px}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+li>ul{margin:4px 0 0}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+blockquote{margin:0 0 18px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:14px}
+blockquote p{margin:4px 0}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:4px;word-break:break-all}
+strong{font-weight:700}
+.tbl{overflow-x:auto;margin:0 0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface);max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.6}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td{min-width:72px}
+figure{margin:4px 0 22px}
+figure img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
+figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:4px;margin-right:4px;vertical-align:1px}
+.tag.direct{background:var(--accent-soft);color:var(--accent)}
+.tag.snippet{background:var(--warn-soft);color:var(--warn)}
+.meta{font-size:12px;color:var(--muted);margin-bottom:24px}
+nav.toc summary{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  nav.toc{position:sticky;top:0;z-index:5;height:auto;padding:0 16px;border-right:0;border-bottom:1px solid var(--line);background:var(--bg)}
+  nav.toc .title{display:none}
+  nav.toc summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;padding:12px 0;font-weight:900;font-size:15px}
+  nav.toc summary::-webkit-details-marker{display:none}
+  nav.toc summary::after{content:"▾";color:var(--muted);transition:transform .2s}
+  nav.toc details[open] summary::after{transform:rotate(180deg)}
+  nav.toc .list{max-height:60vh;overflow:auto;padding-bottom:12px}
+  h1,h2,h3,h4{scroll-margin-top:56px}
+  main{padding-top:20px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="目录"><details id="toc" open><summary>目录</summary><div class="title">目录</div><div class="list"><a class="l2" href="#0-一页结论">0. 一页结论</a><a class="l2" href="#1-体验范围与方法">1. 体验范围与方法</a><a class="l2" href="#2-产品结构">2. 产品结构</a><a class="l2" href="#3-印尼语支持-重点">3. 印尼语支持（重点）</a><a class="l3" href="#3-1-界面-完整翻译-但有瑕疵">3.1 界面：完整翻译，但有瑕疵</a><a class="l3" href="#3-2-内容-几乎没有印尼语">3.2 内容：几乎没有印尼语</a><a class="l3" href="#3-3-唯一真正的印尼语能力-ai-小语">3.3 唯一真正的印尼语能力：AI 小语</a><a class="l3" href="#3-4-小结">3.4 小结</a><a class="l2" href="#4-课程-重点">4. 课程（重点）</a><a class="l3" href="#4-1-课程是什么样的">4.1 课程是什么样的</a><a class="l3" href="#4-2-课程详情页现在打不开-严重">4.2 课程详情页现在打不开（严重）</a><a class="l3" href="#4-3-其他课程相关观察">4.3 其他课程相关观察</a><a class="l2" href="#5-社区-重点">5. 社区（重点）</a><a class="l3" href="#5-1-社区里都是什么内容">5.1 社区里都是什么内容</a><a class="l3" href="#5-2-最活跃的讨论-老师在拿学分">5.2 最活跃的讨论：老师在拿学分</a><a class="l3" href="#5-3-学员视角">5.3 学员视角</a><a class="l3" href="#5-4-值得注意的功能">5.4 值得注意的功能</a><a class="l2" href="#6-ai-能力">6. AI 能力</a><a class="l3" href="#6-1-ai-出题-10-道里-5-道把正确答案判错">6.1 AI 出题：10 道里 5 道把正确答案判错</a><a class="l3" href="#6-2-ai-写作批改">6.2 AI 写作批改</a><a class="l2" href="#7-水平测试与考试">7. 水平测试与考试</a><a class="l3" href="#7-1-水平测试-质量是全平台最好的">7.1 水平测试：质量是全平台最好的</a><a class="l3" href="#7-2-考试">7.2 考试</a><a class="l2" href="#8-问题清单">8. 问题清单</a><a class="l2" href="#9-与调研中用户关注点的对照">9. 与调研中用户关注点的对照</a><a class="l2" href="#10-可借鉴与可避开">10. 可借鉴与可避开</a><a class="l2" href="#附-体验时留下的数据">附：体验时留下的数据</a></div></details></nav>
+<main>
+<div class="meta">由 iChinese体验报告-2026-11-28.md 生成 · 标记：<span class="tag direct">直</span>看到原文　<span class="tag snippet">摘</span>仅搜索摘要 · 所有链接在新标签页打开</div>
+<h1 id="ichinese-爱中文-体验报告-社区-课程与印尼语支持-2026-11-28">iChinese（爱中文）体验报告：社区、课程与印尼语支持（2026-11-28）</h1>
+<hr>
+<h2 id="0-一页结论">0. 一页结论</h2>
+<p><strong>iChinese 是什么</strong>：ichinese.cn 是语合中心体系下的全球中文学习平台。桌面版 App（v0.1.2）只是网站套了一个壳。它不是一款「学习 App」，而是一个大平台，学员、老师、机构都在上面：</p>
+<ul><li>课程超市：视频课、小班课、公开课</li><li>教材和题库</li><li>社区</li><li>约老师、班级和作业</li><li>考试：课程考试、AI 模考、HSK 官方模拟和正式考试</li><li>AI 助手「小语」</li></ul>
+<p><strong>本次重点的三项结论</strong></p>
+<div class="tbl"><table><thead><tr><th>重点</th><th>结论</th><th>一句话</th></tr></thead><tbody><tr><td>印尼语支持</td><td><strong>界面有，内容几乎没有</strong></td><td>界面全部翻译成了印尼语，但视频课、教材、题库、公开课里搜「印尼 / Indonesia」都没有结果。6 所印尼孔子学院的机构主页，课程数都是 0。只有 AI 小语能用流利的印尼语讲解</td></tr><tr><td>课程</td><td><strong>量大、官方，但是「录像课」，而且现在打不开</strong></td><td>以语合中心和高校录制的视频微课为主，比如厦门大学 145 节、每节约 6 分钟，用中文授课，有英、阿、俄、韩等语言的字幕版，没有印尼语版。登录状态下课程详情页一律报服务器 500 错误</td></tr><tr><td>社区</td><td><strong>是老师的社区，不是学员的社区</strong></td><td>最热的帖子是老师在拿继续教育学分、为评选拉票。学员需要的内容（比如汉字来源帖）几乎没人互动。「AI 讲这篇」「改写成我的等级」两个功能很实用</td></tr></tbody></table></div>
+<p><strong>其他发现</strong></p>
+<ul><li><strong>最强的是 AI 小语</strong>：用印尼语把「会 / 可以 / 能」讲得清清楚楚，主动接上了「印尼语里都是 bisa」这个难点，还引用了社区帖子、追加了练习题。</li><li><strong>最弱的是 AI 出题</strong>：10 道题里，我给出的 10 个答案在中文里全都说得通，系统判对 5 道，另外 5 道全是「另一种正确说法」被判错，还自动收进了错题本。这正好是调研里用户抱怨最多的「判分太严」「AI 内容出错」。</li><li><strong>水平测试质量好</strong>：题目像人工编写的，自适应出题，24 题出结果，包含口语题。但口语全部跳过也给了 4 级。</li><li><strong>AI 写作批改</strong>：大部分修改是对的，但有漏改，总评里还有一处自相矛盾的错误建议，讲解只用中文。</li></ul>
+<hr>
+<h2 id="1-体验范围与方法">1. 体验范围与方法</h2>
+<ul><li><strong>时间</strong>：2026-11-28。</li><li><strong>方式</strong>：在 macOS 上打开 iChinese 桌面版 v0.1.2（Electron 内核），用调试接口操控：逐页截图、读取页面文字、点击作答。</li><li><strong>账号</strong>：用户本人已登录的账号。</li><li><strong>界面语言</strong>：先用简体中文，中途切换到 Bahasa Indonesia 体验，之后切回中文。</li></ul>
+<p><strong>做过的操作</strong>（都写进了这个账号）：</p>
+<ul><li>向小语提问 1 次。</li><li>做完 1 套 AI 出的练习题（10 道），其中 5 道进了错题本。</li><li>做完水平测试，账号的学习画像被改成了 5 级。</li><li>提交了 1 篇 AI 写作批改。</li></ul>
+<p><strong>没有做的</strong>：</p>
+<ul><li>口语题（没有麦克风）、打电话和小语聊天。</li><li>AI 模考：5 级整卷，60 分钟，开始后计时不停，没有开考。</li><li>约老师、加入班级、HSK 正式报名。</li><li>发帖、点赞、评论。</li></ul>
+<hr>
+<h2 id="2-产品结构">2. 产品结构</h2>
+<figure><a href="img/01-today.jpg" target="_blank" rel="noopener"><img src="img/01-today.jpg" alt="今天页：开始清单、「现在最该做的」、为你推荐、今天认一个字" loading="lazy"></a><figcaption>今天页：开始清单、「现在最该做的」、为你推荐、今天认一个字</figcaption></figure>
+<div class="tbl"><table><thead><tr><th>模块</th><th>内容</th></tr></thead><tbody><tr><td>今天</td><td>新手开始清单（测水平、上试听课、加生词、问小语、定每周学多久）、「现在最该做的」（推荐做 HSK 短模拟）、为你推荐、今天认一个字</td></tr><tr><td>发现</td><td>活动、课程（视频课 / 小班课 / 公开课）、教材和资料、应用、机构和老师、本周热门、榜单、购物车和订单</td></tr><tr><td>社区</td><td>推荐 / 关注 / 同城、话题、热点、分类（学中文、HSK、口语、汉字、中国文化、留学、生活、教学）</td></tr><tr><td>课程</td><td>我在上的课、课表、作业、班级、1v1 和试听</td></tr><tr><td>练习</td><td>AI 出题、听说读写分项（听和读来自官方题库）、打电话（和小语聊天）、AI 写作批改、错题本</td></tr><tr><td>考试</td><td>课程考试、AI 考试（限时整卷）、HSK 官方模拟和正式考试（目前只有 1、2 级）</td></tr><tr><td>其他</td><td>水平测试、生词本、书架（教材和笔记，点词查义）、小语助手、成为老师（认证流程）</td></tr></tbody></table></div>
+<p><strong>设计上的特点</strong>：</p>
+<ul><li>文案很口语化、很体贴，比如「本周学了多少（不会催你打卡）」「5 秒就够」「想先逛逛？」。</li><li>大量「先说清楚」的提示，比如「AI 模拟不算正式成绩」「这些是平台上的书和老师，不是 HSK 官方指定的」。</li><li>有「阅读辅助」：可以给全部字或只给生词标拼音，可以点词查义。</li></ul>
+<hr>
+<h2 id="3-印尼语支持-重点">3. 印尼语支持（重点）</h2>
+<h3 id="3-1-界面-完整翻译-但有瑕疵">3.1 界面：完整翻译，但有瑕疵</h3>
+<figure><a href="img/02-id-today.jpg" target="_blank" rel="noopener"><img src="img/02-id-today.jpg" alt="切换到 Bahasa Indonesia 后的「今天」页：界面已翻译，推荐的仍是阿拉伯语字幕版课程" loading="lazy"></a><figcaption>切换到 Bahasa Indonesia 后的「今天」页：界面已翻译，推荐的仍是阿拉伯语字幕版课程</figcaption></figure>
+<ul><li>界面语言有 15 种，包括 Bahasa Indonesia、Tiếng Việt、ไทย。切换后网址变成 <code>/id/...</code>，导航、按钮、提示都换成了印尼语，翻译整体自然。</li><li><strong>人称不统一</strong>：同一个页面里既用正式的「Anda」（您），又用口语的「kamu」（你）。<ul><li>例如：「Semua kursus yang <strong>Anda</strong> ikuti」和「Kursus<strong>mu</strong> akan muncul di sini」。</li></ul></li><li><strong>部分筛选项没翻译</strong>：课程筛选里的「Audience」「Learning focus」「Support language」仍是英文。</li><li><strong>货币没本地化</strong>：价格在印尼语界面里显示人民币（CN¥0,00）。</li><li><strong>推荐不匹配</strong>：界面切到印尼语后，首页推荐的仍是「HSK 标准教程 4 级（阿拉伯语字幕版）」。</li></ul>
+<h3 id="3-2-内容-几乎没有印尼语">3.2 内容：几乎没有印尼语</h3>
+<div class="tbl"><table><thead><tr><th>搜索范围</th><th>「印尼」</th><th>「Indonesia」</th></tr></thead><tbody><tr><td>视频课</td><td>无结果</td><td>无结果</td></tr><tr><td>公开课</td><td>无结果</td><td>无结果</td></tr><tr><td>教材</td><td>无结果</td><td>无结果</td></tr><tr><td>课件和文件</td><td>无结果</td><td>无结果</td></tr><tr><td>题库</td><td>无结果</td><td>无结果</td></tr><tr><td>活动</td><td>无结果</td><td>无结果</td></tr><tr><td>应用</td><td>无结果</td><td>无结果</td></tr><tr><td>机构</td><td>6 所印尼孔子学院</td><td>无结果</td></tr><tr><td>小班课 / 老师</td><td>搜索不起作用，返回全部老师，没有一位标注会讲印尼语</td><td>同左</td></tr></tbody></table></div>
+<ul><li><strong>视频课的「支持语言」筛选里有 Indonesian</strong>，但实际选不上：点了之后仍显示「Pilih」（未选择），列表也没有变化。</li><li><strong>能看到的语言版本</strong>：课程标题里能看到的字幕或讲解版本有英语、阿拉伯语、俄语、法语、西班牙语、韩语，没有印尼语。</li><li><strong>6 所印尼孔子学院都是空壳</strong>：普华三语学校孔子课堂、巴陵康、丹戎布拉大学、哈山努丁大学、玛拉拿达基督教大学、玛琅国立大学，每一所的课程、活动、招聘、教学点都是 0。</li><li><strong>社区里的印尼元素</strong>：印尼本土竞品 Chinesia 的官方账号在发帖，为「金牌数字教材」评选拉票，点赞 2866。</li></ul>
+<figure><a href="img/03-course-catalog.jpg" target="_blank" rel="noopener"><img src="img/03-course-catalog.jpg" alt="视频课目录：筛选项有 Support language，列表里是韩语、阿拉伯语、俄语等版本" loading="lazy"></a><figcaption>视频课目录：筛选项有 Support language，列表里是韩语、阿拉伯语、俄语等版本</figcaption></figure>
+<h3 id="3-3-唯一真正的印尼语能力-ai-小语">3.3 唯一真正的印尼语能力：AI 小语</h3>
+<p>问：「Apa bedanya 会 dan 可以? Dalam bahasa Indonesia dua-duanya 'bisa', saya sering bingung.」（会和可以有什么区别？印尼语里两个都是 bisa，我常常搞混。）</p>
+<p>小语的回答（印尼语，约 9 秒）：</p>
+<ul><li>先肯定了这个母语难点：「Betul, dalam bahasa Indonesia dua-duanya jadi "bisa"…」（没错，在印尼语里两个都是 bisa……）。</li><li>然后分别讲：会 = 学会的能力（我会说汉语）；可以 = 允许、可以做（老师，我可以进来吗？这儿不可以停车）；还顺带讲了容易混淆的「能」。</li><li>引用了社区帖子「我会游泳 ≠ 我能游泳」和「教学参考」，标出了来源。</li><li>最后给出总结，提醒「这不是绝对规则」，并出了一道题让用户作答，答完可以帮着批改。</li><li>页面上有「换个说法」「检查我的回答」「再出 3 道练习」等后续按钮。</li></ul>
+<figure><a href="img/05-xiaoyu.jpg" target="_blank" rel="noopener"><img src="img/05-xiaoyu.jpg" alt="小语用印尼语讲「会 / 可以 / 能」" loading="lazy"></a><figcaption>小语用印尼语讲「会 / 可以 / 能」</figcaption></figure>
+<p><strong>问题</strong>：回答里同样混用了 Anda 和 kamu；有一个引用标号显示成了「13⁠」这样的乱码。</p>
+<h3 id="3-4-小结">3.4 小结</h3>
+<p>iChinese 的印尼语支持属于「<strong>界面翻译 + AI 现场讲解</strong>」：</p>
+<ul><li>没有专门为印尼学员做的课程、教材和题目，没有对照印尼语的语法讲解，也没有印尼人易错点。</li><li>印尼学员能用的成体系内容，只有中文授课的视频课和英文字幕版。</li><li>AI 生成内容的语言也不统一：练习题的解析是印尼语（这套题是在印尼语界面下生成的），写作批改的讲解却是中文。</li></ul>
+<hr>
+<h2 id="4-课程-重点">4. 课程（重点）</h2>
+<h3 id="4-1-课程是什么样的">4.1 课程是什么样的</h3>
+<ul><li><strong>来源</strong>：语合中心、厦门大学、天津职业技术师范大学等官方和高校机构，大量免费。</li><li><strong>形式</strong>：视频课（录播）、小班课和一对一（约老师，显示「CN¥0,00」）、公开课（直播讲座）。</li><li><strong>典型例子</strong>：厦门大学「汉语学习与考试系列课程」。<ul><li>3 级、145 节、共 1779 分钟，授课语言中文。</li><li>每节是一个约 6 分钟的语法或主题微课，比如「二和两」「量词」「结构助词的和得」「给的用法」。</li><li>课程分成 YCT 微课和 HSK 慕课几组。</li></ul></li><li><strong>标注</strong>：每门课都有等级（按三等九级）和「适合『考 HSK』」之类的标签。</li><li><strong>课程本质</strong>：是「课程目录 + 视频播放」，没有看到 eChinese 这种「课文 → 生词 → 语法 → 练习 → 小测」的互动课时结构，也没有看到课内练习和即时反馈。课后练习要到「练习」模块自己去做。</li></ul>
+<h3 id="4-2-课程详情页现在打不开-严重">4.2 课程详情页现在打不开（严重）</h3>
+<figure><a href="img/04-course-error.jpg" target="_blank" rel="noopener"><img src="img/04-course-error.jpg" alt="登录状态下打开任意课程详情页都报「出了点问题」" loading="lazy"></a><figcaption>登录状态下打开任意课程详情页都报「出了点问题」</figcaption></figure>
+<ul><li>登录状态下，从目录点进或直接打开任意课程详情页，都显示「出了点问题，页面没能加载出来」，参考编号 2261756540。中文和印尼语界面都一样。</li><li>调试日志显示服务器返回 <strong>HTTP 500</strong>，前端报 React 错误 #441。</li><li>同一个页面在<strong>未登录时可以正常打开</strong>（HTTP 200），能看到课程介绍、试看视频和课程大纲。</li><li>影响：已登录的学员没法看课程大纲，也没法报名，课程这一核心链路是断的。</li></ul>
+<h3 id="4-3-其他课程相关观察">4.3 其他课程相关观察</h3>
+<ul><li>首页和「为你推荐」反复推荐同两门「阿拉伯语字幕版」课程，和用户的界面语言、水平都不匹配。不过当时还没做水平测试。</li><li>课程目录的封面质量参差不齐，有些是纯文字 PPT 截图，有些是 AI 生成的占位图。</li><li>「本月 6 人在学」：推荐位上的热门课程学习人数很少。</li></ul>
+<hr>
+<h2 id="5-社区-重点">5. 社区（重点）</h2>
+<figure><a href="img/13-community-feed.jpg" target="_blank" rel="noopener"><img src="img/13-community-feed.jpg" alt="社区首页：推荐流里是老师参赛作品、评选拉票和机构宣传" loading="lazy"></a><figcaption>社区首页：推荐流里是老师参赛作品、评选拉票和机构宣传</figcaption></figure>
+<h3 id="5-1-社区里都是什么内容">5.1 社区里都是什么内容</h3>
+<p>推荐流前 20 帖，大致可以分成四类：</p>
+<ol><li><strong>「国际中文教育人工智能创新应用案例征集」参赛作品</strong>：「我的作品《……智能体》已上线，欢迎点击观看，感谢您的点赞支持！」，同类帖子很多。</li><li><strong>「2026 金牌评选」拉票帖</strong>：金牌课程、金牌教师、金牌数字教材、金牌合作伙伴。热门话题前 5 名全是评选相关（#我的金牌参评故事 172 篇等）。</li><li><strong>教师培训和继续教育</strong>：「加拿大国际中文本土教师培训系列课程」「国际中文教师职业技能培训」。</li><li><strong>少量学习内容</strong>：比如一篇讲「电」字来源的帖子，写得很好，但发出后 0 赞、0 评论。</li></ol>
+<h3 id="5-2-最活跃的讨论-老师在拿学分">5.2 最活跃的讨论：老师在拿学分</h3>
+<figure><a href="img/11-community-pd-post.jpg" target="_blank" rel="noopener"><img src="img/11-community-pd-post.jpg" alt="官方帖：发讲座截图可以累计继续教育学分，67 条评论大多在问「截图传不上去」" loading="lazy"></a><figcaption>官方帖：发讲座截图可以累计继续教育学分，67 条评论大多在问「截图传不上去」</figcaption></figure>
+<ul><li>官方「爱中文小管家」发帖：「老师们好，在本话题下发布《HSK3.0 考试改革解读》讲座观看截图……即可获得继续教育拓展课程学分累计！」，有 67 条评论。</li><li>评论大部分是「截图传不上去」「手机上怎么上传截图」「PPT 在哪下载」。技术支持回复「建议用电脑 Google 浏览器」，「中文 bot」回复「评论暂时无法发布图片，发帖可以带图」。</li><li>也就是说，社区目前的主要用途是<strong>教师培训的作业提交点</strong>，而且评论区连传图都不行。</li></ul>
+<h3 id="5-3-学员视角">5.3 学员视角</h3>
+<ul><li>学员发的内容很少，能看到的有「已经学完课程 HSK4.0」「我刚完成学前测评，估算等级 HSK 5，目标 HSK 5」这类系统自动生成的打卡帖。</li><li>印尼学员需要的内容几乎没有：HSK 经验、留学、找工作、学习伙伴，没有任何印尼语帖子。</li></ul>
+<h3 id="5-4-值得注意的功能">5.4 值得注意的功能</h3>
+<ul><li><strong>自动推断帖子的中文水平</strong>：在帖子上标「按帖子内容自动推断的中文水平：约 5 级」。</li><li><strong>每帖都有三个按钮</strong>：「AI 讲这篇」「改写成我的等级」「收进生词本」。</li><li><strong>改写成我的等级</strong>：把一篇英文写的「电」字来源帖改写成了 5 级水平的中文短文，长句拆短、换用简单词、事实全部保留，还注明「只给你看，原帖不会改」。这等于把任何社区内容都变成了分级读物。</li></ul>
+<figure><a href="img/12-rewrite.jpg" target="_blank" rel="noopener"><img src="img/12-rewrite.jpg" alt="「改写成我的等级」：英文帖改写成 5 级中文短文" loading="lazy"></a><figcaption>「改写成我的等级」：英文帖改写成 5 级中文短文</figcaption></figure>
+<ul><li><strong>AI 聚合相似帖子</strong>：比如「大家分享自己的汉语水平测评等级」「大家表达对中文的喜爱」，并标注「总结由 AI 生成」。</li><li><strong>社区内容会被小语引用</strong>：小语回答问题时引用了社区帖子「我会游泳 ≠ 我能游泳」。社区和 AI 是打通的。</li></ul>
+<hr>
+<h2 id="6-ai-能力">6. AI 能力</h2>
+<div class="tbl"><table><thead><tr><th>功能</th><th>表现</th><th>评价</th></tr></thead><tbody><tr><td>小语问答</td><td>用印尼语讲语法，照顾到母语难点，引用来源，追加练习</td><td><strong>很好</strong>，是全平台最强的印尼语能力</td></tr><tr><td>AI 出题（练习）</td><td>10 道题里 5 道「另一种正确说法」被判错，标「3 级」的题实际是 HSK 1 水平</td><td><strong>差</strong>，详见 6.1</td></tr><tr><td>AI 写作批改</td><td>逐句修改、分项评语、估计等级；但有漏改，有一处错误建议，讲解只用中文</td><td><strong>中等</strong>，详见 6.2</td></tr><tr><td>改写成我的等级</td><td>把英文帖改写成 5 级中文，忠于原意</td><td><strong>很好</strong></td></tr><tr><td>打电话（和小语口语对话）</td><td>需要麦克风，没有体验</td><td>—</td></tr></tbody></table></div>
+<h3 id="6-1-ai-出题-10-道里-5-道把正确答案判错">6.1 AI 出题：10 道里 5 道把正确答案判错</h3>
+<figure><a href="img/06-ai-practice-q3.jpg" target="_blank" rel="noopener"><img src="img/06-ai-practice-q3.jpg" alt="第 3 题：「昨天我买了一本书」被判错，解析给出不准确的「规则」" loading="lazy"></a><figcaption>第 3 题：「昨天我买了一本书」被判错，解析给出不准确的「规则」</figcaption></figure>
+<p>设置是「3 级 · 10 道题 · 可以看拼音和翻译」。我的作答和结果：</p>
+<div class="tbl"><table><thead><tr><th>题</th><th>我的答案</th><th>判定</th><th>实际情况</th></tr></thead><tbody><tr><td>我每天早上七点____。</td><td>起来</td><td>✗（标准：起床）</td><td>「七点起来」口语里完全正确</td></tr><tr><td>今天天气很____，我们去公园吧。</td><td>好</td><td>✓</td><td></td></tr><tr><td>排序：买了 / 昨天 / 我 / 一本书</td><td>昨天我买了一本书</td><td>✗（标准：我昨天买了一本书）</td><td>两种语序都对；解析里的「主语 + 时间 + 动词 + 宾语」是错误规则</td></tr><tr><td>他____汉语，也____英语。</td><td>说，说</td><td>✓</td><td></td></tr><tr><td>妹妹今年八____</td><td>岁</td><td>✓</td><td></td></tr><tr><td>你叫什么名字？——____</td><td>我叫王明</td><td>✓</td><td></td></tr><tr><td>我家有三____人</td><td>个</td><td>✗（标准：口）</td><td>「三个人」同样正确，也很常见</td></tr><tr><td>现在十点，我们____上课。</td><td>在</td><td>✗（标准：要）</td><td>「在上课」「要上课」都对，意思不同</td></tr><tr><td>请给我一____水，我很渴。</td><td>瓶</td><td>✗（标准：杯）</td><td>「一瓶水」完全正确</td></tr><tr><td>这本书很有意思，我____看。</td><td>想</td><td>✓</td><td></td></tr></tbody></table></div>
+<figure><a href="img/07-ai-practice-result.jpg" target="_blank" rel="noopener"><img src="img/07-ai-practice-result.jpg" alt="交卷：5 / 10，「加油，把错题再做一遍」，5 道「错题」已收进错题本" loading="lazy"></a><figcaption>交卷：5 / 10，「加油，把错题再做一遍」，5 道「错题」已收进错题本</figcaption></figure>
+<ul><li>结果：<strong>5 / 10</strong>，提示「加油，把错题再做一遍」。那 5 道其实没有答错的题被收进了错题本，学生会被引导去「改正」本来正确的说法。</li><li><strong>难度和等级对不上</strong>：标「3 级」，但「你叫什么名字」「妹妹八岁」「三口人」都是 HSK 1 的内容。</li><li><strong>解析太浅</strong>：只解释标准答案的意思，从来不说「你的答案为什么不行」。</li><li>作答过程中，页面右上角出现过一次「没保存上，会再试」。</li><li>虽然有「举报」按钮，但学生很难判断出是题目错了，大多会以为是自己错了。</li></ul>
+<h3 id="6-2-ai-写作批改">6.2 AI 写作批改</h3>
+<figure><a href="img/10-writing.jpg" target="_blank" rel="noopener"><img src="img/10-writing.jpg" alt="AI 写作批改：分项评语加逐句修改，估计「大约 4 级」" loading="lazy"></a><figcaption>AI 写作批改：分项评语加逐句修改，估计「大约 4 级」</figcaption></figure>
+<p><strong>题目本身的问题</strong>（AI 出题）：</p>
+<ul><li>题目要求「80—100 字」，提示却写「建议 250–600 字」，前后矛盾。</li><li>括号里本来该是母语翻译的地方，只是把中文题目又写了一遍。</li><li>官方写作题库在 5 级下是空的。</li></ul>
+<p><strong>我交的短文</strong>（96 字，故意放进印尼学生的典型错误）：</p>
+<blockquote><p>现在我的生活越来越方便了。以前我买东西要去商店，现在我可以买东西在网上。周末我要么看电影，要么跟朋友聊天用手机。但是我会不睡觉因为玩手机太晚。我妈妈说我玩手机太多，我觉得她是对。我的手机很旧了，所以我要一手机新。</p></blockquote>
+<div class="tbl"><table><thead><tr><th>原句中的错误</th><th>AI 的处理</th><th>评价</th></tr></thead><tbody><tr><td>买东西在网上</td><td>改成「在网上买东西」，说明了状语的位置</td><td>✓</td></tr><tr><td>跟朋友聊天用手机</td><td><strong>没有改</strong></td><td>✗ 漏改，应为「用手机跟朋友聊天」</td></tr><tr><td>我会不睡觉因为玩手机太晚</td><td>改成「我会因为玩手机太晚而不睡觉」</td><td>△ 语序改对了，但「会不睡觉」用词不当没指出，改后仍然别扭</td></tr><tr><td>她是对</td><td>改成「她是对的」，讲了「是……的」句式</td><td>✓</td></tr><tr><td>一手机新</td><td>改成「一部新手机」，讲了量词和形容词的位置</td><td>✓</td></tr></tbody></table></div>
+<ul><li><strong>总评里有一处错误</strong>：「否定词位置错误（『我不会不睡觉』应为『我会不睡觉』……）」。原文里根本没有「我不会不睡觉」，推荐的「我会不睡觉」也是错误的说法。</li><li>给出的「大约 4 级」，以及语法、用词、等级、内容四项分项评语，整体合理。</li><li><strong>讲解只用中文</strong>：讲解全部是中文，而且对 4 级学生用了「状语」「补语」这类术语；没有用印尼语讲解，也没有对照印尼语，而这几个错误恰恰都是印尼语的语序造成的。</li></ul>
+<hr>
+<h2 id="7-水平测试与考试">7. 水平测试与考试</h2>
+<h3 id="7-1-水平测试-质量是全平台最好的">7.1 水平测试：质量是全平台最好的</h3>
+<figure><a href="img/08-placement-question.jpg" target="_blank" rel="noopener"><img src="img/08-placement-question.jpg" alt="水平测试题目：词汇辨析，干扰项设计合理" loading="lazy"></a><figcaption>水平测试题目：词汇辨析，干扰项设计合理</figcaption></figure>
+<ul><li>题型覆盖词汇、语法、阅读、口语（朗读，需要录音），这次没有出听力题。</li><li>是自适应的：从「把」字句起步，难度逐步升到「何况」「以免」「完善」「珍惜」这一层，24 题就出了结果（上限 30 题）。</li><li><strong>题目质量高</strong>：没有出现两个选项都说得通的题，阅读短文自然，干扰项设计合理，很像人工编写的正式题。和 AI 出的练习题对比非常明显。</li><li>每道题都有「不知道」按钮，不鼓励瞎猜。</li></ul>
+<figure><a href="img/09-placement-result.jpg" target="_blank" rel="noopener"><img src="img/09-placement-result.jpg" alt="水平测试结果：5 级，分项给出等级；口语 0 / 4 仍判 4 级" loading="lazy"></a><figcaption>水平测试结果：5 级，分项给出等级；口语 0 / 4 仍判 4 级</figcaption></figure>
+<ul><li>结果给出总等级和一句能力描述（「能就广泛的话题讨论，借助工具读懂文章」），以及分项等级。</li><li><strong>问题</strong>：口语 4 题全部跳过（0 / 4），仍然被评为 4 级；听力这次没有测。测完后系统<strong>自动把学习画像改成了测出来的等级</strong>，没有询问用户。</li></ul>
+<h3 id="7-2-考试">7.2 考试</h3>
+<ul><li><strong>AI 考试</strong>：按当前等级生成整卷，5 级是听力 14 + 阅读 20 + 写作 11 道，共 45 题、60 分钟。说明里写清楚了「不算正式成绩」「断线可以回来接着答，但时间不停」「错题进错题本」。没有开考。</li><li><strong>HSK 官方考试</strong>：在桌面 App 里在线考，有效成绩单，可能需要手机当监考摄像头。目前只开放 1、2 级。模拟考页面显示「还没有可以做的模拟卷」。</li><li>首页「现在最该做的：做一套 HSK 短模拟」点进去是 HSK 页面，但那里没有可做的模拟卷，推荐指向了一个空页面。</li></ul>
+<hr>
+<h2 id="8-问题清单">8. 问题清单</h2>
+<div class="tbl"><table><thead><tr><th>严重度</th><th>问题</th><th>位置</th></tr></thead><tbody><tr><td>高</td><td>登录状态下课程详情页服务器 500，无法查看和报名</td><td>课程</td></tr><tr><td>高</td><td>AI 出题把正确的其他答案判错（10 道里 5 道），并收进错题本；解析里有错误规则</td><td>练习</td></tr><tr><td>中</td><td>印尼语内容为零；6 所印尼孔子学院主页是空的</td><td>发现</td></tr><tr><td>中</td><td>「Support language」筛选选不上</td><td>课程目录</td></tr><tr><td>中</td><td>首页「做 HSK 短模拟」指向没有模拟卷的页面</td><td>今天 / HSK</td></tr><tr><td>中</td><td>评论区不能发图片，而官方活动要求发截图</td><td>社区</td></tr><tr><td>中</td><td>写作批改有漏改和错误建议；写作题字数要求自相矛盾；5 级官方写作题库为空</td><td>写作</td></tr><tr><td>中</td><td>口语全部跳过仍评为 4 级；测完自动覆盖学习画像</td><td>水平测试</td></tr><tr><td>低</td><td>印尼语界面 Anda / kamu 混用；部分筛选项是英文；价格显示人民币</td><td>全局</td></tr><tr><td>低</td><td>AI 生成内容的讲解语言不统一（练习是印尼语，写作是中文）</td><td>AI</td></tr><tr><td>低</td><td>AI 练习标 3 级，实际是 HSK 1 难度</td><td>练习</td></tr><tr><td>低</td><td>作答时出现「没保存上，会再试」</td><td>练习</td></tr><tr><td>低</td><td>在水平测试中途离开页面，桌面 App 卡死，需要强制退出</td><td>水平测试 / 桌面版</td></tr></tbody></table></div>
+<hr>
+<h2 id="9-与调研中用户关注点的对照">9. 与调研中用户关注点的对照</h2>
+<p>对照 <code>docs/research/user-feedback/竞品用户反馈调研-2026-11.md</code> 里用户最在意的内容问题：</p>
+<div class="tbl"><table><thead><tr><th>用户关注</th><th>iChinese 的表现</th></tr></thead><tbody><tr><td>母语讲解缺失、只到初级</td><td>界面有印尼语；<strong>内容没有</strong>；只有小语能现场用印尼语讲</td></tr><tr><td>答错不知道为什么</td><td>小语讲得好；AI 练习的解析只解释标准答案；写作批改逐句说明理由</td></tr><tr><td>正确的其他答案被判错</td><td><strong>严重</strong>：AI 练习 10 道里 5 道</td></tr><tr><td>AI 生成内容出错</td><td>AI 出题和写作批改都出现了错误；水平测试（看起来是人工编写的）没有发现问题</td></tr><tr><td>学了不会用</td><td>课程以语法微课为主，场景化内容少；社区「改写成我的等级」可以把真实内容变成读物</td></tr><tr><td>和 HSK / HSK 3.0 对得上</td><td>课程标「适合考 HSK」；有 HSK 3.0 改革讲座；正式考试在线可考（1、2 级）；HSK 模拟卷暂时没有</td></tr><tr><td>声调和发音反馈</td><td>水平测试和打电话需要录音，这次没体验到</td></tr><tr><td>付费、扣费信任</td><td>看到的内容都是免费，没有碰到付费墙</td></tr><tr><td>游戏化和连续天数</td><td>刻意不做：「本周学了多少（不会催你打卡）」</td></tr><tr><td>社区</td><td>有，但目前是老师和机构的社区，学员很少</td></tr></tbody></table></div>
+<hr>
+<h2 id="10-可借鉴与可避开">10. 可借鉴与可避开</h2>
+<p><strong>可借鉴</strong></p>
+<ol><li><strong>AI 讲解对照学生的母语</strong>：小语主动接上「印尼语里都是 bisa」，这正是 eChinese「印尼人易错点」的思路，可以在答错讲解、语法卡里做成固定能力。</li><li><strong>「改写成我的等级」</strong>：把任意中文内容变成分级读物。这和用户夸得最多的「分级故事」是同一种需求，而且边际成本很低。</li><li><strong>帖子 / 内容自动标等级、一键收进生词本</strong>：让所有内容都带上「对你来说难不难」的信息。</li><li><strong>水平测试的做法</strong>：自适应出题、有「不知道」选项、分项给等级、包含口语。题目看起来是人工编写的，质量明显高于 AI 出题。</li><li><strong>体贴的文案</strong>：「不会催你打卡」「AI 模拟不算正式成绩」「这些不是 HSK 官方指定的」。把边界讲清楚，能建立信任。</li></ol>
+<p><strong>可避开</strong></p>
+<ol><li><strong>AI 出题不加人工把关、只认一个答案</strong>：这是 iChinese 现在最大的内容质量问题，也正好是用户在所有竞品里骂得最多的一点。</li><li><strong>界面翻译 ≠ 本地化</strong>：界面有印尼语但内容没有，学员还是用不起来。</li><li><strong>平台太大，学员找不到主线</strong>：今天、发现、社区、课程、练习、考试、书架、小语……新学员面对的是一个超市，而不是一条学习路径。</li><li><strong>社区先被老师和机构占满</strong>：活动、评选、学分让社区变成了教师圈，学员的声音进不来。</li><li><strong>测完自动改用户设置、推荐指向空页面</strong>：这些细节会损耗信任。</li></ol>
+<hr>
+<h2 id="附-体验时留下的数据">附：体验时留下的数据</h2>
+<ul><li>截图：本目录 <code>img/</code>。</li><li>体验对账号的影响：小语对话 1 次；AI 练习 1 套，其中 5 道进了错题本；水平测试 1 次，学习画像改成了 5 级；AI 写作批改 1 篇；侧栏「常用」里多了水平测试、练习、生词本、写作四个入口。</li></ul>
+</main>
+</div>
+<script>
+(function(){
+  var toc=document.getElementById("toc"), narrow=window.matchMedia("(max-width:900px)");
+  function sync(){ if(narrow.matches) toc.removeAttribute("open"); else toc.setAttribute("open",""); }
+  sync();
+  narrow.addEventListener ? narrow.addEventListener("change",sync) : narrow.addListener(sync);
+  toc.addEventListener("click",function(e){ if(narrow.matches && e.target.tagName==="A") toc.removeAttribute("open"); });
+})();
+</script>
+</body>
+</html>

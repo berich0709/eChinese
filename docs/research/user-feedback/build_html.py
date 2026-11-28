@@ -1,14 +1,14 @@
-"""把 竞品用户反馈调研-2026-11.md 转成带目录、链接可点击的 HTML。
+"""把调研 Markdown 转成带目录、链接可点击的 HTML。
 
-用法：python3 build_html.py   （在本目录运行，输出同名 .html）
-只支持本文档用到的 Markdown 子集：标题、段落、列表（含一层嵌套）、表格、引用、分隔线、粗体、行内代码、链接。
+用法：python3 build_html.py [文件.md]   （不传参数时转换本目录的 竞品用户反馈调研-2026-11.md，输出同名 .html）
+只支持这些文档用到的 Markdown 子集：标题、段落、列表（含一层嵌套）、表格、引用、分隔线、粗体、行内代码、链接、单独成行的图片。
 """
 import html
 import re
 import sys
 from pathlib import Path
 
-SRC = Path(__file__).with_name("竞品用户反馈调研-2026-11.md")
+SRC = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).with_name("竞品用户反馈调研-2026-11.md")
 OUT = SRC.with_suffix(".html")
 
 URL_RE = re.compile(r"https?://[^\s<>\"'，。；、）)]+[^\s<>\"'，。；、）).,;:!?]")
@@ -76,6 +76,13 @@ def convert(md: str):
             flush_para(); i += 1; continue
         if stripped == "---":
             flush_para(); out.append("<hr>"); i += 1; continue
+        im = re.fullmatch(r"!\[([^\]]*)\]\(([^)\s]+)\)", stripped)
+        if im:
+            flush_para()
+            alt, src = html.escape(im.group(1)), html.escape(im.group(2), quote=True)
+            out.append(f'<figure><a href="{src}" target="_blank" rel="noopener"><img src="{src}" alt="{alt}" loading="lazy"></a>'
+                       f"<figcaption>{alt}</figcaption></figure>")
+            i += 1; continue
         m = re.match(r"^(#{1,4})\s+(.*)$", stripped)
         if m:
             flush_para()
@@ -141,7 +148,7 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>竞品用户反馈调研</title>
+<title>__TITLE__</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
 <style>
 /* 布局：左侧固定目录 + 右侧阅读栏；窄屏目录收起到顶部 */
@@ -185,6 +192,9 @@ th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;verti
 th{background:var(--accent-soft);font-weight:700;white-space:nowrap}
 tr:last-child td{border-bottom:0}
 td{min-width:72px}
+figure{margin:4px 0 22px}
+figure img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
+figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:4px;margin-right:4px;vertical-align:1px}
 .tag.direct{background:var(--accent-soft);color:var(--accent)}
 .tag.snippet{background:var(--warn-soft);color:var(--warn)}
@@ -227,11 +237,14 @@ __BODY__
 
 
 def main():
-    body, toc = convert(SRC.read_text(encoding="utf-8"))
+    md = SRC.read_text(encoding="utf-8")
+    body, toc = convert(md)
+    h1 = re.search(r"^#\s+(.+)$", md, re.M)
+    title = re.split(r"[：:]", h1.group(1))[0].strip() if h1 else SRC.stem
     toc_html = "".join(
         f'<a class="l{lvl}" href="#{sid}">{html.escape(re.sub(r"[*`]", "", t))}</a>' for lvl, sid, t in toc
     )
-    page = PAGE.replace("__TOC__", toc_html).replace("__BODY__", body).replace("__SRC__", html.escape(SRC.name))
+    page = PAGE.replace("__TITLE__", html.escape(title)).replace("__TOC__", toc_html).replace("__BODY__", body).replace("__SRC__", html.escape(SRC.name))
     OUT.write_text(page, encoding="utf-8")
     n_links = page.count('target="_blank"')
     print(f"wrote {OUT.name}: {len(page)//1024} KB, {n_links} links", file=sys.stderr)
