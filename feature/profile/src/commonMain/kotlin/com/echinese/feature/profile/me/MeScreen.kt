@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.DemoDataTools
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.button.SmallButton
@@ -61,6 +62,8 @@ internal fun MeScreen(
     state: MeUiState,
     nav: Navigator,
     demo: DemoDataTools?,
+    account: AccountRepository,
+    onSignOut: (saveProgress: Boolean) -> Unit,
     onUiLang: (LangCode) -> Unit,
     onExplainLang: (LangCode) -> Unit,
     onPinyinDisplay: (String) -> Unit,
@@ -73,6 +76,7 @@ internal fun MeScreen(
     val t = LocalTokens.current
     val s = LocalStrings.current
     var sheet by remember { mutableStateOf<MeSheet?>(null) }
+    var logoutSheet by remember { mutableStateOf<LogoutSheet?>(null) }
     var demoBusy by remember { mutableStateOf<DemoAction?>(null) }
     var toast by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -126,6 +130,8 @@ internal fun MeScreen(
                 item(key = "me-week") { WeekCard(state) }
                 item(key = "me-curve") { CurveCard(state.curve) }
                 item(key = "me-menu") { MeMenu(state, nav, onOpen = { sheet = it }) }
+                // 退出登录：菜单下面、演示专区上面；没有会话时 MeLogoutRow 整行不渲染。
+                item(key = "me-logout") { MeLogoutRow(account, onOpen = { logoutSheet = it }) }
                 if (demoSectionVisible(demoTools)) {
                     item(key = "me-demo") {
                         DemoSection(
@@ -187,6 +193,7 @@ internal fun MeScreen(
                 )
             }
         }
+        MeLogoutSheet(kind = logoutSheet, onDismiss = { logoutSheet = null }, onSignOut = onSignOut)
         if (confirmClear) {
             ConfirmSheet(
                 title = s["profile.me.demo.clear_title"],
@@ -385,5 +392,5 @@ private const val DEFAULT_LEVEL = 1
 /** PointsRoute.kind：收藏筛选。 */
 private const val FAVORITE_KIND = "favorite"
 
-/** 学习 Tab 的 id（StudyTab.type）：清空记录后回到新用户流程。 */
-private const val LEARN_TAB = "learn"
+/** 学习 Tab 的 id（StudyTab.type）：清空记录 / 退出登录后清掉各 Tab 的返回栈。 */
+internal const val LEARN_TAB = "learn"

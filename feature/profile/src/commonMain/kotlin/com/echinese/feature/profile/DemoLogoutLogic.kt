@@ -25,3 +25,19 @@ internal suspend fun signOutDemo(
     if (!saveProgress) demo?.clearAll()
     account.signOut()
 }
+
+/**
+ * 「我的」页唯一的退出入口：演示账号按 [saveProgress] 决定清空 / 保留本机学习记录，
+ * 其他账号（手机号、邮箱、机构）直接退出登录。清空与退出都在调用方的协程里执行。
+ */
+internal suspend fun signOutAccount(
+    demo: DemoDataTools?,
+    account: AccountRepository,
+    saveProgress: Boolean,
+) {
+    if (isDemoAccount(account.session.value)) {
+        signOutDemo(demo, account, saveProgress)
+    } else {
+        account.signOut()
+    }
+}

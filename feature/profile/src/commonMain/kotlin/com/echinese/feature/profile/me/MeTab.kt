@@ -19,6 +19,7 @@ import com.echinese.core.platform.api.Clock
 import com.echinese.core.platform.api.Links
 import com.echinese.core.platform.api.NoopLinks
 import com.echinese.feature.profile.LocalConfigRepository
+import com.echinese.feature.profile.signOutAccount
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -62,6 +63,14 @@ class MeTab(
             state = state,
             nav = nav,
             demo = repos.demo,
+            account = account,
+            // 退出登录：演示账号按是否保存进度清空本机记录，其他账号直接退出；完成后清各 Tab 的返回栈。
+            onSignOut = { saveProgress ->
+                scope.launch {
+                    signOutAccount(repos.demo, account, saveProgress)
+                    nav.replaceAll(LEARN_TAB)
+                }
+            },
             links = links,
             onUiLang = { lang -> scope.launch { model.selectUiLang(lang) } },
             onExplainLang = { lang -> scope.launch { model.selectExplainLang(lang) } },
