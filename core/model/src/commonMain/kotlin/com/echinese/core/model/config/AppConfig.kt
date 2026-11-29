@@ -11,12 +11,10 @@ import kotlinx.serialization.json.JsonObject
 @Serializable
 data class AppConfig(
     /**
-     * 底部 Tab 的 type 与顺序。默认「学习 / 考试 / 班级 / 我的」：
-     * 班级只对机构学员可见（由 TabEntry.visible 过滤），练习不再作为 Tab（内容已归位到学习、考试、我的）。
-     * AI 老师 Tab（type = "ai"）已移出构建，设计保留（git 标签 ai-module-v1）。
+     * 底部 Tab 的 type 与顺序。默认「学习 / 口语 / 探索 / 考试 / 我的」（sop/16 §7.3）：
+     * 练习不再作为 Tab——复习进学习路径，词汇 / 拼音 / 汉字在探索，题型练习在考试。未注册的 type 会被 planTabs 跳过。
      */
-    // 过渡：practice 在新 Tab（speak / explore）上线后由 shell 删除注册即自动消失；未注册的 type 会被 planTabs 跳过
-    val tabs: List<String> = listOf("learn", "speak", "explore", "practice", "exam", "me"),
+    val tabs: List<String> = listOf("learn", "speak", "explore", "exam", "me"),
     /**
      * 按学习目的调整 Tab 顺序（sop/16 §7.3）：键 = Purpose，值 = 该目的下的 Tab 顺序；没有该目的时用 [tabs]。
      * 例：职场把 speak 放第二、exam 放第四。

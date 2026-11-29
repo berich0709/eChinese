@@ -28,15 +28,16 @@ class TabPlanTest {
     private fun types(tabs: List<TabEntry>): List<String> = tabs.map { it.type }
 
     @Test
-    fun `默认配置是学习 练习 备考 我的`() {
-        // 默认列表里还有尚未注册的新 Tab（speak / explore），planTabs 按已注册的过滤，现阶段仍是 4 个
+    fun `默认配置是学习 口语 探索 考试 我的`() {
+        // 练习不在默认配置里：即使注册了也不显示（sop/16 §7.3）
         val config = AppConfig().tabs
-        val expected = listOf("learn", "practice", "exam", "me")
+        val expected = listOf("learn", "speak", "explore", "exam", "me")
+        val withNewTabs = registered + FakeTab("speak") + FakeTab("explore")
 
-        assertEquals(expected, types(planTabs(registered, config, orgStudent)))
-        assertEquals(expected, types(planTabs(registered, config, personalStudent)))
-        assertEquals(expected, types(planTabs(registered, config, null)))
-        assertTrue(planTabs(registered, config, orgStudent).none { it.type == "class" || it.type == "ai" })
+        assertEquals(expected, types(planTabs(withNewTabs, config, orgStudent)))
+        assertEquals(expected, types(planTabs(withNewTabs, config, personalStudent)))
+        assertEquals(expected, types(planTabs(withNewTabs, config, null)))
+        assertTrue(planTabs(withNewTabs, config, orgStudent).none { it.type == "class" || it.type == "ai" })
     }
 
     @Test
