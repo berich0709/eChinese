@@ -1769,7 +1769,7 @@ t(id="RV-02", ms="M16", title="新 Tab「探索」：词汇（考纲，按级别
        "Mock：core/data/mock/content/points-hsk3.json 现有 3 个 Topic（T-3-自我介绍 等）；给 HSK 3 的 13 个词按语义补 topicIds（吃饭 / 购物 / 交通 / 自我介绍；没有的 Topic 在文件里补，id 形如 T-3-xxx，三语标题）",
        "文案表 ExploreStrings（prefix explore.），三语；注册行加到 Plugins.strings"],
   reqs=["ExploreTab + 三个子页 + 词汇分组与进度 + 拼音表搬回 + 汉字表", "Mock topicIds", "单测：分组（含「其他」）、进度计数、级别切换", "截图：explore_words、explore_words_group、explore_pinyin、explore_hanzi"],
-  extra_allow=["feature/practice/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**", "core/data/mock/content/points-hsk3.json", "core/data/src/commonTest/**"],
+  extra_allow=["feature/practice/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**", "core/data/mock/content/points-hsk3.json", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
   accept=["截图：explore_words、explore_words_group、explore_pinyin、explore_hanzi", "./ci.sh 六项 0"], ui=True)
 
 t(id="RV-03", ms="M16", title="新 Tab「口语」：跟读与情景对话（按话题），AI 自由对话预留入口", module=LRN, pkg="speak", pre=["RV-01"], registry_edit=True,
