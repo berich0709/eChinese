@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
 /**
  * V-20 / RV-01：repos Tab 的整机截图与内容断言。
  *
- * - tabBarNew：默认配置 + 考级目的（学习 / 考试 / 我的）的文案与顺序，截图 tabs_default；
+ * - tabBarNew：默认配置 + 考级目的（学习 / 考试 / 探索 / 口语 / 我的）的文案与顺序，截图 tabs_default；
  * - learnTabShowsScoreAndToday：学习首页有预计分数卡（P05）与今天卡；
  * - prepTabShowsScoreAndParts：考试首页有预计分数与听 / 读 / 写分项；
  * - meTabShowsGoalAndReport：我的页有目标卡与本周周报入口。
@@ -56,16 +56,21 @@ class TabsShotTest {
             tabOrderFor(AppConfig(), graph.repos.study.goal().value?.purposes.orEmpty()),
             graph.repos.account.session.value,
         )
-        assertEquals(listOf("learn", "exam", "explore", "me"), planned.map { it.type }, "考级目的下显示 4 个 Tab")
+        assertEquals(
+            listOf("learn", "exam", "explore", "speak", "me"),
+            planned.map { it.type },
+            "考级目的下显示 5 个 Tab",
+        )
         assertEquals(
             listOf(
                 strings["learn.tab"],
                 strings["exam.prep.tab"],
                 strings["explore.tab"],
+                strings["speak.tab"],
                 strings["profile.me.tab"],
             ),
             tabLabels(),
-            "Tab 栏按考级目的的顺序显示 4 个文案",
+            "Tab 栏按考级目的的顺序显示 5 个文案",
         )
         onRoot().captureRoboImage("build/outputs/roborazzi/tabs_default.png")
 
@@ -116,7 +121,7 @@ class TabsShotTest {
         val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        openTab(3)
+        openTab(4)
 
         waitForText(strings["profile.me.goal.title"])
         waitForText(strings["profile.me.row.report"])

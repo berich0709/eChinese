@@ -47,6 +47,7 @@ class SettingsLanguageShotTest {
         thai["learn.tab"],
         thai["exam.prep.tab"],
         thai["explore.tab"],
+        thai["speak.tab"],
         thai["profile.me.tab"],
     )
 
