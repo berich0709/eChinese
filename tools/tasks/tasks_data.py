@@ -1738,6 +1738,72 @@ t(id="Z-15", ms="M15", title="「我的」页恢复「退出登录」（W-01 回
   extra_allow=["feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/DemoLogoutLogic.kt", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**"],
   accept=["截图：me_logout_row、me_logout_demo_sheet", "./ci.sh 六项 0"], ui=True)
 
+
+# ---------------- M16 产品革新：学 / 练 / 考（docs/sop/16-产品革新-学练考.md，11-29 产品负责人：「可以先这么修改，问卷加上，3 类人不同内容、底层模块一样、后端按人群给课程」） ----------------
+RVDOC = ("产品革新（sop/16，必读第 2、3、7 节）：Tab 改为 学习 / 口语 / 探索 / 考试 / 我的；一件事只在一个地方——分数只在考试，复习进学习路径，"
+         "词汇 / 拼音 / 汉字在探索，题型练习在考试；三类学习目的（考级 exam / 职场 work / 华裔 heritage）共用底层模块，由后端按目的给不同课程。"
+         "契约已由 Claude 加好：Goal.purposes + Purpose（core/model study/Plan.kt）、CourseSummary.track、CourseRepository.courseForLevel(level, purpose)、"
+         "Word.topicIds、AppConfig.tabs / tabsByPurpose。遇到卡的限制只能绕路时停下报告（preamble 第 5 条）。")
+
+t(id="RV-01", ms="M16", title="首次问卷：学习目的（最多 3 项）→ 目标；按目的取课程与 Tab 顺序", module=ACC, pkg="onboard", pre=["Z-15"], registry_edit=True,
+  goal="引导第一步问「为什么学中文？」（考级 / 留学、职场、华裔家庭，最多选 3 项，第一项为主），存进 Goal.purposes；之后的课程选择、学习首页、Tab 顺序都按主目的走。",
+  ctx=[RVDOC,
+       "已核对的数据链路：目标页 feature/account onboard/GoalPlanEntry → GoalPlanScreen → OnboardModel.save → repos.study.setGoal(Goal)；Goal 已有 purposes 字段。课程：所有页面用 repos.courses.courseForLevel(level) 取课（OnboardModel:62/73、StudyHomeModel:132、PrepModel:145、DrillsModel:155、ScoreModel:71、PaperReportModel:156、PracticeHomeModel:118、PointsModel:79/121、PointDetailModel:118）——本卡把它们都改成 courseForLevel(goal.level, Purpose.primary(goal.purposes))（goal 在这些 Model 里都已取到，没有 goal 的地方传 Purpose.EXAM）。Tab：shell App.kt:74 planTabs(registered, config.tabs, session)——改为 config.tabsByPurpose[Purpose.primary(goal?.purposes ?: emptyList())] ?: config.tabs（goal 在 App.kt:64 studyGoal 已有）",
+       "问卷页：新建 onboard/PurposeScreen.kt + PurposeEntry（路由 Route.GoalRoute(onboarding = true) 的第一步，不新增路由：GoalPlanScreen 顶部加步骤状态 step = purpose | goal，先显示问卷再显示目标；进度条 2 段）。三张卡片（图标 + 标题 + 一句说明），可多选最多 3，选第 4 个时提示；「继续」在没选时不可点。文案三语加到 OnboardStrings（onboard.purpose.title / subtitle / exam / exam_hint / work / work_hint / heritage / heritage_hint / limit）",
+       "「我的」页：目标行下面加「学习目的」行（显示主目的），点开同一个问卷（底部面板或复用页面），保存后 setGoal(goal.copy(purposes = …))",
+       "Mock 内容：core/data/mock/content/courses.json 现有 hsk3（track 空 = 通用）。本卡给它加 track: \"exam\"，并新增两门演示课 hsk3-work（track work，标题「HSK 3 职场中文」）、hsk3-heritage（track heritage，标题「HSK 3 华裔读写」），先复用 hsk3 的大纲文件（course-hsk3-work.json / course-hsk3-heritage.json 拷贝 course-hsk3.json，只改 id 与 title，课 id 不变）——真实差异化内容由后端 / 内容团队提供",
+       "老用户（goal.purposes 为空）：按 exam 处理，不强制补问卷；学习首页顶部给一个一次性提示「选择学习目的，获得更合适的课程」→ 问卷"],
+  reqs=["问卷 + 目标两步、「我的」里修改目的", "所有 courseForLevel 调用传主目的；Tab 顺序按目的", "Mock 三门课",
+        "单测：Purpose.primary；问卷最多 3 项；courseForLevel 按 track 选课与回退；tabsByPurpose 选择",
+        "截图：onboard_purpose（中文、印尼语各一张）、me_purpose_row"],
+  extra_allow=["feature/account/src/**", "feature/learn/src/**", "feature/exam/src/**", "feature/practice/src/**", "feature/profile/src/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonTest/**", "shell/src/jvmTest/**", "core/data/mock/content/**", "core/data/src/commonTest/**"],
+  accept=["截图：onboard_purpose_zh、onboard_purpose_id、me_purpose_row", "./ci.sh 六项 0"], ui=True)
+
+t(id="RV-02", ms="M16", title="新 Tab「探索」：词汇（考纲，按级别 → 主题组，带进度）/ 拼音 / 汉字", module=PRA, pkg="explore", pre=["RV-01"], registry_edit=True,
+  goal="照 Chinesia 的 Explore：顶部三个子页「词汇 / 拼音 / 汉字」。词汇来自 HSK 考纲（已定），按级别 → 主题组（Word.topicIds → Topic），每组显示已掌握 / 总数，点组进词列表，点词进词条（现有 PointRoute）。拼音：恢复 W-01 删掉的拼音表（git 历史 d75c1ed 的 feature/practice tools/pinyin/ 三个文件，按现在的名字搬回 explore/pinyin/）。汉字：按级别的字表（KnowledgePoint.Char），点字进字详情（已有笔顺卡）。",
+  ctx=[RVDOC,
+       "数据：repos.syllabus.points(level, PointKind.WORD / CHAR / TOPIC)、repos.study.knowledgeStates()（掌握状态，已有 pointStatus 逻辑在 practice points/PointsDomain.kt，可复用）；词没有 topicIds 时归入「其他」组（文案键 explore.words.other）",
+       "页头：级别切换（⇄，默认目标级别，可切 1–9 中有数据的级别）+ 本级进度「已掌握 x / 总 y」；Tab 图标用 EIcons 的 Book（没有就选最接近的并在报告说明）",
+       "注册：shell Plugins.tabs 加 ExploreTab(g.repos, g.platform.audio)，type = \"explore\"（AppConfig 默认已含）；PinyinChartEntry 作为 ScreenEntry 不需要——拼音是子页，不是独立页面",
+       "Mock：core/data/mock/content/points-hsk3.json 现有 3 个 Topic（T-3-自我介绍 等）；给 HSK 3 的 13 个词按语义补 topicIds（吃饭 / 购物 / 交通 / 自我介绍；没有的 Topic 在文件里补，id 形如 T-3-xxx，三语标题）",
+       "文案表 ExploreStrings（prefix explore.），三语；注册行加到 Plugins.strings"],
+  reqs=["ExploreTab + 三个子页 + 词汇分组与进度 + 拼音表搬回 + 汉字表", "Mock topicIds", "单测：分组（含「其他」）、进度计数、级别切换", "截图：explore_words、explore_words_group、explore_pinyin、explore_hanzi"],
+  extra_allow=["feature/practice/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**", "core/data/mock/content/points-hsk3.json", "core/data/src/commonTest/**"],
+  accept=["截图：explore_words、explore_words_group、explore_pinyin、explore_hanzi", "./ci.sh 六项 0"], ui=True)
+
+t(id="RV-03", ms="M16", title="新 Tab「口语」：跟读与情景对话（按话题），AI 自由对话预留入口", module=LRN, pkg="speak", pre=["RV-01"], registry_edit=True,
+  goal="照 Chinesia 的 AI Talk：顶部一张卡「AI 陪练」两个按钮（自由对话 / 情景对话）；下面按话题分组的情景对话列表（Teaching：话题 1 自我介绍 → 打招呼、介绍国籍……），按级别筛选。一期：情景对话 = 课里的对话课文 + 跟读（复用课时播放器，播放 id 用 PlayIds.lesson(lessonId, \"dialogue\")）；AI 自由对话按钮显示「即将上线」（AiService 接好后再开）。",
+  ctx=[RVDOC,
+       "数据：话题 = KnowledgePoint.Topic（repos.syllabus.points(level, TOPIC)）；话题下的对话 = 课程大纲里 dialogue 环节所属的课（CourseOutline → 单元 CourseUnit.topicIds（已有字段）→ 该单元里 sections 含 kind = dialogue 的课；单元没有 topicIds 时用单元标题当话题）",
+       "点对话 → nav.go(Route.LessonRoute(courseId, PlayIds.NODE, PlayIds.lesson(lessonId, \"dialogue\")))（与课页环节入口同一种写法，见 feature/learn lessonpage/CourseLessonEntry.kt:41）",
+       "AI 卡：两个按钮；自由对话 → Toast「即将上线」；情景对话 → 滚到列表",
+       "注册：Plugins.tabs 加 SpeakTab(g.repos, g.platform.clock)，type = \"speak\"；文案 SpeakStrings（prefix speak.）三语"],
+  reqs=["SpeakTab + 话题分组列表 + 级别筛选 + AI 卡", "单测：话题分组；截图：speak_home"],
+  extra_allow=["feature/learn/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
+  accept=["截图：speak_home", "./ci.sh 六项 0"], ui=True)
+
+t(id="RV-04", ms="M16", title="学习首页：去掉分数大卡；复习进入学习主线；课显示环节图标", module=LRN, pkg="study", pre=["RV-02", "RV-03"],
+  goal="学习首页只回答「下一步学什么」：顶部「级别 · 单元 ⇄」头（同 Chinesia）；「继续学习」；「今天」（复习 + 新课 + 题型练习三段，第三段只在考级目的且考期 8 周内出现）；单元课列表，**每课一行显示环节图标**（课文 / 生词 / 语法 / 练习 / 小测，已完成的变实心），复习作为单元末尾的一个节点（到期 + 错题合计 > 0 时显示「复习 n 题」）。分数大卡删掉，换成顶部一个小入口「预计 145 分 ›」→ 考试 Tab 的分数页。",
+  ctx=[RVDOC,
+       "现状：StudyHomeScreen.StudyHomeList 依次是 GoalBar、ScoreCard、TodayCard、ContinueCard、UnitCard、home-modules（feature/learn study/StudyHomeScreen.kt:108-131）；ScoreCard 在 StudyScoreTodayCards.kt",
+       "复习节点：数据用现有 ReviewItemSource（core/data study/ContentPlayRepository.kt 的 itemIds(\"due\" | \"wrong\")，ReviewEntry 已在用）；点了 → Route.ReviewRoute(\"due\")（ReviewEntry 已注册）",
+       "环节图标：LessonOutline.sections 的 kind → EIcons（与课页 CourseLessonScreen 的环节图标同一套，抽一个共享函数放 study/ 里，不要跨包引用 lessonpage 的私有函数——需要时把那个函数改成 internal 并挪到 study/ 或 learn 根包）",
+       "今天的第三段：TodayPlan 已有 drill 段；按 Purpose.primary(goal.purposes) != exam 或考期 > 8 周时在客户端过滤掉（后端以后按目的下发）"],
+  reqs=["按上述改 StudyHomeList", "单测：第三段出现条件；复习节点显示条件", "截图：study_home（考级）、study_home_work（职场：无题型段）"],
+  extra_allow=["feature/learn/src/**", "shell/src/jvmTest/**"],
+  accept=["截图：study_home、study_home_work", "./ci.sh 六项 0"], ui=True)
+
+t(id="RV-05", ms="M16", title="去掉「练习」Tab；考试 Tab 只管分数、题型练习、模考", module=EXF, pkg="prep", pre=["RV-04"], registry_edit=True,
+  goal="练习 Tab 的内容都有了新位置（今天 → 学习首页；复习 → 学习路径；知识库 / 收藏 → 探索与我的；词条页保留），本卡把它从注册表删掉；考试 Tab 去掉「最快提分 → 加入今天」和「考纲覆盖」（覆盖率属于学习进度，放到探索页头），只留：预计分数与分项、题型练习（按听 / 读 / 写分组）、模拟考试与报告；模考报告的「把这些加入今天」删掉（失分考点已自动进复习）。",
+  ctx=[RVDOC,
+       "shell Plugins.tabs 删 PracticeHomeTab 行（本卡允许删注册行）；feature/practice today/ 包里只被练习 Tab 用的文件删掉（PracticeHomeTab / Screen / Model / Strings 及测试）；points/（知识库、词条、收藏）保留——收藏入口在「我的」已有，词条从探索进",
+       "考试：feature/exam prep/PrepHomeScreen.kt 删 coverage 与 suggestion 两段、PrepPracticeCards 里对应卡片；PaperReportScreen 删「加入今天」按钮与 PaperReportModel 里的 weak 播放 id",
+       "AppConfig 默认 tabs 里的 practice 由 Claude 在合并后删除（契约），本卡不动 core/model"],
+  reqs=["删练习 Tab 与只属于它的代码", "考试页与报告页精简", "单测 / 截图随之更新：prep_home、paper_report"],
+  extra_allow=["feature/practice/src/**", "feature/exam/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonTest/**", "shell/src/jvmTest/**"],
+  accept=["截图：prep_home、paper_report", "./ci.sh 六项 0"], ui=True)
+
 # ---------------- 统一调整 ----------------
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
