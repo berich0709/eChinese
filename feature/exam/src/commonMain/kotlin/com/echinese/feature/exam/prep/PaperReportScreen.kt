@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.basic.MiniBar
-import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -37,12 +36,11 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.study.PaperResult
 
 /**
  * P23 模考报告：总分（估算）与和上次比、听 / 读 / 写三个分项的得分条、失分最多的考点
- * （点一行去 P19）、把薄弱考点对应的题加入今天立刻练、底部估算说明。
+ * （点一行去 P19）、底部估算说明。失分考点会自动进复习，这一页不再有「加入今天」。
  *
  * 整页只读 [PaperReportUiState]；点击只调 [Navigator]。
  */
@@ -173,7 +171,7 @@ private fun PartScoresCard(parts: List<ReportPartUi>) {
     }
 }
 
-/** 薄弱考点卡：失分最多的考点（点击去词条）+ 把对应的题加入今天。 */
+/** 薄弱考点卡：失分最多的考点（点击去词条）。 */
 @Composable
 private fun WeakPointsCard(state: PaperReportUiState, nav: Navigator) {
     val t = LocalTokens.current
@@ -200,15 +198,6 @@ private fun WeakPointsCard(state: PaperReportUiState, nav: Navigator) {
                         onClick = { nav.go(Route.PointRoute(point.pointId)) },
                     )
                 }
-                PrimaryButton(
-                    text = s["exam.prep.report_weak_action"],
-                    onClick = {
-                        val playId = state.weakPlayId ?: return@PrimaryButton
-                        nav.go(Route.LessonRoute(state.courseId, PlayIds.NODE, playId))
-                    },
-                    enabled = state.weakPlayId != null,
-                    modifier = Modifier.padding(top = t.spacing.xs),
-                )
             }
         }
     }

@@ -37,7 +37,7 @@ import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.model.syllabus.Skill
 
 /*
- * 备考首页（P20）与预计分数详情（P21）共用的卡片：分数卡、考纲覆盖、分项卡、模考列表、提分建议。
+ * 备考首页（P20）与预计分数详情（P21）共用的卡片：分数卡、分项卡、模考列表。
  * 颜色、圆角、字号只从 LocalTokens / TextStyles 取；文案只从 LocalStrings 取。
  */
 
@@ -208,7 +208,7 @@ internal fun scoreFooter(parts: List<PartUi>, passLine: Double?, strings: String
     return items.joinToString(strings["exam.prep.separator"])
 }
 
-/** 标题小行（分项练习 / 考纲覆盖 / 模考 / 近 4 周）。 */
+/** 标题小行（分项练习 / 模考）。 */
 @Composable
 internal fun SectionTitle(text: String) {
     val t = LocalTokens.current

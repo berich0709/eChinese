@@ -152,7 +152,6 @@ class PrepDemoContentTest {
         assertEquals(200.0, assertNotNull(report.result).total, 0.001)
         assertEquals(300.0, assertNotNull(report.comparison).previous, 0.001)
         assertEquals(-100, report.comparison.delta)
-        assertNotNull(report.weakPlayId)
         assertTrue(report.weakPoints.isNotEmpty())
     }
 

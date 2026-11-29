@@ -15,14 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.Chip
 import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.basic.ECard
-import com.echinese.core.designsystem.components.basic.MiniBar
-import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -32,7 +29,7 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 
 /*
- * 备考首页（P20）的分项练习、考纲覆盖、模考列表与最快提分卡。
+ * 备考首页（P20）的分项练习入口、模考列表与模考提示。
  * 颜色、圆角、字号只从 LocalTokens / TextStyles 取；文案只从 LocalStrings 取。
  */
 
@@ -71,52 +68,6 @@ internal fun DrillCards(parts: List<PartUi>, onOpen: () -> Unit) {
                 }
             }
         }
-    }
-}
-
-/** 考纲覆盖：词 / 语法 / 字三列，每列「掌握 x / 总数」+ 进度条。 */
-@Composable
-internal fun CoverageCard(rows: List<CoverageUi>) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    ECard(
-        modifier = Modifier.fillMaxWidth(),
-        radius = t.radii.xl,
-        padding = PaddingValues(horizontal = t.spacing.lg, vertical = t.spacing.lg),
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(t.spacing.md)) {
-            rows.forEach { row ->
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
-                    EText(
-                        text = s["exam.prep.coverage.${row.kind}"],
-                        style = TextStyles.Small,
-                        color = t.colors.muted,
-                        maxLines = 1,
-                    )
-                    EText(
-                        text = s.format("exam.prep.coverage_count", row.mastered, row.total),
-                        style = TextStyles.Title,
-                        color = t.colors.ink,
-                        maxLines = 1,
-                    )
-                    MiniBar(
-                        progress = row.fraction,
-                        height = 6.dp,
-                        color = coverageColor(row.kind),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun coverageColor(kind: String): Color {
-    val colors = LocalTokens.current.colors
-    return when (kind) {
-        "grammar" -> colors.blue
-        "chars" -> colors.gold
-        else -> colors.brand
     }
 }
 
@@ -231,41 +182,5 @@ internal fun MockTip(text: String) {
     ) {
         EText(text = text, style = TextStyles.Small, color = t.colors.muted)
     }
-}
-
-/** 「最快提分」建议卡：题型、题量、预计提分与「加入今天」；没有题时按钮置灰。 */
-@Composable
-internal fun SuggestionCard(suggestion: SuggestionUi, enabled: Boolean, onClick: () -> Unit) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    ECard(
-        modifier = Modifier.fillMaxWidth(),
-        background = t.colors.goldSoft,
-        borderColor = t.colors.goldSoft,
-        radius = t.radii.xl,
-        padding = PaddingValues(horizontal = t.spacing.lg, vertical = t.spacing.lg),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
-            EText(text = s["exam.prep.suggestion_title"], style = TextStyles.H2, color = t.colors.ink, maxLines = 1)
-            EText(text = suggestionText(suggestion, s), style = TextStyles.Body, color = t.colors.ink2)
-            PrimaryButton(
-                text = s["exam.prep.suggestion_action"],
-                onClick = onClick,
-                enabled = enabled,
-                modifier = Modifier.padding(top = t.spacing.xs),
-            )
-        }
-    }
-}
-
-/** 建议正文：「练「看图写汉字」10 题，预计 +6 分」；题型名缺失时回退到题型 id（内容数据）。 */
-internal fun suggestionText(suggestion: SuggestionUi, strings: Strings): String {
-    val name = suggestion.qtypeName[strings.lang].ifBlank { suggestion.qtypeId }
-    return strings.format(
-        "exam.prep.suggestion_body",
-        name,
-        suggestion.itemCount,
-        formatGain(suggestion.expectedGain),
-    )
 }
 

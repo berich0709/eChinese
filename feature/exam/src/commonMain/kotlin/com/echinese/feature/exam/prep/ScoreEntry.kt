@@ -12,7 +12,7 @@ import com.echinese.core.platform.api.Clock
 import kotlin.reflect.KClass
 
 /**
- * P21 预计分数详情（[Route.ScoreRoute]）：分项、题型正确率、考纲覆盖、提分建议、近 4 周曲线。
+ * P21 预计分数详情（[Route.ScoreRoute]）：分项、题型正确率、近 4 周曲线。
  *
  * 只依赖 [Repositories]；数据由 [ScoreDetailModel] 汇总，本类只订阅状态并把导航交给 [Navigator]。
  * 原型里这一页没有底部 Tab 栏，所以 [fullScreen] 用默认的 true。

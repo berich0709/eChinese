@@ -7,8 +7,6 @@ import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.PaperResult
 import com.echinese.core.model.course.PaperContent
-import com.echinese.core.model.course.PlayIds
-import com.echinese.core.model.study.Purpose
 import kotlin.math.roundToInt
 
 /*
@@ -17,9 +15,7 @@ import kotlin.math.roundToInt
  * 数据只来自 Repositories 与本机成绩历史（[PaperHistory]）：
  * - 最近一次 PaperResult：总分 / 满分 / 分项得分 / 薄弱考点；
  * - 上一条 PaperResult：和上次比（↑↓）；
- * - repos.syllabus.pointsByIds：薄弱考点的名称（点一行去 P19 词条）；
- * - repos.courses.paper(id)：薄弱考点对应的题（用 PlayIds.items("weak", …) 立刻练）；
- * - repos.courses.courseForLevel：拼练习播放 id 需要的 repos 课程 id。
+ * - repos.syllabus.pointsByIds：薄弱考点的名称（点一行去 P19 词条）。
  * 分数一律四舍五入到整数显示（与 P20 / P21 一致）；isEstimate 为 true 时标题带「估算」。
  */
 
@@ -59,8 +55,6 @@ internal data class PaperReportUiState(
     val parts: List<ReportPartUi> = emptyList(),
     val comparison: LastComparison? = null,
     val weakPoints: List<WeakPointUi> = emptyList(),
-    val weakPlayId: String? = null,
-    val courseId: String = "",
 )
 
 /** 和上次比：没有上次成绩时为 null；差值四舍五入到整数，正数 ↑、负数 ↓、相等 →。 */
@@ -93,20 +87,6 @@ internal fun reportPartRows(result: PaperResult?): List<ReportPartUi> {
     }
 }
 
-/** 薄弱考点对应的题：按卷内顺序取挂了这些考点的题，最多 [limit] 道（去重）。 */
-internal fun weakItemIds(paper: PaperContent?, weakPointIds: List<String>, limit: Int): List<String> {
-    if (paper == null || weakPointIds.isEmpty() || limit <= 0) return emptyList()
-    val weak = weakPointIds.toSet()
-    val ids = LinkedHashSet<String>()
-    for (group in paper.parts.flatMap { it.groups }) {
-        for (item in group.items) {
-            if (item.allPointIds.any { it in weak }) ids += item.id
-            if (ids.size >= limit) return ids.toList()
-        }
-    }
-    return ids.toList()
-}
-
 /** 考点的显示名（内容数据，跟随界面语言）；查不到时回退 id。 */
 internal fun pointLabel(point: KnowledgePoint?, pointId: String, lang: LangCode): String = when (point) {
     is KnowledgePoint.Word -> point.hanzi.ifBlank { pointId }
@@ -117,15 +97,13 @@ internal fun pointLabel(point: KnowledgePoint?, pointId: String, lang: LangCode)
     else -> pointId
 }
 
-/** 把成绩、考点与课程拼成整页状态（纯函数，单测直接调用）。 */
+/** 把成绩与考点拼成整页状态（纯函数，单测直接调用）。 */
 internal fun paperReportState(
     paperId: String,
     paper: PaperContent?,
     current: PaperResult?,
     previous: PaperResult?,
     points: List<KnowledgePoint>,
-    courseId: String,
-    weakItems: List<String>,
 ): PaperReportUiState {
     if (current == null) return PaperReportUiState(loaded = true, paperId = paperId)
     val pointById = points.associateBy { it.id }
@@ -138,8 +116,6 @@ internal fun paperReportState(
         parts = reportPartRows(current),
         comparison = compareWithLast(current, previous),
         weakPoints = current.weakPointIds.map { pointId -> WeakPointUi(pointId, pointById[pointId]) },
-        weakPlayId = if (courseId.isEmpty() || weakItems.isEmpty()) null else PlayIds.items(WEAK_KEY, weakItems),
-        courseId = courseId,
     )
 }
 
@@ -152,25 +128,13 @@ internal class PaperReportModel(
         val results = loadOrNull { history.results(paperId, PaperHistory.DEFAULT_LIMIT) }.orEmpty()
         val current = results.firstOrNull() ?: return PaperReportUiState(loaded = true, paperId = paperId)
         val paper = loadOrNull { repos.courses.paper(paperId) }
-        val level = paper?.level ?: 0
-        val purpose = repos.study.goal().value?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
         val points = loadOrNull { repos.syllabus.pointsByIds(current.weakPointIds) }.orEmpty()
-        val courseId = loadOrNull { repos.courses.courseForLevel(level, purpose) }?.id.orEmpty()
-        val weak = weakItemIds(paper, current.weakPointIds, WEAK_ITEM_LIMIT)
         return paperReportState(
             paperId = paperId,
             paper = paper,
             current = current,
             previous = results.getOrNull(1),
             points = points,
-            courseId = courseId,
-            weakItems = weak,
         )
     }
 }
-
-/** 「加入今天」的播放 key：练习来源（AttemptRecorder 记为 DRILL）。 */
-private const val WEAK_KEY = "weak"
-
-/** 一次最多把多少道薄弱题放进练习（少量多练，别一次抛出整张卷）。 */
-private const val WEAK_ITEM_LIMIT = 10

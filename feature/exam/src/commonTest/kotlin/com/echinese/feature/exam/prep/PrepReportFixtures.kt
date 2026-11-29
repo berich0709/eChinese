@@ -233,8 +233,6 @@ internal fun prepReportState(
     current = current,
     previous = previous,
     points = prepPoints,
-    courseId = testCourse.id,
-    weakItems = weakItemIds(paper, current?.weakPointIds.orEmpty(), 10),
 )
 
 private const val A_WEEK_MS = 7L * 24L * 60L * 60L * 1000L

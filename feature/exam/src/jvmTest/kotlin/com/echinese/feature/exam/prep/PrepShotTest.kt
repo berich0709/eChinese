@@ -22,9 +22,9 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
 /**
- * V-15 截图：
- * - prep_home：备考首页（142 / 300、分项 52 / 61 / 29、考纲覆盖、模考 1 上次 138 分、提分建议）；
- * - score_detail：预计分数详情（大号分数、听 / 读 / 写分项与题型正确率、覆盖、建议、近 4 周曲线）。
+ * V-15 / RV-05 截图：
+ * - prep_home：备考首页（142 / 300、分项 52 / 61 / 29、模考 1 上次 138 分）；
+ * - score_detail：预计分数详情（大号分数、听 / 读 / 写分项与题型正确率、近 4 周曲线）。
  * 数据用 [fullPrepRepositories] 的假仓库，不联网。
  */
 @OptIn(ExperimentalTestApi::class)

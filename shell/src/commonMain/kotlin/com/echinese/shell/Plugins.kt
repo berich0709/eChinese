@@ -45,7 +45,6 @@ import com.echinese.feature.practice.session.ReviewEntry
 import com.echinese.feature.practice.session.ReviewStrings
 import com.echinese.feature.practice.explore.ExploreStrings
 import com.echinese.feature.practice.explore.ExploreTab
-import com.echinese.feature.practice.today.PracticeHomeStrings
 import com.echinese.feature.practice.points.PointEntry
 import com.echinese.feature.practice.points.PointsEntry
 import com.echinese.feature.practice.points.PointsStrings
@@ -214,7 +213,6 @@ object Plugins {
         LearnStrings,
         StudyStrings,
         AskTeacherStrings,
-        PracticeHomeStrings,
         SpeakStrings,
         ExploreStrings,
         ReviewStrings,

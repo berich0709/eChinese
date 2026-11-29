@@ -11,8 +11,6 @@ import com.echinese.core.model.study.Attempt
 import com.echinese.core.model.course.CourseLesson
 import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.course.CourseSummary
-import com.echinese.core.model.study.Coverage
-import com.echinese.core.model.study.CoverageCount
 import com.echinese.core.model.study.DailySummaries
 import com.echinese.core.model.study.Goal
 import com.echinese.core.model.course.Item
@@ -27,7 +25,6 @@ import com.echinese.core.model.course.PaperContent
 import com.echinese.core.model.study.PlacementResult
 import com.echinese.core.model.study.QtypeRate
 import com.echinese.core.model.study.ScoreEstimate
-import com.echinese.core.model.study.ScoreSuggestion
 import com.echinese.core.model.syllabus.Skill
 import com.echinese.core.model.study.SpeechAssessment
 import com.echinese.core.model.syllabus.SyllabusLevel
@@ -41,8 +38,7 @@ import kotlinx.datetime.TimeZone
 
 /*
  * V-15 测试数据：只构造备考首页与预计分数详情需要的 repos 数据结构（不联网、不读文件）。
- * 数量贴近原型 P20 / P21：142 / 300、听 52 / 读 61 / 写 29、词 410 / 1000、
- * 语法 58 / 210、字 380 / 655、建议练「看图写汉字」10 题 +6 分、近 4 周 121 → 142。
+ * 数量贴近原型 P20 / P21：142 / 300、听 52 / 读 61 / 写 29、近 4 周 121 → 142。
  */
 
 internal val JAKARTA: TimeZone = TimeZone.of("Asia/Jakarta")
@@ -87,7 +83,7 @@ internal val testQuestionTypes: List<KnowledgePoint.QuestionType> = listOf(
 internal fun testQuestionTypeMap(): Map<String, KnowledgePoint.QuestionType> =
     testQuestionTypes.associateBy { it.id }
 
-/** 原型 P20 / P21 的预计分数：142 / 300，及格约 180，建议补「看图写汉字」。 */
+/** 原型 P20 / P21 的预计分数：142 / 300，及格约 180。 */
 internal val testEstimate = ScoreEstimate(
     level = 3,
     total = 142.0,
@@ -107,12 +103,6 @@ internal val testEstimate = ScoreEstimate(
         QtypeRate("Q-3-writing-1", 0.40),
         QtypeRate("Q-3-writing-2", 0.18),
     ),
-    coverage = Coverage(
-        words = CoverageCount(mastered = 410, total = 1000),
-        grammar = CoverageCount(mastered = 58, total = 210),
-        chars = CoverageCount(mastered = 380, total = 655),
-    ),
-    suggestion = ScoreSuggestion(qtypeId = "Q-3-writing-2", itemCount = 10, expectedGain = 6.0),
     at = "2026-11-25",
 )
 

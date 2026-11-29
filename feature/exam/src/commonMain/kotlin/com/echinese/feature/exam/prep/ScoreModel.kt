@@ -3,7 +3,6 @@ package com.echinese.feature.exam.prep
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.i18n.localDate
 import com.echinese.core.model.study.Goal
-import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.platform.api.Clock
@@ -25,8 +24,7 @@ import kotlin.math.roundToInt
  * 预计分数详情（P21）的状态与计算。
  *
  * 数据只来自 Repositories：goal / scoreEstimate / scoreHistory（近 4 周）、
- * syllabus.questionTypes（题型名称与权重）、courses.courseForLevel（播放 id 的 courseId）与
- * courses.papers(section) + paper(id)（提分建议对应的题）。日期按设备时区算日历日。
+ * syllabus.questionTypes（题型名称与权重）。日期按设备时区算日历日。
  */
 
 /** 曲线上的一个点：[x] 为 0–1 的日期位置，[y] 为 0–1 的分数位置。 */
@@ -43,13 +41,10 @@ internal data class ScoreDetailUiState(
     val level: Int = 0,
     val score: ScoreEstimate? = null,
     val parts: List<PartUi> = emptyList(),
-    val coverage: List<CoverageUi> = emptyList(),
-    val suggestion: SuggestionUi? = null,
     /** 近 4 周预计分数（按日期升序，x / y 已归一化）。 */
     val history: List<ScorePointUi> = emptyList(),
     /** 近 4 周总分变化（最后一个点减第一个点）；不足两个点时为 null。 */
     val historyDelta: Int? = null,
-    val courseId: String = "",
 )
 
 /** 把 repos 仓库的数据拼成 [ScoreDetailUiState]。 */
@@ -58,8 +53,6 @@ internal class ScoreDetailModel(
     private val clock: Clock,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
-    private val suggestions = SuggestionSource(repos.courses)
-
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: Flow<ScoreDetailUiState> = repos.study.goal()
         .flatMapLatest { goal ->
@@ -69,7 +62,6 @@ internal class ScoreDetailModel(
 
     private fun detailFlow(goal: Goal): Flow<ScoreDetailUiState> = flow {
         val level = goal.level
-        val courseId = loadOrNull { repos.courses.courseForLevel(level, Purpose.primary(goal.purposes)) }?.id.orEmpty()
         val questionTypes = loadOrNull { repos.syllabus.questionTypes(level) }.orEmpty().associateBy { it.id }
         scoreFlow().collect { estimate ->
             val now = clock.nowMs()
@@ -82,9 +74,7 @@ internal class ScoreDetailModel(
                     level = level,
                     estimate = estimate,
                     questionTypes = questionTypes,
-                    suggestion = resolveSuggestion(estimate?.suggestion, questionTypes, suggestions, level),
                     history = points,
-                    courseId = courseId,
                 ),
             )
         }
@@ -101,19 +91,14 @@ internal fun scoreDetailState(
     level: Int,
     estimate: ScoreEstimate?,
     questionTypes: Map<String, KnowledgePoint.QuestionType>,
-    suggestion: SuggestionUi?,
     history: List<ScorePointUi>,
-    courseId: String,
 ): ScoreDetailUiState = ScoreDetailUiState(
     loaded = true,
     level = level,
     score = estimate,
     parts = partRows(estimate, questionTypes),
-    coverage = coverageRows(estimate?.coverage),
-    suggestion = suggestion,
     history = history,
     historyDelta = historyDelta(history),
-    courseId = courseId,
 )
 
 /**

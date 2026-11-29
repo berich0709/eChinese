@@ -20,9 +20,9 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
 /**
- * V-16 截图：
+ * V-16 / RV-05 截图：
  * - drills：分项练习（听 / 读 / 写三组题型，题数 + 正确率，最弱题型，每组底部整套练习）；
- * - paper_report：模考报告（138 / 300 估算、上次 121 · ↑+17、听 / 读 / 写得分条、三个薄弱考点、加入今天）。
+ * - paper_report：模考报告（138 / 300 估算、上次 121 · ↑+17、听 / 读 / 写得分条、三个薄弱考点）。
  * 数据用 V-15 / V-16 的假仓库，不联网。
  */
 @OptIn(ExperimentalTestApi::class)

@@ -69,16 +69,6 @@ class PaperReportModelTest {
     }
 
     @Test
-    fun 薄弱考点对应的题按卷内顺序去重且受上限限制() {
-        val items = weakItemIds(prepPaper, prepWeakPointIds, limit = 10)
-
-        assertEquals(listOf("it-mock-01", "it-mock-03", "it-mock-04"), items)
-        assertEquals(2, weakItemIds(prepPaper, prepWeakPointIds, limit = 2).size)
-        assertEquals(0, weakItemIds(prepPaper, emptyList(), limit = 10).size)
-        assertEquals(0, weakItemIds(null, prepWeakPointIds, limit = 10).size)
-    }
-
-    @Test
     fun 考点显示名跟随界面语言() {
         val grammar = prepPoints[0]
         val word = KnowledgePoint.Word(id = "W-杯", level = 3, hanzi = "杯", pinyin = "bēi")
@@ -119,7 +109,7 @@ class PaperReportModelTest {
     }
 
     @Test
-    fun 有成绩时整页状态包含分项_比较_薄弱考点与练习播放id() {
+    fun 有成绩时整页状态包含分项_比较与薄弱考点() {
         val state = prepReportState()
 
         assertTrue(state.loaded)
@@ -128,11 +118,6 @@ class PaperReportModelTest {
         assertEquals(17, assertNotNull(state.comparison).delta)
         assertEquals(prepWeakPointIds, state.weakPoints.map { it.pointId })
         assertEquals("量词", pointLabel(state.weakPoints[0].point, state.weakPoints[0].pointId, Langs.ZH))
-        assertEquals(
-            "v2:items:weak|it-mock-01,it-mock-03,it-mock-04",
-            assertNotNull(state.weakPlayId),
-        )
-        assertEquals(testCourse.id, state.courseId)
     }
 
     @Test
@@ -142,7 +127,6 @@ class PaperReportModelTest {
         assertTrue(state.loaded)
         assertFalse(state.found)
         assertEquals(0, state.parts.size)
-        assertNull(state.weakPlayId)
     }
 
     @Test
@@ -154,7 +138,6 @@ class PaperReportModelTest {
         assertEquals(138.0, assertNotNull(state.result).total)
         assertEquals(17, assertNotNull(state.comparison).delta)
         assertEquals(3, state.weakPoints.size)
-        assertNotNull(state.weakPlayId)
     }
 
     @Test

@@ -21,14 +21,13 @@ import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.course.PlayIds
 
 /**
- * P20 备考首页：预计分数、分项练习、考纲覆盖、模考、最快提分。
+ * P20 备考首页：预计分数与分项、题型练习入口、模拟考试与报告。
  *
  * 整页只读 [PrepHomeUiState]；点击只调 [Navigator]：分数卡 → ScoreRoute，分项 → DrillsRoute(级别)，
- * 模考 → PaperRoute(卷 id)，建议 → LessonRoute(courseId, PlayIds.NODE, PlayIds.items("drill:<qtypeId>", 题 id))。
- * 没有目标时整页一张引导卡（考纲覆盖要知道目标级别）。
+ * 模考 → PaperRoute(卷 id) / PaperReportRoute(卷 id)。
+ * 没有目标时整页一张引导卡（预计分数要知道目标级别）。
  */
 @Composable
 internal fun PrepHomeScreen(state: PrepHomeUiState, nav: Navigator) {
@@ -46,7 +45,6 @@ internal fun PrepHomeScreen(state: PrepHomeUiState, nav: Navigator) {
 private fun PrepHomeList(state: PrepHomeUiState, nav: Navigator) {
     val t = LocalTokens.current
     val s = LocalStrings.current
-    val suggestionRoute = suggestionRoute(state)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -69,10 +67,6 @@ private fun PrepHomeList(state: PrepHomeUiState, nav: Navigator) {
                 DrillCards(state.parts, onOpen = { nav.go(Route.DrillsRoute(state.level)) })
             }
         }
-        if (state.coverage.isNotEmpty()) {
-            item(key = "coverage_title") { SectionTitle(s["exam.prep.coverage_title"]) }
-            item(key = "coverage") { CoverageCard(state.coverage) }
-        }
         item(key = "mock_title") { MockHeader(state.mocks, s) }
         item(key = "mock") {
             MockListCard(
@@ -83,15 +77,6 @@ private fun PrepHomeList(state: PrepHomeUiState, nav: Navigator) {
         }
         if (state.showMockTip) {
             item(key = "mock_tip") { MockTip(s["exam.prep.mock_tip"]) }
-        }
-        state.suggestion?.let { suggestion ->
-            item(key = "suggestion") {
-                SuggestionCard(
-                    suggestion = suggestion,
-                    enabled = suggestion.enabled && state.courseId.isNotEmpty(),
-                    onClick = { suggestionRoute?.let(nav::go) },
-                )
-            }
         }
     }
 }
@@ -115,11 +100,5 @@ private fun TitleRow(state: PrepHomeUiState, strings: Strings) {
             Chip(text = text, tone = ChipTone.Brand)
         }
     }
-}
-
-/** 一条建议可以播放时的路由；没有题或没有课程 id 时为 null（按钮置灰）。 */
-private fun suggestionRoute(state: PrepHomeUiState): Route? {
-    val playId = suggestionPlayId(state.courseId, state.suggestion) ?: return null
-    return Route.LessonRoute(state.courseId, PlayIds.NODE, playId)
 }
 
