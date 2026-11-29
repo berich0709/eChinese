@@ -79,6 +79,7 @@ class MeTab(
             onSoundOn = { on -> scope.launch { model.selectSoundOn(on) } },
             onHapticsOn = { on -> scope.launch { model.selectHapticsOn(on) } },
             onReminderMinute = { minute -> scope.launch { model.selectReminderMinute(minute) } },
+            onPurpose = { purposes -> scope.launch { model.savePurposes(purposes) } },
         )
     }
 }

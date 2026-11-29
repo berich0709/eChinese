@@ -21,8 +21,10 @@ import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.motion.motionLevelFor
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.Skins
+import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
+import com.echinese.core.model.study.Purpose
 import com.echinese.feature.account.onboarding.LocalOnboardingStore
 import com.echinese.feature.account.onboarding.OnboardingGate
 import com.echinese.feature.account.onboarding.OnboardingStep
@@ -71,7 +73,9 @@ fun App(
     val onboarding = remember(graph) { createOnboardingStore(graph.db) }
     val onboardingDone by onboarding.done.collectAsState()
     val registered = remember(graph) { Plugins.tabs(graph) }
-    val tabs = remember(registered, config.tabs, session) { planTabs(registered, config.tabs, session) }
+    // 学习目的决定 Tab 顺序（sop/16 §7.3）：没有该目的的配置时退回 AppConfig.tabs。
+    val tabOrder = remember(config, studyGoal) { tabOrderFor(config, studyGoal?.purposes.orEmpty()) }
+    val tabs = remember(registered, tabOrder, session) { planTabs(registered, tabOrder, session) }
     val screens = remember(graph) { Plugins.screens(graph) }
     val welcomeEntry = remember(screens) { screens.firstOrNull { it.route.isInstance(Route.WelcomeRoute) } }
     val loginEntry = remember(screens) { screens.firstOrNull { it.route.isInstance(Route.LoginRoute()) } }
@@ -169,3 +173,10 @@ fun App(
  */
 internal fun pushToastOnClick(graph: AppGraph, toast: PushToast): (() -> Unit)? =
     toast.route?.let { r -> graph.links.route(r)?.let { target -> { graph.nav.go(target) } } }
+
+/**
+ * 按主学习目的选择 Tab 顺序：`tabsByPurpose[主目的]`，没有该目的时用服务端下发的默认 [AppConfig.tabs]。
+ * 纯函数，App 与 shell 单测共用；不认识的 purpose 由 [Purpose.primary] 归到 exam。
+ */
+internal fun tabOrderFor(config: AppConfig, purposes: List<String>): List<String> =
+    config.tabsByPurpose[Purpose.primary(purposes)] ?: config.tabs

@@ -5,6 +5,7 @@ import com.echinese.core.designsystem.i18n.localDate
 import com.echinese.core.model.study.Goal
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.syllabus.PointKind
 import com.echinese.core.model.study.TodayKind
 import com.echinese.core.model.study.TodayPlan
@@ -115,7 +116,7 @@ internal class PracticeHomeModel(
         .distinctUntilChanged()
 
     private fun homeFlow(goal: Goal): Flow<PracticeHomeUiState> = flow {
-        val courseId = loadOrNull { repos.courses.courseForLevel(goal.level) }?.id.orEmpty()
+        val courseId = loadOrNull { repos.courses.courseForLevel(goal.level, Purpose.primary(goal.purposes)) }?.id.orEmpty()
         val counters = combine(
             fallback(repos.study.knowledgeStates(), emptyMap()),
             fallback(repos.study.favorites(), emptySet()),

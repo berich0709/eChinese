@@ -13,6 +13,15 @@ class OnboardStringsTest {
     @Test
     fun 目标页与结果页的关键文案三种语言都有() {
         val keys = listOf(
+            "account.onboard.purpose.title",
+            "account.onboard.purpose.subtitle",
+            "account.onboard.purpose.exam",
+            "account.onboard.purpose.exam_hint",
+            "account.onboard.purpose.work",
+            "account.onboard.purpose.work_hint",
+            "account.onboard.purpose.heritage",
+            "account.onboard.purpose.heritage_hint",
+            "account.onboard.purpose.limit",
             "account.onboard.goal_title",
             "account.onboard.level_title",
             "account.onboard.level_need",

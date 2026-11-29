@@ -9,6 +9,7 @@ import com.echinese.core.model.LangCode
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.study.DailySummaries
 import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -157,6 +158,14 @@ internal class MeModel(
 
     suspend fun selectUiLang(lang: LangCode) {
         settings.update { it.copy(uiLang = lang) }
+    }
+
+    /** 「学习目的」面板保存：只改 purposes，等级 / 日期 / 分钟保持不变；没有目标时等待引导先建目标。 */
+    suspend fun savePurposes(purposes: List<String>) {
+        val goal = repos.study.goal().value ?: return
+        val normalized = purposes.filter { it in Purpose.ALL }.distinct().take(ME_MAX_PURPOSES)
+        if (normalized == goal.purposes) return
+        repos.study.setGoal(goal.copy(purposes = normalized))
     }
 
     suspend fun selectExplainLang(lang: LangCode) {

@@ -13,6 +13,7 @@ import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.study.LessonProgress
 import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.model.course.SectionKind
 import com.echinese.core.model.study.TodayKind
@@ -129,7 +130,7 @@ internal class StudyHomeModel(
         .distinctUntilChanged()
 
     private fun homeFlow(goal: Goal): Flow<StudyHomeUiState> = flow {
-        val course = repos.courses.courseForLevel(goal.level)
+        val course = repos.courses.courseForLevel(goal.level, Purpose.primary(goal.purposes))
         if (course == null) {
             emit(StudyHomeUiState(loaded = true, goal = goal, courseMissing = true))
             return@flow

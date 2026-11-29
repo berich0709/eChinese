@@ -5,6 +5,7 @@ import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.course.PaperContent
 import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.QtypeRate
 import com.echinese.core.model.syllabus.Skill
 import kotlinx.coroutines.flow.first
@@ -152,7 +153,8 @@ internal const val SECTION_PAPER_PREFIX = "section-"
 internal class DrillsModel(private val repos: Repositories) {
 
     suspend fun load(level: Int): DrillsUiState {
-        val courseId = loadOrNull { repos.courses.courseForLevel(level) }?.id.orEmpty()
+        val purpose = repos.study.goal().value?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
+        val courseId = loadOrNull { repos.courses.courseForLevel(level, purpose) }?.id.orEmpty()
         val questionTypes = loadOrNull { repos.syllabus.questionTypes(level) }.orEmpty()
         val summaries = loadOrNull { repos.courses.papers(level, PAPER_KIND_SECTION) }.orEmpty()
         val sections = summaries.flatMap { summary ->

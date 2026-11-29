@@ -49,8 +49,8 @@ import com.echinese.feature.profile.SoundSheet
 import com.echinese.feature.profile.reminderValueText
 import kotlinx.coroutines.launch
 
-/** 「我的」页里的面板：语言（界面 / 讲解 / 拼音）、主题、声音与震动、每日提醒、联系老师。 */
-private enum class MeSheet { Language, Theme, Sound, Reminder, Contact }
+/** 「我的」页里的面板：语言（界面 / 讲解 / 拼音）、主题、声音与震动、每日提醒、学习目的、联系老师。 */
+internal enum class MeSheet { Language, Theme, Sound, Reminder, Purpose, Contact }
 
 /**
  * P24 我的：头部、目标卡、本周记录、提分曲线、周报 / 收藏 / 设置入口；
@@ -71,6 +71,7 @@ internal fun MeScreen(
     onSoundOn: (Boolean) -> Unit,
     onHapticsOn: (Boolean) -> Unit,
     onReminderMinute: (Int?) -> Unit,
+    onPurpose: (List<String>) -> Unit,
     links: Links = NoopLinks,
 ) {
     val t = LocalTokens.current
@@ -127,6 +128,20 @@ internal fun MeScreen(
             ) {
                 item(key = "me-header") { MeHeader(state, nav) }
                 item(key = "me-goal") { GoalCard(state, nav) }
+                // 目标行下面一行「学习目的」：显示主目的，点开同一个问卷（底部面板）。
+                state.goal?.let { goal ->
+                    item(key = "me-purpose") {
+                        MenuGroup {
+                            MenuRow(
+                                icon = EIcons.Target,
+                                label = s["profile.me.row.purpose"],
+                                value = purposeLabel(goal.purposes, s),
+                                onClick = { sheet = MeSheet.Purpose },
+                                first = true,
+                            )
+                        }
+                    }
+                }
                 item(key = "me-week") { WeekCard(state) }
                 item(key = "me-curve") { CurveCard(state.curve) }
                 item(key = "me-menu") { MeMenu(state, nav, onOpen = { sheet = it }) }
@@ -181,6 +196,15 @@ internal fun MeScreen(
                     minuteOfDay = state.settings.reminderMinuteOfDay,
                     onDismiss = { sheet = null },
                     onMinuteSelected = onReminderMinute,
+                )
+
+                MeSheet.Purpose -> PurposeSheet(
+                    selected = state.goal?.purposes.orEmpty(),
+                    onDismiss = { sheet = null },
+                    onSave = { purposes ->
+                        sheet = null
+                        onPurpose(purposes)
+                    },
                 )
 
                 MeSheet.Contact -> ContactSheet(
@@ -324,73 +348,8 @@ internal fun goalSubtitle(goal: Goal, examMs: Long?, strings: Strings): String =
         strings.format("profile.me.goal.sub_no_exam", goal.dailyMinutes)
     }
 
-/** 周报 / 收藏 / 语言 / 主题 / 音效 / 提醒六个入口，一张分组卡。 */
-@Composable
-private fun MeMenu(state: MeUiState, nav: Navigator, onOpen: (MeSheet) -> Unit) {
-    val s = LocalStrings.current
-    val level = state.goal?.level ?: DEFAULT_LEVEL
-    val openReport: (() -> Unit)? = if (state.week.isNotBlank()) {
-        { nav.go(Route.WeeklyReportRoute(state.week)) }
-    } else {
-        null
-    }
-    MenuGroup {
-        MenuRow(
-            icon = EIcons.Book,
-            label = s["profile.me.row.report"],
-            value = state.weekNumber?.let { s.format("profile.me.row.report_value", it) },
-            onClick = openReport,
-            first = true,
-        )
-        MenuRow(
-            icon = EIcons.Star,
-            label = s["profile.me.row.favorites"],
-            value = s.format("profile.me.row.favorites_value", state.favorites),
-            onClick = { nav.go(Route.PointsRoute(level, FAVORITE_KIND)) },
-        )
-        // IM 一期：support 全空时整行不出现（不内置聊天，只做深链）。
-        if (state.config.support.any) {
-            MenuRow(
-                icon = EIcons.Wa,
-                label = s["profile.me.row.contact"],
-                onClick = { onOpen(MeSheet.Contact) },
-            )
-        }
-        MenuRow(
-            icon = EIcons.Globe,
-            label = s["profile.me.row.language"],
-            value = languageName(state.settings.uiLang, state.langNames),
-            onClick = { onOpen(MeSheet.Language) },
-        )
-        MenuRow(
-            icon = EIcons.Palette,
-            label = s["profile.row.theme"],
-            value = skinName(state.settings.skinId, state.config, s),
-            onClick = { onOpen(MeSheet.Theme) },
-        )
-        MenuRow(
-            icon = EIcons.Speaker,
-            label = s["profile.me.row.sound"],
-            value = if (state.settings.soundOn) s["profile.me.sound.on"] else s["profile.me.sound.off"],
-            onClick = { onOpen(MeSheet.Sound) },
-        )
-        MenuRow(
-            icon = EIcons.Bell,
-            label = s["profile.me.row.reminder"],
-            value = reminderValueText(state.settings.reminderMinuteOfDay, s),
-            onClick = { onOpen(MeSheet.Reminder) },
-        )
-    }
-}
-
 private val AvatarSize = 56.dp
 private val ChevronSize = 18.dp
-
-/** 没有目标时收藏页落到 HSK 1（服务端没有目标就没有级别，这里给一个安全的兜底）。 */
-private const val DEFAULT_LEVEL = 1
-
-/** PointsRoute.kind：收藏筛选。 */
-private const val FAVORITE_KIND = "favorite"
 
 /** 学习 Tab 的 id（StudyTab.type）：清空记录 / 退出登录后清掉各 Tab 的返回栈。 */
 internal const val LEARN_TAB = "learn"

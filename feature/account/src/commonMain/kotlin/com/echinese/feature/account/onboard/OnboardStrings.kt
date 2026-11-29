@@ -12,6 +12,15 @@ object OnboardStrings : StringTable {
     override val prefix = "account.onboard."
     override val id = mapOf(
         "account.onboard.back" to "Kembali",
+        "account.onboard.purpose.title" to "Kenapa kamu belajar Mandarin?",
+        "account.onboard.purpose.subtitle" to "Pilih maksimal 3, yang pertama jadi tujuan utama.",
+        "account.onboard.purpose.exam" to "Ujian HSK / studi",
+        "account.onboard.purpose.exam_hint" to "Simulasi ujian, latihan per bagian, laporan skor",
+        "account.onboard.purpose.work" to "Karier",
+        "account.onboard.purpose.work_hint" to "Percakapan kantor, wawancara, komunikasi bisnis",
+        "account.onboard.purpose.heritage" to "Keluarga keturunan Tionghoa",
+        "account.onboard.purpose.heritage_hint" to "Baca-tulis, budaya, percakapan keluarga",
+        "account.onboard.purpose.limit" to "Maksimal 3 pilihan",
         "account.onboard.goal_title" to "Target kamu",
         "account.onboard.hsk_level" to "HSK {0}",
         "account.onboard.level_title" to "Mau ikut ujian HSK level berapa?",
@@ -64,6 +73,15 @@ object OnboardStrings : StringTable {
     )
     override val en = mapOf(
         "account.onboard.back" to "Back",
+        "account.onboard.purpose.title" to "Why are you learning Chinese?",
+        "account.onboard.purpose.subtitle" to "Choose up to 3; the first one is your main purpose.",
+        "account.onboard.purpose.exam" to "HSK exams & study abroad",
+        "account.onboard.purpose.exam_hint" to "Mock exams, section drills, score reports",
+        "account.onboard.purpose.work" to "Work",
+        "account.onboard.purpose.work_hint" to "Office conversations, interviews, business communication",
+        "account.onboard.purpose.heritage" to "Chinese heritage family",
+        "account.onboard.purpose.heritage_hint" to "Reading, writing, culture, family conversations",
+        "account.onboard.purpose.limit" to "Up to 3 choices",
         "account.onboard.goal_title" to "Your goal",
         "account.onboard.hsk_level" to "HSK {0}",
         "account.onboard.level_title" to "Which HSK level are you taking?",
@@ -116,6 +134,15 @@ object OnboardStrings : StringTable {
     )
     override val zh = mapOf(
         "account.onboard.back" to "返回",
+        "account.onboard.purpose.title" to "为什么学中文？",
+        "account.onboard.purpose.subtitle" to "最多选 3 项，第一项为主。",
+        "account.onboard.purpose.exam" to "考级 / 留学",
+        "account.onboard.purpose.exam_hint" to "模拟考试、分项练习、成绩报告",
+        "account.onboard.purpose.work" to "职场",
+        "account.onboard.purpose.work_hint" to "办公室对话、面试、商务沟通",
+        "account.onboard.purpose.heritage" to "华裔家庭",
+        "account.onboard.purpose.heritage_hint" to "读写、文化、家庭对话",
+        "account.onboard.purpose.limit" to "最多选 3 项",
         "account.onboard.goal_title" to "你的目标",
         "account.onboard.hsk_level" to "HSK {0}",
         "account.onboard.level_title" to "要考 HSK 几级？",

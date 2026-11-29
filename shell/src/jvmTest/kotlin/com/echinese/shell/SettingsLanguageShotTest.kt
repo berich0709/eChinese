@@ -45,7 +45,6 @@ class SettingsLanguageShotTest {
     private val thai = Strings(MOCK_THAI_LANG, Plugins.strings, thaiBundle.entries)
     private val thaiTabs = listOf(
         thai["learn.tab"],
-        thai["practice.tab"],
         thai["exam.prep.tab"],
         thai["profile.me.tab"],
     )

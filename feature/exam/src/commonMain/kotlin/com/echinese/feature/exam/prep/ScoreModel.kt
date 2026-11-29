@@ -3,6 +3,7 @@ package com.echinese.feature.exam.prep
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.i18n.localDate
 import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.platform.api.Clock
@@ -68,7 +69,7 @@ internal class ScoreDetailModel(
 
     private fun detailFlow(goal: Goal): Flow<ScoreDetailUiState> = flow {
         val level = goal.level
-        val courseId = loadOrNull { repos.courses.courseForLevel(level) }?.id.orEmpty()
+        val courseId = loadOrNull { repos.courses.courseForLevel(level, Purpose.primary(goal.purposes)) }?.id.orEmpty()
         val questionTypes = loadOrNull { repos.syllabus.questionTypes(level) }.orEmpty().associateBy { it.id }
         scoreFlow().collect { estimate ->
             val now = clock.nowMs()

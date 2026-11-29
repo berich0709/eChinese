@@ -9,6 +9,7 @@ import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.study.Coverage
 import com.echinese.core.model.study.CoverageCount
 import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.course.PaperSummary
 import com.echinese.core.model.course.PlayIds
@@ -142,7 +143,7 @@ internal class PrepModel(
 
     private fun homeFlow(goal: Goal): Flow<PrepHomeUiState> = flow {
         val level = goal.level
-        val courseId = loadOrNull { repos.courses.courseForLevel(level) }?.id.orEmpty()
+        val courseId = loadOrNull { repos.courses.courseForLevel(level, Purpose.primary(goal.purposes)) }?.id.orEmpty()
         val questionTypes = loadOrNull { repos.syllabus.questionTypes(level) }.orEmpty().associateBy { it.id }
         val mocks = loadOrNull { repos.courses.papers(level, PAPER_KIND_MOCK) }.orEmpty()
         scoreFlow().collect { estimate ->

@@ -6,6 +6,7 @@ import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.syllabus.PointKind
 import com.echinese.core.model.syllabus.Sentence
 import com.echinese.core.model.syllabus.StrokeShape
@@ -115,7 +116,8 @@ internal class PointDetailModel(
             emit(PointDetailUiState(loaded = true, missing = true, id = pointId))
             return@flow
         }
-        val course = loadPointsOrNull { repos.courses.courseForLevel(point.level) }
+        val purpose = repos.study.goal().value?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
+        val course = loadPointsOrNull { repos.courses.courseForLevel(point.level, purpose) }
         val outline = course?.let { loadPointsOrNull { repos.courses.outline(it.id) } }
         val lesson = pointLessons(outline)[pointId]
         val relatedIds = relatedPointIds(point)

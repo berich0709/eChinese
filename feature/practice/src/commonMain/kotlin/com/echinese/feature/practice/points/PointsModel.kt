@@ -3,6 +3,7 @@ package com.echinese.feature.practice.points
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.syllabus.PointKind
@@ -76,7 +77,7 @@ internal class PointsModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: Flow<PointsUiState> = flow {
-        val courseId = loadPointsOrNull { repos.courses.courseForLevel(level) }?.id.orEmpty()
+        val courseId = loadPointsOrNull { repos.courses.courseForLevel(level, primaryPurpose()) }?.id.orEmpty()
         val outline = if (courseId.isEmpty()) null else loadPointsOrNull { repos.courses.outline(courseId) }
         val lessons = pointLessons(outline)
         val outlineLessons = lessonsOf(outline)
@@ -118,7 +119,7 @@ internal class PointsModel(
      */
     suspend fun practice(): PointsPracticeTarget? {
         val filter = filters.value
-        val courseId = loadPointsOrNull { repos.courses.courseForLevel(level) }?.id ?: return null
+        val courseId = loadPointsOrNull { repos.courses.courseForLevel(level, primaryPurpose()) }?.id ?: return null
         val outline = loadPointsOrNull { repos.courses.outline(courseId) } ?: return null
         val lessons = pointLessons(outline)
         val points = firstOrEmpty(pointFlow(filter.kind), emptyList())
@@ -133,6 +134,10 @@ internal class PointsModel(
         if (itemIds.isEmpty()) return null
         return PointsPracticeTarget(courseId, PlayIds.items(PRACTICE_KEY, itemIds))
     }
+
+    /** 当前目标的主目的；没有目标时按考级处理（与 courseForLevel 的默认值一致）。 */
+    private fun primaryPurpose(): String =
+        repos.study.goal().value?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
 
     /** 当前类别（收藏 = 按收藏 id 跨级别取的考点）的考点流。 */
     @OptIn(ExperimentalCoroutinesApi::class)

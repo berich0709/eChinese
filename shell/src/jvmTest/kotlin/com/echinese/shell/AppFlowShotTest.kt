@@ -37,11 +37,11 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 /**
- * V-20 整机流程（repos）：
- * - 首次启动：欢迎 → 演示账号登录 → 目标页 →「下一步：快速测试」进入课时页（placement 题组）；
+ * V-20 / RV-01 整机流程（repos）：
+ * - 首次启动：欢迎 → 演示账号登录 → 学习目的问卷 → 目标页 →「下一步：快速测试」进入课时页（placement 题组）；
  * - 已设目标的再次启动：直接到学习首页；
  * - 学习首页「开始今天的学习」打开今天的课时；
- * - 4 个 Tab 都能切换，界面语言切到中文后 Tab 文案跟着变。
+ * - 3 个 Tab 都能切换，界面语言切到中文后 Tab 文案跟着变。
  *
  * 演示内容只有 HSK 3（AppGraph 的 repos 仓库），所以目标统一设 3 级；不联网。
  */
@@ -67,9 +67,12 @@ class AppFlowShotTest {
         onAllNodesWithText(strings["account.provider.demo"])[0].performClick()
         waitUntil(timeoutMillis = 3_000) { graph.repos.account.session.value != null }
 
-        // 登录后自动进 P02 目标页；「下一步：快速测试」在正文末尾，需要先滚到按钮。
+        // 登录后自动进两步引导的第一步：学习目的问卷；选考级 / 留学后进入目标页。
+        waitForText(strings["account.onboard.purpose.title"])
+        assertTrue(graph.nav.snapshot.top is Route.GoalRoute, "登录后自动打开目标页（第一步问卷）")
+        onAllNodesWithText(strings["account.onboard.purpose.exam"])[0].performClick()
+        onAllNodesWithText(strings["ds.continue"].uppercase())[0].performClick()
         waitForText(strings["account.onboard.goal_title"])
-        assertTrue(graph.nav.snapshot.top is Route.GoalRoute, "登录后自动打开目标页")
         waitForText(strings.format("account.onboard.level_need", DEMO_LEVEL))
         onRoot().captureRoboImage("build/outputs/roborazzi/demo_goal.png")
         val continueTest = strings["account.onboard.continue_test"].uppercase()
@@ -142,7 +145,7 @@ class AppFlowShotTest {
         assertNull(graph.nav.snapshot.top, "返回学习首页")
     }
 
-    /** 4 个 Tab 都能切换；在「我的」把界面语言切成中文后 Tab 文案整体变成中文。 */
+    /** 3 个 Tab 都能切换；在「我的」把界面语言切成中文后 Tab 文案整体变成中文。 */
     @Test
     fun allTabsAndLanguageSwitch() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = AppGraph(fakePlatform())
@@ -151,8 +154,12 @@ class AppFlowShotTest {
         waitForIdle()
         waitForText(strings["learn.study.score.estimate"])
 
-        val planned = planTabs(Plugins.tabs(graph), AppConfig().tabs, graph.repos.account.session.value)
-        assertEquals(listOf("learn", "practice", "exam", "me"), planned.map { it.type })
+        val planned = planTabs(
+            Plugins.tabs(graph),
+            tabOrderFor(AppConfig(), graph.repos.study.goal().value?.purposes.orEmpty()),
+            graph.repos.account.session.value,
+        )
+        assertEquals(listOf("learn", "exam", "me"), planned.map { it.type })
         planned.forEachIndexed { index, tab ->
             onAllNodes(isSelectable())[index].performClick()
             waitForIdle()
@@ -167,7 +174,7 @@ class AppFlowShotTest {
         waitUntil(timeoutMillis = 3_000) {
             onAllNodesWithText(zh["learn.tab"]).fetchSemanticsNodes().isNotEmpty()
         }
-        for (label in listOf(zh["learn.tab"], zh["practice.tab"], zh["exam.prep.tab"], zh["profile.me.tab"])) {
+        for (label in listOf(zh["learn.tab"], zh["exam.prep.tab"], zh["profile.me.tab"])) {
             assertTrue(onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty(), "中文 Tab 文案：$label")
         }
         onRoot().captureRoboImage("build/outputs/roborazzi/app_me_zh.png")
@@ -177,7 +184,6 @@ class AppFlowShotTest {
     private fun ComposeUiTest.waitForTabContent(tab: String) {
         when (tab) {
             "learn" -> waitForText(strings["learn.study.score.estimate"])
-            "practice" -> waitForText(strings["practice.home.due.title"])
             "exam" -> waitForText(strings["exam.prep.title"])
             "me" -> waitForText(strings["profile.me.goal.title"])
         }

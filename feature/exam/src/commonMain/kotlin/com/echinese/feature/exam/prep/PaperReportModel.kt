@@ -8,6 +8,7 @@ import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.PaperResult
 import com.echinese.core.model.course.PaperContent
 import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.study.Purpose
 import kotlin.math.roundToInt
 
 /*
@@ -152,8 +153,9 @@ internal class PaperReportModel(
         val current = results.firstOrNull() ?: return PaperReportUiState(loaded = true, paperId = paperId)
         val paper = loadOrNull { repos.courses.paper(paperId) }
         val level = paper?.level ?: 0
+        val purpose = repos.study.goal().value?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
         val points = loadOrNull { repos.syllabus.pointsByIds(current.weakPointIds) }.orEmpty()
-        val courseId = loadOrNull { repos.courses.courseForLevel(level) }?.id.orEmpty()
+        val courseId = loadOrNull { repos.courses.courseForLevel(level, purpose) }?.id.orEmpty()
         val weak = weakItemIds(paper, current.weakPointIds, WEAK_ITEM_LIMIT)
         return paperReportState(
             paperId = paperId,

@@ -21,6 +21,7 @@ import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.App
 import com.echinese.shell.AppGraph
 import com.echinese.shell.Plugins
+import com.echinese.shell.tabOrderFor
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -28,15 +29,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * V-20：repos 四个 Tab 的整机截图与内容断言。
+ * V-20 / RV-01：repos Tab 的整机截图与内容断言。
  *
- * - tabBarNew：默认配置（学习 / 练习 / 备考 / 我的）的文案与顺序，截图 tabs_default；
+ * - tabBarNew：默认配置 + 考级目的（学习 / 考试 / 我的）的文案与顺序，截图 tabs_default；
  * - learnTabShowsScoreAndToday：学习首页有预计分数卡（P05）与今天卡；
- * - practiceTabShowsDueAndLibrary：练习首页有「复习到期」入口与知识库；
- * - prepTabShowsScoreAndParts：备考首页有预计分数与听 / 读 / 写分项；
+ * - prepTabShowsScoreAndParts：考试首页有预计分数与听 / 读 / 写分项；
  * - meTabShowsGoalAndReport：我的页有目标卡与本周周报入口。
  *
- * 演示内容只有 HSK 3 一门课（core/data/mock/repos/courses.json），所以测试统一把目标设在 3 级；
+ * 演示内容只有 HSK 3 一门课（core/data/mock/content/courses.json），所以测试统一把目标设在 3 级；
  * 数据来自 AppGraph 的 repos 仓库，不联网。
  */
 @OptIn(ExperimentalTestApi::class)
@@ -51,17 +51,20 @@ class TabsShotTest {
         waitForText(strings["learn.study.score.estimate"])
 
         val registered = Plugins.tabs(graph)
-        val planned = planTabs(registered, AppConfig().tabs, graph.repos.account.session.value)
-        assertEquals(listOf("learn", "practice", "exam", "me"), planned.map { it.type }, "默认配置的 4 个 Tab")
+        val planned = planTabs(
+            registered,
+            tabOrderFor(AppConfig(), graph.repos.study.goal().value?.purposes.orEmpty()),
+            graph.repos.account.session.value,
+        )
+        assertEquals(listOf("learn", "exam", "me"), planned.map { it.type }, "考级目的下显示 3 个 Tab")
         assertEquals(
             listOf(
                 strings["learn.tab"],
-                strings["practice.tab"],
                 strings["exam.prep.tab"],
                 strings["profile.me.tab"],
             ),
             tabLabels(),
-            "Tab 栏按默认配置的顺序显示 4 个文案",
+            "Tab 栏按考级目的的顺序显示 3 个文案",
         )
         onRoot().captureRoboImage("build/outputs/roborazzi/tabs_default.png")
 
@@ -91,23 +94,11 @@ class TabsShotTest {
     }
 
     @Test
-    fun practiceTabShowsDueAndLibrary() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = graphWithGoal()
-        setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
-        waitForIdle()
-        openTab(1)
-
-        waitForText(strings["practice.home.due.title"])
-        waitForText(strings["practice.home.kb.title"])
-        onRoot().captureRoboImage("build/outputs/roborazzi/tab_practice.png")
-    }
-
-    @Test
     fun prepTabShowsScoreAndParts() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        openTab(2)
+        openTab(1)
 
         waitForText(strings["exam.prep.title"])
         waitForText(strings["exam.prep.score_estimate"])
@@ -124,7 +115,7 @@ class TabsShotTest {
         val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        openTab(3)
+        openTab(2)
 
         waitForText(strings["profile.me.goal.title"])
         waitForText(strings["profile.me.row.report"])

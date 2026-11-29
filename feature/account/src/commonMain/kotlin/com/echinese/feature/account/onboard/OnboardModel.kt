@@ -8,6 +8,7 @@ import com.echinese.core.model.course.CourseUnit
 import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.course.PaperSummary
 import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.study.Purpose
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
 
@@ -36,7 +37,7 @@ internal suspend fun placementLessonRoute(repos: Repositories, level: Int): Rout
     val paper = loadOrNull { repos.courses.paper(summary.id) } ?: return null
     val itemIds = paper.parts.flatMap { it.groups }.flatMap { it.items }.map { it.id }.distinct()
     if (itemIds.isEmpty()) return null
-    val courseId = courseIdFor(repos, level)
+    val courseId = courseIdFor(repos, level, primaryPurpose(repos))
     return Route.LessonRoute(courseId, PlayIds.NODE, PlayIds.items(PLACEMENT_PREFIX + summary.id, itemIds))
 }
 
@@ -58,10 +59,14 @@ private suspend fun placementPaper(repos: Repositories, level: Int): PaperSummar
 }
 
 /** 该级别的 repos 课程 id；没有级别课程时用第一门课，都没有时为空（课时页仍能播放题组）。 */
-private suspend fun courseIdFor(repos: Repositories, level: Int): String {
-    loadOrNull { repos.courses.courseForLevel(level) }?.id?.let { return it }
+private suspend fun courseIdFor(repos: Repositories, level: Int, purpose: String): String {
+    loadOrNull { repos.courses.courseForLevel(level, purpose) }?.id?.let { return it }
     return loadOrNull { repos.courses.courses().firstOrNull() }?.id.orEmpty()
 }
+
+/** 当前目标的主目的（老用户 / 没有目标时按考级处理）。 */
+private fun primaryPurpose(repos: Repositories): String =
+    repos.study.goal().value?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
 
 /**
  * 结果页：最近一次快速测试结果 + 起点课所在的单元 / 课名（考纲与课程大纲）。
@@ -70,7 +75,9 @@ private suspend fun courseIdFor(repos: Repositories, level: Int): String {
  */
 internal suspend fun loadPlanResultState(repos: Repositories): PlanResultUiState {
     val placement = loadOrNull { repos.study.lastPlacement() } ?: return PlanResultUiState(loaded = true)
-    val course = loadOrNull { repos.courses.courseForLevel(placement.estimate.level) }
+    val goal = repos.study.goal().value
+    val purpose = goal?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
+    val course = loadOrNull { repos.courses.courseForLevel(placement.estimate.level, purpose) }
     val outline = course?.let { loadOrNull { repos.courses.outline(it.id) } }
     val found = outline?.let { findLesson(it, placement.startLessonId) }
     val plan = loadOrNull { repos.study.weeklyPlan() } ?: placement.plan

@@ -2,10 +2,37 @@
   {
     "id": "hsk3",
     "level": 3,
+    "track": "exam",
     "title": {
       "id": "Kursus HSK 3",
       "en": "HSK 3 Course",
       "zh": "HSK 3 课程"
+    },
+    "version": 1,
+    "unitCount": 3,
+    "lessonCount": 9
+  },
+  {
+    "id": "hsk3-work",
+    "level": 3,
+    "track": "work",
+    "title": {
+      "id": "Mandarin HSK 3 untuk Karier",
+      "en": "HSK 3 Chinese for Work",
+      "zh": "HSK 3 职场中文"
+    },
+    "version": 1,
+    "unitCount": 3,
+    "lessonCount": 9
+  },
+  {
+    "id": "hsk3-heritage",
+    "level": 3,
+    "track": "heritage",
+    "title": {
+      "id": "HSK 3 Baca-Tulis untuk Keturunan Tionghoa",
+      "en": "HSK 3 Reading & Writing for Heritage Learners",
+      "zh": "HSK 3 华裔读写"
     },
     "version": 1,
     "unitCount": 3,
