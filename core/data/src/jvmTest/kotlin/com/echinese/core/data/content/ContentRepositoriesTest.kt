@@ -106,7 +106,7 @@ class ContentRepositoriesTest {
         assertEquals(1, api.calls)
 
         val syllabus = CachedSyllabusRepository(api, null)
-        assertEquals(32, syllabus.points(level = 3, kind = null).first().size)
+        assertEquals(33, syllabus.points(level = 3, kind = null).first().size)
     }
 
     @Test

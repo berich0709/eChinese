@@ -16,7 +16,7 @@ class MockContentApiTest {
     fun 考纲与考点来自演示内容() = runTest {
         val api = MockContentApi()
         assertEquals((1..9).toList(), api.levels().map { it.level })
-        assertEquals(106, api.points(limit = 500).items.size)
+        assertEquals(107, api.points(limit = 500).items.size)
         assertEquals(8, api.questionTypes(3).size)
         assertTrue(api.questionTypes(9).isNotEmpty())
     }

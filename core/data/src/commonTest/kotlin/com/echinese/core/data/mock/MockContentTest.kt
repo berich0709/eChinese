@@ -65,6 +65,16 @@ class MockContentTest {
         assertEquals(emptyList(), refs.filter { it !in pointIds }.distinct())
     }
 
+    /** RV-02：探索页按主题分组；HSK 3 的 13 个词都要有主题，且主题 id 都能在考纲里找到。 */
+    @Test
+    fun hsk3词汇与主题引用都能解析() {
+        val topicIds = points.filterIsInstance<KnowledgePoint.Topic>().map { it.id }.toSet()
+        val hsk3Words = points.filterIsInstance<KnowledgePoint.Word>().filter { it.level == 3 }
+        assertEquals(13, hsk3Words.size)
+        assertTrue(hsk3Words.all { it.topicIds.isNotEmpty() }, "HSK 3 的词都应挂主题")
+        assertEquals(emptyList(), hsk3Words.flatMap { it.topicIds }.filter { it !in topicIds }.distinct())
+    }
+
     @Test
     fun everyLessonHasFiveSectionsAndDialogueMaterial() {
         lessons.forEach { l ->

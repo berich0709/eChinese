@@ -46,6 +46,7 @@ class SettingsLanguageShotTest {
     private val thaiTabs = listOf(
         thai["learn.tab"],
         thai["exam.prep.tab"],
+        thai["explore.tab"],
         thai["profile.me.tab"],
     )
 

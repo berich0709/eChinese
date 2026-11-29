@@ -56,15 +56,16 @@ class TabsShotTest {
             tabOrderFor(AppConfig(), graph.repos.study.goal().value?.purposes.orEmpty()),
             graph.repos.account.session.value,
         )
-        assertEquals(listOf("learn", "exam", "me"), planned.map { it.type }, "考级目的下显示 3 个 Tab")
+        assertEquals(listOf("learn", "exam", "explore", "me"), planned.map { it.type }, "考级目的下显示 4 个 Tab")
         assertEquals(
             listOf(
                 strings["learn.tab"],
                 strings["exam.prep.tab"],
+                strings["explore.tab"],
                 strings["profile.me.tab"],
             ),
             tabLabels(),
-            "Tab 栏按考级目的的顺序显示 3 个文案",
+            "Tab 栏按考级目的的顺序显示 4 个文案",
         )
         onRoot().captureRoboImage("build/outputs/roborazzi/tabs_default.png")
 
@@ -115,7 +116,7 @@ class TabsShotTest {
         val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        openTab(2)
+        openTab(3)
 
         waitForText(strings["profile.me.goal.title"])
         waitForText(strings["profile.me.row.report"])

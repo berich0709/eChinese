@@ -41,6 +41,8 @@ import com.echinese.feature.learn.lessonpage.LessonPageStrings
 import com.echinese.feature.learn.study.StudyStrings
 import com.echinese.feature.practice.session.ReviewEntry
 import com.echinese.feature.practice.session.ReviewStrings
+import com.echinese.feature.practice.explore.ExploreStrings
+import com.echinese.feature.practice.explore.ExploreTab
 import com.echinese.feature.practice.today.PracticeHomeStrings
 import com.echinese.feature.practice.points.PointEntry
 import com.echinese.feature.practice.points.PointsEntry
@@ -152,9 +154,11 @@ object Plugins {
 
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
-        // 契约 repos（docs/sop/05-产品设计.md D4）：学习 / 练习 / 备考 / 我的。v1 的路径、班级 Tab 已停用。
+        // 契约 repos（docs/sop/05-产品设计.md D4）：学习 / 练习 / 探索 / 备考 / 我的。v1 的路径、班级 Tab 已停用。
         StudyTab(g.repos, g.platform.clock, homeModules(g), g.repos.config),
         PracticeHomeTab(g.repos, g.platform.clock),
+        // 探索：词汇 / 拼音 / 汉字（sop/16 §7.3，RV-02）；type = "explore" 由 AppConfig 决定位置。
+        ExploreTab(g.repos, g.platform.audio),
         PrepTab(g.repos, g.platform.clock),
         MeTab(g.repos, g.repos.account, g.repos.settings, g.platform.clock, links = g.platform.links),
     )
@@ -208,6 +212,7 @@ object Plugins {
         StudyStrings,
         AskTeacherStrings,
         PracticeHomeStrings,
+        ExploreStrings,
         ReviewStrings,
         ExamStrings,
         CommerceStrings,

@@ -3476,7 +3476,10 @@
       "很辣",
       "不要辣的"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-饮食"
+    ]
   },
   {
     "kind": "word",
@@ -4591,7 +4594,10 @@
       "服务员，结账",
       "先结账"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-购物"
+    ]
   },
   {
     "kind": "word",
@@ -4715,7 +4721,10 @@
       "很便宜",
       "便宜一点儿"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-购物"
+    ]
   },
   {
     "kind": "word",
@@ -4833,7 +4842,10 @@
       "很贵",
       "有点儿贵"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-购物"
+    ]
   },
   {
     "kind": "word",
@@ -5074,6 +5086,9 @@
     ],
     "charIds": [
       "C-车"
+    ],
+    "topicIds": [
+      "T-3-出行"
     ]
   },
   {
@@ -5511,7 +5526,10 @@
       "买票",
       "一张票"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-出行"
+    ]
   },
   {
     "kind": "word",
@@ -5629,7 +5647,10 @@
       "坐地铁",
       "地铁站"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-出行"
+    ]
   },
   {
     "kind": "word",
@@ -5958,7 +5979,10 @@
       "很远",
       "不远"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-出行"
+    ]
   },
   {
     "kind": "word",
@@ -6063,7 +6087,10 @@
       "很近",
       "学校很近"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-出行"
+    ]
   },
   {
     "kind": "word",
@@ -6287,7 +6314,10 @@
       "在银行",
       "银行在哪儿"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-出行"
+    ]
   },
   {
     "kind": "word",
@@ -6407,7 +6437,10 @@
       "去医院",
       "在医院旁边"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-出行"
+    ]
   },
   {
     "kind": "word",
@@ -6634,7 +6667,10 @@
       "有时间",
       "什么时候有时间"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-自我介绍"
+    ]
   },
   {
     "kind": "word",
@@ -6877,7 +6913,10 @@
       "我知道",
       "不知道"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-自我介绍"
+    ]
   },
   {
     "kind": "char",
@@ -9763,6 +9802,17 @@
       "id": "Bepergian",
       "en": "Getting around",
       "zh": "出行"
+    }
+  },
+  {
+    "kind": "topic",
+    "id": "T-3-购物",
+    "level": 3,
+    "version": 1,
+    "title": {
+      "id": "Belanja",
+      "en": "Shopping",
+      "zh": "购物"
     }
   },
   {
