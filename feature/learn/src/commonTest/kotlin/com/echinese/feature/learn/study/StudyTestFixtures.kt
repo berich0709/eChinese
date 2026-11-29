@@ -5,6 +5,7 @@ import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
+import com.echinese.core.data.study.ReviewItemSource
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.study.Attempt
@@ -21,6 +22,7 @@ import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.study.LessonProgress
 import com.echinese.core.model.study.LessonStatus
 import com.echinese.core.model.study.PaperResult
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.course.PaperSummary
 import com.echinese.core.model.course.PaperContent
 import com.echinese.core.model.study.PlacementResult
@@ -52,6 +54,12 @@ internal fun localized(id: String, en: String, zh: String): LocalizedText =
     LocalizedText.of(Langs.ID to id, Langs.EN to en, Langs.ZH to zh)
 
 internal val testGoal = Goal(level = 3, examDate = "2027-03-16", dailyMinutes = 15)
+
+/** 考级目的、考期在 8 周内（2026-11-25 + 25 天）：今天有三段（复习 / 新课 / 题型练习）。 */
+internal val testExamGoal = testGoal.copy(purposes = listOf(Purpose.EXAM), examDate = "2026-12-20")
+
+/** 职场目的：今天只有复习与新课，没有题型练习段（RV-04 的 study_home_work 截图）。 */
+internal val testWorkGoal = testGoal.copy(purposes = listOf(Purpose.WORK), examDate = "2026-12-20")
 
 internal val testCourse = CourseSummary(
     id = "hsk3",
@@ -188,6 +196,22 @@ internal val testPoints: List<KnowledgePoint> = listOf(
         name = localized("Mendengarkan", "Listening", "听力"),
     ),
 )
+
+/** 复习节点截图用的到期题：与今天计划的复习段同一批 6 道题，节点显示「Ulasan 6 soal」。 */
+internal val testReviewItems: ReviewItemSource = FakeReviewItemSource(
+    mapOf("due" to List(6) { index -> "R-$index" }),
+)
+
+/** 可控的复习题源：按来源给题 id；[failing] 里的来源抛异常，用来测失败降级。 */
+internal class FakeReviewItemSource(
+    private val ids: Map<String, List<String>> = emptyMap(),
+    private val failing: Set<String> = emptySet(),
+) : ReviewItemSource {
+    override suspend fun itemIds(source: String): List<String> {
+        if (source in failing) error("review source failed: $source")
+        return ids[source].orEmpty()
+    }
+}
 
 /** 组合出一套假仓库；参数覆盖首页的三种验收状态。 */
 internal fun studyRepositories(

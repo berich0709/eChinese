@@ -114,7 +114,7 @@ class AppFlowShotTest {
             onAllNodesWithText(strings["account.provider.demo"]).fetchSemanticsNodes().isEmpty(),
             "已登录不再显示登录页",
         )
-        waitForText(strings["learn.study.score.estimate"])
+        waitForText(strings["learn.study.today.start"].uppercase())
         onRoot().captureRoboImage("build/outputs/roborazzi/second_launch_learn.png")
         assertNull(second.nav.snapshot.top, "直接停在 Tab 根页")
         assertEquals("learn", second.nav.currentTab)
@@ -126,7 +126,7 @@ class AppFlowShotTest {
         runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        waitForText(strings["learn.study.score.estimate"])
+        waitForText(strings["learn.study.today.start"].uppercase())
         onRoot().captureRoboImage("build/outputs/roborazzi/app_learn_tab.png")
 
         val startToday = strings["learn.study.today.start"].uppercase()
@@ -152,7 +152,7 @@ class AppFlowShotTest {
         runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        waitForText(strings["learn.study.score.estimate"])
+        waitForText(strings["learn.study.today.start"].uppercase())
 
         val planned = planTabs(
             Plugins.tabs(graph),
@@ -183,7 +183,7 @@ class AppFlowShotTest {
     /** 切 Tab 后等到该页的内容出现，避免截到空白页。 */
     private fun ComposeUiTest.waitForTabContent(tab: String) {
         when (tab) {
-            "learn" -> waitForText(strings["learn.study.score.estimate"])
+            "learn" -> waitForText(strings["learn.study.today.start"].uppercase())
             "exam" -> waitForText(strings["exam.prep.title"])
             "explore" -> waitForText(strings["explore.title"])
             // 口语页标题和 Tab 文案同名，用 AI 卡标题确认页面内容已出现。

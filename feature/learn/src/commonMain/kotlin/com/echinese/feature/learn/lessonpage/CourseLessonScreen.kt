@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.Chip
@@ -36,7 +35,7 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.course.SectionKind
+import com.echinese.feature.learn.study.sectionIcon
 
 /**
  * P08 课页：头图（场景 + 课名 + 预计时长）、「本课学什么」（新词 / 语法标签）、5 个环节卡、
@@ -364,14 +363,4 @@ internal fun pointLabel(point: CoursePointUi, lang: LangCode): String = if (poin
 } else {
     val word = point.hanzi.ifBlank { point.title[lang] }.ifBlank { point.id }
     if (point.pinyin.isBlank()) word else "$word ${point.pinyin}"
-}
-
-/** 环节图标：沿用课时页的题型图标，低端机也只是一次矢量绘制。 */
-private fun sectionIcon(kind: String): ImageVector = when (kind) {
-    SectionKind.DIALOGUE -> EIcons.Book
-    SectionKind.WORDS -> EIcons.Cards
-    SectionKind.GRAMMAR -> EIcons.Grid
-    SectionKind.PRACTICE -> EIcons.Pen
-    SectionKind.QUIZ -> EIcons.Flag
-    else -> EIcons.Book
 }

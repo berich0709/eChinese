@@ -30,6 +30,7 @@ import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.platform.api.NoopLinks
 import com.echinese.core.platform.fake.FakeClock
+import com.echinese.feature.learn.study.FakeReviewItemSource
 import com.echinese.feature.learn.study.StudyStrings
 import com.echinese.feature.learn.study.StudyTab
 import com.echinese.feature.learn.study.studyRepositories
@@ -69,7 +70,7 @@ class AskTeacherShotTest {
                                 AskTeacherModule(config, NoopLinks, repos.account, repos.study)
                             }
                             val tab = remember {
-                                StudyTab(repos, FakeClock(), listOf(module), config)
+                                StudyTab(repos, FakeClock(), FakeReviewItemSource(), listOf(module), config)
                             }
                             tab.Root(SilentNavigator)
                         }

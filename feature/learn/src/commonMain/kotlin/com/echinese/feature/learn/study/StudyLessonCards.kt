@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,7 +30,6 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
-import com.echinese.core.model.study.LessonStatus
 
 /** 继续学习卡：封面占位 + 单元名 + 课名 + 5 段环节进度；整卡去课页。 */
 @Composable
@@ -135,6 +135,14 @@ internal fun UnitCard(courseId: String, unit: UnitCardUi, nav: Navigator) {
                     onClick = { nav.go(Route.CourseLessonRoute(courseId, lesson.lessonId)) },
                 )
             }
+            // 复习是单元路径的最后一个节点：到期 + 错题去重后 > 0 时才出现。
+            if (showReviewNode(unit.reviewCount)) {
+                RowDivider()
+                ReviewRow(
+                    count = unit.reviewCount,
+                    onClick = { nav.go(Route.ReviewRoute(REVIEW_SOURCE_DUE)) },
+                )
+            }
             Box(Modifier.fillMaxWidth().padding(top = t.spacing.sm), contentAlignment = Alignment.Center) {
                 EText(
                     text = s["learn.study.unit.all_courses"],
@@ -151,7 +159,7 @@ internal fun UnitCard(courseId: String, unit: UnitCardUi, nav: Navigator) {
     }
 }
 
-/** 一课一行：左侧课号、中间课名、右侧状态（完成打勾 / 进行中 / 什么都不显示）。 */
+/** 一课一行：左侧课号、中间课名 + 环节图标（已完成实心）、右侧箭头。 */
 @Composable
 private fun LessonRow(lesson: UnitLessonUi, onClick: () -> Unit) {
     val t = LocalTokens.current
@@ -168,22 +176,83 @@ private fun LessonRow(lesson: UnitLessonUi, onClick: () -> Unit) {
             color = t.colors.muted,
             maxLines = 1,
         )
+        Column(
+            Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
+        ) {
+            EText(
+                text = lesson.title[s.lang],
+                style = TextStyles.Body.copy(fontWeight = FontWeight.Bold),
+                color = t.colors.ink,
+                maxLines = 1,
+            )
+            SectionIconRow(lesson.sections)
+        }
+        EIcon(EIcons.ChevR, t.colors.muted, size = ChevronSize)
+    }
+}
+
+/**
+ * 单元末尾的复习节点（第 n 题到期 + 错题去重）：左侧复习图标与课号同宽，文字与课名对齐，
+ * 点进复习页（来源 due）。
+ */
+@Composable
+private fun ReviewRow(count: Int, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = t.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+    ) {
+        Box(Modifier.width(LessonOrderWidth), contentAlignment = Alignment.CenterStart) {
+            Box(
+                Modifier.size(ReviewBadgeSize).clip(CircleShape).background(t.colors.brandSoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                EIcon(EIcons.Sync, t.colors.brand, size = ReviewGlyphSize)
+            }
+        }
         EText(
-            text = lesson.title[s.lang],
+            text = s.format("learn.study.unit.review", count),
             modifier = Modifier.weight(1f),
             style = TextStyles.Body.copy(fontWeight = FontWeight.Bold),
             color = t.colors.ink,
             maxLines = 1,
         )
-        when (lesson.state) {
-            LessonStatus.DONE -> EIcon(EIcons.Check, t.colors.ok, size = 18.dp, contentDescription = s["learn.study.unit.done"])
-            LessonStatus.IN_PROGRESS -> EText(
-                text = s["learn.study.unit.in_progress"],
-                style = TextStyles.Micro,
-                color = t.colors.goldDark,
-                maxLines = 1,
-            )
-            else -> Unit
+        EIcon(EIcons.ChevR, t.colors.muted, size = ChevronSize)
+    }
+}
+
+/**
+ * 课的环节图标（课文 / 生词 / 语法 / 练习 / 小测）：已完成的画实心（品牌色圆底 + 白图标），
+ * 未完成的是浅灰线稿。图标与课页共用 [sectionIcon]，不各自写一套映射。
+ */
+@Composable
+private fun SectionIconRow(sections: List<LessonSectionUi>) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(SectionIconGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        sections.forEach { section ->
+            val label = sectionLabel(section.kind, s)
+            if (section.done) {
+                Box(
+                    Modifier.size(SectionIconSlot).clip(CircleShape).background(t.colors.brand),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EIcon(sectionIcon(section.kind), t.colors.onBrand, size = SectionGlyphSize, contentDescription = label)
+                }
+            } else {
+                Box(Modifier.size(SectionIconSlot), contentAlignment = Alignment.Center) {
+                    EIcon(sectionIcon(section.kind), t.colors.muted, size = SectionGlyphSize, contentDescription = label)
+                }
+            }
         }
     }
 }
@@ -199,3 +268,9 @@ private val CoverIconSize = 26.dp
 private val SegmentHeight = 6.dp
 private val SegmentGap = 6.dp
 private val LessonOrderWidth = 84.dp
+private val SectionIconSlot = 18.dp
+private val SectionGlyphSize = 13.dp
+private val SectionIconGap = 6.dp
+private val ChevronSize = 18.dp
+private val ReviewBadgeSize = 26.dp
+private val ReviewGlyphSize = 14.dp

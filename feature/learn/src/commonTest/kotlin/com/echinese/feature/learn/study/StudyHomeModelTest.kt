@@ -5,85 +5,26 @@ import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
 import com.echinese.core.model.study.LessonStatus
 import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.TodayKind
 import com.echinese.core.model.study.TodayReason
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * V-10 首页状态计算：还差分数、本周增量、当前课选择、5 段环节，以及仓库数据汇总成 UiState。
+ * V-10 / RV-04 首页状态计算：当前课、5 段环节、课行环节图标、今日第三段过滤，以及仓库数据汇总成 UiState。
  * 仓库用 [studyRepositories] 的假数据，不联网。
  */
 class StudyHomeModelTest {
     @Test
     fun 文案三语一致() {
         assertTrue(StudyStrings.problems().isEmpty(), StudyStrings.problems().toString())
-    }
-
-    @Test
-    fun 还差分数按及格线减总分向上取整() {
-        assertEquals(38, scoreGap(testScore(142.0, "2026-11-25")))
-        // 179.4 还差 1 分，不能显示成 0 分。
-        assertEquals(1, scoreGap(testScore(179.4, "2026-11-25")))
-    }
-
-    @Test
-    fun 已过线时还差零分() {
-        assertEquals(0, scoreGap(testScore(200.0, "2026-11-25")))
-    }
-
-    @Test
-    fun 没有及格线时没有还差分数() {
-        assertNull(scoreGap(testScore(142.0, "2026-11-25", passLine = null)))
-        assertNull(scoreGap(null))
-    }
-
-    @Test
-    fun 本周增量是当前分数减周初快照() {
-        assertEquals(11, weeklyGain(testScore(142.0, "2026-11-25"), testScore(131.0, "2026-11-23")))
-        assertEquals(-4, weeklyGain(testScore(140.0, "2026-11-25"), testScore(144.0, "2026-11-23")))
-    }
-
-    @Test
-    fun 本周没有周初快照时不显示增量() {
-        assertNull(weeklyGain(testScore(142.0, "2026-11-25"), null))
-        assertNull(weeklyGain(null, testScore(131.0, "2026-11-23")))
-    }
-
-    @Test
-    fun 本周基线优先用周一前一天的快照() {
-        val history = listOf(
-            testScore(120.0, "2026-11-22"),
-            testScore(131.0, "2026-11-23"),
-            testScore(142.0, "2026-11-25"),
-        )
-        assertEquals(testScore(120.0, "2026-11-22"), weekBaseline(history, LocalDate(2026, 11, 23)))
-    }
-
-    @Test
-    fun 没有前一天快照时本周基线退回周一() {
-        val history = listOf(
-            testScore(131.0, "2026-11-23"),
-            testScore(142.0, "2026-11-25"),
-        )
-        assertEquals(testScore(131.0, "2026-11-23"), weekBaseline(history, LocalDate(2026, 11, 23)))
-        // 本周之前也没有快照时不显示增量。
-        assertNull(weekBaseline(history, LocalDate(2026, 11, 30)))
-    }
-
-    @Test
-    fun 分数进度条收敛在零到一之间() {
-        assertEquals(0.4733f, scoreFraction(testScore(142.0, "2026-11-25")), 0.0001f)
-        assertEquals(1f, scoreFraction(testScore(400.0, "2026-11-25")))
-        assertEquals(0f, scoreFraction(testScore(10.0, "2026-11-25", totalMax = 0.0)))
-        assertEquals(0.6f, passFraction(testScore(142.0, "2026-11-25")))
-        assertNull(passFraction(testScore(142.0, "2026-11-25", passLine = null)))
     }
 
     @Test
@@ -144,6 +85,34 @@ class StudyHomeModelTest {
     }
 
     @Test
+    fun 课行环节图标按大纲顺序并标出已完成() {
+        val lesson = testOutline.units[1].lessons.first()
+        val sections = lessonSections(lesson, testProgress.last())
+        assertEquals(SectionKind.ALL, sections.map { it.kind })
+        assertEquals(listOf(true, true, false, false, false), sections.map { it.done })
+        // 整课完成时 5 段全部实心。
+        assertTrue(lessonSections(lesson, doneLesson(lesson.id)).all { it.done })
+        // 没开始过的课全部是线稿。
+        assertTrue(lessonSections(lesson, null).none { it.done })
+        // 大纲没写环节（旧内容）时退回 5 个固定环节。
+        assertEquals(5, lessonSections(lesson.copy(sections = emptyList()), null).size)
+    }
+
+    @Test
+    fun 今日第三段只在考级目的且考期八周内出现() {
+        assertTrue(showExamDrill(emptyList(), 0))
+        assertTrue(showExamDrill(listOf(Purpose.EXAM), 56))
+        assertFalse(showExamDrill(listOf(Purpose.EXAM), 57))
+        assertFalse(showExamDrill(listOf(Purpose.EXAM), null))
+        assertFalse(showExamDrill(listOf(Purpose.WORK), 10))
+        assertFalse(showExamDrill(listOf(Purpose.HERITAGE), 10))
+        // 多选时以第一个为准：第一个不是考级就不显示。
+        assertFalse(showExamDrill(listOf(Purpose.WORK, Purpose.EXAM), 10))
+        // 考试已过也不显示。
+        assertFalse(showExamDrill(listOf(Purpose.EXAM), -1))
+    }
+
+    @Test
     fun 首页状态汇总目标分数今天与当前课() = runTest {
         val model = StudyHomeModel(studyRepositories(), FakeClock(), JAKARTA)
         val state = model.state.first { it.loaded }
@@ -151,19 +120,115 @@ class StudyHomeModelTest {
         assertEquals(15, state.goal?.dailyMinutes)
         assertEquals(111, state.examDaysLeft)
         assertEquals(6, state.streakDays)
-        assertEquals(11, state.weekGain)
         assertEquals(142.0, state.score?.total)
         assertEquals("L-3-04", state.currentLesson?.lessonId)
         assertEquals("Makan", state.currentLesson?.unitTitle?.get(Langs.ID))
         assertEquals("U-3-2", state.unit?.unitId)
-        assertEquals(3, state.today.parts.size)
+        // 考期 111 天（> 8 周），今天的第三段被过滤掉，只剩复习与新课。
+        assertEquals(listOf(TodayKind.REVIEW, TodayKind.LESSON_SECTION), state.today.parts.map { it.kind })
         assertEquals(4, state.today.parts[1].lessonOrder)
-        assertEquals("Mendengarkan", state.today.parts[2].qtypeName?.get(Langs.ID))
+        assertEquals(0.0, state.today.expectedGain)
         assertEquals(listOf(4, 5, 6), state.unit?.lessons?.map { it.order })
         assertEquals(
             listOf(LessonStatus.IN_PROGRESS, LessonStatus.AVAILABLE, LessonStatus.AVAILABLE),
             state.unit?.lessons?.map { it.state },
         )
+        assertEquals(
+            listOf(true, true, false, false, false),
+            state.unit?.lessons?.first()?.sections?.map { it.done },
+        )
+    }
+
+    @Test
+    fun 考级目的且考期八周内时今天三段齐全() = runTest {
+        val goal = testGoal.copy(purposes = listOf(Purpose.EXAM), examDate = "2026-12-20")
+        val model = StudyHomeModel(studyRepositories(goal = goal), FakeClock(), JAKARTA)
+        val state = model.state.first { it.loaded }
+        assertEquals(25, state.examDaysLeft)
+        assertEquals(
+            listOf(TodayKind.REVIEW, TodayKind.LESSON_SECTION, TodayKind.DRILL),
+            state.today.parts.map { it.kind },
+        )
+        assertEquals("Mendengarkan", state.today.parts[2].qtypeName?.get(Langs.ID))
+        assertEquals(3.0, state.today.expectedGain)
+    }
+
+    @Test
+    fun 职场目的时今天没有题型练习段() = runTest {
+        val goal = testGoal.copy(purposes = listOf(Purpose.WORK), examDate = "2026-12-20")
+        val model = StudyHomeModel(studyRepositories(goal = goal), FakeClock(), JAKARTA)
+        val state = model.state.first { it.loaded }
+        assertEquals(listOf(TodayKind.REVIEW, TodayKind.LESSON_SECTION), state.today.parts.map { it.kind })
+        assertEquals(0.0, state.today.expectedGain)
+    }
+
+    @Test
+    fun 没有到期与错题时单元末尾不显示复习节点() = runTest {
+        val model = StudyHomeModel(
+            studyRepositories(),
+            FakeClock(),
+            JAKARTA,
+            reviewItems = FakeReviewItemSource(),
+        )
+        val state = model.state.first { it.loaded }
+        assertEquals(0, state.unit?.reviewCount)
+        assertFalse(showReviewNode(state.unit?.reviewCount ?: 0))
+    }
+
+    @Test
+    fun 有到期题时单元末尾显示复习节点() = runTest {
+        val reviewItems = FakeReviewItemSource(
+            mapOf("due" to listOf("R-1", "R-2", "R-3")),
+        )
+        val model = StudyHomeModel(studyRepositories(), FakeClock(), JAKARTA, reviewItems = reviewItems)
+        val state = model.state.first { it.loaded }
+        assertEquals(3, state.unit?.reviewCount)
+        assertTrue(showReviewNode(state.unit?.reviewCount ?: 0))
+        // 只有错题（没有到期题）时也显示。
+        val wrongOnly = StudyHomeModel(
+            studyRepositories(),
+            FakeClock(),
+            JAKARTA,
+            reviewItems = FakeReviewItemSource(mapOf("wrong" to listOf("W-1"))),
+        )
+        assertEquals(1, wrongOnly.state.first { it.loaded }.unit?.reviewCount)
+    }
+
+    @Test
+    fun 到期与错题重叠时去重计数() = runTest {
+        assertEquals(3, reviewNodeCount(listOf("R-1", "R-2"), listOf("R-2", "R-3")))
+        // 同一道题既是到期又是错题，节点只算一次。
+        val reviewItems = FakeReviewItemSource(
+            mapOf(
+                "due" to listOf("R-1", "R-2"),
+                "wrong" to listOf("R-2", "R-3"),
+            ),
+        )
+        val model = StudyHomeModel(studyRepositories(), FakeClock(), JAKARTA, reviewItems = reviewItems)
+        assertEquals(3, model.state.first { it.loaded }.unit?.reviewCount)
+    }
+
+    @Test
+    fun 复习题源失败时按空数据降级() = runTest {
+        // 到期题读取失败不影响错题：错题仍然计数。
+        val partial = StudyHomeModel(
+            studyRepositories(),
+            FakeClock(),
+            JAKARTA,
+            reviewItems = FakeReviewItemSource(
+                ids = mapOf("wrong" to listOf("W-1")),
+                failing = setOf("due"),
+            ),
+        )
+        assertEquals(1, partial.state.first { it.loaded }.unit?.reviewCount)
+        // 两个来源都失败时按 0 处理，不阻塞首页。
+        val allFail = StudyHomeModel(
+            studyRepositories(),
+            FakeClock(),
+            JAKARTA,
+            reviewItems = FakeReviewItemSource(failing = setOf("due", "wrong")),
+        )
+        assertEquals(0, allFail.state.first { it.loaded }.unit?.reviewCount)
     }
 
     @Test
@@ -183,14 +248,6 @@ class StudyHomeModelTest {
         assertEquals(0, state.today.parts.size)
         // 今天没有计划不影响继续学习卡。
         assertEquals("L-3-04", state.currentLesson?.lessonId)
-    }
-
-    @Test
-    fun 没有周初快照时首页不显示本周增量() = runTest {
-        val model = StudyHomeModel(studyRepositories(history = emptyList()), FakeClock(), JAKARTA)
-        val state = model.state.first { it.loaded }
-        assertNull(state.weekGain)
-        assertEquals(142.0, state.score?.total)
     }
 
     @Test

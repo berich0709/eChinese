@@ -25,8 +25,11 @@ import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 
 /**
- * V-10 截图：学习 Tab 首页三种状态。
- * - study_home：有目标、今天三段、第 4 课进行中（分数 142/300、本周 +11、连续 6 天）。
+ * RV-04 截图：学习首页两种学习目的。
+ * - study_home：考级目的、考期 25 天（8 周内），今天三段（复习 6 / 第 4 课语法 / 听力 3），
+ *   第 4 课进行中（环节图标前两个实心），顶部级别 · 单元头 + 分数小入口；
+ *   单元课列表末尾有到期题汇总的「复习 6 题」节点（点进 ReviewRoute("due")）。
+ * - study_home_work：职场目的，今天的题型练习段被过滤，只剩复习与新课。
  * - study_home_no_goal：没有目标，整页引导卡。
  * - study_home_done_today：今天计划为空，显示「今天的任务完成了」。
  */
@@ -42,7 +45,16 @@ class StudyHomeShotTest {
     fun studyHome() {
         shot(
             name = "study_home",
-            repos = studyRepositories(),
+            repos = studyRepositories(goal = testExamGoal),
+            expected = "Ulasan 6 soal",
+        )
+    }
+
+    @Test
+    fun studyHomeWork() {
+        shot(
+            name = "study_home_work",
+            repos = studyRepositories(goal = testWorkGoal),
             expected = "Hari ini · 12 menit",
         )
     }
@@ -74,7 +86,7 @@ class StudyHomeShotTest {
                 PhoneFrame {
                     ETheme(strings = strings) {
                         Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg)) {
-                            val tab = remember(repos) { StudyTab(repos, FakeClock()) }
+                            val tab = remember(repos) { StudyTab(repos, FakeClock(), testReviewItems) }
                             tab.Root(SilentNavigator)
                         }
                     }

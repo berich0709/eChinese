@@ -157,7 +157,7 @@ object Plugins {
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
         // 契约 repos（docs/sop/05-产品设计.md D4 + sop/16 §7.3）：学习 / 口语 / 探索 / 备考 / 我的。
         // 练习 Tab 已取消：复习进学习路径、词汇 / 拼音 / 汉字在探索、题型练习在考试（RV-03 删除注册）。
-        StudyTab(g.repos, g.platform.clock, homeModules(g), g.repos.config),
+        StudyTab(g.repos, g.platform.clock, g.reviewItems, homeModules(g), g.repos.config),
         // 口语：AI 陪练入口 + 按话题分组的情景对话（RV-03）；type = "speak" 由 AppConfig 决定位置。
         SpeakTab(g.repos, g.platform.clock),
         // 探索：词汇 / 拼音 / 汉字（sop/16 §7.3，RV-02）；type = "explore" 由 AppConfig 决定位置。

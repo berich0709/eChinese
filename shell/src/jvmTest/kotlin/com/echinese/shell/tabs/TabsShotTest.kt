@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
  * V-20 / RV-01：repos Tab 的整机截图与内容断言。
  *
  * - tabBarNew：默认配置 + 考级目的（学习 / 考试 / 探索 / 口语 / 我的）的文案与顺序，截图 tabs_default；
- * - learnTabShowsScoreAndToday：学习首页有预计分数卡（P05）与今天卡；
+ * - learnTabShowsHomeAndToday：学习首页有级别 · 单元头、今天卡与单元课列表；
  * - prepTabShowsScoreAndParts：考试首页有预计分数与听 / 读 / 写分项；
  * - meTabShowsGoalAndReport：我的页有目标卡与本周周报入口。
  *
@@ -48,7 +48,7 @@ class TabsShotTest {
         val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        waitForText(strings["learn.study.score.estimate"])
+        waitForText(strings["learn.study.today.start"].uppercase())
 
         val registered = Plugins.tabs(graph)
         val planned = planTabs(
@@ -83,12 +83,11 @@ class TabsShotTest {
     }
 
     @Test
-    fun learnTabShowsScoreAndToday() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+    fun learnTabShowsHomeAndToday() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
 
-        waitForText(strings["learn.study.score.estimate"])
         waitForText(strings["learn.study.today.start"].uppercase())
         assertTrue(
             onAllNodesWithText(strings["learn.study.today.title"].substringBefore("{0}").trim(), substring = true)

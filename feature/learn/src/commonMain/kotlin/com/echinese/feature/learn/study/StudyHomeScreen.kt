@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,7 @@ import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.designsystem.components.basic.Chip
 import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.button.IconButton
 import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.overlay.Toast
 import com.echinese.core.designsystem.components.text.EText
@@ -49,6 +51,7 @@ import com.echinese.core.model.config.HomeModuleConfig
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.model.course.PlayIds
 import com.echinese.feature.learn.home.LocalHomeModuleFeedback
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -109,9 +112,13 @@ private fun StudyHomeList(
         if (goal.purposes.isEmpty()) {
             item(key = "purpose-prompt") { PurposePrompt(nav) }
         }
-        item { GoalBar(goal, state.examDaysLeft, state.streakDays, nav) }
-        item {
-            ScoreCard(estimate = state.score, weekGain = state.weekGain, onClick = { nav.go(Route.ScoreRoute) })
+        item(key = "header") { StudyHomeHeader(goal, state, nav) }
+        state.currentLesson?.let { lesson ->
+            item {
+                ContinueCard(lesson = lesson, onClick = {
+                    nav.go(Route.CourseLessonRoute(state.courseId, lesson.lessonId))
+                })
+            }
         }
         item {
             TodayCard(today = state.today, onStart = {
@@ -119,13 +126,6 @@ private fun StudyHomeList(
                     nav.go(Route.LessonRoute(state.courseId, PlayIds.NODE, PlayIds.today(state.today.date)))
                 }
             })
-        }
-        state.currentLesson?.let { lesson ->
-            item {
-                ContinueCard(lesson = lesson, onClick = {
-                    nav.go(Route.CourseLessonRoute(state.courseId, lesson.lessonId))
-                })
-            }
         }
         state.unit?.let { unit ->
             item { UnitCard(courseId = state.courseId, unit = unit, nav = nav) }
@@ -183,38 +183,94 @@ private fun PurposePrompt(nav: Navigator) {
     }
 }
 
-/** 目标条：HSK 等级标签 + 考试倒计时（没日期时去设置）+ 右侧连续天数。 */
+/**
+ * 顶部「HSK 3 · 第 2 单元 · 吃饭 ⇄」头（同 Chinesia）：级别 + 当前单元 + 切换课程、
+ * 连续天数，下面是考试倒计时与分数小入口。⇄ 进课程目录（P06），分数入口进考试 Tab 的分数页。
+ */
 @Composable
-private fun GoalBar(goal: Goal, examDaysLeft: Int?, streakDays: Int, nav: Navigator) {    val t = LocalTokens.current
+private fun StudyHomeHeader(goal: Goal, state: StudyHomeUiState, nav: Navigator) {
+    val t = LocalTokens.current
     val s = LocalStrings.current
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
-    ) {
-        Chip(text = s.format("learn.study.goal.level", goal.level), tone = ChipTone.Brand)
-        if (examDaysLeft == null) {
-            EText(
-                text = s["learn.study.goal.set_exam_date"],
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(t.radii.sm))
-                    .clickable(role = Role.Button) { nav.go(Route.GoalRoute()) }
-                    .padding(vertical = t.spacing.xs),
-                style = TextStyles.Small,
-                color = t.colors.brandInk,
-                maxLines = 1,
+    Column(verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+        ) {
+            Chip(text = s.format("learn.study.goal.level", goal.level), tone = ChipTone.Brand)
+            val unit = state.unit
+            if (unit != null) {
+                EText(
+                    text = s.format("learn.study.unit.title", unit.unitOrder, unit.title[s.lang]),
+                    modifier = Modifier.weight(1f),
+                    style = TextStyles.Title,
+                    color = t.colors.ink,
+                    maxLines = 1,
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            IconButton(
+                icon = EIcons.Sync,
+                contentDescription = s["learn.study.header.switch"],
+                onClick = { nav.go(Route.CourseRoute(state.courseId)) },
             )
-        } else {
-            EText(
-                text = examText(examDaysLeft, s),
-                modifier = Modifier.weight(1f),
-                style = TextStyles.Small,
-                color = t.colors.muted,
-                maxLines = 1,
-            )
+            StreakBadge(state.streakDays)
         }
-        StreakBadge(streakDays)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ExamCountdown(state.examDaysLeft, nav, Modifier.weight(1f))
+            ScoreEntry(estimate = state.score, onClick = { nav.go(Route.ScoreRoute) })
+        }
+    }
+}
+
+/** 考试倒计时；没设日期时是一行可点文字，去目标页设置。 */
+@Composable
+private fun ExamCountdown(examDaysLeft: Int?, nav: Navigator, modifier: Modifier = Modifier) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    if (examDaysLeft == null) {
+        EText(
+            text = s["learn.study.goal.set_exam_date"],
+            modifier = modifier
+                .clip(RoundedCornerShape(t.radii.sm))
+                .clickable(role = Role.Button) { nav.go(Route.GoalRoute()) }
+                .padding(vertical = t.spacing.xs),
+            style = TextStyles.Small,
+            color = t.colors.brandInk,
+            maxLines = 1,
+        )
+    } else {
+        EText(
+            text = examText(examDaysLeft, s),
+            modifier = modifier,
+            style = TextStyles.Small,
+            color = t.colors.muted,
+            maxLines = 1,
+        )
+    }
+}
+
+/** 分数小入口「预计 145 分 ›」：学习首页只留这一处分数，点开去考试 Tab 的分数页。 */
+@Composable
+private fun ScoreEntry(estimate: ScoreEstimate?, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    val text = if (estimate == null) {
+        s["learn.study.score.entry_empty"]
+    } else {
+        s.format("learn.study.score.entry", formatScore(estimate.total))
+    }
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(t.radii.sm))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = t.spacing.xs, horizontal = t.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
+    ) {
+        EText(text = text, style = TextStyles.Small, color = t.colors.brandInk, maxLines = 1)
+        EIcon(EIcons.ChevR, t.colors.muted, size = 14.dp)
     }
 }
 
