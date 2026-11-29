@@ -77,8 +77,10 @@ paths:
   /courses:
     get:
       tags: [内容 · 课程]
-      summary: 课程列表（一个 HSK 级别一门课）
+      summary: 课程列表。按登录用户的学习目的（Goal.purposes）只返回对应路线与通用课；未登录可带 purpose 参数
       security: []
+      parameters:
+        - { name: purpose, in: query, required: false, schema: { type: string, enum: [exam, work, heritage] } }
       responses:
         '200':
           description: OK
@@ -619,6 +621,7 @@ components:
             examples: { type: array, items: { $ref: '#/components/schemas/Sentence' } }
             collocations: { type: array, items: { type: string } }
             charIds: { type: array, items: { type: string } }
+            topicIds: { type: array, items: { type: string }, description: 所属主题（探索 → 词汇按主题分组） }
             homographNo: { type: [integer, 'null'] }
     CharPoint:
       allOf:
@@ -704,6 +707,7 @@ components:
       properties:
         id: { type: string }
         level: { type: integer }
+        track: { type: string, description: 课程路线（exam / work / heritage）；空 = 通用 }
         title: { $ref: '#/components/schemas/LocalizedText' }
         version: { type: integer }
         unitCount: { type: integer }
@@ -894,6 +898,7 @@ components:
       required: [level, dailyMinutes]
       properties:
         level: { type: integer, minimum: 1, maximum: 9 }
+        purposes: { type: array, maxItems: 3, items: { type: string, enum: [exam, work, heritage] }, description: 学习目的，第一项为主；决定课程路线 }
         examDate: { type: [string, 'null'], format: date }
         dailyMinutes: { type: integer, enum: [5, 10, 15, 20] }
         startLessonId: { type: [string, 'null'] }

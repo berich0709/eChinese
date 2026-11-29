@@ -104,6 +104,8 @@ sealed interface KnowledgePoint {
         val collocations: List<String> = emptyList(),
         val charIds: List<String> = emptyList(),
         val homographNo: Int? = null,
+        /** 所属主题（[Topic] 的 id）：探索 → 词汇按「级别 → 主题组」展示（sop/16 §7）。空时归入「其他」。 */
+        val topicIds: List<String> = emptyList(),
     ) : KnowledgePoint
 
     @Serializable

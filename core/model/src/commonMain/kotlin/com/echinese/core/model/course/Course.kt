@@ -32,6 +32,11 @@ object SectionKind {
 data class CourseSummary(
     val id: String,
     val level: Int,
+    /**
+     * 课程路线（= 面向哪类学习目的，[com.echinese.core.model.study.Purpose]）：同一级别可以有考级 / 职场 / 华裔三门课，
+     * 共用考纲内的字词与题型。后端按用户的学习目的只返回对应路线；客户端也会按 track 过滤兜底。空 = 通用（任何目的都可用）。
+     */
+    val track: String = "",
     val title: LocalizedText = LocalizedText.Empty,
     val version: Int = 1,
     val unitCount: Int = 0,

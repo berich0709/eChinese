@@ -29,12 +29,13 @@ class TabPlanTest {
 
     @Test
     fun `默认配置是学习 练习 备考 我的`() {
+        // 默认列表里还有尚未注册的新 Tab（speak / explore），planTabs 按已注册的过滤，现阶段仍是 4 个
         val config = AppConfig().tabs
-        assertEquals(listOf("learn", "practice", "exam", "me"), config)
+        val expected = listOf("learn", "practice", "exam", "me")
 
-        assertEquals(config, types(planTabs(registered, config, orgStudent)))
-        assertEquals(config, types(planTabs(registered, config, personalStudent)))
-        assertEquals(config, types(planTabs(registered, config, null)))
+        assertEquals(expected, types(planTabs(registered, config, orgStudent)))
+        assertEquals(expected, types(planTabs(registered, config, personalStudent)))
+        assertEquals(expected, types(planTabs(registered, config, null)))
         assertTrue(planTabs(registered, config, orgStudent).none { it.type == "class" || it.type == "ai" })
     }
 

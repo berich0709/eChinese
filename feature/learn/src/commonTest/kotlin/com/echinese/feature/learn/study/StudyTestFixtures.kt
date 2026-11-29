@@ -266,7 +266,7 @@ private class FakeCourseRepository(
     private val items: List<Item>,
 ) : CourseRepository {
     override suspend fun courses(): List<CourseSummary> = listOfNotNull(course)
-    override suspend fun courseForLevel(level: Int): CourseSummary? = course
+    override suspend fun courseForLevel(level: Int, purpose: String): CourseSummary? = course
     override suspend fun outline(courseId: String): CourseOutline = outline
     override suspend fun lesson(lessonId: String): CourseLesson = error("lesson() is not used by the study home")
     override suspend fun items(ids: List<String>): List<Item> =

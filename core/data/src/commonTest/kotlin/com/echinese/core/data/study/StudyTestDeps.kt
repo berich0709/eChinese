@@ -47,7 +47,7 @@ internal class FakeCourses(
             }
         }
 
-    override suspend fun courseForLevel(level: Int): CourseSummary? =
+    override suspend fun courseForLevel(level: Int, purpose: String): CourseSummary? =
         courses().firstOrNull { it.level == level }
 
     override suspend fun outline(courseId: String): CourseOutline =

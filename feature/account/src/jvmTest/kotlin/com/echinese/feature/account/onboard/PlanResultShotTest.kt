@@ -222,7 +222,7 @@ private class FakeCourses(
     private val outline: CourseOutline,
 ) : CourseRepository {
     override suspend fun courses(): List<CourseSummary> = listOf(course)
-    override suspend fun courseForLevel(level: Int): CourseSummary? = course.takeIf { it.level == level }
+    override suspend fun courseForLevel(level: Int, purpose: String): CourseSummary? = course.takeIf { it.level == level }
     override suspend fun outline(courseId: String): CourseOutline = outline
     override suspend fun lesson(lessonId: String): CourseLesson = error("unused")
     override suspend fun items(ids: List<String>): List<Item> = error("unused")

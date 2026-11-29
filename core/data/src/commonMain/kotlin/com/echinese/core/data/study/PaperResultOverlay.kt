@@ -26,7 +26,7 @@ class PaperResultOverlay(
 
     override suspend fun courses(): List<CourseSummary> = courses.courses()
 
-    override suspend fun courseForLevel(level: Int): CourseSummary? = courses.courseForLevel(level)
+    override suspend fun courseForLevel(level: Int, purpose: String): CourseSummary? = courses.courseForLevel(level, purpose)
 
     override suspend fun outline(courseId: String): CourseOutline = courses.outline(courseId)
 

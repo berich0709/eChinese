@@ -15,7 +15,17 @@ data class AppConfig(
      * 班级只对机构学员可见（由 TabEntry.visible 过滤），练习不再作为 Tab（内容已归位到学习、考试、我的）。
      * AI 老师 Tab（type = "ai"）已移出构建，设计保留（git 标签 ai-module-v1）。
      */
-    val tabs: List<String> = listOf("learn", "practice", "exam", "me"),
+    // 过渡：practice 在新 Tab（speak / explore）上线后由 shell 删除注册即自动消失；未注册的 type 会被 planTabs 跳过
+    val tabs: List<String> = listOf("learn", "speak", "explore", "practice", "exam", "me"),
+    /**
+     * 按学习目的调整 Tab 顺序（sop/16 §7.3）：键 = Purpose，值 = 该目的下的 Tab 顺序；没有该目的时用 [tabs]。
+     * 例：职场把 speak 放第二、exam 放第四。
+     */
+    val tabsByPurpose: Map<String, List<String>> = mapOf(
+        "work" to listOf("learn", "speak", "explore", "exam", "me"),
+        "exam" to listOf("learn", "exam", "explore", "speak", "me"),
+        "heritage" to listOf("learn", "explore", "exam", "speak", "me"),
+    ),
     /** 学习页首页模块；config 里 "slot": "top" 的放在 HUD 下方通栏，其余在底部并排。 */
     val homeModules: List<HomeModuleConfig> = listOf(
         // repos 学习首页只渲染这里列出的模块；daily_quest / review_due 是 v1 路径首页的模块（v1 合并时删除），

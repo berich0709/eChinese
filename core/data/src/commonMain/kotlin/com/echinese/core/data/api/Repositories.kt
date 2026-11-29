@@ -1,5 +1,6 @@
 package com.echinese.core.data.api
 
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.Attempt
 import com.echinese.core.model.course.CourseLesson
 import com.echinese.core.model.course.CourseOutline
@@ -56,8 +57,14 @@ interface SyllabusRepository {
 /** 课程、课时、题、试卷。 */
 interface CourseRepository {
     suspend fun courses(): List<CourseSummary>
-    /** 某级的课程（一个级别一门课）；没有时为 null。 */
-    suspend fun courseForLevel(level: Int): CourseSummary? = courses().firstOrNull { it.level == level }
+    /**
+     * 某级的课程：按学习目的（[purpose]，Purpose 之一）选对应路线的课，没有该路线时退回通用课（track 为空），
+     * 再退回该级任意一门；都没有时为 null。后端只下发对应路线时，这里的过滤只是兜底。
+     */
+    suspend fun courseForLevel(level: Int, purpose: String = Purpose.EXAM): CourseSummary? {
+        val atLevel = courses().filter { it.level == level }
+        return atLevel.firstOrNull { it.track == purpose } ?: atLevel.firstOrNull { it.track.isBlank() } ?: atLevel.firstOrNull()
+    }
     suspend fun outline(courseId: String): CourseOutline
     suspend fun lesson(lessonId: String): CourseLesson
     suspend fun items(ids: List<String>): List<Item>

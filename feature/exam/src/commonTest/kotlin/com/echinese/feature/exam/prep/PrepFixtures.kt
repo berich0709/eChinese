@@ -318,7 +318,7 @@ private class FakeCourses(
 ) : CourseRepository {
     override suspend fun courses(): List<CourseSummary> = listOfNotNull(course)
 
-    override suspend fun courseForLevel(level: Int): CourseSummary? = course?.takeIf { it.level == level }
+    override suspend fun courseForLevel(level: Int, purpose: String): CourseSummary? = course?.takeIf { it.level == level }
 
     override suspend fun outline(courseId: String): CourseOutline = CourseOutline(id = courseId, level = 3)
 

@@ -14,6 +14,11 @@ import kotlinx.serialization.Serializable
 data class Goal(
     /** HSK 1–9。 */
     val level: Int,
+    /**
+     * 学习目的（首次使用的问卷，最多 3 项，第一项为主）：[Purpose] 之一。决定后端给这个人哪条课程路线（[CourseSummary.track]）、
+     * Tab 顺序与首页侧重；底层模块（课、题型、词汇、考试）三类人共用。空表示老用户还没选，按 exam 处理。
+     */
+    val purposes: List<String> = emptyList(),
     /** 考试日期（yyyy-MM-dd），不知道时为 null。 */
     val examDate: String? = null,
     /** 5 / 10 / 15 / 20。 */
@@ -47,6 +52,16 @@ data class WeeklyPlan(
 data class DrillQuota(val qtypeId: String, val count: Int)
 
 /** 今日计划部分类型。 */
+/** 学习目的（sop/16 §2.4）：考级留学 / 职场 / 华裔。服务端可以新增，客户端不认识的值按 exam 处理。 */
+object Purpose {
+    const val EXAM = "exam"
+    const val WORK = "work"
+    const val HERITAGE = "heritage"
+    val ALL = listOf(EXAM, WORK, HERITAGE)
+    /** 主目的：第一项，没有时 exam。 */
+    fun primary(purposes: List<String>): String = purposes.firstOrNull { it in ALL } ?: EXAM
+}
+
 object TodayKind {
     const val REVIEW = "review"
     const val LESSON_SECTION = "lesson_section"
