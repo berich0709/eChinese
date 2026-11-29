@@ -1797,7 +1797,7 @@ t(id="RV-04", ms="M16", title="学习首页：去掉分数大卡；复习进入�
 t(id="RV-05", ms="M16", title="去掉「练习」Tab；考试 Tab 只管分数、题型练习、模考", module=EXF, pkg="prep", pre=["RV-04"], registry_edit=True,
   goal="练习 Tab 的内容都有了新位置（今天 → 学习首页；复习 → 学习路径；知识库 / 收藏 → 探索与我的；词条页保留），本卡把它从注册表删掉；考试 Tab 去掉「最快提分 → 加入今天」和「考纲覆盖」（覆盖率属于学习进度，放到探索页头），只留：预计分数与分项、题型练习（按听 / 读 / 写分组）、模拟考试与报告；模考报告的「把这些加入今天」删掉（失分考点已自动进复习）。",
   ctx=[RVDOC,
-       "shell Plugins.tabs 删 PracticeHomeTab 行（本卡允许删注册行）；feature/practice today/ 包里只被练习 Tab 用的文件删掉（PracticeHomeTab / Screen / Model / Strings 及测试）；points/（知识库、词条、收藏）保留——收藏入口在「我的」已有，词条从探索进",
+       "PracticeHomeTab 的注册行已在 RV-03 删除（不用再动）；Plugins.kt 里若还有 PracticeStrings 等只给练习 Tab 用的注册行一并删；feature/practice today/ 包里只被练习 Tab 用的文件删掉（PracticeHomeTab / Screen / Model / Strings 及测试）；points/（知识库、词条、收藏）保留——收藏入口在「我的」已有，词条从探索进",
        "考试：feature/exam prep/PrepHomeScreen.kt 删 coverage 与 suggestion 两段、PrepPracticeCards 里对应卡片；PaperReportScreen 删「加入今天」按钮与 PaperReportModel 里的 weak 播放 id",
        "AppConfig 默认 tabs 里的 practice 由 Claude 在合并后删除（契约），本卡不动 core/model"],
   reqs=["删练习 Tab 与只属于它的代码", "考试页与报告页精简", "单测 / 截图随之更新：prep_home、paper_report"],
