@@ -1783,15 +1783,15 @@ t(id="RV-03", ms="M16", title="新 Tab「口语」：跟读与情景对话（按
   extra_allow=["feature/learn/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
   accept=["截图：speak_home", "./ci.sh 六项 0"], ui=True)
 
-t(id="RV-04", ms="M16", title="学习首页：去掉分数大卡；复习进入学习主线；课显示环节图标", module=LRN, pkg="study", pre=["RV-02", "RV-03"],
+t(id="RV-04", ms="M16", title="学习首页：去掉分数大卡；复习进入学习主线；课显示环节图标", module=LRN, pkg="study", pre=["RV-02", "RV-03"], registry_edit=True,
   goal="学习首页只回答「下一步学什么」：顶部「级别 · 单元 ⇄」头（同 Chinesia）；「继续学习」；「今天」（复习 + 新课 + 题型练习三段，第三段只在考级目的且考期 8 周内出现）；单元课列表，**每课一行显示环节图标**（课文 / 生词 / 语法 / 练习 / 小测，已完成的变实心），复习作为单元末尾的一个节点（到期 + 错题合计 > 0 时显示「复习 n 题」）。分数大卡删掉，换成顶部一个小入口「预计 145 分 ›」→ 考试 Tab 的分数页。",
   ctx=[RVDOC,
        "现状：StudyHomeScreen.StudyHomeList 依次是 GoalBar、ScoreCard、TodayCard、ContinueCard、UnitCard、home-modules（feature/learn study/StudyHomeScreen.kt:108-131）；ScoreCard 在 StudyScoreTodayCards.kt",
-       "复习节点：数据用现有 ReviewItemSource（core/data study/ContentPlayRepository.kt 的 itemIds(\"due\" | \"wrong\")，ReviewEntry 已在用）；点了 → Route.ReviewRoute(\"due\")（ReviewEntry 已注册）",
+       "复习节点：数据用现有 ReviewItemSource（core/data study/ContentPlayRepository.kt 的 itemIds(\"due\" | \"wrong\")，ReviewEntry 已在用）；接线：StudyTab 构造加参数 reviewItems: ReviewItemSource，shell Plugins.kt 里 StudyTab 注册行改为传 g.reviewItems（本卡允许改这一行）；点了 → Route.ReviewRoute(\"due\")（ReviewEntry 已注册）",
        "环节图标：LessonOutline.sections 的 kind → EIcons（与课页 CourseLessonScreen 的环节图标同一套，抽一个共享函数放 study/ 里，不要跨包引用 lessonpage 的私有函数——需要时把那个函数改成 internal 并挪到 study/ 或 learn 根包）",
        "今天的第三段：TodayPlan 已有 drill 段；按 Purpose.primary(goal.purposes) != exam 或考期 > 8 周时在客户端过滤掉（后端以后按目的下发）"],
   reqs=["按上述改 StudyHomeList", "单测：第三段出现条件；复习节点显示条件", "截图：study_home（考级）、study_home_work（职场：无题型段）"],
-  extra_allow=["feature/learn/src/**", "shell/src/jvmTest/**"],
+  extra_allow=["feature/learn/src/**", "shell/src/jvmTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt"],
   accept=["截图：study_home、study_home_work", "./ci.sh 六项 0"], ui=True)
 
 t(id="RV-05", ms="M16", title="去掉「练习」Tab；考试 Tab 只管分数、题型练习、模考", module=EXF, pkg="prep", pre=["RV-04"], registry_edit=True,
