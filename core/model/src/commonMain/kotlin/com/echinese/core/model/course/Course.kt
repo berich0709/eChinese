@@ -78,6 +78,8 @@ data class LessonOutline(
     val order: Int,
     val title: LocalizedText = LocalizedText.Empty,
     val scene: LocalizedText = LocalizedText.Empty,
+    /** 上一课完成页「下一课」卡片上的介绍（后端随时可改，产品设计 v1）；空时用 [scene]。 */
+    val teaser: LocalizedText = LocalizedText.Empty,
     val cover: MediaRef? = null,
     /** 本课新学考点。 */
     val newPointIds: List<String> = emptyList(),
