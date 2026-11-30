@@ -1880,6 +1880,32 @@ t(id="B-5", ms="M17", title="我的：学习足迹 + 我的学习；设置页（
   extra_allow=["feature/profile/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
   accept=["截图：me_home、settings", "./ci.sh 六项 0"], ui=True)
 
+
+t(id="B-2", ms="M17", title="书房：资料层四本书（考纲、词典、拼音表、汉字表）；旧探索 Tab 下线", module=PRA, pkg="studyroom", pre=["B-1"], registry_edit=True,
+  goal="把资料类内容做成书房里的书，全部用 B-1 的 BookTemplate：HSK 考纲、词典、拼音表、汉字表。旧的探索 Tab（RV-02 的 ExploreTab）不再注册，它的拼音、汉字页面搬进书里。",
+  ctx=[PDDOC,
+       "契约同 B-1（BookType / BookSpec / StudyRoomConfig.DEFAULT 里 syllabus / dictionary / pinyin / hanzi 四本）",
+       "考纲（type = syllabus）：BookSpec.params 里可有 level，没有就用当前目标级别；章节 = 词汇 / 汉字 / 语法 / 题型（repos.syllabus.points(level, kind)）；每行带掌握度与「第 n 课学过 / 会学」（B-1 已有算法）；封面进度 = 已掌握比例；练这些 → 现有 PointsEntry 的「练这些」写法",
+       "词典（type = dictionary）：顶部搜索框（汉字 / 拼音不带声调 / 印尼语释义），在 repos.syllabus 所有级别的 word / char 考点里查；空搜索时按级别列出；点一行进现有词条页 Route.PointRoute(pointId)；封面说明「考纲 n 词」",
+       "拼音表（type = pinyin）：复用 feature/practice explore/pinyin/PinyinChartPage（声调 / 声母 / 韵母），外面套 BookTemplate 的书名头；汉字表（type = hanzi）：复用 explore/ExploreHanzi.kt 的字表",
+       "Plugins.kt：books(g) 加四个；tabs 去掉 ExploreTab 注册行（explore 位置在 C-1 由新探索页接上）；ExploreStrings 若只剩这些书在用就并入 StudyRoomStrings，不再用的 explore 文件删掉"],
+  reqs=["SyllabusBook、DictionaryBook、PinyinBook、HanziBook", "单测：词典搜索（汉字、拼音无声调、印尼语）；考纲进度", "截图：studyroom_book_syllabus、studyroom_book_dictionary、studyroom_book_pinyin"],
+  extra_allow=["feature/practice/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
+  accept=["截图：studyroom_book_syllabus、studyroom_book_dictionary、studyroom_book_pinyin", "./ci.sh 六项 0"], ui=True)
+
+t(id="B-3", ms="M17", title="书房：训练层（题型专项、模考）；考试 Tab 下线", module=EXF, pkg="books", pre=["B-2"], registry_edit=True,
+  goal="题型专项、模考做成书房训练层的两本书（feature:exam 实现 BookType，注册到 books(g)）。考试 Tab（PrepTab）不再注册；预计分数、分项分从模考书的书名头进入（现有 ScoreRoute）。",
+  ctx=[PDDOC,
+       "BookTemplate 在 feature:practice 里，feature:exam 不能依赖 feature:practice（规则 R1）：本卡把 BookTemplate 及其列表行、筛选组件从 feature/practice studyroom/ 挪到 core:designsystem components/shelf/BookTemplate.kt（纯界面，不取数），两边都从这里引用；feature:practice 里改为调用新位置",
+       "题型专项（type = drills）：章节 = 听 / 读 / 写；每行一个题型（repos.syllabus.questionTypes(level)），带正确率和「最弱」标记；练这些 → 现有 DrillsScreen 里的进入写法（feature/exam prep/DrillsScreen.kt:118）",
+       "模考（type = papers）：书名头下显示「预计 n / 300 ›」→ Route.ScoreRoute；列表每行一套试卷（上次分数、时长），点 → Route.PaperRoute(paperId)，有报告的行加「报告」→ Route.PaperReportRoute；封面说明「n 套 · 最高 m」",
+       "数据和现有 PrepModel（feature/exam prep/PrepModel.kt）一致，能复用就复用；PrepHomeScreen / PrepTab 不再注册后，只被它们使用的文件删掉，ScoreEntry / DrillsEntry / PaperEntry / PaperReportEntry 保留",
+       "Plugins.kt：books(g) 加 DrillsBook、PapersBook；tabs 去掉 PrepTab"],
+  reqs=["DrillsBook、PapersBook；BookTemplate 挪到 designsystem", "单测：题型最弱标记；模考封面说明", "截图：studyroom_book_drills、studyroom_book_papers"],
+  extra_allow=["feature/exam/src/**", "feature/practice/src/**", DSC + "components/shelf/**", "core/designsystem/src/jvmTest/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
+  accept=["截图：studyroom_book_drills、studyroom_book_papers", "./ci.sh 六项 0"], ui=True)
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
