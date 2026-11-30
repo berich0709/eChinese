@@ -30,7 +30,7 @@ class ProfileSettingsLogicTest {
         assertEquals("Hijau giok", skinName("jade", config, strings))
         assertEquals("Sunset", skinName("sunset", config, strings))
         // 配置里已经没有 / 客户端不认识的 id：回退默认皮肤显示名。
-        assertEquals("Hijau giok", skinName("ghost", config, strings))
+        assertEquals("Kertas & tinta", skinName("ghost", config, strings))
 
         val noName = config.copy(skinThemes = listOf(SkinSpec("sunset", "", mapOf("brand" to "#E8702A"))))
         assertEquals("sunset", skinName("sunset", noName, strings))

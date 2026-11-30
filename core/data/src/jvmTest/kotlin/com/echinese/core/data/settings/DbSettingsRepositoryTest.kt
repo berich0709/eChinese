@@ -110,7 +110,7 @@ class DbSettingsRepositoryTest {
         val settings = DbSettingsRepository(db).settings.value
         assertEquals("zh", settings.uiLang)
         assertEquals("id", settings.explainLang)
-        assertEquals("jade", settings.skinId)
+        assertEquals("paper", settings.skinId)
         assertEquals("new_words", settings.pinyinDisplay)
         assertFalse(settings.dataSaver)
         assertEquals(20 * 60, settings.reminderMinuteOfDay)

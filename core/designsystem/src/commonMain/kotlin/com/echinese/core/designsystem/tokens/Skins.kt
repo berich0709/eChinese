@@ -21,7 +21,7 @@ object Skins {
     )
 
     /**
-     * 纸墨（产品设计 v1 的皮肤，docs/sop/19 第 02 节；A-1 补齐文案后由 Claude 设为默认）：米白纸底、墨绿为主色、朱红只做标记（错误、印章、当前）、
+     * 纸墨（产品设计 v1 的默认皮肤，docs/sop/19 第 02 节）：米白纸底、墨绿为主色、朱红只做标记（错误、印章、当前）、
      * 金色只用于书签和「下一步」、AI 蓝紫只用于 AI。
      */
     val paper = Tokens(
@@ -42,7 +42,7 @@ object Skins {
     val batik = Tokens("batik", base.copy(brand = Color(0xFFD9473F), brandDark = Color(0xFFA9302A), brandSoft = Color(0xFFFCE8E6), brandInk = Color(0xFFA3312B)))
 
     val all: List<Tokens> = listOf(paper, jade, sky, batik)
-    val default: Tokens = jade
+    val default: Tokens = paper
 
     fun byId(id: String?): Tokens = all.firstOrNull { it.skinId == id } ?: default
 

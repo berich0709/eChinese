@@ -30,7 +30,7 @@ data class LearningGoal(
 data class UserSettings(
     val uiLang: LangCode = "id",
     val explainLang: LangCode = "id",
-    val skinId: String = "jade",
+    val skinId: String = "paper",
     /** all / new_words / off */
     val pinyinDisplay: String = "new_words",
     val dataSaver: Boolean = false,

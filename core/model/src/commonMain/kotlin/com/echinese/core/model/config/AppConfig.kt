@@ -37,7 +37,7 @@ data class AppConfig(
     /** 语言在设置页的显示名（用该语言自己写）；列表里有、这里没有的语言用代码本身显示。 */
     val langNames: Map<LangCode, String> = mapOf("id" to "Bahasa Indonesia", "en" to "English", "zh" to "中文"),
     val skins: List<String> = listOf("paper", "jade", "sky", "batik"),
-    val defaultSkin: String = "jade",
+    val defaultSkin: String = "paper",
     /**
      * 服务端下发的皮肤定义（需求池 13）：id 与 [skins] 对应；客户端内置没有这个 id 时按 [SkinSpec.colors]
      * 生成 Tokens，解析失败回默认皮肤。内置皮肤（jade / sky / batik）也可以在这里被覆盖。
