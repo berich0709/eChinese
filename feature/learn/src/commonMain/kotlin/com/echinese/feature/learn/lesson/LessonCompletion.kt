@@ -1,6 +1,7 @@
 package com.echinese.feature.learn.lesson
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.model.LangCode
 import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.syllabus.KnowledgePoint
@@ -158,13 +159,24 @@ internal class LessonCompletionLoader(
 }
 
 /** 课程大纲里按单元 order + 课 order 排好，取当前课的下一节；找不到当前课或已是最后一课时为 null。 */
-internal fun nextCourseLesson(outline: CourseOutline, lessonId: String): CourseNextLesson? {
+internal fun nextCourseLesson(outline: CourseOutline, lessonId: String): CourseNextLesson? =
+    nextCourseLessonOutline(outline, lessonId)?.let { CourseNextLesson(it.id) }
+
+/** 课程大纲里按单元 order + 课 order 排好，取当前课的下一节大纲；找不到当前课或已是最后一课时为 null。 */
+internal fun nextCourseLessonOutline(outline: CourseOutline, lessonId: String): LessonOutline? {
     val ordered = outline.units.sortedBy { it.order }
         .flatMap { unit -> unit.lessons.sortedBy { it.order } }
     val index = ordered.indexOfFirst { it.id == lessonId }
     if (index < 0) return null
-    return ordered.getOrNull(index + 1)?.let { CourseNextLesson(it.id) }
+    return ordered.getOrNull(index + 1)
 }
+
+/**
+ * 完成页「下一课」卡的副标题：优先用后端下发的 [LessonOutline.teaser]，为空时回退到本课场景 [LessonOutline.scene]。
+ * 两者都空时返回空串（卡片只显示眉标与标题）。
+ */
+internal fun nextLessonSubtitle(lesson: LessonOutline, lang: LangCode): String =
+    lesson.teaser[lang].ifBlank { lesson.scene[lang] }
 
 /**
  * 本课小测的首轮正确率（0–1），没有可判分的小测题时为 null。
@@ -187,11 +199,17 @@ internal fun quizCorrectRate(state: LessonState, lesson: Lesson, catalog: StepCa
     return answerable.count { it.id !in wrong }.toFloat() / answerable.size
 }
 
-/** 考点 → 完成页标签：词 / 字显示汉字，语法显示标题（缺失时退回 pattern）。 */
+/** 考点 → 完成页标签：词 / 字显示汉字，语法显示标题（缺失时退回 pattern），并带上语法例句。 */
 internal fun KnowledgePoint.toLearnedPoint(): LearnedPoint? = when (this) {
     is KnowledgePoint.Word -> LearnedPoint(id = id, hanzi = hanzi)
     is KnowledgePoint.Char -> LearnedPoint(id = id, hanzi = char)
-    is KnowledgePoint.Grammar -> LearnedPoint(id = id, title = title, fallback = pattern)
+    is KnowledgePoint.Grammar -> LearnedPoint(
+        id = id,
+        title = title,
+        fallback = pattern,
+        grammar = true,
+        pattern = pattern,
+    )
     is KnowledgePoint.Topic -> LearnedPoint(id = id, title = title)
     is KnowledgePoint.QuestionType -> LearnedPoint(id = id, title = name)
     is KnowledgePoint.Unknown -> null

@@ -1,13 +1,13 @@
 package com.echinese.feature.learn.study
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,17 +30,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.echinese.core.data.api.ConfigRepository
-import com.echinese.core.designsystem.components.basic.Chip
-import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.basic.ECard
-import com.echinese.core.designsystem.components.button.IconButton
 import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.overlay.Toast
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
-import com.echinese.core.designsystem.i18n.Strings
-import com.echinese.core.designsystem.i18n.formatDaysLeft
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.slot.HomeModule
@@ -51,12 +46,14 @@ import com.echinese.core.model.config.HomeModuleConfig
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.study.Goal
-import com.echinese.core.model.study.ScoreEstimate
-import com.echinese.core.model.course.PlayIds
 import com.echinese.feature.learn.home.LocalHomeModuleFeedback
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** P05 首页：整页只读 [StudyHomeUiState]；点击只调 [Navigator]，仓库写入都在别的页面。 */
+/**
+ * 学习 Tab 首页（产品设计 v1，sop/19 第 04 节）：整页只有课程表。
+ * 顶部课程名 ▾ + 连续天数；「今天这一课」卡；从当前单元开始按单元列出课；底部保留 homeModules（问老师）。
+ * 整页只读 [StudyHomeUiState]，点击只调 [Navigator]，仓库写入都在别的页面。
+ */
 @Composable
 internal fun StudyHomeScreen(
     state: StudyHomeUiState,
@@ -112,25 +109,22 @@ private fun StudyHomeList(
         if (goal.purposes.isEmpty()) {
             item(key = "purpose-prompt") { PurposePrompt(nav) }
         }
-        item(key = "header") { StudyHomeHeader(goal, state, nav) }
-        state.currentLesson?.let { lesson ->
-            item {
-                ContinueCard(lesson = lesson, onClick = {
-                    nav.go(Route.CourseLessonRoute(state.courseId, lesson.lessonId))
-                })
+        item(key = "header") { CourseHeader(state = state, nav = nav) }
+        state.today?.let { today ->
+            item(key = "today-lesson") {
+                TodayLessonCard(
+                    lesson = today,
+                    onClick = { nav.go(Route.CourseLessonRoute(state.courseId, today.lessonId)) },
+                )
             }
         }
-        item {
-            TodayCard(today = state.today, onStart = {
-                if (state.today.date.isNotEmpty()) {
-                    nav.go(Route.LessonRoute(state.courseId, PlayIds.NODE, PlayIds.today(state.today.date)))
-                }
-            })
+        // 从当前单元开始列课：已学完的单元不再占首页空间，完整目录在 CourseRoute。
+        state.units.forEach { unit ->
+            item(key = "unit-${unit.unitId}") {
+                UnitSection(courseId = state.courseId, unit = unit, unitCount = state.unitCount, nav = nav)
+            }
         }
-        state.unit?.let { unit ->
-            item { UnitCard(courseId = state.courseId, unit = unit, nav = nav) }
-        }
-        // 首页模块按 AppConfig.homeModules 的顺序排在列表末尾；配置里没注册的类型已在 pageModules 里丢掉。
+        // homeModules（问老师等）按 AppConfig.homeModules 的顺序排在课程表末尾；未注册的类型已丢掉。
         if (pageModules.isNotEmpty()) {
             item(key = "home-modules") {
                 Column(verticalArrangement = Arrangement.spacedBy(t.spacing.md)) {
@@ -138,6 +132,64 @@ private fun StudyHomeList(
                 }
             }
         }
+    }
+}
+
+/**
+ * 顶部「课程名 ▾」+ 连续天数：课程名整块可点，进课程目录（[Route.CourseRoute]）切换课程；
+ * 连续天数取 dailySummaries 的 streakDays（设备时区日历日），没有连续天数时也显示 0。
+ */
+@Composable
+private fun CourseHeader(state: StudyHomeUiState, nav: Navigator) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    val level = state.goal?.level ?: 0
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+    ) {
+        Row(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(t.radii.sm))
+                .clickable(role = Role.Button, onClickLabel = s["learn.study.header.switch"]) {
+                    nav.go(Route.CourseRoute(state.courseId))
+                }
+                .padding(vertical = t.spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
+        ) {
+            EText(
+                text = state.courseTitle[s.lang].ifBlank { s.format("learn.study.goal.level", level) },
+                modifier = Modifier.weight(1f),
+                style = TextStyles.SerifTitle,
+                color = t.colors.ink,
+                maxLines = 1,
+            )
+            EIcon(EIcons.ChevD, t.colors.muted, size = CourseChevronSize)
+        }
+        StreakPill(days = state.streakDays)
+    }
+}
+
+/** 连续天数：细边框胶囊（原型 .streak），不抢课程名的注意力。 */
+@Composable
+private fun StreakPill(days: Int) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    val shape = RoundedCornerShape(t.radii.pill)
+    Box(
+        Modifier
+            .border(1.dp, t.colors.line, shape)
+            .padding(horizontal = t.spacing.sm, vertical = t.spacing.xs),
+    ) {
+        EText(
+            text = s.format("learn.study.goal.streak", days.coerceAtLeast(0)),
+            style = TextStyles.Small,
+            color = t.colors.muted,
+            maxLines = 1,
+        )
     }
 }
 
@@ -180,120 +232,6 @@ private fun PurposePrompt(nav: Navigator) {
             }
             EIcon(EIcons.ChevR, t.colors.muted, size = 18.dp)
         }
-    }
-}
-
-/**
- * 顶部「HSK 3 · 第 2 单元 · 吃饭 ⇄」头（同 Chinesia）：级别 + 当前单元 + 切换课程、
- * 连续天数，下面是考试倒计时与分数小入口。⇄ 进课程目录（P06），分数入口进考试 Tab 的分数页。
- */
-@Composable
-private fun StudyHomeHeader(goal: Goal, state: StudyHomeUiState, nav: Navigator) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    Column(verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
-        ) {
-            Chip(text = s.format("learn.study.goal.level", goal.level), tone = ChipTone.Brand)
-            val unit = state.unit
-            if (unit != null) {
-                EText(
-                    text = s.format("learn.study.unit.title", unit.unitOrder, unit.title[s.lang]),
-                    modifier = Modifier.weight(1f),
-                    style = TextStyles.Title,
-                    color = t.colors.ink,
-                    maxLines = 1,
-                )
-            } else {
-                Spacer(Modifier.weight(1f))
-            }
-            IconButton(
-                icon = EIcons.Sync,
-                contentDescription = s["learn.study.header.switch"],
-                onClick = { nav.go(Route.CourseRoute(state.courseId)) },
-            )
-            StreakBadge(state.streakDays)
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            ExamCountdown(state.examDaysLeft, nav, Modifier.weight(1f))
-            ScoreEntry(estimate = state.score, onClick = { nav.go(Route.ScoreRoute) })
-        }
-    }
-}
-
-/** 考试倒计时；没设日期时是一行可点文字，去目标页设置。 */
-@Composable
-private fun ExamCountdown(examDaysLeft: Int?, nav: Navigator, modifier: Modifier = Modifier) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    if (examDaysLeft == null) {
-        EText(
-            text = s["learn.study.goal.set_exam_date"],
-            modifier = modifier
-                .clip(RoundedCornerShape(t.radii.sm))
-                .clickable(role = Role.Button) { nav.go(Route.GoalRoute()) }
-                .padding(vertical = t.spacing.xs),
-            style = TextStyles.Small,
-            color = t.colors.brandInk,
-            maxLines = 1,
-        )
-    } else {
-        EText(
-            text = examText(examDaysLeft, s),
-            modifier = modifier,
-            style = TextStyles.Small,
-            color = t.colors.muted,
-            maxLines = 1,
-        )
-    }
-}
-
-/** 分数小入口「预计 145 分 ›」：学习首页只留这一处分数，点开去考试 Tab 的分数页。 */
-@Composable
-private fun ScoreEntry(estimate: ScoreEstimate?, onClick: () -> Unit) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    val text = if (estimate == null) {
-        s["learn.study.score.entry_empty"]
-    } else {
-        s.format("learn.study.score.entry", formatScore(estimate.total))
-    }
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(t.radii.sm))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = t.spacing.xs, horizontal = t.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
-    ) {
-        EText(text = text, style = TextStyles.Small, color = t.colors.brandInk, maxLines = 1)
-        EIcon(EIcons.ChevR, t.colors.muted, size = 14.dp)
-    }
-}
-
-/** 连续天数：金色底 + 火焰图标（原型「🔥 6 天」）；没有连续天数时也显示 0。 */
-@Composable
-private fun StreakBadge(days: Int) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    Row(
-        Modifier
-            .clip(RoundedCornerShape(t.radii.sm))
-            .background(t.colors.goldSoft)
-            .padding(horizontal = t.spacing.sm, vertical = t.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
-    ) {
-        EIcon(EIcons.Flame, t.colors.flame, size = 14.dp)
-        EText(
-            text = s.format("learn.study.goal.streak", days.coerceAtLeast(0)),
-            style = TextStyles.Micro,
-            color = t.colors.goldDark,
-            maxLines = 1,
-        )
     }
 }
 
@@ -353,8 +291,5 @@ private fun NoCourse(level: Int, modifier: Modifier) {
     )
 }
 
-/** 考试倒计时文案：「Ujian 111 hari lagi」；当天或已过显示「考试日期已到」。 */
-internal fun examText(days: Int, strings: Strings): String =
-    if (days > 0) strings.format("learn.study.goal.exam", strings.formatDaysLeft(days)) else strings["learn.study.goal.exam_today"]
-
 private val GuideIconSize = 72.dp
+private val CourseChevronSize = 18.dp

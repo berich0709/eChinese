@@ -27,6 +27,7 @@ import com.echinese.core.platform.fake.FakeClock
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.lesson.LessonStrings
+import com.echinese.engine.lesson.ui.done.LessonDoneStrings
 import com.echinese.engine.scoring.api.ScoringEngine
 import com.echinese.engine.scoring.rules.builtInRules
 import com.echinese.engine.step.api.StepCatalog
@@ -94,6 +95,7 @@ class LessonFlowShotTest {
                 summaries = DailySummaries(streakDays = 12),
             )
             val repos = lessonRepositories(lesson, lessonOutline(lessonId = lessonId), study)
+            val strings = Strings(Langs.ID, listOf(LessonStrings, LessonDoneStrings, DesignStrings, FallbackStrings))
             val runtime = LessonRuntime(
                 catalog = StepCatalog(listOf(FakeChoice), emptyList(), emptyList()),
                 scoring = ScoringEngine(builtInRules()),
@@ -106,7 +108,7 @@ class LessonFlowShotTest {
             setContent {
                 PhoneFrame {
                     ETheme(
-                        strings = Strings(Langs.ID, listOf(LessonStrings, DesignStrings, FallbackStrings)),
+                        strings = strings,
                         motion = MotionLevel.Off,
                     ) {
                         LessonEntry(repos, runtime, MockResumeStore(), clock).Content(
@@ -126,7 +128,7 @@ class LessonFlowShotTest {
             waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("LANJUT").fetchSemanticsNodes().isNotEmpty() }
             onAllNodesWithText("LANJUT")[0].performClick()
             waitUntil(timeoutMillis = 5_000) {
-                onAllNodesWithText("Pelajaran selesai!").fetchSemanticsNodes().isNotEmpty()
+                onAllNodesWithText(strings["lesson.done.today_here"].uppercase()).fetchSemanticsNodes().isNotEmpty()
             }
             onRoot().captureRoboImage("build/outputs/roborazzi/lesson_flow_done.png")
         }

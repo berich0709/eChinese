@@ -4,6 +4,23 @@ import kotlin.math.roundToInt
 
 private const val WEEK_DAYS = 7
 
+/** 完成页三项统计依次滚动的错开间隔（M-25）；旧统计卡已下线，保留纯函数供节奏单测。 */
+private const val STAT_STAGGER_MILLIS = 120
+
+/**
+ * 统计项在行内的下标 → 数字滚动启动延迟；XP、正确率、用时依次错开 [STAT_STAGGER_MILLIS]。
+ * 抽成纯函数便于单测固定「依次滚动」的节奏。
+ */
+internal fun statCountDelay(index: Int): Int = (index * STAT_STAGGER_MILLIS).coerceAtLeast(0)
+
+/** 用时（分钟，向上取整）；时间异常（结束早于开始）按 0 处理。完成页显示「用时 14 分钟」。 */
+internal fun durationMinutes(durationMs: Long): Int {
+    val seconds = durationSeconds(durationMs)
+    return if (seconds <= 0) 0 else (seconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE
+}
+
+private const val SECONDS_PER_MINUTE = 60
+
 /** 完成页「本课学到的词」最多显示的行数。 */
 internal const val MAX_LEARNED_WORDS = 8
 private const val MILLIS_PER_SECOND = 1_000L

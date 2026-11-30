@@ -1,5 +1,6 @@
 package com.echinese.feature.learn.lesson
 
+import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.course.CourseUnit
@@ -48,6 +49,29 @@ class NextCourseLessonTest {
     @Test
     fun 找不到当前课时时没有下一课() {
         assertNull(nextCourseLesson(outline, "missing"))
+    }
+
+    @Test
+    fun 下一课文字优先teaser为空时回退scene() {
+        val next = LessonOutline(
+            id = "L-3-06",
+            order = 6,
+            title = LocalizedText.of(Langs.ID to "Membayar"),
+            scene = LocalizedText.of(Langs.ID to "Setelah makan, tamu membayar."),
+            teaser = LocalizedText.of(Langs.ID to "Menanyakan harga dan membayar."),
+        )
+        assertEquals("Menanyakan harga dan membayar.", nextLessonSubtitle(next, Langs.ID))
+        assertEquals("Setelah makan, tamu membayar.", nextLessonSubtitle(next.copy(teaser = LocalizedText.Empty), Langs.ID))
+        // 两者都空时返回空串，NextCard 不画副标题。
+        assertEquals("", nextLessonSubtitle(next.copy(teaser = LocalizedText.Empty, scene = LocalizedText.Empty), Langs.ID))
+    }
+
+    @Test
+    fun 下一课大纲按单元与课顺序取() {
+        assertEquals("L-3-02", nextCourseLessonOutline(outline, "L-3-01")?.id)
+        assertEquals("L-3-05", nextCourseLessonOutline(outline, "L-3-04")?.id)
+        assertNull(nextCourseLessonOutline(outline, "missing"))
+        assertNull(nextCourseLessonOutline(outline, "L-3-05"))
     }
 
     @Test

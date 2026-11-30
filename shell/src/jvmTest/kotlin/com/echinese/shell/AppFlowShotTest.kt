@@ -40,7 +40,7 @@ import kotlinx.coroutines.runBlocking
  * V-20 / RV-01 整机流程（repos）：
  * - 首次启动：欢迎 → 演示账号登录 → 学习目的问卷 → 目标页 →「下一步：快速测试」进入课时页（placement 题组）；
  * - 已设目标的再次启动：直接到学习首页；
- * - 学习首页「开始今天的学习」打开今天的课时；
+ * - 学习首页「继续上课」打开当前课的课页；
  * - 6 个 Tab 都能切换，界面语言切到中文后 Tab 文案跟着变。
  *
  * 演示内容只有 HSK 3（AppGraph 的 repos 仓库），所以目标统一设 3 级；不联网。
@@ -114,30 +114,28 @@ class AppFlowShotTest {
             onAllNodesWithText(strings["account.provider.demo"]).fetchSemanticsNodes().isEmpty(),
             "已登录不再显示登录页",
         )
-        waitForText(strings["learn.study.today.start"].uppercase())
+        waitForText(strings["learn.study.today.continue"].uppercase())
         onRoot().captureRoboImage("build/outputs/roborazzi/second_launch_learn.png")
         assertNull(second.nav.snapshot.top, "直接停在 Tab 根页")
         assertEquals("learn", second.nav.currentTab)
     }
 
     @Test
-    fun learnTabOpensLesson() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+    fun learnTabOpensCourseLesson() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = AppGraph(fakePlatform())
         runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        waitForText(strings["learn.study.today.start"].uppercase())
+        val continueLabel = strings["learn.study.today.continue"].uppercase()
+        waitForText(continueLabel)
         onRoot().captureRoboImage("build/outputs/roborazzi/app_learn_tab.png")
 
-        val startToday = strings["learn.study.today.start"].uppercase()
-        onNode(hasScrollAction()).performScrollToNode(hasText(startToday))
-        onAllNodesWithText(startToday)[0].performClick()
-        waitUntil(timeoutMillis = 3_000) { graph.nav.snapshot.top is Route.LessonRoute }
-        val lesson = assertNotNull(graph.nav.snapshot.top as? Route.LessonRoute, "「开始今天的学习」应打开课时页")
-        assertTrue(PlayIds.parse(lesson.lessonId) is PlayIds.Target.Today, "播放的是今天的提分清单")
-        waitUntil(timeoutMillis = 3_000) {
-            onAllNodesWithContentDescription(strings["lesson.close"]).fetchSemanticsNodes().isNotEmpty()
-        }
+        onNode(hasScrollAction()).performScrollToNode(hasText(continueLabel))
+        onAllNodesWithText(continueLabel)[0].performClick()
+        waitUntil(timeoutMillis = 3_000) { graph.nav.snapshot.top is Route.CourseLessonRoute }
+        val lesson = assertNotNull(graph.nav.snapshot.top as? Route.CourseLessonRoute, "「继续上课」应打开课页")
+        assertEquals("hsk3", lesson.courseId, "演示内容只有 HSK 3 一门课")
+        assertEquals("L-3-01", lesson.lessonId, "没有进度时当前课是第一课")
         onRoot().captureRoboImage("build/outputs/roborazzi/app_lesson_open.png")
 
         graph.nav.back()
@@ -152,7 +150,7 @@ class AppFlowShotTest {
         runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        waitForText(strings["learn.study.today.start"].uppercase())
+        waitForText(strings["learn.study.today.continue"].uppercase())
 
         val planned = planTabs(
             Plugins.tabs(graph),
@@ -183,7 +181,7 @@ class AppFlowShotTest {
     /** 切 Tab 后等到该页的内容出现，避免截到空白页。 */
     private fun ComposeUiTest.waitForTabContent(tab: String) {
         when (tab) {
-            "learn" -> waitForText(strings["learn.study.today.start"].uppercase())
+            "learn" -> waitForText(strings["learn.study.today.continue"].uppercase())
             "studyroom" -> waitForText(strings["studyroom.title"])
             "exam" -> waitForText(strings["exam.prep.title"])
             "explore" -> waitForText(strings["explore.title"])

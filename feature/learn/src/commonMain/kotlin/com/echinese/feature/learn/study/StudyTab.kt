@@ -6,27 +6,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.Repositories
-import com.echinese.core.data.study.ReviewItemSource
-import com.echinese.core.designsystem.slot.HomeModule
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.slot.HomeModule
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.platform.api.Clock
 
 /**
- * 学习 Tab 的 repos 首页（P05）：级别 · 单元头（⇄ 切换课程 + 分数小入口）、继续学习、今天、本单元课列表。
+ * 学习 Tab 的课程表（产品设计 v1，sop/19 第 04 节）：课程名 ▾、连续天数、今天这一课、按单元列出课；
+ * 底部保留 homeModules（问老师）。复习已归书房，本 Tab 不再注入复习题源。
  *
  * 只依赖 [Repositories]；数据由 [StudyHomeModel] 汇总，本类只负责订阅和渲染。
- * 本卡先不注册到 Plugins.tabs（V-19 统一替换），由截图测试直接渲染 [Root]。
  */
 class StudyTab(
     private val repos: Repositories,
     private val clock: Clock,
-    /** 复习题来源（到期 / 错题）：首页单元课列表末尾的「复习 n 题」节点按它计数。 */
-    private val reviewItems: ReviewItemSource,
-    /** 首页底部模块（问老师等，需求池 18）；按 AppConfig.homeModules 的顺序显示，渲染由 Y-05 实现。 */
+    /** 首页底部模块（问老师等）；按 AppConfig.homeModules 的顺序显示。 */
     internal val homeModules: List<HomeModule> = emptyList(),
     internal val config: ConfigRepository? = null,
 ) : TabEntry {
@@ -41,9 +38,7 @@ class StudyTab(
 
     @Composable
     override fun Root(nav: Navigator) {
-        val model = remember(repos, clock, reviewItems) {
-            StudyHomeModel(repos, clock, reviewItems = reviewItems)
-        }
+        val model = remember(repos, clock) { StudyHomeModel(repos, clock) }
         val state by model.state.collectAsState(StudyHomeUiState())
         StudyHomeScreen(state, nav, homeModules, config)
     }

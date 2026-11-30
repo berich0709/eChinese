@@ -26,6 +26,7 @@ import com.echinese.core.platform.fake.FakeClock
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.lesson.LessonStrings
+import com.echinese.engine.lesson.ui.done.LessonDoneStrings
 import com.echinese.engine.scoring.api.ScoringEngine
 import com.echinese.engine.scoring.rules.builtInRules
 import com.echinese.engine.step.api.StepCatalog
@@ -107,7 +108,7 @@ class LessonCompletingShotTest {
             setContent {
                 PhoneFrame {
                     ETheme(
-                        strings = Strings(Langs.ID, listOf(LessonStrings, DesignStrings, FallbackStrings)),
+                        strings = Strings(Langs.ID, listOf(LessonStrings, LessonDoneStrings, DesignStrings, FallbackStrings)),
                         motion = MotionLevel.Off,
                     ) {
                         LessonEntry(repos, runtime, MockResumeStore(), clock).Content(

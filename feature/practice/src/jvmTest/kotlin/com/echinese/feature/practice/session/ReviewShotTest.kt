@@ -15,6 +15,7 @@ import com.echinese.core.model.Langs
 import com.echinese.core.model.play.Step
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.LessonStrings
+import com.echinese.engine.lesson.ui.done.LessonDoneStrings
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepPhase
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -33,7 +34,10 @@ class ReviewShotTest {
             setContent {
                 PhoneFrame {
                     ETheme(
-                        strings = Strings(Langs.ID, listOf(ReviewStrings, LessonStrings, DesignStrings)),
+                        strings = Strings(
+                            Langs.ID,
+                            listOf(ReviewStrings, LessonStrings, LessonDoneStrings, DesignStrings),
+                        ),
                         motion = MotionLevel.Off,
                     ) {
                         content()

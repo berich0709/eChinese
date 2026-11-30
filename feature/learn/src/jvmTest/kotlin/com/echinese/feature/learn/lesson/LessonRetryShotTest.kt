@@ -27,6 +27,7 @@ import com.echinese.core.platform.fake.FakeClock
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.lesson.LessonStrings
+import com.echinese.engine.lesson.ui.done.LessonDoneStrings
 import com.echinese.engine.scoring.api.ScoringEngine
 import com.echinese.engine.scoring.rules.builtInRules
 import com.echinese.engine.step.api.StepCatalog
@@ -52,6 +53,8 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class LessonRetryShotTest {
+    private val strings = Strings(Langs.ID, listOf(LessonStrings, LessonDoneStrings, DesignStrings, FallbackStrings))
+
     /** 只有一个「选一个」按钮的作答插件：点按钮提交 [WrongChoice] 的固定错答。 */
     private object WrongChoice : StepPlugin<String, String> {
         override val type = "retry_shot_choice"
@@ -111,7 +114,7 @@ class LessonRetryShotTest {
             setContent {
                 PhoneFrame {
                     ETheme(
-                        strings = Strings(Langs.ID, listOf(LessonStrings, DesignStrings, FallbackStrings)),
+                        strings = strings,
                         motion = MotionLevel.Off,
                     ) {
                         LessonEntry(repos, runtime, MockResumeStore(), clock).Content(
@@ -162,7 +165,7 @@ class LessonRetryShotTest {
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("MENGERTI").fetchSemanticsNodes().isNotEmpty() }
         onAllNodesWithText("MENGERTI")[0].performClick()
         waitUntil(timeoutMillis = 5_000) {
-            onAllNodesWithText("Pelajaran selesai!").fetchSemanticsNodes().isNotEmpty()
+            onAllNodesWithText(strings["lesson.done.today_here"].uppercase()).fetchSemanticsNodes().isNotEmpty()
         }
 
         assertTrue(

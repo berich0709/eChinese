@@ -30,7 +30,6 @@ import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.platform.api.NoopLinks
 import com.echinese.core.platform.fake.FakeClock
-import com.echinese.feature.learn.study.FakeReviewItemSource
 import com.echinese.feature.learn.study.StudyStrings
 import com.echinese.feature.learn.study.StudyTab
 import com.echinese.feature.learn.study.studyRepositories
@@ -39,8 +38,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 
 /**
- * Y-05 截图 home_ask_teacher：学习首页滚到末尾，显示「问老师」小卡（老师头像占位 + WhatsApp / LINE）。
- * 复用 V-10 的首页假数据（HSK 3、今天 12 分钟、第 4 课进行中），只替换 AppConfig 的 support 与首页模块。
+ * Y-05 截图 home_ask_teacher：课程表滚到末尾，显示「问老师」小卡（老师头像占位 + WhatsApp / LINE）。
+ * 复用课程表假数据（HSK 3、第 2 单元进行中），只替换 AppConfig 的 support 与首页模块。
  */
 @OptIn(ExperimentalTestApi::class)
 class AskTeacherShotTest {
@@ -70,7 +69,7 @@ class AskTeacherShotTest {
                                 AskTeacherModule(config, NoopLinks, repos.account, repos.study)
                             }
                             val tab = remember {
-                                StudyTab(repos, FakeClock(), FakeReviewItemSource(), listOf(module), config)
+                                StudyTab(repos, FakeClock(), listOf(module), config)
                             }
                             tab.Root(SilentNavigator)
                         }
@@ -78,7 +77,9 @@ class AskTeacherShotTest {
                 }
             }
             waitUntil(timeoutMillis = 10_000) {
-                onAllNodesWithText(TODAY_TITLE).fetchSemanticsNodes().isNotEmpty()
+                onAllNodesWithText(strings["learn.study.today.continue"].uppercase())
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             }
             onNode(hasScrollAction()).performScrollToNode(hasText(strings["learn.ask.title"]))
             // 再滑到列表底部，保证整张卡（含两个按钮）都在画面里，而不是只露出标题。
@@ -97,9 +98,6 @@ class AskTeacherShotTest {
 
     private companion object {
         const val ASK_TEACHER = "ask_teacher"
-
-        /** V-10 首页今天卡的印尼语文案（StudyStrings.learn.study.today.title 填 12 分钟）。 */
-        const val TODAY_TITLE = "Hari ini · 12 menit"
     }
 }
 

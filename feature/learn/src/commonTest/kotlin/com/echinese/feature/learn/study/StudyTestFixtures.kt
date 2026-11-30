@@ -5,7 +5,6 @@ import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
-import com.echinese.core.data.study.ReviewItemSource
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.study.Attempt
@@ -111,17 +110,30 @@ private fun testLesson(order: Int, title: LocalizedText): LessonOutline = Lesson
     id = "L-3-0$order",
     order = order,
     title = title,
+    scene = when (order) {
+        5 -> localized(
+            "Melihat menu dan memesan makanan serta minuman.",
+            "Read the menu and order food and drinks.",
+            "看菜单，点菜和饮料。",
+        )
+        else -> localized(
+            "Percakapan singkat di pelajaran $order.",
+            "A short conversation in lesson $order.",
+            "第 $order 课的情景对话。",
+        )
+    },
     estMinutes = 20,
     sections = SectionKind.ALL.map { kind -> SectionOutline(kind = kind, itemCount = 2, estMinutes = 4) },
 )
 
-/** 第 1–3 课已完成，第 4 课学到「生词」环节，后两课没开始。 */
+/** 第 1–4 课已完成，第 5 课学到「生词」环节（第 2 单元进行中），后一课没开始。 */
 internal val testProgress: List<LessonProgress> = listOf(
     doneLesson("L-3-01"),
     doneLesson("L-3-02"),
     doneLesson("L-3-03"),
+    doneLesson("L-3-04"),
     LessonProgress(
-        lessonId = "L-3-04",
+        lessonId = "L-3-05",
         sectionsDone = listOf(SectionKind.DIALOGUE, SectionKind.WORDS),
         stars = 0,
         state = LessonStatus.IN_PROGRESS,
@@ -197,23 +209,7 @@ internal val testPoints: List<KnowledgePoint> = listOf(
     ),
 )
 
-/** 复习节点截图用的到期题：与今天计划的复习段同一批 6 道题，节点显示「Ulasan 6 soal」。 */
-internal val testReviewItems: ReviewItemSource = FakeReviewItemSource(
-    mapOf("due" to List(6) { index -> "R-$index" }),
-)
-
-/** 可控的复习题源：按来源给题 id；[failing] 里的来源抛异常，用来测失败降级。 */
-internal class FakeReviewItemSource(
-    private val ids: Map<String, List<String>> = emptyMap(),
-    private val failing: Set<String> = emptySet(),
-) : ReviewItemSource {
-    override suspend fun itemIds(source: String): List<String> {
-        if (source in failing) error("review source failed: $source")
-        return ids[source].orEmpty()
-    }
-}
-
-/** 组合出一套假仓库；参数覆盖首页的三种验收状态。 */
+/** 组合出一套假仓库；参数覆盖课程表的今天这一课 / 全部学完 / 无课程三种验收状态。 */
 internal fun studyRepositories(
     goal: Goal? = testGoal,
     estimate: ScoreEstimate? = testScore(142.0, "2026-11-25"),

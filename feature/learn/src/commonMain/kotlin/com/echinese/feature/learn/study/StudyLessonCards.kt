@@ -1,12 +1,15 @@
 package com.echinese.feature.learn.study
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,255 +25,252 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
+import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.core.designsystem.i18n.formatDate
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
+import com.echinese.core.model.study.LessonStatus
 
-/** 继续学习卡：封面占位 + 单元名 + 课名 + 5 段环节进度；整卡去课页。 */
+/**
+ * 「今天这一课」卡（原型 .lesson-next）：左侧墨绿竖条、眉标「今天这一课 · 12 分钟」、课名、场景 / 目标、
+ * 环节进度条与「继续上课」。当前课取当前课程里第一节没学完的课（[StudyHomeModel] 计算）。
+ */
 @Composable
-internal fun ContinueCard(lesson: ContinueLessonUi, onClick: () -> Unit) {
+internal fun TodayLessonCard(lesson: TodayLessonUi, onClick: () -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
-    val lang = s.lang
+    val shape = RoundedCornerShape(t.radii.sm)
     ECard(
         modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        raised = true,
-        radius = t.radii.lg,
-        padding = PaddingValues(horizontal = t.spacing.md, vertical = t.spacing.md),
+        radius = t.radii.sm,
+        padding = PaddingValues(0.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.spacing.md)) {
-            CoverPlaceholder()
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            Box(Modifier.width(TodayRailWidth).fillMaxHeight().background(t.colors.brand))
+            Column(
+                Modifier.weight(1f).padding(horizontal = t.spacing.md, vertical = t.spacing.md),
+                verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
+            ) {
                 EText(
-                    text = s.format("learn.study.continue.label", lesson.unitTitle[lang]),
-                    style = TextStyles.Small,
-                    color = t.colors.muted,
+                    text = s.format("learn.study.today.kicker", lesson.estMinutes.coerceAtLeast(0)),
+                    style = TextStyles.Micro,
+                    color = t.colors.brand,
                     maxLines = 1,
                 )
                 EText(
-                    text = s.format("learn.study.continue.lesson", lesson.lessonOrder, lesson.lessonTitle[lang]),
-                    style = TextStyles.Title,
+                    text = s.format("learn.study.today.lesson", lesson.order, lesson.title[s.lang]),
+                    style = TextStyles.SerifTitle,
                     color = t.colors.ink,
-                    maxLines = 1,
+                    maxLines = 2,
                 )
-                SectionSegments(lesson.segments)
-            }
-            EIcon(EIcons.ChevR, t.colors.muted, size = 20.dp)
-        }
-    }
-}
-
-/** 封面占位：品牌浅色圆角块 + 书本图标（内容暂无封面图，不用网络图）。 */
-@Composable
-private fun CoverPlaceholder() {
-    val t = LocalTokens.current
-    Box(
-        Modifier.size(CoverSize).clip(RoundedCornerShape(t.radii.md)).background(t.colors.brandSoft),
-        contentAlignment = Alignment.Center,
-    ) {
-        EIcon(EIcons.Book, t.colors.brand, size = CoverIconSize)
-    }
-}
-
-/** 5 段环节：完成绿、进行中金、未做灰（原型 .secs）。 */
-@Composable
-private fun SectionSegments(segments: List<SectionSegmentUi>) {
-    val t = LocalTokens.current
-    Row(
-        Modifier.fillMaxWidth().padding(top = t.spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(SegmentGap),
-    ) {
-        segments.forEach { segment ->
-            val color = when (segment.state) {
-                SectionSegmentState.Done -> t.colors.ok
-                SectionSegmentState.Current -> t.colors.gold
-                SectionSegmentState.Todo -> t.colors.line
-            }
-            Box(Modifier.weight(1f).height(SegmentHeight).clip(RoundedCornerShape(t.radii.pill)).background(color))
-        }
-    }
-}
-
-/** 本单元卡：单元名 + 单元指南；各课一行（完成 ✓ / 进行中 / 空）→ 课页；底部查看全部课程。 */
-@Composable
-internal fun UnitCard(courseId: String, unit: UnitCardUi, nav: Navigator) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    val lang = s.lang
-    ECard(
-        modifier = Modifier.fillMaxWidth(),
-        radius = t.radii.xl,
-        padding = PaddingValues(horizontal = t.spacing.lg, vertical = t.spacing.md),
-    ) {
-        Column {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                EText(
-                    text = s.format("learn.study.unit.title", unit.unitOrder, unit.title[lang]),
-                    modifier = Modifier.weight(1f),
-                    style = TextStyles.Title,
-                    color = t.colors.ink,
-                    maxLines = 1,
-                )
-                EText(
-                    text = s["learn.study.unit.guide"],
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(t.radii.sm))
-                        .clickable(role = Role.Button) { nav.go(Route.UnitRoute(courseId, unit.unitId)) }
-                        .padding(vertical = t.spacing.xs, horizontal = t.spacing.xs),
-                    style = TextStyles.Small,
-                    color = t.colors.brandInk,
-                    maxLines = 1,
-                )
-            }
-            unit.lessons.forEachIndexed { index, lesson ->
-                if (index > 0) RowDivider()
-                LessonRow(
-                    lesson = lesson,
-                    onClick = { nav.go(Route.CourseLessonRoute(courseId, lesson.lessonId)) },
-                )
-            }
-            // 复习是单元路径的最后一个节点：到期 + 错题去重后 > 0 时才出现。
-            if (showReviewNode(unit.reviewCount)) {
-                RowDivider()
-                ReviewRow(
-                    count = unit.reviewCount,
-                    onClick = { nav.go(Route.ReviewRoute(REVIEW_SOURCE_DUE)) },
-                )
-            }
-            Box(Modifier.fillMaxWidth().padding(top = t.spacing.sm), contentAlignment = Alignment.Center) {
-                EText(
-                    text = s["learn.study.unit.all_courses"],
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(t.radii.sm))
-                        .clickable(role = Role.Button) { nav.go(Route.CourseRoute(courseId)) }
-                        .padding(vertical = t.spacing.xs, horizontal = t.spacing.sm),
-                    style = TextStyles.Small,
-                    color = t.colors.brandInk,
-                    maxLines = 1,
+                val scene = lesson.scene[s.lang]
+                if (scene.isNotBlank()) {
+                    EText(
+                        text = scene,
+                        style = TextStyles.Small,
+                        color = t.colors.muted,
+                        maxLines = 3,
+                    )
+                }
+                if (lesson.sections.isNotEmpty()) {
+                    SectionSteps(lesson.sections, Modifier.padding(top = t.spacing.xs))
+                }
+                PrimaryButton(
+                    text = s["learn.study.today.continue"],
+                    onClick = onClick,
+                    modifier = Modifier.padding(top = t.spacing.xs),
                 )
             }
         }
     }
 }
 
-/** 一课一行：左侧课号、中间课名 + 环节图标（已完成实心）、右侧箭头。 */
+/** 环节进度条（原型 .steps-mini）：已完成的环节墨绿，未完成浅色；只看大纲里实际存在的环节。 */
 @Composable
-private fun LessonRow(lesson: UnitLessonUi, onClick: () -> Unit) {
+private fun SectionSteps(sections: List<LessonSectionUi>, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
-    val s = LocalStrings.current
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = t.spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
-    ) {
-        EText(
-            text = s.format("learn.study.unit.lesson", lesson.order),
-            modifier = Modifier.width(LessonOrderWidth),
-            style = TextStyles.Small,
-            color = t.colors.muted,
-            maxLines = 1,
-        )
-        Column(
-            Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
-        ) {
-            EText(
-                text = lesson.title[s.lang],
-                style = TextStyles.Body.copy(fontWeight = FontWeight.Bold),
-                color = t.colors.ink,
-                maxLines = 1,
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StepGap)) {
+        sections.forEach { section ->
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(StepHeight)
+                    .clip(RoundedCornerShape(t.radii.pill))
+                    .background(if (section.done) t.colors.brand else t.colors.line),
             )
-            SectionIconRow(lesson.sections)
         }
-        EIcon(EIcons.ChevR, t.colors.muted, size = ChevronSize)
     }
 }
 
 /**
- * 单元末尾的复习节点（第 n 题到期 + 错题去重）：左侧复习图标与课号同宽，文字与课名对齐，
- * 点进复习页（来源 due）。
+ * 一个单元（原型 .unit）：单元头下面横线，课行之间细线。
+ * 单元头右侧是「第 2 单元 · 2 / 3」；大纲没有单元测验（testOutPaperId 为空）时补「单元测验未开放」。
  */
 @Composable
-private fun ReviewRow(count: Int, onClick: () -> Unit) {
+internal fun UnitSection(courseId: String, unit: UnitCardUi, unitCount: Int, nav: Navigator) {
+    val t = LocalTokens.current
+    Column(Modifier.fillMaxWidth()) {
+        UnitHeader(unit = unit, unitCount = unitCount)
+        unit.lessons.forEach { lesson ->
+            LessonRow(courseId = courseId, lesson = lesson, nav = nav)
+        }
+    }
+}
+
+@Composable
+private fun UnitHeader(unit: UnitCardUi, unitCount: Int) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = t.spacing.xs),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+        ) {
+            EText(
+                text = s.format("learn.study.unit.title", unit.order, unit.title[s.lang]),
+                modifier = Modifier.weight(1f),
+                style = TextStyles.SerifSmall,
+                color = t.colors.ink,
+                maxLines = 1,
+            )
+            EText(
+                text = unitMeta(unit = unit, unitCount = unitCount, strings = s),
+                style = TextStyles.Small,
+                color = t.colors.muted,
+                maxLines = 1,
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(UnitHeaderLine).background(t.colors.ink))
+    }
+}
+
+/** 单元头的右侧文字；单元测验没开放时显示原因，开放时只显示单元序号。 */
+internal fun unitMeta(unit: UnitCardUi, unitCount: Int, strings: Strings): String = if (unit.unitTestOpen) {
+    strings.format("learn.study.unit.number", unit.order, unitCount)
+} else {
+    strings.format(
+        "learn.study.unit.meta",
+        unit.order,
+        unitCount,
+        strings["learn.study.unit.test_closed"],
+    )
+}
+
+/** 一课一行（原型 .ls）：左侧状态圆点（完成打勾 / 当前朱红 / 未解锁），中间课名与副行，当前课右侧「进行中」。 */
+@Composable
+private fun LessonRow(courseId: String, lesson: UnitLessonUi, nav: Navigator) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = t.spacing.md),
+            .clickable(role = Role.Button) { nav.go(Route.CourseLessonRoute(courseId, lesson.lessonId)) }
+            .padding(vertical = LessonRowVertical),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(LessonRowGap),
     ) {
-        Box(Modifier.width(LessonOrderWidth), contentAlignment = Alignment.CenterStart) {
-            Box(
-                Modifier.size(ReviewBadgeSize).clip(CircleShape).background(t.colors.brandSoft),
-                contentAlignment = Alignment.Center,
-            ) {
-                EIcon(EIcons.Sync, t.colors.brand, size = ReviewGlyphSize)
-            }
+        LessonBadge(lesson)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            EText(
+                text = lesson.title[s.lang],
+                style = TextStyles.Body.copy(
+                    fontWeight = if (lesson.current) FontWeight.Bold else FontWeight.Medium,
+                ),
+                color = t.colors.ink,
+                maxLines = 1,
+            )
+            EText(
+                text = lessonSubline(lesson = lesson, strings = s),
+                style = TextStyles.Small,
+                color = t.colors.muted,
+                maxLines = 1,
+            )
         }
-        EText(
-            text = s.format("learn.study.unit.review", count),
-            modifier = Modifier.weight(1f),
-            style = TextStyles.Body.copy(fontWeight = FontWeight.Bold),
-            color = t.colors.ink,
-            maxLines = 1,
-        )
-        EIcon(EIcons.ChevR, t.colors.muted, size = ChevronSize)
+        if (lesson.current && lesson.state == LessonStatus.IN_PROGRESS) {
+            EText(
+                text = s["learn.study.unit.in_progress"],
+                style = TextStyles.Small,
+                color = t.colors.muted,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** 课号圆点：完成式实心墨绿打勾，当前课朱红描边数字，未解锁显示锁。 */
+@Composable
+private fun LessonBadge(lesson: UnitLessonUi) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    val done = lesson.state == LessonStatus.DONE
+    val locked = lesson.state == LessonStatus.LOCKED
+    val circle = Modifier.size(BadgeSize).clip(CircleShape)
+    when {
+        done -> Box(
+            circle.background(t.colors.ok),
+            contentAlignment = Alignment.Center,
+        ) {
+            EIcon(
+                icon = EIcons.Check,
+                tint = t.colors.onBrand,
+                size = BadgeGlyphSize,
+                contentDescription = s["learn.study.unit.done"],
+            )
+        }
+        locked -> Box(
+            circle.border(BadgeBorder, t.colors.line, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            EIcon(
+                icon = EIcons.Lock,
+                tint = t.colors.muted,
+                size = BadgeGlyphSize,
+                contentDescription = s["learn.study.unit.locked"],
+            )
+        }
+        else -> Box(
+            circle.border(BadgeBorder, if (lesson.current) t.colors.bad else t.colors.line, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            EText(
+                text = lesson.order.toString(),
+                style = TextStyles.Micro.copy(fontWeight = FontWeight.Bold),
+                color = if (lesson.current) t.colors.bad else t.colors.muted,
+                maxLines = 1,
+            )
+        }
     }
 }
 
 /**
- * 课的环节图标（课文 / 生词 / 语法 / 练习 / 小测）：已完成的画实心（品牌色圆底 + 白图标），
- * 未完成的是浅灰线稿。图标与课页共用 [sectionIcon]，不各自写一套映射。
+ * 课行副行：完成显示学完日期，当前显示学到第几个环节，未解锁显示锁，其余显示预计时长。
+ * 数据缺字段时退回一句状态，不画空行。
  */
-@Composable
-private fun SectionIconRow(sections: List<LessonSectionUi>) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(SectionIconGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        sections.forEach { section ->
-            val label = sectionLabel(section.kind, s)
-            if (section.done) {
-                Box(
-                    Modifier.size(SectionIconSlot).clip(CircleShape).background(t.colors.brand),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    EIcon(sectionIcon(section.kind), t.colors.onBrand, size = SectionGlyphSize, contentDescription = label)
-                }
-            } else {
-                Box(Modifier.size(SectionIconSlot), contentAlignment = Alignment.Center) {
-                    EIcon(sectionIcon(section.kind), t.colors.muted, size = SectionGlyphSize, contentDescription = label)
-                }
-            }
-        }
-    }
+internal fun lessonSubline(lesson: UnitLessonUi, strings: Strings): String = when {
+    lesson.state == LessonStatus.DONE -> lesson.completedAtMs
+        ?.let { strings.format("learn.study.unit.done_on", strings.formatDate(it)) }
+        ?: strings["learn.study.unit.done"]
+    lesson.state == LessonStatus.LOCKED -> strings["learn.study.unit.locked"]
+    lesson.current && lesson.sectionsDone > 0 -> strings.format("learn.study.unit.progress", lesson.sectionsDone)
+    lesson.current -> strings["learn.study.unit.not_started"]
+    lesson.estMinutes > 0 -> strings.format("learn.study.unit.minutes", lesson.estMinutes)
+    else -> ""
 }
 
-@Composable
-private fun RowDivider() {
-    val t = LocalTokens.current
-    Box(Modifier.fillMaxWidth().height(1.dp).background(t.colors.line))
-}
-
-private val CoverSize = 52.dp
-private val CoverIconSize = 26.dp
-private val SegmentHeight = 6.dp
-private val SegmentGap = 6.dp
-private val LessonOrderWidth = 84.dp
-private val SectionIconSlot = 18.dp
-private val SectionGlyphSize = 13.dp
-private val SectionIconGap = 6.dp
-private val ChevronSize = 18.dp
-private val ReviewBadgeSize = 26.dp
-private val ReviewGlyphSize = 14.dp
+private val TodayRailWidth = 5.dp
+private val StepHeight = 4.dp
+private val StepGap = 4.dp
+private val UnitHeaderLine = 1.5.dp
+private val LessonRowVertical = 9.dp
+private val LessonRowGap = 10.dp
+private val BadgeSize = 26.dp
+private val BadgeBorder = 1.5.dp
+private val BadgeGlyphSize = 14.dp

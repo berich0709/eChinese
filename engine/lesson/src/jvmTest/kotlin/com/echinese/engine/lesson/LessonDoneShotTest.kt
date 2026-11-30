@@ -12,12 +12,13 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.model.play.Step
 import com.echinese.engine.lesson.ui.done.LessonDoneScreen
+import com.echinese.engine.lesson.ui.done.LessonDoneStrings
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepPhase
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 
-/** E-07 截图：lesson_done / lesson_done_guest。动效关闭，星星直接显示终态。 */
+/** E-07 截图：lesson_done / lesson_done_guest（新的印章完成页）。 */
 @OptIn(ExperimentalTestApi::class)
 class LessonDoneShotTest {
     private fun doneState() = LessonState(
@@ -41,7 +42,7 @@ class LessonDoneShotTest {
             setContent {
                 PhoneFrame {
                     ETheme(
-                        strings = Strings("id", listOf(LessonStrings, DesignStrings)),
+                        strings = Strings("id", listOf(LessonStrings, LessonDoneStrings, DesignStrings)),
                         motion = MotionLevel.Off,
                     ) {
                         LessonDoneScreen(

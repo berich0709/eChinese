@@ -8,6 +8,7 @@ import com.echinese.core.designsystem.slot.HomeModule
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.engine.lesson.LessonStrings
+import com.echinese.engine.lesson.ui.done.LessonDoneStrings
 import com.echinese.feature.account.onboard.GoalPlanEntry
 import com.echinese.feature.account.login.AccountStrings
 import com.echinese.feature.account.login.LoginEntry
@@ -173,7 +174,7 @@ object Plugins {
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
         // 契约 repos（docs/sop/05-产品设计.md D4 + sop/16 §7.3）：学习 / 口语 / 探索 / 备考 / 我的。
         // 练习 Tab 已取消：复习进学习路径、词汇 / 拼音 / 汉字在探索、题型练习在考试（RV-03 删除注册）。
-        StudyTab(g.repos, g.platform.clock, g.reviewItems, homeModules(g), g.repos.config),
+        StudyTab(g.repos, g.platform.clock, homeModules(g), g.repos.config),
         // 书房：书桌 + 积累 / 资料 / 训练三层书架（产品设计 v1，docs/sop/19 第 05 节）。
         StudyRoomTab(g.repos, g.reviewItems, books(g)),
         // 口语：AI 陪练入口 + 按话题分组的情景对话（RV-03）；type = "speak" 由 AppConfig 决定位置。
@@ -216,6 +217,7 @@ object Plugins {
         ComponentPickStrings,
         DesignStrings,
         LessonStrings,
+        LessonDoneStrings,
         FallbackStrings,
         ReorderStrings,
         FillBlankStrings,

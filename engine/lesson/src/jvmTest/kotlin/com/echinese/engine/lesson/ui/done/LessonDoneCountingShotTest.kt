@@ -64,7 +64,7 @@ class LessonDoneCountingShotTest {
             setContent {
                 PhoneFrame {
                     ETheme(
-                        strings = Strings(Langs.ID, listOf(LessonStrings, DesignStrings)),
+                        strings = Strings(Langs.ID, listOf(LessonStrings, LessonDoneStrings, DesignStrings)),
                         motion = motion,
                     ) {
                         LessonDoneScreen(

@@ -14,9 +14,11 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.tokens.LocalTokens
 
 /**
- * 完成页底部：有下一课时主按钮直接进入下一课，原来的「继续」降为「回到学习路径」；
- * 没有下一课时维持只有「继续」。游客一直在最下面看到注册引导。
- * [onRetryLesson] 不为空时（小测正确率 < 60%）次按钮换成「再练一遍本课」。
+ * 完成页底部：有下一课时主按钮「继续下一课」，次按钮「今天先到这里」；
+ * 没有下一课时只留「今天先到这里」。游客在最下面看到注册引导。
+ *
+ * 旧版的「再练一遍本课」（[onRetryLesson]）与「回到学习路径」已按产品设计 v1 下线，
+ * 参数保留只为不破坏已有调用方。
  */
 @Composable
 internal fun DoneBottom(
@@ -37,18 +39,13 @@ internal fun DoneBottom(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (onNext != null) {
-            PrimaryButton(s["lesson.done.next"], onClick = onNext)
-            if (onRetryLesson != null) {
-                GhostButton(s["lesson.done.again"], onClick = onRetryLesson)
-            } else {
-                GhostButton(s["lesson.done.back_to_path"], onClick = onContinue)
-            }
+            PrimaryButton(s["lesson.done.next_continue"], onClick = onNext)
+            GhostButton(s["lesson.done.today_here"], onClick = onContinue, modifier = Modifier.fillMaxWidth())
         } else {
-            PrimaryButton(s["ds.continue"], onClick = onContinue)
-            if (onRetryLesson != null) GhostButton(s["lesson.done.again"], onClick = onRetryLesson)
+            PrimaryButton(s["lesson.done.today_here"], onClick = onContinue)
         }
         if (isGuest) {
-            GhostButton(s["lesson.done.signup"], onClick = onSignUp)
+            GhostButton(s["lesson.done.signup"], onClick = onSignUp, modifier = Modifier.fillMaxWidth())
         }
     }
 }

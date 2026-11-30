@@ -202,6 +202,11 @@
             "en": "On the first day of school, two new classmates meet for the first time.",
             "zh": "开学第一天，两个新同学第一次见面。"
           },
+          "teaser": {
+            "id": "Belajar menyapa dan memperkenalkan diri dengan kalimat sederhana.",
+            "en": "Learn to greet people and introduce yourself with simple sentences.",
+            "zh": "学会打招呼，用简单的句子介绍自己。"
+          },
           "newPointIds": [
             "W-你好",
             "W-老师",
@@ -283,6 +288,11 @@
             "id": "Di kelas, guru menanyakan nama dan kebangsaan siswa.",
             "en": "In the classroom, the teacher asks about names and nationality.",
             "zh": "在教室里，老师问学生的姓名和国籍。"
+          },
+          "teaser": {
+            "id": "Berlatih menanyakan nama, kewarganegaraan, dan asal.",
+            "en": "Practice asking names, nationality, and where people are from.",
+            "zh": "练习问姓名、国籍和来自哪里。"
           },
           "newPointIds": [
             "W-姓",
@@ -367,6 +377,11 @@
             "id": "Dua teman berbicara tentang bahasa dan negara.",
             "en": "Two classmates talk about languages and countries.",
             "zh": "两个同学聊语言和国籍。"
+          },
+          "teaser": {
+            "id": "Membicarakan bahasa yang dikuasai dan negara asal.",
+            "en": "Talk about the languages you speak and the countries you come from.",
+            "zh": "聊聊会说的语言和来自哪个国家。"
           },
           "newPointIds": [
             "W-国家",
@@ -651,6 +666,11 @@
             "en": "Ordering at a restaurant: a waiter talks with a guest.",
             "zh": "在饭馆点菜，服务员和客人对话。"
           },
+          "teaser": {
+            "id": "Memesan makanan di restoran dan memahami menu sederhana.",
+            "en": "Order food at a restaurant and understand a simple menu.",
+            "zh": "在饭馆点菜，看懂简单的菜单。"
+          },
           "newPointIds": [
             "W-菜单",
             "W-米饭",
@@ -741,6 +761,11 @@
             "en": "Looking at the menu and ordering food and drinks.",
             "zh": "看菜单，点菜和饮料。"
           },
+          "teaser": {
+            "id": "Menggunakan 要 / 来 untuk memesan makanan dan minuman.",
+            "en": "Use 要 / 来 to order food and drinks.",
+            "zh": "会用「要 / 来」点菜和饮料。"
+          },
           "newPointIds": [
             "W-菜",
             "W-好吃",
@@ -830,6 +855,11 @@
             "id": "Setelah makan, tamu membayar.",
             "en": "After the meal, the guest pays the bill.",
             "zh": "吃完饭，客人结账。"
+          },
+          "teaser": {
+            "id": "Menanyakan harga, membayar, dan memahami kembalian.",
+            "en": "Ask how much it costs, pay the bill, and understand change.",
+            "zh": "学会问「多少钱」、结账，听懂找零。"
           },
           "newPointIds": [
             "W-钱",
