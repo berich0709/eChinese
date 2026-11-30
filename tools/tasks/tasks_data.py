@@ -1889,8 +1889,9 @@ t(id="B-2", ms="M17", title="书房：资料层四本书（考纲、词典、拼
        "词典（type = dictionary）：顶部搜索框（汉字 / 拼音不带声调 / 印尼语释义），在 repos.syllabus 所有级别的 word / char 考点里查；空搜索时按级别列出；点一行进现有词条页 Route.PointRoute(pointId)；封面说明「考纲 n 词」",
        "拼音表（type = pinyin）：复用 feature/practice explore/pinyin/PinyinChartPage（声调 / 声母 / 韵母），外面套 BookTemplate 的书名头；汉字表（type = hanzi）：复用 explore/ExploreHanzi.kt 的字表",
        "Plugins.kt：books(g) 加四个；tabs 去掉 ExploreTab 注册行（explore 位置在 C-1 由新探索页接上）；ExploreStrings 若只剩这些书在用就并入 StudyRoomStrings，不再用的 explore 文件删掉"],
-  reqs=["SyllabusBook、DictionaryBook、PinyinBook、HanziBook", "单测：词典搜索（汉字、拼音无声调、印尼语）；考纲进度", "截图：studyroom_book_syllabus、studyroom_book_dictionary、studyroom_book_pinyin"],
-  extra_allow=["feature/practice/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
+  reqs=["BookTemplate 扩展（core/designsystem components/shelf/BookTemplate.kt，本卡允许改，只加可选参数，B-1 的调用不变）：顶部可选搜索框槽位、可选自定义主体（替代列表）、底部「练这些」可选（拼音表、汉字表不显示）；书名头可以公开成 BookHeader 供复用",
+        "SyllabusBook、DictionaryBook、PinyinBook、HanziBook", "单测：词典搜索（汉字、拼音无声调、印尼语）；考纲进度", "截图：studyroom_book_syllabus、studyroom_book_dictionary、studyroom_book_pinyin"],
+  extra_allow=["feature/practice/src/**", DSC + "components/shelf/BookTemplate.kt", "core/designsystem/src/jvmTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
   accept=["截图：studyroom_book_syllabus、studyroom_book_dictionary、studyroom_book_pinyin", "./ci.sh 六项 0"], ui=True)
 
 t(id="B-3", ms="M17", title="书房：训练层（题型专项、模考）；考试 Tab 下线", module=EXF, pkg="books", pre=["B-2"], registry_edit=True,
