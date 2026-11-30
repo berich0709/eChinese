@@ -144,6 +144,9 @@ data class BookPageUi(
 /**
  * 书的统一模板。点击只回调：返回 [onBack]、切章节 [onTab]、切筛选 [onFilter]、点行 [onRow]、
  * 底部按钮 [onPractice]；取数和导航由板块的实现负责。[backLabel] 是返回位置的名字（原型「‹ 书房」）。
+ *
+ * [search] 是书名头下方的搜索框槽位（词典）；[body] 不为 null 时替代默认的列表（拼音表、汉字表）；
+ * [showPractice] 为 false 时不画底部「练这些」（只查不练的书）。三个参数都可选，已有的书不受影响。
  */
 @Composable
 fun BookTemplate(
@@ -155,6 +158,9 @@ fun BookTemplate(
     onTab: (String) -> Unit = {},
     onFilter: (String) -> Unit = {},
     modifier: Modifier = Modifier,
+    search: (@Composable () -> Unit)? = null,
+    body: (@Composable () -> Unit)? = null,
+    showPractice: Boolean = true,
 ) {
     val t = LocalTokens.current
     Column(
@@ -165,9 +171,14 @@ fun BookTemplate(
     ) {
         BookTopBar(backLabel = backLabel, onBack = onBack)
         BookHeader(page = page)
+        if (search != null) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = t.spacing.page, vertical = t.spacing.sm)) { search() }
+        }
         if (page.tabs.isNotEmpty()) ChapterTabs(tabs = page.tabs, onTab = onTab)
         if (page.filters.isNotEmpty()) FilterChips(filters = page.filters, onFilter = onFilter)
-        if (page.rows.isEmpty()) {
+        if (body != null) {
+            Box(Modifier.weight(1f).fillMaxWidth()) { body() }
+        } else if (page.rows.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 EText(
                     text = page.emptyText,
@@ -191,7 +202,7 @@ fun BookTemplate(
                 }
             }
         }
-        PracticeFooter(text = page.practiceText, enabled = page.practiceEnabled, onPractice = onPractice)
+        if (showPractice) PracticeFooter(text = page.practiceText, enabled = page.practiceEnabled, onPractice = onPractice)
     }
 }
 
@@ -208,9 +219,9 @@ private fun BookTopBar(backLabel: String, onBack: () -> Unit) {
     }
 }
 
-/** 书名 + 小封面 + 一句说明 + 进度条（原型 .bk-head）。 */
+/** 书名 + 小封面 + 一句说明 + 进度条（原型 .bk-head）；书内页与自定义主体共用。 */
 @Composable
-private fun BookHeader(page: BookPageUi) {
+fun BookHeader(page: BookPageUi) {
     val t = LocalTokens.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = t.spacing.page, vertical = t.spacing.sm),

@@ -93,7 +93,7 @@ internal fun PinyinChartScreen(
             .background(t.colors.bg),
     ) {
         EText(
-            text = s["explore.pinyin.sub"],
+            text = s["studyroom.pinyin.sub"],
             modifier = Modifier.padding(start = t.spacing.page, end = t.spacing.page, top = t.spacing.md),
             style = TextStyles.Small,
             color = t.colors.muted,
@@ -103,9 +103,9 @@ internal fun PinyinChartScreen(
             Modifier.fillMaxWidth().padding(horizontal = t.spacing.page, vertical = t.spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
         ) {
-            SectionChip(PinyinSection.Tone, state.section, s["explore.pinyin.tab.tone"], onSection)
-            SectionChip(PinyinSection.Initial, state.section, s["explore.pinyin.tab.initial"], onSection)
-            SectionChip(PinyinSection.Final, state.section, s["explore.pinyin.tab.final"], onSection)
+            SectionChip(PinyinSection.Tone, state.section, s["studyroom.pinyin.tab.tone"], onSection)
+            SectionChip(PinyinSection.Initial, state.section, s["studyroom.pinyin.tab.initial"], onSection)
+            SectionChip(PinyinSection.Final, state.section, s["studyroom.pinyin.tab.final"], onSection)
         }
         val gridModifier = Modifier.weight(1f).fillMaxWidth()
         when (state.section) {
@@ -251,7 +251,7 @@ private fun PinyinCellCard(cell: PinyinCell, active: Boolean, onPlay: () -> Unit
                 )
                 if (isTone) {
                     EText(
-                        text = LocalStrings.current.format("explore.pinyin.tone.label", cell.tone),
+                        text = LocalStrings.current.format("studyroom.pinyin.tone.label", cell.tone),
                         style = TextStyles.Micro,
                         color = t.colors.muted,
                         maxLines = 1,
@@ -265,7 +265,7 @@ private fun PinyinCellCard(cell: PinyinCell, active: Boolean, onPlay: () -> Unit
 /** 韵母分组的文案键。 */
 private val FinalGroup.labelKey: String
     get() = when (this) {
-        FinalGroup.Simple -> "explore.pinyin.group.simple"
-        FinalGroup.Compound -> "explore.pinyin.group.compound"
-        FinalGroup.Nasal -> "explore.pinyin.group.nasal"
+        FinalGroup.Simple -> "studyroom.pinyin.group.simple"
+        FinalGroup.Compound -> "studyroom.pinyin.group.compound"
+        FinalGroup.Nasal -> "studyroom.pinyin.group.nasal"
     }

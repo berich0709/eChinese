@@ -50,7 +50,6 @@ class SettingsLanguageShotTest {
         // 书房没有泰语覆盖，按回退链显示内置印尼语。
         thai["studyroom.tab"],
         thai["exam.prep.tab"],
-        thai["explore.tab"],
         thai["speak.tab"],
         thai["profile.me.tab"],
     )

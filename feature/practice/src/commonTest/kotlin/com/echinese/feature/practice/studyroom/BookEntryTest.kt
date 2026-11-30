@@ -24,7 +24,7 @@ class BookEntryTest {
     @Test
     fun 客户端没注册这种书时显示暂不支持() = runBlocking {
         val repos = studyRoomRepositories()
-        // DEFAULT 里有考纲（syllabus），但 B-1 没有注册它的插件（B-2 才做）。
+        // DEFAULT 里有考纲（syllabus），但这份测试的书单只注册了 B-1 的三本书。
         assertEquals(OpenBook.Unsupported, resolveBook(repos, studyRoomBooks(repos), "syllabus"))
     }
 

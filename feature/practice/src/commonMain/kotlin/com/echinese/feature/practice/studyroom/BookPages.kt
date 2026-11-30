@@ -20,6 +20,7 @@ import com.echinese.core.model.studyroom.BookSpec
 /**
  * 书页的公共壳：把算好的数据交给 [BookTemplate]，返回按钮的名字取自文案表。
  * [onPoint] 是点列表行的回调（去考点详情），[onTab] / [onFilter] 是章节与筛选。
+ * [search] / [body] / [showPractice] 透传给模板：词典加搜索框，拼音表、汉字表用自定义主体并隐藏底栏。
  */
 @Composable
 internal fun BookTemplatePage(
@@ -35,6 +36,10 @@ internal fun BookTemplatePage(
     filters: List<BookFilterUi> = emptyList(),
     onTab: (String) -> Unit = {},
     onFilter: (String) -> Unit = {},
+    search: (@Composable () -> Unit)? = null,
+    body: (@Composable () -> Unit)? = null,
+    showPractice: Boolean = true,
+    emptyText: String? = null,
 ) {
     val s = LocalStrings.current
     BookTemplate(
@@ -46,6 +51,7 @@ internal fun BookTemplatePage(
             practiceCount = practiceCount,
             tabs = tabs,
             filters = filters,
+            emptyText = emptyText,
         ),
         backLabel = s["studyroom.book.back"],
         onBack = onBack,
@@ -53,6 +59,9 @@ internal fun BookTemplatePage(
         onRow = onPoint,
         onTab = onTab,
         onFilter = onFilter,
+        search = search,
+        body = body,
+        showPractice = showPractice,
     )
 }
 
@@ -69,11 +78,12 @@ internal fun bookPageUi(
     practiceCount: Int,
     tabs: List<BookTabUi> = emptyList(),
     filters: List<BookFilterUi> = emptyList(),
+    emptyText: String? = null,
 ): BookPageUi {
     val s = LocalStrings.current
     val lang = s.lang
     val explain = LocalExplainLang.current
-    return remember(book, caption, progress, rows, practiceCount, tabs, filters, lang, explain) {
+    return remember(book, caption, progress, rows, practiceCount, tabs, filters, lang, explain, emptyText) {
         val title = book.title[lang]
         BookPageUi(
             title = title,
@@ -87,7 +97,7 @@ internal fun bookPageUi(
                 BookRowUi(
                     id = row.id,
                     hanzi = row.hanzi,
-                    meta = listOf(row.pinyin, row.meaning[explain])
+                    meta = row.meta ?: listOf(row.pinyin, row.meaning[explain])
                         .filter { it.isNotBlank() }
                         .joinToString(META_SEPARATOR),
                     note = lessonNote(row, s),
@@ -95,7 +105,7 @@ internal fun bookPageUi(
                     weak = row.weak,
                 )
             },
-            emptyText = s["studyroom.book.empty"],
+            emptyText = emptyText ?: s["studyroom.book.empty"],
             practiceText = s.format("studyroom.book.practice", practiceCount),
             practiceEnabled = practiceCount > 0,
         )

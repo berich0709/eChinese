@@ -1,6 +1,7 @@
 package com.echinese.feature.practice.explore
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,9 +23,20 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 
+/** 汉字格子：字、拼音、掌握度。 */
+internal data class ExploreCharUi(
+    val id: String,
+    val char: String,
+    val pinyin: String,
+    val mastery: Double = 0.0,
+    val mastered: Boolean = false,
+) {
+    val fraction: Float get() = mastery.coerceIn(0.0, 1.0).toFloat()
+}
+
 /**
- * 汉字子页：按级别的字表（3 列格子），每格是字 + 拼音 + 掌握度；点字进字详情（笔顺卡在详情里）。
- * 字与拼音是内容，来自考纲；没有字时显示空态。
+ * 汉字字表：按级别的 3 列格子，每格是字 + 拼音 + 掌握度；点字进字详情（笔顺卡在详情里）。
+ * 探索页下线后由书房的「汉字表」复用（B-2），文案键在 StudyRoomStrings；没有字时显示空态。
  */
 @Composable
 internal fun HanziGrid(
@@ -32,9 +44,15 @@ internal fun HanziGrid(
     onPoint: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val s = LocalStrings.current
     if (chars.isEmpty()) {
-        ExploreEmpty(text = s["explore.hanzi.empty"], modifier = modifier)
+        val muted = LocalTokens.current.colors.muted
+        Box(modifier.fillMaxWidth().padding(LocalTokens.current.spacing.xxl), contentAlignment = Alignment.Center) {
+            EText(
+                text = LocalStrings.current["studyroom.hanzi.empty"],
+                style = TextStyles.Body,
+                color = muted,
+            )
+        }
         return
     }
     val t = LocalTokens.current

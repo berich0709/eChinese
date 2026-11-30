@@ -3,7 +3,7 @@ package com.echinese.feature.practice.explore.pinyin
 /** 拼音表的三类内容（声调、声母、韵母）。 */
 enum class PinyinSection { Tone, Initial, Final }
 
-/** 韵母的三个教学分组；分组标题是界面文案，键在探索页的 ExploreStrings。 */
+/** 韵母的三个教学分组；分组标题是界面文案，键在 StudyRoomStrings（书房 · 拼音表）。 */
 enum class FinalGroup { Simple, Compound, Nasal }
 
 /**

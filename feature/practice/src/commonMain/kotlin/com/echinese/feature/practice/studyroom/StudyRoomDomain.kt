@@ -151,6 +151,7 @@ internal fun bookLessons(outline: CourseOutline?, progress: List<LessonProgress>
 /**
  * 书内页的一行（数据）：词 [hanzi] + [pinyin] + [meaning]；字 [hanzi] + 读音；语法 [hanzi] 是句型、[meaning] 是标题。
  * [lessonOrder] 是所属课的序号（找不到课为 null，不显示「第 n 课」那一行小字）。
+ * [meta] 非 null 时替代「拼音 · 释义」那一行（考纲的题型行用「听力 · 20 题」这种排版）。
  */
 internal data class BookRowData(
     val id: String,
@@ -161,6 +162,7 @@ internal data class BookRowData(
     val lessonLearned: Boolean = false,
     val mastery: Double = 0.0,
     val mastered: Boolean = false,
+    val meta: String? = null,
 ) {
     /** 薄弱：还没掌握且低于薄弱线（原型里实心点用朱红）。 */
     val weak: Boolean get() = !mastered && mastery < WEAK_LIMIT

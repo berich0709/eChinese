@@ -62,6 +62,39 @@ class StudyRoomStringsTest {
     }
 
     @Test
+    fun 资料书用到的文案键都在文案表里() {
+        val keys = SyllabusChapter.CHAPTERS.map(::syllabusChapterLabelKey) + listOf(
+            "studyroom.level",
+            "studyroom.syllabus.caption",
+            "studyroom.book.syllabus.caption",
+            "studyroom.syllabus.part.listening",
+            "studyroom.syllabus.part.reading",
+            "studyroom.syllabus.part.writing",
+            "studyroom.syllabus.part.speaking",
+            "studyroom.syllabus.part.translation",
+            "studyroom.syllabus.qtype_meta",
+            "studyroom.syllabus.empty",
+            "studyroom.dictionary.caption",
+            "studyroom.book.dictionary.caption",
+            "studyroom.dictionary.search",
+            "studyroom.dictionary.empty",
+            "studyroom.hanzi.caption",
+            "studyroom.book.hanzi.caption",
+            "studyroom.hanzi.empty",
+            "studyroom.pinyin.caption",
+            "studyroom.pinyin.sub",
+            "studyroom.pinyin.tab.tone",
+            "studyroom.pinyin.tab.initial",
+            "studyroom.pinyin.tab.final",
+            "studyroom.pinyin.group.simple",
+            "studyroom.pinyin.group.compound",
+            "studyroom.pinyin.group.nasal",
+            "studyroom.pinyin.tone.label",
+        )
+        assertEquals(emptyList(), keys.filterNot { it in StudyRoomStrings.id })
+    }
+
+    @Test
     fun 生词本筛选档的文案键都在文案表里() {
         val keys = WordFilter.FILTERS.map { "studyroom.words.filter.${it.key}" }
         assertEquals(
