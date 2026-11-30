@@ -39,6 +39,11 @@ class SkinSunsetShotTest {
         waitUntil(timeoutMillis = 5_000) {
             graph.repos.config.config.value.skins.contains(MockConfigApi.MOCK_SUNSET_SKIN_ID)
         }
+        // 产品设计 v1 把主题入口挪进了设置页：先从我的页进设置，再滚动到「Tema」。
+        waitForText(FOOTPRINT_TITLE)
+        onNode(hasScrollAction()).performScrollToNode(hasText(SETTINGS_ROW))
+        waitForText(SETTINGS_ROW)
+        onAllNodesWithText(SETTINGS_ROW)[0].performClick()
         waitForText(THEME_ROW)
         onNode(hasScrollAction()).performScrollToNode(hasText(THEME_ROW))
         waitForText(THEME_ROW)
@@ -64,7 +69,9 @@ class SkinSunsetShotTest {
     private companion object {
         const val TAB_ME = "me"
 
-        /** ProfileStrings（印尼语）里的主题行。 */
+        /** MeStrings / ProfileStrings（印尼语）里的我的页与设置行文案。 */
+        const val FOOTPRINT_TITLE = "Jejak belajar"
+        const val SETTINGS_ROW = "Pengaturan"
         const val THEME_ROW = "Tema"
     }
 }

@@ -9,6 +9,8 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
@@ -65,12 +67,17 @@ class SettingsLanguageShotTest {
         waitUntil(timeoutMillis = 5_000) {
             graph.repos.config.config.value.uiLangs.contains(MOCK_THAI_LANG)
         }
-        waitForText(ME_GOAL_TITLE)
+        waitForText(ME_FOOTPRINT_TITLE)
+        onNode(hasScrollAction()).performScrollToNode(hasText(ME_SETTINGS_ROW))
+        waitForText(ME_SETTINGS_ROW)
+        onAllNodesWithText(ME_SETTINGS_ROW)[0].performClick()
+        waitForText(SETTINGS_TITLE)
         onNode(hasScrollAction()).performScrollToNode(hasText(LANGUAGE_ROW))
         waitForText(LANGUAGE_ROW)
         onAllNodesWithText(LANGUAGE_ROW)[0].performClick()
         waitForText(APP_LANGUAGE_ROW)
-        onAllNodesWithText(APP_LANGUAGE_ROW)[0].performClick()
+        // 设置页「外观」组里也有「Bahasa aplikasi」；取最后一个（面板在页面之上、后组合）。
+        onAllNodesWithText(APP_LANGUAGE_ROW).onLast().performClick()
         waitForText(THAI_NAME)
 
         // 桌面测试里指针停在选项上会留下 hover 底色，截图前先移开。
@@ -82,12 +89,16 @@ class SettingsLanguageShotTest {
         onAllNodesWithText(THAI_NAME)[0].performClick()
         waitForText(thai["profile.lang.title"])
 
-        // 点遮罩关闭面板，再切回学习首页截「Tab 为泰语」的图。
+        // 点遮罩关闭面板，返回「我的」（设置页是全屏页，先退一层才有底部 Tab 栏）。
         onRoot().performMouseInput {
             moveTo(Offset(4f, 4f))
             press()
             release()
         }
+        waitUntil(timeoutMillis = 5_000) {
+            onAllNodesWithText(thai["profile.lang.title"]).fetchSemanticsNodes().isEmpty()
+        }
+        onNodeWithContentDescription(thai["profile.lang.back"]).performClick()
         waitUntil(timeoutMillis = 5_000) { tabLabels() == thaiTabs }
         onAllNodes(isSelectable())[0].performClick()
         waitForIdle()
@@ -113,9 +124,11 @@ class SettingsLanguageShotTest {
         const val DEMO_LEVEL = 3
         const val TAB_ME = "me"
 
-        /** ProfileStrings（印尼语）里的设置行文案。 */
-        const val ME_GOAL_TITLE = "Target saya"
-        const val LANGUAGE_ROW = "Bahasa"
+        /** ProfileStrings / MeStrings / SettingsStrings 的印尼语文案（没有泰语覆盖的键按回退链）。 */
+        const val ME_FOOTPRINT_TITLE = "Jejak belajar"
+        const val ME_SETTINGS_ROW = "Pengaturan"
+        const val SETTINGS_TITLE = "Pengaturan"
+        const val LANGUAGE_ROW = "Bahasa penjelasan"
         const val APP_LANGUAGE_ROW = "Bahasa aplikasi"
         const val THAI_NAME = "ไทย"
     }

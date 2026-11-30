@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.text.EText
@@ -293,6 +294,8 @@ internal val CardHeight = 450.dp
 private val DeltaStyle = TextStyles.PageTitle.copy(fontSize = 56.sp, lineHeight = 60.sp)
 private val UnitBaseline = 10.dp
 private val BarArea = 52.dp
+private val MinBarHeight = 6.dp
+private val ZeroBarHeight = 3.dp
 private val LineHeight = 1.dp
 private const val BarWidth = 0.62f
 private const val HeaderAlpha = 0.86f
@@ -301,3 +304,11 @@ private const val PanelAlpha = 0.12f
 private const val BarAlpha = 0.9f
 private const val EmptyBarAlpha = 0.22f
 private const val LineAlpha = 0.24f
+
+/** 柱高：按最大值等比缩放到 [BarArea]；有记录至少 6dp，没记录 3dp（与周报卡一致）。 */
+private fun barHeight(minutes: Int, maxMinutes: Int): Dp {
+    if (minutes <= 0) return ZeroBarHeight
+    if (maxMinutes <= 0) return MinBarHeight
+    val fraction = minutes.toFloat() / maxMinutes
+    return (BarArea * fraction).coerceAtLeast(MinBarHeight)
+}

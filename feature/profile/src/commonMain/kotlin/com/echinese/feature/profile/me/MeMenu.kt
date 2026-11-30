@@ -29,20 +29,16 @@ import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
-import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.config.AppConfig
-import com.echinese.core.model.ext.Navigator
-import com.echinese.core.model.route.Route
-import com.echinese.feature.profile.reminderValueText
 
 /*
- * 「我的」页的设置菜单与显示名。
- * 原先在 ProfileParts.kt / ProfileModel.kt 里；旧 ProfileScreen 删除后，只保留 MeScreen 仍在用的部分，
- * 搬到 me 包，避免业务页面互相引用已删除的旧设置页。
+ * 「我的」模块还在用的通用菜单容器与显示名工具。
+ * 我的页的学习 / 其他两组已改用 designsystem 的 SettingsGroup / SettingsRow（产品设计 v1），
+ * 这里只保留「联系老师」面板仍在用的 MenuGroup / MenuRow，以及语言 / 皮肤显示名的纯函数。
  */
 
 /** 菜单分组：白底、2dp 描边、18dp 圆角，行之间 1dp 分隔线。 */
@@ -142,71 +138,6 @@ internal fun skinName(id: String?, config: AppConfig, strings: Strings): String 
     val specName = config.skinThemes.firstOrNull { it.id == resolved }?.name.orEmpty()
     return specName.ifBlank { resolved }
 }
-
-/** 周报 / 收藏 / 语言 / 主题 / 音效 / 提醒六个入口，一张分组卡。 */
-@Composable
-internal fun MeMenu(state: MeUiState, nav: Navigator, onOpen: (MeSheet) -> Unit) {
-    val s = LocalStrings.current
-    val level = state.goal?.level ?: DEFAULT_LEVEL
-    val openReport: (() -> Unit)? = if (state.week.isNotBlank()) {
-        { nav.go(Route.WeeklyReportRoute(state.week)) }
-    } else {
-        null
-    }
-    MenuGroup {
-        MenuRow(
-            icon = EIcons.Book,
-            label = s["profile.me.row.report"],
-            value = state.weekNumber?.let { s.format("profile.me.row.report_value", it) },
-            onClick = openReport,
-            first = true,
-        )
-        MenuRow(
-            icon = EIcons.Star,
-            label = s["profile.me.row.favorites"],
-            value = s.format("profile.me.row.favorites_value", state.favorites),
-            onClick = { nav.go(Route.PointsRoute(level, FAVORITE_KIND)) },
-        )
-        // IM 一期：support 全空时整行不出现（不内置聊天，只做深链）。
-        if (state.config.support.any) {
-            MenuRow(
-                icon = EIcons.Wa,
-                label = s["profile.me.row.contact"],
-                onClick = { onOpen(MeSheet.Contact) },
-            )
-        }
-        MenuRow(
-            icon = EIcons.Globe,
-            label = s["profile.me.row.language"],
-            value = languageName(state.settings.uiLang, state.langNames),
-            onClick = { onOpen(MeSheet.Language) },
-        )
-        MenuRow(
-            icon = EIcons.Palette,
-            label = s["profile.row.theme"],
-            value = skinName(state.settings.skinId, state.config, s),
-            onClick = { onOpen(MeSheet.Theme) },
-        )
-        MenuRow(
-            icon = EIcons.Speaker,
-            label = s["profile.me.row.sound"],
-            value = if (state.settings.soundOn) s["profile.me.sound.on"] else s["profile.me.sound.off"],
-            onClick = { onOpen(MeSheet.Sound) },
-        )
-        MenuRow(
-            icon = EIcons.Bell,
-            label = s["profile.me.row.reminder"],
-            value = reminderValueText(state.settings.reminderMinuteOfDay, s),
-            onClick = { onOpen(MeSheet.Reminder) },
-        )
-    }
-}
-
-/** 没有目标时收藏页落到 HSK 1（服务端没有目标就没有级别，这里给一个安全的兜底）。 */
-private const val DEFAULT_LEVEL = 1
-
-/** PointsRoute.kind：收藏筛选。 */
-private const val FAVORITE_KIND = "favorite"
 
 private val MENU_GAP = 14.dp
 private val MENU_ICON_TILE = 36.dp

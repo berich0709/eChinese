@@ -19,17 +19,16 @@ import com.echinese.core.platform.api.Clock
 import com.echinese.core.platform.api.Links
 import com.echinese.core.platform.api.NoopLinks
 import com.echinese.feature.profile.LocalConfigRepository
-import com.echinese.feature.profile.signOutAccount
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * 「我的」Tab 的 repos 页面（P24）：目标、本周记录、提分曲线、周报、收藏与设置。
+ * 「我的」Tab（产品设计 v1，docs/sop/19 第 07 节）：学习足迹 + 我的学习 + 设置入口。
  *
- * 只依赖 [Repositories] 的 repos 数据；昵称与设置仍来自 v1 的 [AccountRepository] / [SettingsRepository]。
- * 设置页的语言列表来自服务端配置（Y-01）：优先用构造参数 [config]，没有时取 App 根提供的
- * [LocalConfigRepository]（Plugins 注册行不能改），再没有就用内置 AppConfig 默认值。
+ * 只依赖 [Repositories] 的数据；昵称与设置仍来自 v1 的 [AccountRepository] / [SettingsRepository]。
+ * 设置页的界面语言列表来自服务端配置（Y-01）：优先用构造参数 [config]，没有时取 App 根提供的
+ * [LocalConfigRepository]，再没有就用内置 AppConfig 默认值。
  */
 class MeTab(
     private val repos: Repositories,
@@ -63,23 +62,8 @@ class MeTab(
             state = state,
             nav = nav,
             demo = repos.demo,
-            account = account,
-            // 退出登录：演示账号按是否保存进度清空本机记录，其他账号直接退出；完成后清各 Tab 的返回栈。
-            onSignOut = { saveProgress ->
-                scope.launch {
-                    signOutAccount(repos.demo, account, saveProgress)
-                    nav.replaceAll(LEARN_TAB)
-                }
-            },
-            links = links,
-            onUiLang = { lang -> scope.launch { model.selectUiLang(lang) } },
-            onExplainLang = { lang -> scope.launch { model.selectExplainLang(lang) } },
-            onPinyinDisplay = { value -> scope.launch { model.selectPinyinDisplay(value) } },
-            onSkin = { skinId -> scope.launch { model.selectSkin(skinId) } },
-            onSoundOn = { on -> scope.launch { model.selectSoundOn(on) } },
-            onHapticsOn = { on -> scope.launch { model.selectHapticsOn(on) } },
-            onReminderMinute = { minute -> scope.launch { model.selectReminderMinute(minute) } },
             onPurpose = { purposes -> scope.launch { model.savePurposes(purposes) } },
+            links = links,
         )
     }
 }

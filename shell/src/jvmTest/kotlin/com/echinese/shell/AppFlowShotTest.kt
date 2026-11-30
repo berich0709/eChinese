@@ -187,7 +187,7 @@ class AppFlowShotTest {
             "explore" -> waitForText(strings["explore.title"])
             // 口语页标题和 Tab 文案同名，用 AI 卡标题确认页面内容已出现。
             "speak" -> waitForText(strings["speak.ai.title"])
-            "me" -> waitForText(strings["profile.me.goal.title"])
+            "me" -> waitForText(strings["profile.me.footprint.title"])
         }
     }
 

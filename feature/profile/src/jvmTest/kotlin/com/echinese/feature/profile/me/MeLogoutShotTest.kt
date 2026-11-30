@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import com.echinese.core.data.mock.MockAccountRepository
+import com.echinese.core.data.mock.MockConfigRepository
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionLevel
@@ -28,6 +29,7 @@ import com.echinese.core.model.Langs
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
+import com.echinese.core.platform.api.NoopLinks
 import com.echinese.core.platform.fake.FakeClock
 import com.echinese.feature.profile.ProfileStrings
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -35,43 +37,43 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Z-15 截图与整页接线：
- * - me_logout_row：菜单下面、演示专区上面的红字「退出登录」。
- * - me_logout_demo_sheet：演示账号点开后的保存进度 / 清空进度面板。
+ * Z-15 退出登录（产品设计 v1 后入口在设置页「账号与安全」）：
+ * - settings_logout_row：设置页滚动到账号组的「退出登录」行。
+ * - settings_logout_demo_sheet：演示账号点开后的保存进度 / 清空进度面板。
  * 另外覆盖：没有会话时入口不渲染；演示账号「保存进度并退出」只 signOut 并清掉各 Tab 的返回栈。
  */
 @OptIn(ExperimentalTestApi::class)
 class MeLogoutShotTest {
-    private val strings = Strings(Langs.ID, listOf(MeStrings, ProfileStrings, DesignStrings))
+    private val strings = Strings(Langs.ID, listOf(MeStrings, SettingsStrings, ProfileStrings, DesignStrings))
 
     @Test
-    fun meLogoutRow() {
-        showMeTab(demo = FakeDemoTools()) {
+    fun settingsLogoutRow() {
+        showSettings(demo = FakeDemoTools()) {
             onNode(hasScrollAction()).performScrollToNode(hasText(strings["profile.logout"]))
             waitForIdle()
-            onRoot().captureRoboImage("build/outputs/roborazzi/me_logout_row.png")
+            onRoot().captureRoboImage("build/outputs/roborazzi/settings_logout_row.png")
         }
     }
 
     @Test
-    fun meLogoutDemoSheet() {
-        showMeTab(demo = FakeDemoTools()) {
+    fun settingsLogoutDemoSheet() {
+        showSettings(demo = FakeDemoTools()) {
             onNode(hasScrollAction()).performScrollToNode(hasText(strings["profile.logout"]))
             onNodeWithText(strings["profile.logout"]).performClick()
             waitUntil(timeoutMillis = 5_000) {
                 onAllNodesWithText(strings["profile.logout.demo.title"]).fetchSemanticsNodes().isNotEmpty()
             }
             waitForIdle()
-            onRoot().captureRoboImage("build/outputs/roborazzi/me_logout_demo_sheet.png")
+            onRoot().captureRoboImage("build/outputs/roborazzi/settings_logout_demo_sheet.png")
         }
     }
 
-    /** 没有会话（演示包里还没登录）时整行不渲染；滚到最后一屏也不应出现。 */
+    /** 没有会话（演示包里还没登录）时整个退出入口不渲染；滚到最后一屏也不应出现。 */
     @Test
     fun 没有会话时不显示退出登录() {
         val account = MockAccountRepository(FakeClock(TEST_NOW_MS), null)
-        showMeTab(demo = FakeDemoTools(), account = account) {
-            onNode(hasScrollAction()).performScrollToNode(hasText(strings["profile.me.demo.title"]))
+        showSettings(demo = FakeDemoTools(), account = account) {
+            onNode(hasScrollAction()).performScrollToNode(hasText(strings["profile.settings.about.version"]))
             waitForIdle()
             assertEquals(0, onAllNodesWithText(strings["profile.logout"]).fetchSemanticsNodes().size)
         }
@@ -83,7 +85,7 @@ class MeLogoutShotTest {
         val account = MockAccountRepository(FakeClock(TEST_NOW_MS), Session("u-demo", displayName = "Rina"))
         val demo = FakeDemoTools()
         val nav = RecordingNavigator()
-        showMeTab(demo = demo, account = account, nav = nav) {
+        showSettings(demo = demo, account = account, nav = nav) {
             onNode(hasScrollAction()).performScrollToNode(hasText(strings["profile.logout"]))
             onNodeWithText(strings["profile.logout"]).performClick()
             waitUntil(timeoutMillis = 5_000) {
@@ -98,29 +100,32 @@ class MeLogoutShotTest {
         }
     }
 
-    /** 渲染整页「我的」Tab；[nav] 默认是记录用的桩（截图不真的退出）。 */
-    private fun showMeTab(
+    /** 渲染设置页；[nav] 默认是记录用的桩（截图不真的退出）。 */
+    private fun showSettings(
         demo: FakeDemoTools,
         account: MockAccountRepository = mockAccount(FakeClock(TEST_NOW_MS)),
         nav: RecordingNavigator = RecordingNavigator(),
         content: ComposeUiTest.() -> Unit,
     ) {
         System.setProperty("skiko.data.path", "build/skiko")
+        val repos = meRepositories(demo = demo).copy(
+            account = account,
+            settings = mockSettings(),
+            config = MockConfigRepository(),
+        )
         runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
             setContent {
                 PhoneFrame {
                     ETheme(strings = strings, motion = MotionLevel.Off) {
                         Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg)) {
-                            val tab = remember(account) {
-                                MeTab(meRepositories(demo = demo), account, mockSettings(), FakeClock(TEST_NOW_MS))
-                            }
-                            tab.Root(nav)
+                            val entry = remember(repos) { SettingsEntry(repos, NoopLinks, versionCode = 6) }
+                            entry.Content(Route.SettingsRoute, nav)
                         }
                     }
                 }
             }
             waitUntil(timeoutMillis = 10_000) {
-                onAllNodesWithText(strings["profile.me.week.title"]).fetchSemanticsNodes().isNotEmpty()
+                onAllNodesWithText(strings["profile.settings.title"]).fetchSemanticsNodes().isNotEmpty()
             }
             content()
         }

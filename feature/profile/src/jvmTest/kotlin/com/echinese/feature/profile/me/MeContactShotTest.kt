@@ -75,7 +75,7 @@ class MeContactShotTest {
                 }
             }
             waitUntil(timeoutMillis = 10_000) {
-                onAllNodesWithText(strings["profile.me.week.title"]).fetchSemanticsNodes().isNotEmpty()
+                onAllNodesWithText(strings["profile.me.footprint.title"]).fetchSemanticsNodes().isNotEmpty()
             }
             onNode(hasScrollAction()).performScrollToNode(hasText(strings["profile.me.row.contact"]))
             onNodeWithText(strings["profile.me.row.contact"]).performClick()

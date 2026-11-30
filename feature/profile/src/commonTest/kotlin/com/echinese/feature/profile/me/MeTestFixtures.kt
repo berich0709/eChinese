@@ -8,6 +8,8 @@ import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.data.mock.MockAccountRepository
 import com.echinese.core.data.mock.MockSettingsRepository
+import com.echinese.core.model.Langs
+import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.study.Attempt
 import com.echinese.core.model.course.CourseLesson
@@ -24,6 +26,7 @@ import com.echinese.core.model.study.PaperResult
 import com.echinese.core.model.course.PaperSummary
 import com.echinese.core.model.course.PaperContent
 import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.model.study.SpeechAssessment
 import com.echinese.core.model.syllabus.SyllabusLevel
@@ -38,7 +41,7 @@ import kotlinx.datetime.TimeZone
 
 /*
  * V-17 测试数据：只构造界面需要的 repos 数据结构（不联网、不读文件）。
- * 周次 / 时间固定在 2026-11-22（周日，2026-W47，雅加达时区），与原型 P24 / P25 一致。
+ * 当前日期固定在 2026-11-22（周日，2026-W47，雅加达时区），与原型我的页 / 周报一致。
  */
 
 /** 2026-11-22 10:00（Asia/Jakarta）。 */
@@ -48,7 +51,22 @@ internal val TEST_ZONE: TimeZone = TimeZone.of("Asia/Jakarta")
 
 internal const val TEST_WEEK = "2026-W47"
 
-internal val testGoal = Goal(level = 3, examDate = "2027-03-12", dailyMinutes = 15)
+internal val testGoal = Goal(
+    level = 3,
+    purposes = listOf(Purpose.EXAM, Purpose.WORK),
+    examDate = "2027-03-12",
+    dailyMinutes = 15,
+)
+
+/** 演示课程：HSK 3 考试课（与学习首页、我的学习「当前课程」一致）。 */
+internal val testCourse = CourseSummary(
+    id = "hsk3",
+    level = 3,
+    track = Purpose.EXAM,
+    title = LocalizedText.of(Langs.ID to "Kursus ujian HSK 3", "en" to "HSK 3 exam course", "zh" to "HSK 3 考试课"),
+    unitCount = 4,
+    lessonCount = 12,
+)
 
 /** 近 8 周的预计分数快照：96 → 142（+46），及格约 180。 */
 internal fun testScoreHistory(): List<ScoreEstimate> {
@@ -69,14 +87,26 @@ internal fun testScore(total: Double, at: String): ScoreEstimate = ScoreEstimate
     at = at,
 )
 
-/** 本周一到今天（2026-11-16 … 11-22）的每日分钟。 */
+/**
+ * 最近 14 天（2026-11-09 … 11-22）的每日分钟：本周 7 天合计 80 分钟（与原型「本周分钟 96」同结构；
+ * 这里用已有用例的 80），达到每日目标 15 分钟的格子是实心。
+ */
 internal fun testDaySummaries(): List<DaySummary> {
-    val minutes = listOf(10, 18, 0, 12, 20, 8, 12)
+    val minutes = listOf(10, 18, 0, 20, 15, 8, 0, 10, 18, 0, 12, 20, 8, 12)
     val dates = listOf(
-        "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19",
-        "2026-11-20", "2026-11-21", "2026-11-22",
+        "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13",
+        "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18",
+        "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22",
     )
     return minutes.zip(dates) { value, date -> DaySummary(date = date, minutes = value, attempts = value) }
+}
+
+/** 掌握度：214 个已掌握的词 + 1 个未掌握的语法点（学会的词只数 W- 开头且 mastered 的）。 */
+internal fun testKnowledgeStates(): Map<String, KnowledgeState> = buildMap {
+    (1..214).forEach { index ->
+        put("W-$index", KnowledgeState(pointId = "W-$index", mastery = 0.9))
+    }
+    put("G-1", KnowledgeState(pointId = "G-1", mastery = 0.2))
 }
 
 internal fun testWeeklyReport(
@@ -108,10 +138,12 @@ internal fun meRepositories(
     favorites: Set<String> = (1..15).map { "W-$it" }.toSet(),
     week: String = TEST_WEEK,
     demo: DemoDataTools? = null,
+    courses: CourseRepository = TestCourses,
+    states: Map<String, KnowledgeState> = testKnowledgeStates(),
 ): Repositories = Repositories(
     syllabus = EmptySyllabusRepository,
-    courses = EmptyCourses,
-    study = FakeStudyRepository(goal, history, summaries, report, favorites, week),
+    courses = courses,
+    study = FakeStudyRepository(goal, history, summaries, report, favorites, week, states),
     speech = EmptySpeechRepository,
     demo = demo,
 )
@@ -130,6 +162,16 @@ internal class FakeDemoTools : DemoDataTools {
     }
 }
 
+/** 只有一门 HSK 3 考试课的假课程仓库；当前课程 / 我的学习行用。 */
+internal object TestCourses : CourseRepository {
+    override suspend fun courses(): List<CourseSummary> = listOf(testCourse)
+    override suspend fun outline(courseId: String): CourseOutline = CourseOutline(id = courseId, level = 3, version = 1)
+    override suspend fun lesson(lessonId: String): CourseLesson = error("lesson() is not used by 我的 / 设置")
+    override suspend fun items(ids: List<String>): List<Item> = emptyList()
+    override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = emptyList()
+    override suspend fun paper(paperId: String): PaperContent = error("paper() is not used by 我的 / 设置")
+}
+
 private class FakeStudyRepository(
     goal: Goal?,
     private val history: List<ScoreEstimate>,
@@ -137,6 +179,7 @@ private class FakeStudyRepository(
     private val report: WeeklyReport,
     favorites: Set<String>,
     private val week: String,
+    private val states: Map<String, KnowledgeState>,
 ) : StudyRepository {
     private val goalState = MutableStateFlow(goal)
     private val favoriteState = MutableStateFlow(favorites)
@@ -164,7 +207,7 @@ private class FakeStudyRepository(
         finishedAt: Long,
     ): PaperResult = PaperResult(paperId = paperId, total = 0.0, atMs = finishedAt)
 
-    override fun knowledgeStates(): Flow<Map<String, KnowledgeState>> = flowOf(emptyMap())
+    override fun knowledgeStates(): Flow<Map<String, KnowledgeState>> = flowOf(states)
     override suspend fun setFamiliar(pointId: String, familiar: Boolean) = Unit
     override fun scoreEstimate(): Flow<ScoreEstimate?> = flowOf(history.lastOrNull())
     override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> = history
@@ -184,15 +227,6 @@ private object EmptySyllabusRepository : SyllabusRepository {
     override suspend fun point(pointId: String): KnowledgePoint? = null
     override suspend fun pointsByIds(ids: List<String>): List<KnowledgePoint> = emptyList()
     override suspend fun questionTypes(level: Int): List<KnowledgePoint.QuestionType> = emptyList()
-}
-
-private object EmptyCourses : CourseRepository {
-    override suspend fun courses(): List<CourseSummary> = emptyList()
-    override suspend fun outline(courseId: String): CourseOutline = CourseOutline(id = courseId, level = 0, version = 1)
-    override suspend fun lesson(lessonId: String): CourseLesson = error("lesson() is not used by P24 / P25")
-    override suspend fun items(ids: List<String>): List<Item> = emptyList()
-    override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = emptyList()
-    override suspend fun paper(paperId: String): PaperContent = error("paper() is not used by P24 / P25")
 }
 
 private object EmptySpeechRepository : SpeechRepository {

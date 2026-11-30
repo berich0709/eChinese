@@ -1,69 +1,135 @@
 package com.echinese.feature.profile.me
 
 import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.core.model.course.CourseSummary
 import com.echinese.core.model.study.DaySummary
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.model.study.WeeklyReport
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlin.math.roundToInt
 
 /*
- * P24 / P25 的纯计算：7 天柱状、8 周曲线、周次、分享文本。
+ * 「我的」与周报的纯计算：学习足迹 14 天日历、本周分钟、学会的词、目标 / 课程显示、分享文本。
  * 不读仓库、不读系统时间，单测直接调用；界面只负责把结果画出来。
  */
 
 internal const val DAYS_PER_WEEK = 7
 
+/** 足迹日历的天数（原型 .heat 是 14 格）。 */
+internal const val FOOTPRINT_DAYS = 14
+
+/** 没有目标时「一天学够」的兜底分钟数（UserSettings / Goal 的默认值一致）。 */
+internal const val DEFAULT_DAILY_MINUTES = 10
+
+/** 考点 id 前缀（core:model 的考纲约定：W- 词 / C- 字 / G- 语法）。 */
+private const val WORD_ID_PREFIX = "W-"
+
+/** 足迹日历一格：日期、分钟数与深浅。 */
+internal data class FootprintDay(
+    val date: LocalDate,
+    val minutes: Int = 0,
+    val level: FootprintLevel = FootprintLevel.None,
+)
+
+/** 周报分享卡 7 天柱状的一根：分钟数与「是不是今天」。 */
+internal data class DayBarUi(val minutes: Int = 0, val today: Boolean = false)
+
+/** 足迹格子深浅：没学 / 学了但没达到每日目标 / 达到每日目标。 */
+internal enum class FootprintLevel { None, Light, Full }
+
 /**
- * 本周 7 根柱：把 [DailySummaries.days]（周一到今天）按日期放进 7 格，未来 / 缺失的天为 0。
- * [todayIndex] 是今天的下标（0 = 周一）；不在 0–6 时没有「今天」。
+ * 最近 [dayCount] 天（含今天）的足迹，按日期从早到晚。
+ * 缺失 / 格式不对 / 未来的日期按 0 分钟处理；达到当天目标算 [FootprintLevel.Full]，否则 [FootprintLevel.Light]。
  */
-internal fun weekBars(days: List<DaySummary>, weekStart: LocalDate, todayIndex: Int?): List<DayBarUi> {
-    val minutes = IntArray(DAYS_PER_WEEK)
-    days.forEach { day ->
-        val date = parseDate(day.date) ?: return@forEach
-        val index = (date.toEpochDays() - weekStart.toEpochDays()).toInt()
-        if (index in 0 until DAYS_PER_WEEK) minutes[index] = day.minutes.coerceAtLeast(0)
-    }
-    val highlight = todayIndex?.takeIf { it in 0 until DAYS_PER_WEEK }
-    return List(DAYS_PER_WEEK) { index ->
-        DayBarUi(minutes = minutes[index], today = index == highlight)
+internal fun footprintDays(
+    days: List<DaySummary>,
+    today: LocalDate,
+    goalMinutes: Int,
+    dayCount: Int = FOOTPRINT_DAYS,
+): List<FootprintDay> {
+    val count = dayCount.coerceAtLeast(1)
+    val start = today.minus(count - 1, DateTimeUnit.DAY)
+    val minutesByDate = days.associate { it.date to it.minutes }
+    return List(count) { index ->
+        val date = start.plus(index, DateTimeUnit.DAY)
+        val minutes = minutesByDate[date.toString()]?.coerceAtLeast(0) ?: 0
+        FootprintDay(date = date, minutes = minutes, level = footprintLevel(minutes, goalMinutes))
     }
 }
 
-/** 周报的 7 天分钟：不足 7 个补 0，多出来的截掉（协议保证 7 个，异常数据也不崩）。 */
-internal fun reportBars(dailyMinutes: List<Int>): List<DayBarUi> = List(DAYS_PER_WEEK) { index ->
-    DayBarUi(minutes = dailyMinutes.getOrNull(index)?.coerceAtLeast(0) ?: 0)
+/** 一格的深浅：0 分钟为空，达到每日目标为实心，其余为浅色。 */
+internal fun footprintLevel(minutes: Int, goalMinutes: Int): FootprintLevel = when {
+    minutes <= 0 -> FootprintLevel.None
+    minutes >= goalMinutes.coerceAtLeast(1) -> FootprintLevel.Full
+    else -> FootprintLevel.Light
 }
 
+/** 本周分钟：足迹里不早于 [weekStart] 的格子相加。 */
+internal fun weekMinutes(days: List<FootprintDay>, weekStart: LocalDate): Int =
+    days.filter { it.date >= weekStart }.sumOf { it.minutes }
+
+/** 学会的词：已掌握（mastered / familiar）的考点里只看词（id 前缀 W-，core:model 的考纲约定）。 */
+internal fun wordsLearned(states: Map<String, KnowledgeState>): Int =
+    states.values.count { it.mastered && it.pointId.startsWith(WORD_ID_PREFIX) }
+
+/** 「相当于 HSK x」的 x：最新一次预计分数的等级；没有分数时用目标等级；都没有为 0（不显示）。 */
+internal fun equivalentLevel(goal: Goal?, estimate: ScoreEstimate?): Int =
+    estimate?.level ?: goal?.level ?: 0
+
 /**
- * 近 8 周曲线：日期映射到 0–1 的横轴，预计分数映射到 0–totalMax 的纵轴（与 P21 详情页一致）。
- * 不在 [from, to] 内的快照跳过；[totalMax] 非法时用序列里的最高分兜底，避免除零。
- * 及格线取最后一个带及格线的快照；首尾差不足两个点时为空。
+ * 头部第二行：「考试（主）· 职场 · 相当于 HSK 3」。
+ * 没有目的时只显示等级；没有等级时只显示目的；都为空时返回空串（界面不渲染第二行）。
  */
-internal fun curveUi(history: List<ScoreEstimate>, from: LocalDate, to: LocalDate): ScoreCurveUi {
-    val span = (to.toEpochDays() - from.toEpochDays()).toInt().coerceAtLeast(1)
-    val fallbackMax = history.maxOfOrNull { it.total }?.takeIf { it > 0.0 } ?: 1.0
-    val max = history.maxOfOrNull { it.totalMax }?.takeIf { it > 0.0 } ?: fallbackMax
-    val points = history.mapNotNull { estimate ->
-        val date = parseDate(estimate.at) ?: return@mapNotNull null
-        if (date < from || date > to) return@mapNotNull null
-        val x = ((date.toEpochDays() - from.toEpochDays()).toFloat() / span).coerceIn(0f, 1f)
-        val y = (estimate.total / max).toFloat().coerceIn(0f, 1f)
-        CurvePoint(x = x, y = y, total = estimate.total)
-    }.sortedBy { it.x }
-    val passLine = history.lastOrNull { it.passLine != null }?.passLine
-    val passFraction = passLine?.let { pass -> (pass / max).toFloat().coerceIn(0f, 1f) }
-    val delta = if (points.size >= 2) (points.last().total - points.first().total).roundToInt() else null
-    return ScoreCurveUi(
-        points = points,
-        passFraction = passFraction,
-        passLine = passLine?.roundToInt(),
-        delta = delta,
-    )
+internal fun headerSubtitle(goal: Goal?, level: Int, strings: Strings): String {
+    val summary = purposeSummary(goal?.purposes.orEmpty(), strings)
+    return when {
+        level <= 0 -> summary
+        summary.isEmpty() -> strings.format("profile.me.header.equivalent", level)
+        else -> strings.format("profile.me.header.line", summary, level)
+    }
 }
+
+/** 学习目的一行：主目的加「（主）」，其余用「 · 」连接；不认识的目的丢掉。 */
+internal fun purposeSummary(purposes: List<String>, strings: Strings): String {
+    val normalized = purposes.filter { it in Purpose.ALL }.distinct().take(ME_MAX_PURPOSES)
+    return normalized.mapIndexed { index, purpose ->
+        val label = strings["profile.me.purpose.$purpose"]
+        if (index == 0) strings.format("profile.me.header.primary", label) else label
+    }.joinToString(" · ")
+}
+
+/** 学习目的列表（不带主目的标记），用于「我的学习」行；不认识的目的丢掉。 */
+internal fun purposeLabels(purposes: List<String>, strings: Strings): String =
+    purposes.filter { it in Purpose.ALL }.distinct().take(ME_MAX_PURPOSES)
+        .joinToString(" · ") { strings["profile.me.purpose.$it"] }
+
+/**
+ * 当前课程：设置里选过的课程优先；没有时按目标等级 + 主目的挑课程路线（与学习首页口径一致）；
+ * 都没有时取第一门课程；列表为空返回 null。
+ */
+internal fun pickCourse(courses: List<CourseSummary>, settingsCourseId: String?, goal: Goal?): CourseSummary? {
+    settingsCourseId?.let { id -> courses.firstOrNull { it.id == id }?.let { return it } }
+    if (goal == null) return courses.firstOrNull()
+    val sameLevel = courses.filter { it.level == goal.level }
+    if (sameLevel.isEmpty()) return courses.firstOrNull()
+    val purpose = Purpose.primary(goal.purposes)
+    return sameLevel.firstOrNull { it.track == purpose }
+        ?: sameLevel.firstOrNull { it.track.isBlank() }
+        ?: sameLevel.first()
+}
+
+/** 本周第一天（周一）的设备时区日历日。 */
+internal fun weekStartDate(today: LocalDate): LocalDate =
+    today.minus(today.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
 
 /** ISO 周字符串（2026-W47）里的周次；格式不对时为 null。 */
 internal fun weekNumber(week: String): Int? =
@@ -124,4 +190,10 @@ internal fun roundedScore(value: Double): String = value.roundToInt().toString()
 /** 带符号的变化量：+46 / -3 / 0。 */
 internal fun signedInt(value: Int): String = if (value > 0) "+$value" else value.toString()
 
+/** 周报的 7 天分钟：不足 7 个补 0，多出来的截掉（协议保证 7 个，异常数据也不崩）。 */
+internal fun reportBars(dailyMinutes: List<Int>): List<DayBarUi> = List(DAYS_PER_WEEK) { index ->
+    DayBarUi(minutes = dailyMinutes.getOrNull(index)?.coerceAtLeast(0) ?: 0)
+}
+
+/** 解析 yyyy-MM-dd；格式不对时返回 null，调用方降级（不崩）。 */
 private fun parseDate(value: String): LocalDate? = runCatching { LocalDate.parse(value) }.getOrNull()

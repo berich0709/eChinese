@@ -1,8 +1,9 @@
 package com.echinese.feature.profile.me
 
 import com.echinese.core.data.mock.MockConfigRepository
-import com.echinese.core.model.Langs
 import com.echinese.core.model.config.AppConfig
+import com.echinese.core.model.config.SupportContact
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -13,38 +14,38 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 「我的」与周报的仓库聚合、设置写回和空数据降级。 */
+/** 「我的」的仓库聚合、学习足迹、当前课程与空数据降级。 */
 class MeModelTest {
     private val clock = FakeClock(TEST_NOW_MS)
 
     @Test
-    fun `聚合目标本周记录曲线收藏与设置`() = runTest {
-        val account = mockAccount(clock)
-        val settings = mockSettings()
-        val model = MeModel(meRepositories(), account, settings, MockConfigRepository(), clock, TEST_ZONE)
+    fun `聚合目标足迹课程与学会的词`() = runTest {
+        val model = MeModel(meRepositories(), mockAccount(clock), mockSettings(), MockConfigRepository(), clock, TEST_ZONE)
         val state = model.state.first()
 
         assertTrue(state.loaded)
         assertEquals("Rina", state.displayName)
         assertFalse(state.guest)
         assertEquals(3, state.goal?.level)
+        assertEquals(listOf(Purpose.EXAM, Purpose.WORK), state.goal?.purposes)
         assertNotNull(state.examMs)
         assertEquals(TEST_WEEK, state.week)
         assertEquals(47, state.weekNumber)
-        assertEquals(listOf(10, 18, 0, 12, 20, 8, 12), state.weekBars.map { it.minutes })
-        assertTrue(state.weekBars.last().today)
-        assertEquals(80, state.weekMinutes)
+        assertEquals(14, state.calendar.size)
+        assertEquals(
+            listOf(10, 18, 0, 20, 15, 8, 0, 10, 18, 0, 12, 20, 8, 12),
+            state.calendar.map { it.minutes },
+        )
         assertEquals(6, state.streakDays)
-        assertEquals(46, state.curve.delta)
-        assertEquals(15, state.favorites)
-        assertEquals(Langs.ID, state.settings.uiLang)
-        assertEquals("paper", state.settings.skinId)
-        assertEquals("new_words", state.settings.pinyinDisplay)
-        assertEquals(20 * 60, state.settings.reminderMinuteOfDay)
+        assertEquals(80, state.weekMinutes)
+        assertEquals(214, state.wordsLearned)
+        assertEquals(3, state.equivalentLevel)
+        assertEquals("hsk3", state.courseId)
+        assertEquals("Kursus ujian HSK 3", state.courseTitle["id"])
     }
 
     @Test
-    fun `没有目标时目标与考试日期为空`() = runTest {
+    fun `没有目标时目标考试日期与水平为空`() = runTest {
         val model = MeModel(meRepositories(goal = null), mockAccount(clock), mockSettings(), MockConfigRepository(), clock, TEST_ZONE)
         val state = model.state.first()
 
@@ -52,45 +53,62 @@ class MeModelTest {
         assertNull(state.goal)
         assertNull(state.examMs)
         assertEquals(TEST_WEEK, state.week)
+        assertEquals(3, state.equivalentLevel, "最新预计分数仍能给出水平")
+        assertEquals(14, state.calendar.size, "没有目标也画 14 天日历")
     }
 
     @Test
-    fun `设置写回设置流`() = runTest {
-        val account = mockAccount(clock)
-        val settings = mockSettings()
-        val model = MeModel(meRepositories(), account, settings, MockConfigRepository(), clock, TEST_ZONE)
+    fun `当前课程优先用设置里选过的课程`() = runTest {
+        val settings = mockSettings().apply {
+            settings.value = settings.value.copy(currentCourseId = "missing")
+        }
+        val model = MeModel(meRepositories(), mockAccount(clock), settings, MockConfigRepository(), clock, TEST_ZONE)
+        val state = model.state.first()
 
-        model.selectUiLang(Langs.EN)
-        assertEquals(Langs.EN, settings.settings.value.uiLang)
-        model.selectExplainLang(Langs.ZH)
-        assertEquals(Langs.ZH, settings.settings.value.explainLang)
-        model.selectPinyinDisplay("off")
-        assertEquals("off", settings.settings.value.pinyinDisplay)
-        model.selectSoundOn(false)
-        assertFalse(settings.settings.value.soundOn)
-        model.selectHapticsOn(false)
-        assertFalse(settings.settings.value.hapticsOn)
-        model.selectSkin("sunset")
-        assertEquals("sunset", settings.settings.value.skinId)
-        model.selectReminderMinute(null)
-        assertNull(settings.settings.value.reminderMinuteOfDay)
+        assertEquals("hsk3", state.courseId, "设置里的课程不存在时回退到目标等级的课程")
+        assertEquals("Kursus ujian HSK 3", state.courseTitle["id"])
     }
 
     @Test
-    fun `语言列表随 AppConfig 变化`() = runTest {
+    fun `没有课程时不崩课程行为空`() = runTest {
+        val emptyCourses = object : com.echinese.core.data.api.CourseRepository by TestCourses {
+            override suspend fun courses() = emptyList<com.echinese.core.model.course.CourseSummary>()
+        }
+        val model = MeModel(
+            meRepositories(courses = emptyCourses),
+            mockAccount(clock),
+            mockSettings(),
+            MockConfigRepository(),
+            clock,
+            TEST_ZONE,
+        )
+        val state = model.state.first()
+
+        assertEquals("", state.courseId)
+        assertTrue(state.courseTitle["id"].isBlank())
+    }
+
+    @Test
+    fun `保存学习目的写回目标且不改其他字段`() = runTest {
+        val repos = meRepositories()
+        val model = MeModel(repos, mockAccount(clock), mockSettings(), MockConfigRepository(), clock, TEST_ZONE)
+
+        model.savePurposes(listOf(Purpose.WORK, "unknown", Purpose.WORK))
+        assertEquals(listOf(Purpose.WORK), repos.study.goal().value?.purposes)
+        assertEquals(3, repos.study.goal().value?.level)
+        assertEquals("2027-03-12", repos.study.goal().value?.examDate)
+        assertEquals(15, repos.study.goal().value?.dailyMinutes)
+    }
+
+    @Test
+    fun `联系渠道来自 AppConfig`() = runTest {
         val config = MockConfigRepository(
-            AppConfig(
-                uiLangs = listOf(Langs.ID, "th"),
-                explainLangs = listOf(Langs.EN, "th"),
-                langNames = mapOf(Langs.ID to "Bahasa Indonesia", Langs.EN to "English", "th" to "ไทย"),
-            ),
+            AppConfig(support = SupportContact(whatsapp = "+6281234567890")),
         )
         val state = MeModel(meRepositories(), mockAccount(clock), mockSettings(), config, clock, TEST_ZONE).state.first()
 
-        assertEquals(listOf(Langs.ID, "th"), state.uiLangs)
-        assertEquals(listOf(Langs.EN, "th"), state.explainLangs)
-        assertEquals("ไทย", state.langNames["th"])
-        assertEquals(AppConfig().skins, state.config.skins)
+        assertEquals("+6281234567890", state.support.whatsapp)
+        assertTrue(state.support.any)
     }
 
     @Test

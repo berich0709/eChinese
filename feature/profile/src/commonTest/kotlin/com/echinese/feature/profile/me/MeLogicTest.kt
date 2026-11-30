@@ -3,7 +3,11 @@ package com.echinese.feature.profile.me
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
+import com.echinese.core.model.course.CourseSummary
 import com.echinese.core.model.study.DaySummary
+import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.study.Purpose
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test
@@ -11,9 +15,128 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** P24 / P25 的纯逻辑：分享文本、7 天柱状、8 周曲线、周次与考试日期。 */
+/** 我的 / 周报的纯逻辑：14 天足迹、本周分钟、学会的词、头部文案、课程选择与分享文本。 */
 class MeLogicTest {
     private val strings = Strings(Langs.ID, listOf(MeStrings))
+
+    @Test
+    fun `14天足迹按日期补零并标记深浅`() {
+        val days = footprintDays(
+            days = testDaySummaries(),
+            today = LocalDate(2026, 11, 22),
+            goalMinutes = 15,
+        )
+
+        assertEquals(14, days.size)
+        assertEquals(LocalDate(2026, 11, 9), days.first().date)
+        assertEquals(LocalDate(2026, 11, 22), days.last().date)
+        assertEquals(
+            listOf(10, 18, 0, 20, 15, 8, 0, 10, 18, 0, 12, 20, 8, 12),
+            days.map { it.minutes },
+        )
+        assertEquals(FootprintLevel.Light, days[0].level)
+        assertEquals(FootprintLevel.Full, days[1].level)
+        assertEquals(FootprintLevel.None, days[2].level)
+        assertEquals(FootprintLevel.Full, days[4].level, "正好达到每日目标算实心")
+    }
+
+    @Test
+    fun `14天足迹忽略范围外与格式不对的日期`() {
+        val days = footprintDays(
+            days = listOf(
+                DaySummary(date = "2026-11-08", minutes = 99),
+                DaySummary(date = "2026-11-22", minutes = 30),
+                DaySummary(date = "not-a-date", minutes = 50),
+            ),
+            today = LocalDate(2026, 11, 22),
+            goalMinutes = 15,
+        )
+
+        assertEquals(14, days.size)
+        assertEquals(30, days.sumOf { it.minutes })
+        assertEquals(30, days.last().minutes)
+        assertTrue(days.dropLast(1).all { it.level == FootprintLevel.None })
+    }
+
+    @Test
+    fun `每日目标非法时任意有记录的一天都算实心`() {
+        assertEquals(FootprintLevel.None, footprintLevel(0, 15))
+        assertEquals(FootprintLevel.Full, footprintLevel(1, 0))
+        assertEquals(FootprintLevel.Full, footprintLevel(1, -5))
+        assertEquals(FootprintLevel.Light, footprintLevel(14, 15))
+    }
+
+    @Test
+    fun `本周分钟只加周一到今天`() {
+        val calendar = footprintDays(testDaySummaries(), LocalDate(2026, 11, 22), goalMinutes = 15)
+        assertEquals(80, weekMinutes(calendar, weekStartDate(LocalDate(2026, 11, 22))))
+        assertEquals(0, weekMinutes(calendar, weekStartDate(LocalDate(2026, 12, 1))), "未来的一周为 0")
+    }
+
+    @Test
+    fun `学会的词只数已掌握的词考点`() {
+        val states = mapOf(
+            "W-1" to KnowledgeState(pointId = "W-1", mastery = 0.9),
+            "W-2" to KnowledgeState(pointId = "W-2", mastery = 0.2),
+            "W-3" to KnowledgeState(pointId = "W-3", mastery = 0.0, familiar = true),
+            "G-1" to KnowledgeState(pointId = "G-1", mastery = 0.9),
+            "C-1" to KnowledgeState(pointId = "C-1", mastery = 0.9),
+        )
+
+        assertEquals(2, wordsLearned(states), "W-1 掌握 + W-3 已熟悉；语法 / 汉字不算词")
+        assertEquals(0, wordsLearned(emptyMap()))
+    }
+
+    @Test
+    fun `头部第二行目的加主目的标记与水平`() {
+        val goal = Goal(level = 3, purposes = listOf(Purpose.EXAM, Purpose.WORK), dailyMinutes = 15)
+        assertEquals("Ujian HSK / studi (utama) · Karier · Setara HSK 3", headerSubtitle(goal, 3, strings))
+        assertEquals("Ujian HSK / studi (utama) · Karier", headerSubtitle(goal, 0, strings))
+        assertEquals("Setara HSK 3", headerSubtitle(null, 3, strings))
+        assertEquals("", headerSubtitle(null, 0, strings))
+    }
+
+    @Test
+    fun `学习目的列表去掉不认识的目的`() {
+        assertEquals(
+            "Ujian HSK / studi · Karier",
+            purposeLabels(listOf("server_new", Purpose.EXAM, Purpose.WORK, Purpose.EXAM), strings),
+        )
+        assertEquals("", purposeLabels(emptyList(), strings))
+    }
+
+    @Test
+    fun `当前课程优先设置再按等级与主目的`() {
+        val courses = listOf(
+            CourseSummary(id = "c1", level = 2, track = Purpose.EXAM),
+            CourseSummary(id = "c2", level = 3, track = Purpose.WORK),
+            CourseSummary(id = "c3", level = 3, track = Purpose.EXAM),
+            CourseSummary(id = "c4", level = 3),
+        )
+        val goal = Goal(level = 3, purposes = listOf(Purpose.EXAM))
+
+        assertEquals("c1", pickCourse(courses, "c1", goal)?.id, "设置里选过的优先")
+        assertEquals("c3", pickCourse(courses, null, goal)?.id, "目标等级 + 主目的")
+        assertEquals("c4", pickCourse(courses, null, goal.copy(purposes = listOf(Purpose.HERITAGE)))?.id, "没有该路线时退回通用课")
+        assertEquals("c1", pickCourse(courses, null, null)?.id, "没有目标时取第一门")
+        assertNull(pickCourse(emptyList(), "c1", goal))
+    }
+
+    @Test
+    fun `周次从ISO周字符串解析`() {
+        assertEquals(47, weekNumber("2026-W47"))
+        assertEquals(3, weekNumber("2026-W03"))
+        assertNull(weekNumber("2026-W99"))
+        assertNull(weekNumber("not-a-week"))
+    }
+
+    @Test
+    fun `考试日期按设备时区换算成当天0点`() {
+        val expected = LocalDate(2027, 3, 12).atStartOfDayIn(TEST_ZONE).toEpochMilliseconds()
+        assertEquals(expected, examDateMs("2027-03-12", TEST_ZONE))
+        assertNull(examDateMs(null, TEST_ZONE))
+        assertNull(examDateMs("2027-13-40", TEST_ZONE))
+    }
 
     @Test
     fun `分享文本包含名字天数分钟词数与估算分数`() {
@@ -52,39 +175,6 @@ class MeLogicTest {
     }
 
     @Test
-    fun `7天柱状按日期补零并标记今天`() {
-        val bars = weekBars(
-            days = testDaySummaries(),
-            weekStart = LocalDate(2026, 11, 16),
-            todayIndex = 6,
-        )
-        assertEquals(7, bars.size)
-        assertEquals(listOf(10, 18, 0, 12, 20, 8, 12), bars.map { it.minutes })
-        assertEquals(listOf(false, false, false, false, false, false, true), bars.map { it.today })
-    }
-
-    @Test
-    fun `7天柱状忽略缺的天和本周以外的天`() {
-        val days = listOf(
-            DaySummary(date = "2026-11-16", minutes = 6),
-            DaySummary(date = "2026-11-23", minutes = 99),
-            DaySummary(date = "not-a-date", minutes = 50),
-        )
-        val bars = weekBars(days, weekStart = LocalDate(2026, 11, 16), todayIndex = null)
-        assertEquals(7, bars.size)
-        assertEquals(6, bars[0].minutes)
-        assertEquals(0, bars[6].minutes)
-        assertEquals(6, bars.sumOf { it.minutes })
-        assertTrue(bars.none { it.today })
-    }
-
-    @Test
-    fun `今天的下标越界时没有高亮`() {
-        val bars = weekBars(testDaySummaries(), weekStart = LocalDate(2026, 11, 16), todayIndex = 9)
-        assertTrue(bars.none { it.today })
-    }
-
-    @Test
     fun `周报7天分钟不足补零多出截断`() {
         val short = reportBars(listOf(3, 4))
         assertEquals(7, short.size)
@@ -93,49 +183,6 @@ class MeLogicTest {
         val long = reportBars(List(10) { 1 })
         assertEquals(7, long.size)
         assertTrue(long.all { it.minutes == 1 })
-    }
-
-    @Test
-    fun `近8周曲线归一化并计算首尾差与及格线`() {
-        val curve = curveUi(
-            history = testScoreHistory(),
-            from = LocalDate(2026, 9, 28),
-            to = LocalDate(2026, 11, 22),
-        )
-        assertEquals(8, curve.points.size)
-        assertEquals(96.0, curve.points.first().total)
-        assertEquals(142.0, curve.points.last().total)
-        assertEquals(46, curve.delta)
-        assertEquals(180, curve.passLine)
-        assertEquals(0.6f, curve.passFraction ?: 0f, 0.001f)
-        assertTrue(curve.points.all { it.x in 0f..1f && it.y in 0f..1f })
-    }
-
-    @Test
-    fun `不足两个分数点时没有首尾差`() {
-        val curve = curveUi(
-            history = listOf(testScore(120.0, "2026-11-22")),
-            from = LocalDate(2026, 9, 28),
-            to = LocalDate(2026, 11, 22),
-        )
-        assertEquals(1, curve.points.size)
-        assertNull(curve.delta)
-    }
-
-    @Test
-    fun `周次从ISO周字符串解析`() {
-        assertEquals(47, weekNumber("2026-W47"))
-        assertEquals(3, weekNumber("2026-W03"))
-        assertNull(weekNumber("2026-W99"))
-        assertNull(weekNumber("not-a-week"))
-    }
-
-    @Test
-    fun `考试日期按设备时区换算成当天0点`() {
-        val expected = LocalDate(2027, 3, 12).atStartOfDayIn(TEST_ZONE).toEpochMilliseconds()
-        assertEquals(expected, examDateMs("2027-03-12", TEST_ZONE))
-        assertNull(examDateMs(null, TEST_ZONE))
-        assertNull(examDateMs("2027-13-40", TEST_ZONE))
     }
 
     @Test
@@ -148,5 +195,6 @@ class MeLogicTest {
     @Test
     fun `文案表三语完整`() {
         assertTrue(MeStrings.problems().isEmpty(), MeStrings.problems().toString())
+        assertTrue(SettingsStrings.problems().isEmpty(), SettingsStrings.problems().toString())
     }
 }

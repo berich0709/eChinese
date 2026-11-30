@@ -59,6 +59,8 @@ import com.echinese.feature.practice.studyroom.WordsBook
 import com.echinese.feature.profile.ProfileStrings
 import com.echinese.feature.profile.me.MeTab
 import com.echinese.feature.profile.me.MeStrings
+import com.echinese.feature.profile.me.SettingsEntry
+import com.echinese.feature.profile.me.SettingsStrings
 import com.echinese.feature.profile.me.WeeklyReportEntry
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemRenderer
@@ -210,6 +212,8 @@ object Plugins {
         DrillsEntry(g.repos),
         PaperReportEntry(g.repos, g.paperHistory),
         WeeklyReportEntry(g.repos, g.repos.account, g.platform.share),
+        // 设置页（我的 → 设置）：7 组；离线与存储跳 StorageRoute（E-1 注册页面）。
+        SettingsEntry(g.repos, g.platform.links, g.platform.device.appVersionCode),
     )
 
     val strings: List<StringTable> = listOf(
@@ -244,6 +248,7 @@ object Plugins {
         CommerceStrings,
         ProfileStrings,
         MeStrings,
+        SettingsStrings,
         AccountStrings,
         OnboardingStrings,
         OnboardStrings,
