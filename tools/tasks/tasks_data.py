@@ -1814,8 +1814,8 @@ DSC = "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/"
 t(id="A-1", ms="M17", title="设计系统：纸墨组件（书、书架、书桌、印章、AI 卡片、下一步卡、设置行、离线横幅）", module=DS, pkg="components/shelf",
   goal="按 sop/19 第 02 节做出新视觉的基础组件，供后面所有页面复用；组件画廊截图作为验收基准。",
   ctx=[PDDOC,
-       "契约已由 Claude 加好：Palette 新字段 ai / aiSoft / shelf / coverRed / coverGreen / coverInk / coverOchre / onCover（tokens/Tokens.kt）；新皮肤 Skins.paper 并设为默认；TextStyles.SerifDisplay / SerifTitle / SerifSmall，Hanzi* 改为宋体（components/text/EText.kt）。本卡不改这些文件",
-       "已知：feature/profile 的 ProfileSettingsLogicTest「皮肤列表与显示名来自服务端配置」现在失败——默认皮肤变成 paper，ProfileStrings 缺 profile.skin.paper；本卡补上这个键（三语：id「Kertas & tinta」/ en「Paper & ink」/ zh「纸墨」）",
+       "契约已由 Claude 加好：Palette 新字段 ai / aiSoft / shelf / coverRed / coverGreen / coverInk / coverOchre / onCover（tokens/Tokens.kt）；新皮肤 Skins.paper（本卡合并后 Claude 再把它设为默认）；TextStyles.SerifDisplay / SerifTitle / SerifSmall，Hanzi* 改为宋体（components/text/EText.kt）。本卡不改这些文件",
+       "设置页的皮肤名用 ProfileStrings 的 profile.skin.<id>；本卡补上 profile.skin.paper（三语：id「Kertas & tinta」/ en「Paper & ink」/ zh「纸墨」），否则默认改成 paper 后设置页会显示键名",
        "组件只用 LocalTokens 的颜色、TextStyles 的字号；文案键放 i18n/DesignStrings.kt（前缀 design.）；不依赖任何 feature"],
   reqs=["components/shelf/：BookCover(title, caption, tone: CoverTone {Red, Green, Ink, Ochre}, progress: Float? = null, bookmark: Boolean = false, onClick)（3:4、左侧书脊阴影、右上金色书签、底部细进度条）；ShelfRow(title, moreLabel?, onMore?, books: List<@Composable () -> Unit>)（一行最多 3 本，底部书架横板 colors.shelf 7dp）；DeskCard(kicker, title, reason, aiHint: String?, actionLabel, onAction, onAiHint)",
         "components/seal/Seal.kt：Seal(text, size = 64.dp)：朱红（colors.bad）方框、宋体字、旋转 -6°",
@@ -1828,7 +1828,7 @@ t(id="A-1", ms="M17", title="设计系统：纸墨组件（书、书架、书桌
                DSC + "components/basic/NextCard.kt", DSC + "components/basic/OfflineBanner.kt", DSC + "i18n/DesignStrings.kt",
                "core/designsystem/src/commonTest/**", "core/designsystem/src/jvmTest/**",
                "feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/ProfileStrings.kt"],
-  accept=["截图：paper_kit_shelf、paper_kit_misc", "./ci.sh 六项 0（含全量 test：ProfileSettingsLogicTest 通过）"], ui=True)
+  accept=["截图：paper_kit_shelf、paper_kit_misc", "./ci.sh 六项 0"], ui=True)
 
 
 for _x in T:

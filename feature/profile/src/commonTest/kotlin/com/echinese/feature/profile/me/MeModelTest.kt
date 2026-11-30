@@ -38,7 +38,7 @@ class MeModelTest {
         assertEquals(46, state.curve.delta)
         assertEquals(15, state.favorites)
         assertEquals(Langs.ID, state.settings.uiLang)
-        assertEquals("paper", state.settings.skinId)
+        assertEquals("jade", state.settings.skinId)
         assertEquals("new_words", state.settings.pinyinDisplay)
         assertEquals(20 * 60, state.settings.reminderMinuteOfDay)
     }
