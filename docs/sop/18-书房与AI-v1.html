@@ -1,0 +1,348 @@
+<title>书房与 AI 设计</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap">
+<style>
+:root{--bg:#f1ede4;--paper:#fbf9f4;--ink:#1f2622;--muted:#6b6f68;--line:#ddd6c7;--green:#1f5d45;--green-soft:#e2ebe5;--red:#b3372b;--red-soft:#f5e2dd;--gold:#a8823a;--shelf:#cbbfa6;--cover-red:#9e3a2f;--cover-green:#24614a;--cover-ink:#2d3a44;--cover-ochre:#8a6a2e;--on-cover:#fbf7ee;--ai:#4b5ea8;--ai-soft:#e8ebf6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151614;--paper:#1e1f1c;--ink:#ebe8df;--muted:#a19f95;--line:#38382f;--green:#7cbf9e;--green-soft:#1e3128;--red:#e2725f;--red-soft:#3a2420;--gold:#d2ad62;--shelf:#4a4436;--cover-red:#8a3329;--cover-green:#1f5541;--cover-ink:#2f3c47;--cover-ochre:#7a5d28;--on-cover:#f6f1e6;--ai:#9fb0f0;--ai-soft:#232a44;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151614;--paper:#1e1f1c;--ink:#ebe8df;--muted:#a19f95;--line:#38382f;--green:#7cbf9e;--green-soft:#1e3128;--red:#e2725f;--red-soft:#3a2420;--gold:#d2ad62;--shelf:#4a4436;--cover-red:#8a3329;--cover-green:#1f5541;--cover-ink:#2f3c47;--cover-ochre:#7a5d28;--on-cover:#f6f1e6;--ai:#9fb0f0;--ai-soft:#232a44;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+.wrap{max-width:1160px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px;display:flex;flex-direction:column;gap:56px}
+h1,h2,.serif{font-family:"Noto Serif SC","Songti SC",serif}
+h1{font-size:2.1rem;font-weight:900;margin:0;text-wrap:balance}
+h2{font-size:1.35rem;font-weight:600;margin:0;display:flex;gap:.6em;align-items:baseline;text-wrap:balance}
+h2 .no{color:var(--red);font-size:1rem}
+p{margin:0;max-width:68ch}
+.muted{color:var(--muted)}
+.label{font-size:.72rem;letter-spacing:.12em;color:var(--muted)}
+.sec{display:flex;flex-direction:column;gap:18px}
+.lede{display:flex;flex-direction:column;gap:12px}
+.decided{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.dc{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.9rem;min-width:0}
+.dc b{display:block;font-family:"Noto Serif SC",serif}
+/* phones */
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px;align-items:start}
+.pcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cap{font-size:.88rem}
+.cap b{font-family:"Noto Serif SC",serif}
+.phone{width:100%;max-width:340px;background:var(--paper);border:1px solid var(--line);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;font-size:13px;line-height:1.5;box-shadow:0 1px 0 var(--line)}
+.scr{padding:18px 16px 14px;display:flex;flex-direction:column;gap:14px;min-height:600px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top .t{font-family:"Noto Serif SC",serif;font-size:22px;font-weight:900}
+.ico{width:20px;height:20px;color:var(--ink)}
+.desk{background:var(--green-soft);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.desk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--red)}
+.desk .k{font-size:11px;color:var(--green);letter-spacing:.08em;font-weight:700}
+.desk .h{font-family:"Noto Serif SC",serif;font-size:17px;font-weight:600}
+.desk .s{color:var(--muted);font-size:12px}
+.desk .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{background:var(--green);color:var(--paper);border-radius:8px;padding:7px 16px;font-weight:700;font-size:13px;text-align:center;white-space:nowrap}
+.btn.wide{display:block;padding:11px}
+.btn.ghost{background:transparent;color:var(--green);border:1px solid var(--line)}
+.ai-chip{display:inline-flex;align-items:center;gap:4px;color:var(--ai);font-size:12px;font-weight:500}
+.shelf-h{display:flex;justify-content:space-between;align-items:baseline}
+.shelf-h b{font-family:"Noto Serif SC",serif;font-size:15px}
+.shelf-h span{font-size:12px;color:var(--muted)}
+.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 6px 7px;border-bottom:7px solid var(--shelf);border-radius:0 0 3px 3px;margin-top:-4px}
+.book{aspect-ratio:3/4;border-radius:3px 7px 7px 3px;background:var(--c);color:var(--on-cover);padding:9px 8px 8px 12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:inset 5px 0 0 rgba(0,0,0,.18);min-width:0}
+.book .bt{font-family:"Noto Serif SC",serif;font-weight:600;font-size:13.5px;line-height:1.25}
+.book .bn{font-size:11px;opacity:.85}
+.book .pb{height:3px;background:rgba(255,255,255,.25);border-radius:2px;overflow:hidden}
+.book .pb i{display:block;height:100%;background:var(--on-cover)}
+.book .rib{position:absolute;top:0;right:9px;width:7px;height:26px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.red{--c:var(--cover-red)}.green{--c:var(--cover-green)}.inkc{--c:var(--cover-ink)}.ochre{--c:var(--cover-ochre)}
+.tabbar{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);text-align:center;font-size:11px;color:var(--muted);padding:6px 0 10px}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar svg{width:20px;height:20px}
+.tabbar .on{color:var(--green);font-weight:700}
+/* inner */
+.bk-head{display:flex;gap:12px;align-items:center}
+.bk-head .book{width:54px;flex:none;padding:6px}
+.bk-head .bt{font-size:10px}
+.bk-head .h{font-family:"Noto Serif SC",serif;font-size:18px;font-weight:600}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+.chap{display:flex;gap:18px;border-bottom:1px solid var(--line);font-size:13px}
+.chap span{padding:6px 0;color:var(--muted)}
+.chap span.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--red)}
+.fil{display:flex;gap:6px;flex-wrap:wrap}
+.fil span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--muted)}
+.fil span.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.li .hz{font-family:"Noto Serif SC",serif;font-size:20px;width:46px;flex:none}
+.li .m{flex:1;min-width:0;display:flex;flex-direction:column}
+.li .m small{color:var(--muted);font-size:11.5px}
+.dots{display:flex;gap:3px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.f{background:var(--green)}
+.dots.w i.f{background:var(--red)}
+.footbar{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 16px 14px}
+/* done */
+.seal{width:64px;height:64px;border:3px solid var(--red);color:var(--red);font-family:"Noto Serif SC",serif;font-weight:900;font-size:30px;display:flex;align-items:center;justify-content:center;border-radius:6px;transform:rotate(-6deg);align-self:center;margin-top:6px}
+.center{text-align:center;display:flex;flex-direction:column;gap:2px}
+.center .h{font-family:"Noto Serif SC",serif;font-size:20px;font-weight:600}
+.got{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.got .k{font-size:11px;color:var(--muted);letter-spacing:.08em}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tags span{background:var(--green-soft);color:var(--green);border-radius:4px;padding:1px 7px;font-size:12px}
+.aic{background:var(--ai-soft);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;border-left:3px solid var(--ai)}
+.aic .k{color:var(--ai);font-size:11.5px;font-weight:700;display:flex;justify-content:space-between}
+.aic .k em{font-style:normal;font-weight:400;color:var(--muted)}
+.aic .acts{display:flex;gap:12px;font-size:12px;color:var(--ai)}
+.next{border:1.5px dashed var(--gold);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.next .k{font-size:11px;color:var(--gold);font-weight:700}
+.next .h{font-family:"Noto Serif SC",serif;font-size:16px;font-weight:600}
+/* quiz */
+.prog{display:flex;align-items:center;gap:10px}
+.prog .bar{flex:1}
+.q{font-family:"Noto Serif SC",serif;font-size:16px}
+.tiles{display:flex;flex-wrap:wrap;gap:6px}
+.tiles span{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-family:"Noto Serif SC",serif;font-size:16px;background:var(--paper)}
+.ans{border-bottom:1.5px solid var(--ink);padding:6px 2px;font-family:"Noto Serif SC",serif;font-size:16px;min-height:34px}
+.ans s{color:var(--red);text-decoration-thickness:1.5px}
+.fb{background:var(--red-soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.fb .x{color:var(--red);font-weight:700}
+.fb .ok{font-family:"Noto Serif SC",serif;font-size:15px}
+/* table, figure */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:.9rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-weight:500;color:var(--muted);font-size:.8rem;background:var(--bg)}
+td:first-child{font-weight:700;white-space:nowrap}
+code{font-size:.85em;background:var(--bg);padding:0 4px;border-radius:3px}
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+.figbox{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px}
+.figbox svg{display:block;width:100%;min-width:780px;height:auto;color:var(--ink)}
+figcaption{font-size:.88rem;color:var(--muted)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.rule{border-left:3px solid var(--ai);padding:4px 0 4px 12px;font-size:.92rem;min-width:0}
+.rule b{display:block}
+.qs{display:flex;flex-direction:column;gap:10px;counter-reset:q}
+.qq{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;counter-increment:q;display:flex;gap:12px}
+.qq::before{content:counter(q);font-family:"Noto Serif SC",serif;color:var(--red);font-weight:900;font-size:1.2rem}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-learn" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6v13" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-study" viewBox="0 0 24 24"><path d="M4 20h16M6 20V6h3v14M10 20V4h3v16M15 20l-1-12 3-.5 1.5 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 20c1-3.5 4-5 7-5s6 1.5 7 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="wrap">
+
+<header class="lede">
+  <span class="label">eChinese · 书房与 AI · 设计 v1 · 2026-12-01 · 讨论稿</span>
+  <h1>书房：一面书架，书里是练习</h1>
+  <p>接着 <span class="muted">sop/17</span> 的框架（学习 / 书房 / 探索 / 我的）往下做两件事：<b>书房的界面</b>，以及<b>让 AI 能加在任何地方的设计</b>。这一版开始有视觉方向了，不再只是线框。</p>
+  <div class="decided">
+    <div class="dc"><b>已定 · 学习</b>每天至少一课，一课 10–15 分钟；完成页上「下一课」的文字由后端下发，随时可改</div>
+    <div class="dc"><b>已定 · 书房</b>名字叫书房；任何练习类内容都放这里；不同目的和水平看到不同的书；顶部要「为你推荐」</div>
+    <div class="dc"><b>已定 · 探索</b>给教师社区和 AI 预留的地方</div>
+    <div class="dc"><b>已定 · AI</b>不固定放在哪里，而是设计成任何地方都能加（纠错、总结……）</div>
+  </div>
+</header>
+
+<section class="sec">
+  <h2><span class="no">01</span>视觉方向：纸、墨、印章</h2>
+  <p>App 目前没有成形的视觉设计。我建议整体走「好教材」的感觉：米白纸底，深绿当墨色，朱红只用来做标记（像老师的红笔和印章）。标题用宋体，正文用黑体；不用吉祥物和卡通。AI 相关的元素统一用一种蓝紫色，用户一眼就能分出「这是 AI 给的」。颜色全部走皮肤配置，以后换国家、换品牌不用改代码。</p>
+</section>
+
+<section class="sec">
+  <h2><span class="no">02</span>书房的三个画面</h2>
+  <div class="phones">
+
+    <div class="pcol">
+      <div class="phone"><div class="scr">
+        <div class="top"><span class="t">书房</span><svg class="ico"><use href="#i-search"/></svg></div>
+        <div class="desk">
+          <span class="k">书桌 · 为你推荐</span>
+          <span class="h">听力 · 听对话选答案</span>
+          <span class="s">这类题你最近错得最多 · 12 题 · 约 6 分钟</span>
+          <div class="row"><span class="ai-chip">✦ 为什么推荐这个</span><span class="btn">开始</span></div>
+        </div>
+        <div class="shelf-h"><b>我的本子</b><span>全部 ›</span></div>
+        <div class="shelf">
+          <div class="book red"><span class="rib"></span><span class="bt">错题本</span><span class="bn">18 道待重做</span></div>
+          <div class="book green"><span class="bt">生词本</span><span class="bn">214 词<br>12 个到期</span></div>
+          <div class="book inkc"><span class="bt">收藏</span><span class="bn">6 条</span></div>
+        </div>
+        <div class="shelf-h"><b>资料</b><span>全部 ›</span></div>
+        <div class="shelf">
+          <div class="book green"><span class="bt">HSK 3<br>考纲</span><div><span class="bn">已掌握 36%</span><div class="pb"><i style="width:36%"></i></div></div></div>
+          <div class="book ochre"><span class="bt">词典</span><span class="bn">考纲 5000+ 词</span></div>
+          <div class="book inkc"><span class="bt">拼音表</span><span class="bn">声母 · 韵母 · 声调</span></div>
+        </div>
+        <div class="shelf-h"><b>训练</b><span>全部 4 ›</span></div>
+        <div class="shelf">
+          <div class="book inkc"><span class="bt">题型专项</span><span class="bn">听 · 读 · 写</span></div>
+          <div class="book red"><span class="bt">HSK 3<br>模考</span><div><span class="bn">3 套 · 最高 186</span></div></div>
+          <div class="book ochre"><span class="bt">定级测试</span><span class="bn">8 分钟</span></div>
+        </div>
+      </div>
+      <div class="tabbar"><span><svg><use href="#i-learn"/></svg>学习</span><span class="on"><svg><use href="#i-study"/></svg>书房</span><span><svg><use href="#i-explore"/></svg>探索</span><span><svg><use href="#i-me"/></svg>我的</span></div></div>
+      <p class="cap"><b>书房首页</b>：上面是一张「书桌」，放系统推荐的一件事；下面是三层书架（本子、资料、训练）。每本书就是一个模块，后端决定谁的书架上放哪些书。书脊上的金色书签表示有待办。</p>
+    </div>
+
+    <div class="pcol">
+      <div class="phone"><div class="scr">
+        <div class="top"><span class="muted">‹ 书房</span><svg class="ico"><use href="#i-search"/></svg></div>
+        <div class="bk-head">
+          <div class="book green"><span class="bt">HSK 3<br>考纲</span></div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+            <span class="h">HSK 3 考纲</span>
+            <span class="muted" style="font-size:12px">词汇 600 · 已掌握 214 · 薄弱 31</span>
+            <div class="bar"><i style="width:36%"></i></div>
+          </div>
+        </div>
+        <div class="chap"><span class="on">词汇</span><span>汉字</span><span>语法</span><span>题型</span></div>
+        <div class="fil"><span class="on">全部</span><span>没学</span><span>薄弱</span><span>已掌握</span><span>单元 ▾</span></div>
+        <div>
+          <div class="li"><span class="hz">菜</span><span class="m">cài · sayur<small>第 4 课学过</small></span><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></div>
+          <div class="li"><span class="hz">点菜</span><span class="m">diǎncài · memesan<small>第 5 课学过</small></span><span class="dots"><i class="f"></i><i class="f"></i><i></i><i></i></span></div>
+          <div class="li"><span class="hz">辣</span><span class="m">là · pedas<small>第 5 课学过 · 声调常错</small></span><span class="dots w"><i class="f"></i><i></i><i></i><i></i></span></div>
+          <div class="li"><span class="hz">便宜</span><span class="m">piányi · murah<small>第 6 课会学</small></span><span class="dots"><i></i><i></i><i></i><i></i></span></div>
+          <div class="li"><span class="hz">结账</span><span class="m">jiézhàng · membayar<small>第 6 课会学</small></span><span class="dots"><i></i><i></i><i></i><i></i></span></div>
+        </div>
+      </div>
+      <div class="footbar"><span class="ai-chip">✦ 按我的薄弱点出题</span><span class="btn">练这些 · 24</span></div></div>
+      <p class="cap"><b>打开一本书</b>：每本书都是同一个模板——书名和进度、章节、筛选、列表（每一行带掌握度），底部固定一个「练这些」。以后加再多的书，用户也不用学新操作。</p>
+    </div>
+
+    <div class="pcol">
+      <div class="phone"><div class="scr">
+        <div class="prog"><span class="muted">✕</span><div class="bar"><i style="width:55%"></i></div><span class="muted" style="font-size:12px">6 / 11</span></div>
+        <span class="muted" style="font-size:12px">排序 · 把词排成句子</span>
+        <span class="q">Saya mau satu porsi nasi goreng.</span>
+        <div class="ans">我 <s>一个</s> 要 炒饭</div>
+        <div class="tiles"><span>我</span><span>要</span><span>一份</span><span>炒饭</span><span>一个</span></div>
+        <div class="fb">
+          <span class="x">✕ 不对</span>
+          <span class="ok">我要一份炒饭。</span>
+          <span class="muted" style="font-size:12px">饭菜用「份」，不用「个」。</span>
+          <div class="aic">
+            <span class="k">✦ AI 纠错 <em>可以关闭</em></span>
+            <span>你把「个」当成了万能量词。印尼语里 satu porsi 对应的是「一份」；「个」一般用于人和东西，不用于一餐的分量。</span>
+            <span class="acts"><span>再出一道类似的</span><span>追问</span><span>👍 👎</span></span>
+          </div>
+          <span class="btn wide">继续</span>
+        </div>
+      </div></div>
+      <p class="cap"><b>做题时的 AI</b>：先给出固定的讲解（不依赖 AI，断网也能看）；AI 卡片放在讲解下面，补充针对这个人这次错法的分析。AI 卡片全 App 都长这个样子。</p>
+    </div>
+
+    <div class="pcol">
+      <div class="phone"><div class="scr">
+        <div class="seal">完</div>
+        <div class="center"><span class="h">第 5 课　点菜</span><span class="muted" style="font-size:12px">用时 14 分钟 · 正确率 86%</span></div>
+        <div class="got">
+          <span class="k">这节课学会了</span>
+          <div class="tags"><span>菜单</span><span>点菜</span><span>要</span><span>来</span><span>辣</span><span>一份</span><span>服务员</span><span>+3</span></div>
+          <span style="font-size:12px">语法：用「要 / 来 + 数量 + 菜」点菜</span>
+        </div>
+        <div class="aic">
+          <span class="k">✦ AI 小结</span>
+          <span>你已经能独立点菜了。「辣」的声调错了 2 次，已经放进生词本，明天书房里会先让你练它。</span>
+          <span class="acts"><span>追问</span><span>👍 👎</span></span>
+        </div>
+        <div class="next">
+          <span class="k">下一课 · 12 分钟</span>
+          <span class="h">第 6 课　付钱</span>
+          <span class="muted" style="font-size:12px">学会问「多少钱」、结账，听懂找零</span>
+        </div>
+        <span class="btn wide">继续下一课</span>
+        <span class="btn wide ghost">今天先到这里</span>
+      </div></div>
+      <p class="cap"><b>课完成页</b>：朱红印章代替庆祝动画。金色虚线框里的文字（下一课的介绍、提示语）全部由后端下发，随时可以改；AI 小结是一个插槽，后端开就显示，关就不显示。</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="sec">
+  <h2><span class="no">03</span>书房的规矩（为什么不会乱）</h2>
+  <div class="tw"><table>
+    <tr><th>规矩</th><th>内容</th></tr>
+    <tr><td>只有三层书架</td><td>我的本子（自己积累的）、资料（拿来查的）、训练（拿来做的）。新东西必须放进其中一层，不新开分区</td></tr>
+    <tr><td>每层最多 3–4 本</td><td>更多的收进「全部」。顺序由后端按目的和水平排，最常用的放前面</td></tr>
+    <tr><td>每本书同一个模板</td><td>书名和进度 → 章节 → 筛选 → 带掌握度的列表 → 底部「练这些」。只是一个普通列表、没有掌握度的东西不做成书</td></tr>
+    <tr><td>书桌只放一件事</td><td>「为你推荐」永远只有一条，用户打开就知道先做什么</td></tr>
+    <tr><td>一本书 = 一个插件 + 一份配置</td><td>代码上：书的类型（本子 / 资料 / 训练）是插件，具体是哪本书、给谁看由后端配置。新增一本书通常只改配置，新类型才需要发版</td></tr>
+    <tr><td>教材只能查</td><td>书房里如果放教材，只能翻看课文和生词表，不记进度；要学就点「去第 5 课」回到学习，避免两个学习入口</td></tr>
+  </table></div>
+  <div class="tw"><table>
+    <tr><th>不同的人看到的书架</th><th>我的本子</th><th>资料</th><th>训练</th></tr>
+    <tr><td>考试 · HSK 3</td><td>错题本 · 生词本 · 收藏</td><td>HSK 3 考纲 · 词典 · 拼音表</td><td>题型专项 · 模考 · 定级</td></tr>
+    <tr><td>职场 · 入门</td><td>错题本 · 常用句收藏</td><td>职场场景句库 · 词典</td><td>口语跟读 · 听力训练 · 定级</td></tr>
+    <tr><td>华裔</td><td>错题本 · 生字本</td><td>汉字表 · 阅读文库 · 词典</td><td>汉字书写 · 阅读理解</td></tr>
+    <tr><td>零基础</td><td>生词本</td><td>拼音表 · 词典</td><td>拼音声调训练 · 定级</td></tr>
+  </table></div>
+</section>
+
+<section class="sec">
+  <h2><span class="no">04</span>AI 怎么做到「哪里都能加」</h2>
+  <p>不在某个页面里写死 AI，而是让每个内容对象<b>声明插槽</b>（这里可以放 AI），再由<b>后端配置</b>决定哪个插槽打开哪种 AI 能力、给哪些用户。客户端只有<b>一个统一的 AI 组件</b>负责显示。新增一种 AI 用法，大多数时候只需要改后端配置。</p>
+  <figure>
+    <div class="figbox">
+    <svg viewBox="0 0 900 230" role="img" aria-label="AI 插槽机制：内容对象声明插槽，后端配置决定开启的能力，客户端统一 AI 组件带上下文请求后端 AI 服务，结果显示回原位置">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.4">
+        <rect x="10" y="40" width="150" height="120" rx="8"/>
+        <rect x="200" y="40" width="160" height="120" rx="8"/>
+        <rect x="400" y="40" width="170" height="120" rx="8" stroke="#4b5ea8" stroke-width="2"/>
+        <rect x="610" y="40" width="130" height="120" rx="8"/>
+        <rect x="780" y="40" width="110" height="120" rx="8" stroke-dasharray="4 3"/>
+      </g>
+      <g font-family="Noto Sans SC, sans-serif" fill="currentColor" text-anchor="middle">
+        <g font-size="14" font-weight="700"><text x="85" y="66">内容对象</text><text x="280" y="66">后端 AI 配置</text><text x="485" y="66" fill="#4b5ea8">统一 AI 组件</text><text x="675" y="66">AiService</text><text x="835" y="66">显示</text></g>
+        <g font-size="12" opacity=".8">
+          <text x="85" y="92">题目作答后</text><text x="85" y="110">课文句子 · 词条</text><text x="85" y="128">错题 · 完成页</text><text x="85" y="146">书桌推荐 ……</text>
+          <text x="280" y="92">哪个插槽</text><text x="280" y="110">开哪种能力</text><text x="280" y="128">给哪些用户</text><text x="280" y="146">每天几次</text>
+          <text x="485" y="92">入口 → 生成中 → 结果</text><text x="485" y="110">可追问 · 可关闭</text><text x="485" y="128">👍👎 反馈</text><text x="485" y="146">失败时安静隐藏</text>
+          <text x="675" y="92">后端代理</text><text x="675" y="110">大模型</text><text x="675" y="128">带上下文</text><text x="675" y="146">流式返回</text>
+          <text x="835" y="92">回到原位置</text><text x="835" y="110">不跳页</text><text x="835" y="128">不打断</text>
+        </g>
+      </g>
+      <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#a)">
+        <path d="M160,100 H196"/><path d="M360,100 H396"/><path d="M570,100 H606"/><path d="M740,100 H776"/>
+      </g>
+      <g font-family="Noto Sans SC, sans-serif" font-size="11.5" fill="currentColor" opacity=".75" text-anchor="middle">
+        <text x="180" y="190">声明插槽</text><text x="380" y="190">下发开关</text><text x="588" y="190">请求 + 上下文</text><text x="758" y="190">结果</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>AI 只是挂在内容上的一层：插槽由内容对象声明，开关和能力在后端，显示只有一个组件。关掉 AI，所有页面照常可用。</figcaption>
+  </figure>
+
+  <div class="tw"><table>
+    <tr><th>插槽</th><th>在哪</th><th>AI 拿到的上下文</th><th>可配的能力（举例）</th></tr>
+    <tr><td><code>step.after_answer</code></td><td>任何一道题答完</td><td>题目、用户答案、正确答案、这个考点的历史错误</td><td>纠错（为什么错）、再出一道类似的</td></tr>
+    <tr><td><code>step.free_response</code></td><td>口语、书写、造句</td><td>录音或文字、参考答案</td><td>评分、逐句纠错、改写建议</td></tr>
+    <tr><td><code>text.sentence</code></td><td>课文、阅读里的任意一句</td><td>句子、所在课、用户级别</td><td>解释这句、换个说法、语法拆解</td></tr>
+    <tr><td><code>entry.detail</code></td><td>词条页</td><td>词、用户学过的词</td><td>更多例句（只用学过的词）、近义词辨析</td></tr>
+    <tr><td><code>session.complete</code></td><td>课、练习、测评的完成页</td><td>本次所有作答</td><td>小结、下一步建议</td></tr>
+    <tr><td><code>notebook.item</code></td><td>错题本、生词本里的一条</td><td>这道题或这个词的全部记录</td><td>讲错题、出变式题、编记忆口诀</td></tr>
+    <tr><td><code>desk.recommend</code></td><td>书房的书桌</td><td>掌握度、最近错误、考试日期</td><td>推荐理由、个性化推荐</td></tr>
+    <tr><td><code>explore.tutor</code></td><td>探索</td><td>用户级别、目的</td><td>AI 老师对话、情景陪练</td></tr>
+  </table></div>
+
+  <div class="rules">
+    <div class="rule"><b>先有固定内容，AI 只做补充</b>每道题都有人写的标准讲解；AI 卡片放在它下面。AI 出错或断网时，用户照样能学。</div>
+    <div class="rule"><b>一种长相</b>✦ 标记 + 蓝紫色卡片，全 App 统一；用户一眼能分出哪些是 AI 给的。</div>
+    <div class="rule"><b>不打断、可关闭</b>AI 内容显示在原位置，不跳页；用户可以在设置里整体关掉，也可以单张折叠。</div>
+    <div class="rule"><b>后端可控</b>每个插槽可以单独开关、按人群灰度、限制每天次数（控制成本）。客户端不认识的能力类型直接不显示。</div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2><span class="no">05</span>想听你的意见</h2>
+  <div class="qs">
+    <div class="qq"><p><b>视觉方向</b>：纸、墨绿、朱红印章，宋体标题，AI 用蓝紫色。这个调子是不是你要的「严肃」？如果你心里有参考的 App 或品牌颜色，告诉我。</p></div>
+    <div class="qq"><p><b>书的封面颜色</b>：我现在按书的种类分色（本子红、资料绿、训练墨蓝）。也可以每本书由后端自己配封面，更灵活但可能更花。你倾向哪种？</p></div>
+    <div class="qq"><p><b>AI 的边界</b>：我建议 AI 永远只做补充，标准讲解一定是人写的。你同意吗？还是有些地方（比如作文批改）你希望完全交给 AI？</p></div>
+  </div>
+</section>
+
+</div>
