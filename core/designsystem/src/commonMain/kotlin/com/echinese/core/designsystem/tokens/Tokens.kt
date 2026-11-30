@@ -22,6 +22,15 @@ data class Palette(
     /** 田字格（描红、书写）：边框、参考线、纸面。 */
     val gridBorder: Color, val gridLine: Color, val gridPaper: Color,
     val onBrand: Color, val scrim: Color,
+    /**
+     * 产品设计 v1（docs/sop/19 第 02 节）新增：AI 专用色（AI 卡片、AI 按钮，别处不用）、书架横板、书的封面四色与封面上的文字色。
+     * 有默认值，旧皮肤不写也能用；服务端皮肤可以按字段名覆盖。
+     */
+    val ai: Color = Color(0xFF4B5EA8), val aiSoft: Color = Color(0xFFE8EBF6),
+    val shelf: Color = Color(0xFFCBBFA6),
+    val coverRed: Color = Color(0xFF9E3A2F), val coverGreen: Color = Color(0xFF24614A),
+    val coverInk: Color = Color(0xFF2D3A44), val coverOchre: Color = Color(0xFF8A6A2E),
+    val onCover: Color = Color(0xFFFBF7EE),
 )
 
 @Immutable

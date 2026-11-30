@@ -20,12 +20,29 @@ object Skins {
         onBrand = Color(0xFFFFFFFF), scrim = Color(0x800C1612),
     )
 
+    /**
+     * 纸墨（产品设计 v1 的默认皮肤，docs/sop/19 第 02 节）：米白纸底、墨绿为主色、朱红只做标记（错误、印章、当前）、
+     * 金色只用于书签和「下一步」、AI 蓝紫只用于 AI。
+     */
+    val paper = Tokens(
+        "paper",
+        base.copy(
+            brand = Color(0xFF1F5D45), brandDark = Color(0xFF174836), brandSoft = Color(0xFFE2EBE5), brandInk = Color(0xFF1F5D45),
+            gold = Color(0xFFA8823A), goldDark = Color(0xFF8A6A2E), goldSoft = Color(0xFFF3EBD9), flame = Color(0xFFB3372B),
+            blue = Color(0xFF4B5EA8), blueDark = Color(0xFF3A4A88), blueSoft = Color(0xFFE8EBF6),
+            bg = Color(0xFFF4F1EA), card = Color(0xFFFBF9F4), ink = Color(0xFF1F2622), ink2 = Color(0xFF3B423D),
+            muted = Color(0xFF6B6F68), line = Color(0xFFDDD6C7),
+            ok = Color(0xFF2F6B4F), okDark = Color(0xFF1F5D45), okBg = Color(0xFFE2EBE5),
+            bad = Color(0xFFB3372B), badDark = Color(0xFF8E2A21), badBg = Color(0xFFF5E2DD),
+            gridPaper = Color(0xFFFBF9F4),
+        ),
+    )
     val jade = Tokens("jade", base)
     val sky = Tokens("sky", base.copy(brand = Color(0xFF2F6FED), brandDark = Color(0xFF1E51C2), brandSoft = Color(0xFFE5EDFE), brandInk = Color(0xFF1D4FB8)))
     val batik = Tokens("batik", base.copy(brand = Color(0xFFD9473F), brandDark = Color(0xFFA9302A), brandSoft = Color(0xFFFCE8E6), brandInk = Color(0xFFA3312B)))
 
-    val all: List<Tokens> = listOf(jade, sky, batik)
-    val default: Tokens = jade
+    val all: List<Tokens> = listOf(paper, jade, sky, batik)
+    val default: Tokens = paper
 
     fun byId(id: String?): Tokens = all.firstOrNull { it.skinId == id } ?: default
 
@@ -48,11 +65,11 @@ object Skins {
     }
 
     /**
-     * 当前生效的皮肤：服务端有同 id 的定义就用它（可覆盖内置），否则回退内置 / 默认皮肤。
+     * 当前生效的皮肤：服务端有同 id 的定义就用它（可覆盖内置；覆盖内置时以该内置皮肤为底），否则回退内置 / 默认皮肤。
      * 定义在但颜色全解析失败时同样回退。
      */
     fun resolve(id: String?, specs: List<SkinSpec>): Tokens =
-        specs.firstOrNull { it.id == id }?.let { fromSpec(it) } ?: byId(id)
+        specs.firstOrNull { it.id == id }?.let { fromSpec(it, base = byId(it.id)) } ?: byId(id)
 
     /**
      * 设置页可选的皮肤（按 [AppConfig.skins] 的顺序）：
@@ -117,6 +134,14 @@ private fun Palette.withColor(key: String, color: Color): Palette? = when (key) 
     "gridPaper" -> copy(gridPaper = color)
     "onBrand" -> copy(onBrand = color)
     "scrim" -> copy(scrim = color)
+    "ai" -> copy(ai = color)
+    "aiSoft" -> copy(aiSoft = color)
+    "shelf" -> copy(shelf = color)
+    "coverRed" -> copy(coverRed = color)
+    "coverGreen" -> copy(coverGreen = color)
+    "coverInk" -> copy(coverInk = color)
+    "coverOchre" -> copy(coverOchre = color)
+    "onCover" -> copy(onCover = color)
     else -> null
 }
 

@@ -37,8 +37,8 @@ class DesignSystemTest {
 
     @Test
     fun 三套皮肤只换品牌色() {
-        val (jade, sky, batik) = Skins.all
-        assertEquals(listOf("jade", "sky", "batik"), Skins.all.map { it.skinId })
+        val jade = Skins.jade; val sky = Skins.sky; val batik = Skins.batik
+        assertEquals(listOf("paper", "jade", "sky", "batik"), Skins.all.map { it.skinId })
         assertNotEquals(jade.colors.brand, sky.colors.brand)
         assertNotEquals(jade.colors.brand, batik.colors.brand)
         assertEquals(jade.colors.copy(brand = sky.colors.brand, brandDark = sky.colors.brandDark, brandSoft = sky.colors.brandSoft, brandInk = sky.colors.brandInk), sky.colors)

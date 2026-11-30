@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,10 +33,14 @@ object TextStyles {
     val Micro = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 14.sp, letterSpacing = 0.6.sp)
     val Button = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp)
     val Pinyin = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp)
-    val HanziXL = TextStyle(fontSize = 70.sp, fontWeight = FontWeight.SemiBold, lineHeight = 78.sp)
-    val HanziL = TextStyle(fontSize = 54.sp, fontWeight = FontWeight.SemiBold, lineHeight = 60.sp)
-    val HanziM = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
-    val HanziS = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold, lineHeight = 28.sp)
+    val HanziXL = TextStyle(fontFamily = FontFamily.Serif, fontSize = 70.sp, fontWeight = FontWeight.SemiBold, lineHeight = 78.sp)
+    val HanziL = TextStyle(fontFamily = FontFamily.Serif, fontSize = 54.sp, fontWeight = FontWeight.SemiBold, lineHeight = 60.sp)
+    val HanziM = TextStyle(fontFamily = FontFamily.Serif, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
+    val HanziS = TextStyle(fontFamily = FontFamily.Serif, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, lineHeight = 28.sp)
+    /** 宋体标题（产品设计 v1）：页面大标题、课名、书名。Android 用系统 Noto Serif CJK，不打包字体；没有时系统回退黑体。 */
+    val SerifDisplay = TextStyle(fontFamily = FontFamily.Serif, fontSize = 26.sp, fontWeight = FontWeight.Black, lineHeight = 32.sp)
+    val SerifTitle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 26.sp)
+    val SerifSmall = TextStyle(fontFamily = FontFamily.Serif, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp)
 }
 
 /**

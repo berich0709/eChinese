@@ -1805,6 +1805,32 @@ t(id="RV-05", ms="M16", title="去掉「练习」Tab；考试 Tab 只管分数�
   accept=["截图：prep_home、paper_report", "./ci.sh 六项 0"], ui=True)
 
 # ---------------- 统一调整 ----------------
+
+# ---------------- M17 产品设计 v1（docs/sop/19、20） ----------------
+PDDOC = ("产品设计 v1：docs/sop/19-产品设计-v1.html（必读，视觉数值以其中 CSS 为准，px = dp；手机线框里的结构就是验收标准），"
+         "实施计划 docs/sop/20-产品设计v1-实施计划.md。四个 Tab：学习（课程表）/ 书房（积累 · 资料 · 训练）/ 探索（AI + 内容流）/ 我的（学习足迹 + 设置）。"
+         "调性：严肃的教材感，纸、墨绿、朱红印章；不用吉祥物、庆祝动画；AI 内容一律用 AI 蓝紫卡片。遇到卡的限制只能绕路时停下报告（preamble 第 5 条）。")
+DSC = "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/"
+t(id="A-1", ms="M17", title="设计系统：纸墨组件（书、书架、书桌、印章、AI 卡片、下一步卡、设置行、离线横幅）", module=DS, pkg="components/shelf",
+  goal="按 sop/19 第 02 节做出新视觉的基础组件，供后面所有页面复用；组件画廊截图作为验收基准。",
+  ctx=[PDDOC,
+       "契约已由 Claude 加好：Palette 新字段 ai / aiSoft / shelf / coverRed / coverGreen / coverInk / coverOchre / onCover（tokens/Tokens.kt）；新皮肤 Skins.paper 并设为默认；TextStyles.SerifDisplay / SerifTitle / SerifSmall，Hanzi* 改为宋体（components/text/EText.kt）。本卡不改这些文件",
+       "已知：feature/profile 的 ProfileSettingsLogicTest「皮肤列表与显示名来自服务端配置」现在失败——默认皮肤变成 paper，ProfileStrings 缺 profile.skin.paper；本卡补上这个键（三语：id「Kertas & tinta」/ en「Paper & ink」/ zh「纸墨」）",
+       "组件只用 LocalTokens 的颜色、TextStyles 的字号；文案键放 i18n/DesignStrings.kt（前缀 design.）；不依赖任何 feature"],
+  reqs=["components/shelf/：BookCover(title, caption, tone: CoverTone {Red, Green, Ink, Ochre}, progress: Float? = null, bookmark: Boolean = false, onClick)（3:4、左侧书脊阴影、右上金色书签、底部细进度条）；ShelfRow(title, moreLabel?, onMore?, books: List<@Composable () -> Unit>)（一行最多 3 本，底部书架横板 colors.shelf 7dp）；DeskCard(kicker, title, reason, aiHint: String?, actionLabel, onAction, onAiHint)",
+        "components/seal/Seal.kt：Seal(text, size = 64.dp)：朱红（colors.bad）方框、宋体字、旋转 -6°",
+        "components/ai/AiCard.kt：AiCard(title, state: AiCardState, onEntry, onAction: (String) -> Unit, onFeedback: (Boolean) -> Unit, onClose?)；AiCardState = Entry(label) / Loading / Result(text, actions: List<Pair<String,String>>) / Failed(message)；✦ 标记、aiSoft 底、左侧 3dp ai 色竖线；Loading 用静态省略号（不要持续动画）",
+        "components/basic/NextCard.kt：NextCard(kicker, title, subtitle)（金色虚线框）；components/basic/OfflineBanner.kt：OfflineBanner(text)（墨色底条）",
+        "components/settings/：SettingsGroup(title?) { … }、SettingsRow(label, value?, onClick)、SettingsToggle(label, checked, onChange)",
+        "单测：AiCardState 各状态的可点击项；BookCover progress 夹在 0..1",
+        "截图（paper 皮肤）：paper_kit_shelf（书桌 + 三层书架，内容照 sop/19 第 05 节书房首页）、paper_kit_misc（AI 卡片四种状态、印章、下一步卡、设置组含开关、离线横幅）"],
+  extra_allow=[DSC + "components/seal/**", DSC + "components/ai/**", DSC + "components/settings/**",
+               DSC + "components/basic/NextCard.kt", DSC + "components/basic/OfflineBanner.kt", DSC + "i18n/DesignStrings.kt",
+               "core/designsystem/src/commonTest/**", "core/designsystem/src/jvmTest/**",
+               "feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/ProfileStrings.kt"],
+  accept=["截图：paper_kit_shelf、paper_kit_misc", "./ci.sh 六项 0（含全量 test：ProfileSettingsLogicTest 通过）"], ui=True)
+
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
