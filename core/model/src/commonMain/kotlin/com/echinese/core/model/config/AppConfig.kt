@@ -11,18 +11,19 @@ import kotlinx.serialization.json.JsonObject
 @Serializable
 data class AppConfig(
     /**
-     * 底部 Tab 的 type 与顺序。默认「学习 / 口语 / 探索 / 考试 / 我的」（sop/16 §7.3）：
-     * 练习不再作为 Tab——复习进学习路径，词汇 / 拼音 / 汉字在探索，题型练习在考试。未注册的 type 会被 planTabs 跳过。
+     * 底部 Tab 的 type 与顺序。目标结构（产品设计 v1，docs/sop/19）是「学习 / 书房 / 探索 / 我的」；
+     * 过渡期 speak / exam 仍在列表里，书房（studyroom）注册后排第二，阶段 B 结束时 Claude 删掉 speak / exam。
+     * 未注册的 type 会被 planTabs 跳过。
      */
-    val tabs: List<String> = listOf("learn", "speak", "explore", "exam", "me"),
+    val tabs: List<String> = listOf("learn", "studyroom", "speak", "explore", "exam", "me"),
     /**
      * 按学习目的调整 Tab 顺序（sop/16 §7.3）：键 = Purpose，值 = 该目的下的 Tab 顺序；没有该目的时用 [tabs]。
      * 例：职场把 speak 放第二、exam 放第四。
      */
     val tabsByPurpose: Map<String, List<String>> = mapOf(
-        "work" to listOf("learn", "speak", "explore", "exam", "me"),
-        "exam" to listOf("learn", "exam", "explore", "speak", "me"),
-        "heritage" to listOf("learn", "explore", "exam", "speak", "me"),
+        "work" to listOf("learn", "studyroom", "speak", "explore", "exam", "me"),
+        "exam" to listOf("learn", "studyroom", "exam", "explore", "speak", "me"),
+        "heritage" to listOf("learn", "studyroom", "explore", "exam", "speak", "me"),
     ),
     /** 学习页首页模块；config 里 "slot": "top" 的放在 HUD 下方通栏，其余在底部并排。 */
     val homeModules: List<HomeModuleConfig> = listOf(

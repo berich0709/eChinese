@@ -1,5 +1,6 @@
 package com.echinese.core.data.api
 
+import com.echinese.core.model.studyroom.StudyRoomConfig
 import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.Attempt
 import com.echinese.core.model.course.CourseLesson
@@ -152,7 +153,19 @@ data class Repositories(
     val config: ConfigRepository = DefaultConfig,
     /** 服务端界面文案覆盖。 */
     val strings: UiStringsRepository = NoUiStrings,
+    /** 书房的书架配置（产品设计 v1）；后端未就绪前用内置默认。 */
+    val studyRoom: StudyRoomRepository = DefaultStudyRoom,
 )
+
+/** 书房配置：先缓存后远端；拿不到时用 [StudyRoomConfig.DEFAULT]。 */
+interface StudyRoomRepository {
+    suspend fun config(): StudyRoomConfig
+}
+
+/** 内置默认书架。 */
+object DefaultStudyRoom : StudyRoomRepository {
+    override suspend fun config(): StudyRoomConfig = StudyRoomConfig.DEFAULT
+}
 
 /**
  * 服务端下发的界面文案（需求池 14）：按语言给一张「覆盖表」，App 把它作为 Strings 的 overrides 叠在内置文案上。

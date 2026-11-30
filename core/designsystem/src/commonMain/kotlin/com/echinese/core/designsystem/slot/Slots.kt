@@ -69,3 +69,19 @@ fun InterceptBack(enabled: Boolean = true, onBack: () -> Unit) {
         onDispose { unregister?.invoke() }
     }
 }
+
+
+/**
+ * 书房里一种书（产品设计 v1，docs/sop/19 第 05 节）。[type] 对应 BookSpec.type；板块实现，在 shell 的 Plugins.kt 注册一行。
+ * 书架上的封面用 [status]；点开后的页面由 [Content] 画，必须用书的统一模板（书名和进度 → 章节 → 筛选 → 带掌握度的列表 → 底部「练这些」）。
+ */
+interface BookType : Keyed {
+    /** 封面上的状态。取数在实现里做（挂起），失败时返回 [BookStatus.Empty]。 */
+    suspend fun status(book: com.echinese.core.model.studyroom.BookSpec): BookStatus
+    @Composable fun Content(book: com.echinese.core.model.studyroom.BookSpec, nav: Navigator)
+}
+
+/** 封面状态：一句说明（如「18 道待重做」）、进度 0..1（没有就 null）、是否挂书签（有待办）。 */
+data class BookStatus(val caption: String? = null, val progress: Float? = null, val bookmark: Boolean = false) {
+    companion object { val Empty = BookStatus() }
+}

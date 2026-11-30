@@ -57,6 +57,13 @@ sealed interface Route {
      * AI 老师对话页。[thread] 见 AiService 的线程约定：free / scenario/<id> / explain/<stepId>；
      * [scenarioId] 不为空时是情景对话（页面顶部显示角色与目标清单）。
      */
+    // 书房与设置（产品设计 v1，docs/sop/19）
+    /** 打开书房里的一本书（[bookId] = BookSpec.id）。 */
+    @Serializable @SerialName("book") data class BookRoute(val bookId: String) : Route
+    /** 设置页（我的 → 设置）。 */
+    @Serializable @SerialName("settings") data object SettingsRoute : Route
+    /** 离线与存储（设置 → 离线与存储）。 */
+    @Serializable @SerialName("storage") data object StorageRoute : Route
     // Tab
     @Serializable @SerialName("tab") data class TabRoute(val tab: String) : Route
 }
