@@ -1853,7 +1853,7 @@ t(id="B-4", ms="M17", title="学习：首页改成课程表；课完成页（印
   goal="学习 Tab 只有课程表（sop/19 第 04 节第 1、3 张图）：顶部「课程名 ▾」+ 连续天数；「今天这一课」卡片（课名、目标、环节进度、继续上课）；下面按单元列出课（完成打勾、当前朱红、选修课）。课完成页换成印章 + 学会了 + 下一课卡。",
   ctx=[PDDOC,
        "现状：StudyHomeScreen.StudyHomeList（feature/learn study/StudyHomeScreen.kt）有考试倒计时、分数小入口、今天卡（StudyTodayCard.kt）、单元卡和复习节点（StudyLessonCards.kt）、homeModules。按新设计：删掉分数入口、考试倒计时、今天卡、复习节点（复习归书房）；homeModules（问老师）挪到课程表最底部，保留",
-       "课程名 ▾ → 现有 Route.CourseRoute(courseId)（切换课程）；连续天数取现有 streak 数据；「今天这一课」= 当前课程里第一节没学完的课（现有 continue 逻辑），环节进度用 LessonOutline.sections 完成情况",
+       "选修课（从探索加入课程表的视频课）不在本卡，放到 C 阶段（契约到时再加）；课程名 ▾ → 现有 Route.CourseRoute(courseId)（切换课程）；连续天数取现有 streak 数据；「今天这一课」= 当前课程里第一节没学完的课（现有 continue 逻辑），环节进度用 LessonOutline.sections 完成情况",
        "课完成页在 engine/lesson ui/done/LessonDoneScreen.kt 与 LessonDoneBottom.kt：换成 A-1 的 Seal（「完」）+ 课名 + 用时 · 正确率 + 「这节课学会了」（新考点标签 + 语法一句）+ AI 小结位（AiCard，先 Entry 状态；AI 插槽接入在 C-3）+ NextCard（下一课：kicker「下一课 · n 分钟」、标题、副标题取 LessonOutline.teaser，空时用 scene）+ 主按钮「继续下一课」+ 次按钮「今天先到这里」。不要庆祝动画、宝箱、XP 跳动",
        "LessonOutline.teaser 是新契约字段（core/model course/Course.kt）；Mock 课程 JSON（core/data/mock/content/course-*.json）可以给前 6 课补 teaser（三语）",
        "学习首页单测（StudyHomeModelTest）里关于今天卡第三段、复习节点、分数的用例随功能删除；shell jvmTest 里等待「learn.study.today.start」的截图测试改为等课程表的文案"],
@@ -1863,7 +1863,7 @@ t(id="B-4", ms="M17", title="学习：首页改成课程表；课完成页（印
         "截图：study_home（考试目的，第 2 单元进行中）、lesson_done（第 5 课完成，下一课第 6 课）"],
   extra_allow=["feature/learn/src/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/done/**", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**",
                "core/data/mock/content/course-hsk3.json", "core/data/mock/content/course-hsk3-work.json", "core/data/mock/content/course-hsk3-heritage.json",
-               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
+               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**", "feature/practice/src/jvmTest/**"],
   accept=["截图：study_home、lesson_done", "./ci.sh 六项 0"], ui=True)
 
 t(id="B-5", ms="M17", title="我的：学习足迹 + 我的学习；设置页（7 组）", module=PRF, pkg="me", pre=["A-1"], registry_edit=True,
