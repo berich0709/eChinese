@@ -16,7 +16,7 @@ awk '/^## 退回消息/{f=1;next} /^## /{f=0} f' "$REVIEW" > "$LOG/task.md"
 [ -s "$LOG/task.md" ] || { echo "$REVIEW 没有「## 退回消息」"; exit 1; }
 WT0="$(dirname "$ROOT")/echinese-v2-wt/${ID}"
 # 卡或契约可能在评审时更新过（B 类）：先把工作区变基到最新 main，执行者才能看到新版卡、scope 才按新卡检查
-( cd "$WT0" && git add -A && git -c user.name=berich0709 -c user.email=xupangpang0709@gmail.com commit -qm "wip: ${ID} 返工前" && git rebase -q main && git reset -q --soft HEAD~1 && git restore --staged . ) || { echo "工作区变基失败，请手动处理"; exit 1; }
+( cd "$WT0" && git add -A && git -c user.name=berich0709 -c user.email=xupangpang0709@gmail.com commit -q --allow-empty -m "wip: ${ID} 返工前" && git rebase -q main && git reset -q --soft HEAD~1 && git restore --staged . ) || { echo "工作区变基失败，请手动处理"; exit 1; }
 BRIDGE="${DSH_BRIDGE:-$HOME/Documents/deepseek-harness/default-workspace/dsh-bridge/claude-plugin/mcp/dsh-bridge-server.py}"
 WT="$(dirname "$ROOT")/echinese-v2-wt/${ID}"
 env DS_SANDBOX=1 "ORG_GRADLE_PROJECT_kotlin.compiler.execution.strategy=in-process" python3 "$BRIDGE" run --task-file "$LOG/task.md" --cwd "$WT" --log-dir "$LOG" \
