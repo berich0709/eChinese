@@ -1831,6 +1831,55 @@ t(id="A-1", ms="M17", title="设计系统：纸墨组件（书、书架、书桌
   accept=["截图：paper_kit_shelf、paper_kit_misc", "./ci.sh 六项 0"], ui=True)
 
 
+
+t(id="B-1", ms="M17", title="书房：首页（书桌 + 三层书架）、书的统一模板、积累三本书", module=PRA, pkg="studyroom", pre=["A-1"], registry_edit=True,
+  goal="新增「书房」Tab（type = studyroom）：顶部书桌推荐一件事，下面积累 / 资料 / 训练三层书架；点书进统一模板页。本卡实现积累层的错题本、生词本、收藏三本书。",
+  ctx=[PDDOC,
+       "契约（只读）：core/model studyroom/StudyRoom.kt（ShelfKind、BookSpec、StudyRoomConfig.booksFor、DEFAULT 书架）；Repositories.studyRoom（StudyRoomRepository.config()）；designsystem slot/Slots.kt 的 BookType（type / status / Content）与 BookStatus；Route.BookRoute(bookId)；AppConfig.tabs 已含 studyroom",
+       "组件用 A-1 做好的：components/shelf（BookCover、ShelfRow、DeskCard）、components/ai（AiCard，书桌的「为什么推荐」先只显示入口）；书房首页与书内页的结构照 sop/19 第 05 节两张手机图",
+       "书的统一模板（studyroom/BookTemplate.kt，本卡新写，供所有 BookType 复用）：书名 + 小封面 + 一句说明 + 进度条 → 章节 Tab（可无）→ 筛选胶囊 → 列表行（汉字宋体、拼音 · 释义、小字「第 n 课学过 / 第 n 课会学」、四点掌握度，薄弱用朱红）→ 底部固定「练这些 · n」",
+       "数据：错题本 = repos.study.knowledgeStates() 里 lastWrongItemId != null 且 mastery < 0.8 的考点（按最近更新时间倒序），练这些 → Route.ReviewRoute(\"wrong\")；生词本 = 已有作答（reps > 0）的 word 类考点，章节按级别，筛选 没学 / 薄弱 / 已掌握，练这些 → Route.ReviewRoute(\"due\")；收藏 = repos.study.favorites()，练这些照现有 PointsEntry 的「练这些」写法（feature/practice points/PointsEntry.kt:47）",
+       "「第 n 课学过」：考点所在课 = 课程大纲 LessonOutline.newPointIds 含该考点的课（repos.courses 当前课程）；找不到就不显示",
+       "书桌规则（本地兜底，后端以后下发）：到期 + 错题 > 0 → 「复习 n 题」→ ReviewRoute(\"due\")；否则学习目的为 exam → 最弱题型的专项（现有 Route.DrillsRoute(level)）；否则 → 打开生词本",
+       "学习目的和级别：repos.study 的当前 Goal（Purpose.primary(goal.purposes)、goal.level）；没有目标时用 exam / 当前课程级别",
+       "注册（Plugins.kt，本卡允许改注册行）：tabs 加 StudyRoomTab(g.repos, g.reviewItems, books(g)) 放在 StudyTab 之后；新增 fun books(g): List<BookType>（本卡注册 mistakes / words / favorites 三个）；screens 加 BookEntry(g.repos, books(g))；strings 加 StudyRoomStrings（前缀 studyroom.）"],
+  reqs=["StudyRoomTab、StudyRoomScreen（书桌 + ShelfRow×3，每层最多 3 本，多的进「全部」页——本卡「全部」先做成同页展开）、BookEntry（BookRoute → 找 BookSpec 与 BookType，找不到显示「暂不支持」）、BookTemplate、MistakesBook / WordsBook / FavoritesBook",
+        "单测：booksFor 结果分层；书桌规则三个分支；错题本、生词本的筛选",
+        "截图：studyroom_home（考试目的，有到期题）、studyroom_book_words（生词本）、studyroom_book_mistakes"],
+  extra_allow=["feature/practice/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
+  accept=["截图：studyroom_home、studyroom_book_words、studyroom_book_mistakes", "./ci.sh 六项 0"], ui=True)
+
+t(id="B-4", ms="M17", title="学习：首页改成课程表；课完成页（印章、学会了、下一课）", module=LRN, pkg="study", pre=["A-1"], registry_edit=True,
+  goal="学习 Tab 只有课程表（sop/19 第 04 节第 1、3 张图）：顶部「课程名 ▾」+ 连续天数；「今天这一课」卡片（课名、目标、环节进度、继续上课）；下面按单元列出课（完成打勾、当前朱红、选修课）。课完成页换成印章 + 学会了 + 下一课卡。",
+  ctx=[PDDOC,
+       "现状：StudyHomeScreen.StudyHomeList（feature/learn study/StudyHomeScreen.kt）有考试倒计时、分数小入口、今天卡（StudyTodayCard.kt）、单元卡和复习节点（StudyLessonCards.kt）、homeModules。按新设计：删掉分数入口、考试倒计时、今天卡、复习节点（复习归书房）；homeModules（问老师）挪到课程表最底部，保留",
+       "课程名 ▾ → 现有 Route.CourseRoute(courseId)（切换课程）；连续天数取现有 streak 数据；「今天这一课」= 当前课程里第一节没学完的课（现有 continue 逻辑），环节进度用 LessonOutline.sections 完成情况",
+       "课完成页在 engine/lesson ui/done/LessonDoneScreen.kt 与 LessonDoneBottom.kt：换成 A-1 的 Seal（「完」）+ 课名 + 用时 · 正确率 + 「这节课学会了」（新考点标签 + 语法一句）+ AI 小结位（AiCard，先 Entry 状态；AI 插槽接入在 C-3）+ NextCard（下一课：kicker「下一课 · n 分钟」、标题、副标题取 LessonOutline.teaser，空时用 scene）+ 主按钮「继续下一课」+ 次按钮「今天先到这里」。不要庆祝动画、宝箱、XP 跳动",
+       "LessonOutline.teaser 是新契约字段（core/model course/Course.kt）；Mock 课程 JSON（core/data/mock/content/course-*.json）可以给前 6 课补 teaser（三语）",
+       "学习首页单测（StudyHomeModelTest）里关于今天卡第三段、复习节点、分数的用例随功能删除；shell jvmTest 里等待「learn.study.today.start」的截图测试改为等课程表的文案"],
+  reqs=["StudyHomeList 改为课程表结构；StudyTab 不再需要 reviewItems（Plugins.kt 注册行同步改）",
+        "LessonDoneScreen 按新设计改",
+        "单测：「今天这一课」选课规则；下一课文字 teaser → scene 回退",
+        "截图：study_home（考试目的，第 2 单元进行中）、lesson_done（第 5 课完成，下一课第 6 课）"],
+  extra_allow=["feature/learn/src/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/done/**", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**",
+               "core/data/mock/content/course-hsk3.json", "core/data/mock/content/course-hsk3-work.json", "core/data/mock/content/course-hsk3-heritage.json",
+               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
+  accept=["截图：study_home、lesson_done", "./ci.sh 六项 0"], ui=True)
+
+t(id="B-5", ms="M17", title="我的：学习足迹 + 我的学习；设置页（7 组）", module=PRF, pkg="me", pre=["A-1"], registry_edit=True,
+  goal="我的 Tab 照 sop/19 第 07 节：头部（头像、名字、目的 · 相当于 HSK x）→ 学习足迹卡（连续天数、本周分钟、学会的词、14 天日历、周报入口）→ 我的学习组（学习目的、当前课程、每天目标、考试日期、成绩单与证书）→ 兑换码 / 机构、联系老师、设置。设置页按 7 组（学习、AI、提醒、离线与存储、外观、账号与安全、关于与帮助）。",
+  ctx=[PDDOC,
+       "契约（只读）：Route.SettingsRoute、Route.StorageRoute；UserSettings 新字段 script / audioRate / autoplayAudio / aiEnabled / aiExpanded / reviewReminder / fontScale / darkMode / autoDownloadNextUnit / videoQuality（core/model account/Account.kt），读写用 repos.settings",
+       "现状：MeScreen / MeMenu / MeSheets（feature/profile me/），语言、皮肤、声音、提醒是底部面板（MeSheet 枚举）。新设计：我的页只留上述结构，语言 / 皮肤 / 声音 / 提醒都挪进设置页（面板可以复用，从设置行打开）；提分曲线卡（MeCurveCard）删掉（分数不放我的）",
+       "设置页新文件 me/SettingsEntry.kt（ScreenEntry，route = SettingsRoute）+ SettingsScreen；组件用 A-1 的 SettingsGroup / SettingsRow / SettingsToggle；「离线与存储」行先显示占用占位「—」并导航到 StorageRoute（页面在 E-1 做，本卡不注册 StorageRoute 的页面，点了显示宿主的「暂不支持」即可）",
+       "账号与安全：显示登录方式、退出登录（现有 MeLogout）、注销账号（本卡只做确认弹窗 + 调 repos.account.signOut 并提示「已提交注销申请」，真实接口等后端）；关于与帮助：联系老师（现有 MeContactSheet）、隐私政策 / 用户协议（链接走 platform.links，地址先用 AppConfig.support 里已有的字段，没有就隐藏）、版本号",
+       "注册（Plugins.kt）：screens 加 SettingsEntry(...)"],
+  reqs=["MeScreen 改结构；SettingsScreen 7 组，每个开关读写 UserSettings 对应字段",
+        "单测：设置开关写回 UserSettings；学习足迹 14 天日历的数据",
+        "截图：me_home、settings"],
+  extra_allow=["feature/profile/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
+  accept=["截图：me_home、settings", "./ci.sh 六项 0"], ui=True)
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
