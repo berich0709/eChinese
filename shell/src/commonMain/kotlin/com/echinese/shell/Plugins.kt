@@ -3,6 +3,7 @@ package com.echinese.shell
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.StringTable
 import com.echinese.core.model.ext.AuthProvider
+import com.echinese.core.designsystem.slot.BookType
 import com.echinese.core.designsystem.slot.HomeModule
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
@@ -48,6 +49,12 @@ import com.echinese.feature.practice.explore.ExploreTab
 import com.echinese.feature.practice.points.PointEntry
 import com.echinese.feature.practice.points.PointsEntry
 import com.echinese.feature.practice.points.PointsStrings
+import com.echinese.feature.practice.studyroom.BookEntry
+import com.echinese.feature.practice.studyroom.FavoritesBook
+import com.echinese.feature.practice.studyroom.MistakesBook
+import com.echinese.feature.practice.studyroom.StudyRoomStrings
+import com.echinese.feature.practice.studyroom.StudyRoomTab
+import com.echinese.feature.practice.studyroom.WordsBook
 import com.echinese.feature.profile.ProfileStrings
 import com.echinese.feature.profile.me.MeTab
 import com.echinese.feature.profile.me.MeStrings
@@ -152,11 +159,23 @@ object Plugins {
         OrgAccountProvider,
     )
 
+    /**
+     * 书房里的书（BookType 插件）。本卡只注册积累层的三本：错题本 / 生词本 / 收藏；
+     * 资料书（B-2）和训练书（B-3）各加一行。书架上的哪些书、放在哪层由后端配置（BookSpec）决定。
+     */
+    fun books(g: AppGraph): List<BookType> = listOf(
+        MistakesBook(g.repos),
+        WordsBook(g.repos, g.platform.clock),
+        FavoritesBook(g.repos),
+    )
+
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
         // 契约 repos（docs/sop/05-产品设计.md D4 + sop/16 §7.3）：学习 / 口语 / 探索 / 备考 / 我的。
         // 练习 Tab 已取消：复习进学习路径、词汇 / 拼音 / 汉字在探索、题型练习在考试（RV-03 删除注册）。
         StudyTab(g.repos, g.platform.clock, g.reviewItems, homeModules(g), g.repos.config),
+        // 书房：书桌 + 积累 / 资料 / 训练三层书架（产品设计 v1，docs/sop/19 第 05 节）。
+        StudyRoomTab(g.repos, g.reviewItems, books(g)),
         // 口语：AI 陪练入口 + 按话题分组的情景对话（RV-03）；type = "speak" 由 AppConfig 决定位置。
         SpeakTab(g.repos, g.platform.clock),
         // 探索：词汇 / 拼音 / 汉字（sop/16 §7.3，RV-02）；type = "explore" 由 AppConfig 决定位置。
@@ -183,6 +202,8 @@ object Plugins {
         CourseLessonEntry(g.repos),
         UnitGuideEntry(g.repos, g.platform.audio),
         PointsEntry(g.repos),
+        // 书房里的书：BookRoute → 配置里的 BookSpec + 注册的 BookType，找不到时显示「暂不支持」。
+        BookEntry(g.repos, books(g)),
         PointEntry(g.repos, g.platform.clock, g.platform.audio),
         ScoreEntry(g.repos, g.platform.clock),
         DrillsEntry(g.repos),
@@ -215,6 +236,7 @@ object Plugins {
         AskTeacherStrings,
         SpeakStrings,
         ExploreStrings,
+        StudyRoomStrings,
         ReviewStrings,
         ExamStrings,
         CommerceStrings,
