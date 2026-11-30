@@ -1,0 +1,374 @@
+<title>eChinese 产品框架</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap">
+<style>
+:root{--bg:#f6f4ee;--fg:#1d1f1c;--muted:#6a6961;--line:#dcd8cb;--card:#fffdf8;--soft:#efece3;--accent:#b5372a;--accent-soft:#f6e3df;--ok:#2f6b4f;--ok-soft:#e1eee6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171715;--fg:#ecebe4;--muted:#a3a197;--line:#3a3934;--card:#211f1c;--soft:#2a2925;--accent:#e2735f;--accent-soft:#3b2421;--ok:#79bb98;--ok-soft:#1f3329;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171715;--fg:#ecebe4;--muted:#a3a197;--line:#3a3934;--card:#211f1c;--soft:#2a2925;--accent:#e2735f;--accent-soft:#3b2421;--ok:#79bb98;--ok-soft:#1f3329;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 72px;display:flex;flex-direction:column;gap:56px}
+h1,h2{font-family:"Noto Serif SC","Songti SC",serif;text-wrap:balance;margin:0}
+h1{font-size:2.1rem;font-weight:900;letter-spacing:.02em}
+h2{font-size:1.35rem;font-weight:600;display:flex;gap:.6em;align-items:baseline}
+h2 .no{color:var(--accent);font-size:1rem}
+p{margin:0;max-width:68ch}
+.lede{display:flex;flex-direction:column;gap:14px}
+.lede .one{font-size:1.15rem}
+.lede .one b{color:var(--accent);font-weight:700}
+.sec{display:flex;flex-direction:column;gap:18px}
+.muted{color:var(--muted)}
+.label{font-size:.72rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+/* 三件事 */
+.pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.pillar{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pillar .t{font-family:"Noto Serif SC",serif;font-size:1.15rem;font-weight:600}
+.pillar .t small{font-family:"Noto Sans SC",sans-serif;font-size:.78rem;color:var(--muted);font-weight:400;margin-left:6px}
+/* 手机线框 */
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;align-items:start}
+.pcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pcol .cap{font-size:.88rem}
+.pcol .cap b{font-family:"Noto Serif SC",serif;font-size:1rem}
+.phone{width:100%;max-width:270px;background:var(--card);border:1.5px solid var(--fg);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;font-size:12px;line-height:1.45}
+.scr{padding:14px 12px 10px;display:flex;flex-direction:column;gap:9px;min-height:440px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.hd .ttl{font-weight:700;font-size:13px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11px;color:var(--muted);white-space:nowrap}
+.box{border:1px solid var(--line);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:5px}
+.box.main{border:1.5px solid var(--accent);background:var(--accent-soft)}
+.box .k{font-size:10.5px;color:var(--muted)}
+.box .big{font-family:"Noto Serif SC",serif;font-size:15px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--card)}
+.chip.done{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.btn{background:var(--accent);color:var(--card);text-align:center;border-radius:8px;padding:6px;font-weight:700;font-size:12px}
+.row{display:flex;justify-content:space-between;gap:6px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.row .r{color:var(--muted);white-space:nowrap}
+.ok{color:var(--ok)}
+.acc{color:var(--accent)}
+.search{border:1px solid var(--line);border-radius:8px;padding:6px 9px;color:var(--muted)}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg span{flex:1;text-align:center;padding:3px 0;font-size:11px}
+.seg span.on{background:var(--fg);color:var(--card)}
+.bar{height:5px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:10px;color:var(--muted)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal i{aspect-ratio:1;border-radius:2px;background:var(--soft)}
+.cal i.a{background:var(--ok)}
+.cal i.b{background:var(--ok-soft)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);font-size:11px;text-align:center}
+.tabs span{padding:8px 0;color:var(--muted)}
+.tabs span.on{color:var(--accent);font-weight:700;box-shadow:inset 0 2px 0 var(--accent)}
+/* 课的环节 */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:3px;min-width:0;counter-increment:s}
+.step::before{content:counter(s);font-family:"Noto Serif SC",serif;color:var(--accent);font-weight:900}
+.step b{font-size:.95rem}
+.step span{font-size:.8rem;color:var(--muted)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.rule{border-left:3px solid var(--accent);padding:4px 0 4px 12px;font-size:.92rem;min-width:0}
+.rule b{display:block}
+/* 流程条 */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.fs{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;flex:1 1 150px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.fs .n{font-size:.72rem;color:var(--accent);letter-spacing:.1em}
+.fs span{font-size:.82rem;color:var(--muted)}
+/* 表格 */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.9rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-weight:500;color:var(--muted);font-size:.8rem;background:var(--soft)}
+td:first-child{font-weight:700;white-space:nowrap}
+/* 图 */
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+.figbox{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+svg{display:block;width:100%;min-width:760px;height:auto;color:var(--fg)}
+figcaption{font-size:.88rem;color:var(--muted)}
+.qs{display:flex;flex-direction:column;gap:10px;counter-reset:q}
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;counter-increment:q;display:flex;gap:12px}
+.q::before{content:counter(q);font-family:"Noto Serif SC",serif;color:var(--accent);font-weight:900;font-size:1.2rem}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+</style>
+
+<div class="wrap">
+
+<header class="lede">
+  <span class="label">eChinese · 产品框架 v3 · 2026-11-30 · 讨论稿</span>
+  <h1>上课、练题、看课外</h1>
+  <p class="one">四个 Tab 各管一件事：<b>学习</b>是课程（按课程表上课）；<b>练习</b>是自己做题、查词、复习、考试的地方，和学习联动但不限于学过的；<b>探索</b>放课外内容（AI、视频课、专题，以后加社区）；<b>我的</b>管自己。</p>
+  <p class="muted">相对 v2 的改动：练习不只放学过的东西，而是一个完整的「题库 + 词典 + 考场」；词典从探索挪到练习；新增「学习和练习怎么联动」。第二个 Tab 的名字待定，下文先叫「练习」。</p>
+</header>
+
+<section class="sec">
+  <h2><span class="no">01</span>四个 Tab 的边界</h2>
+  <div class="pillars">
+    <div class="pillar"><div class="t">学习<small>新课</small></div><p>只有课程表：当前这门课的单元和课，按顺序往前走。不放复习、不放分数。</p></div>
+    <div class="pillar"><div class="t">练习<small>做题 · 查 · 考</small></div><p>自己做题的地方：考纲词典和知识点、题型专项、套题和模考、定级、复习、错题本、成绩。整个考纲的内容都能练，不限于学过的；学过的会标出来，复习也从这里进。</p></div>
+    <div class="pillar"><div class="t">探索<small>课外</small></div><p>课程和题库以外的内容：AI 老师、视频课、专题短内容，以后加学员社区。自己挑着看，不计分。</p></div>
+    <div class="pillar"><div class="t">我的<small>自己</small></div><p>学习目的、当前课程、计划和考试日期、学习记录、设置。</p></div>
+  </div>
+  <div class="tw"><table>
+    <tr><th>判断一个东西放哪</th><th>放在</th></tr>
+    <tr><td>按课程顺序要学的新内容</td><td>学习</td></tr>
+    <tr><td>查字词和知识点、做题、复习、考试、看分数（学没学过都行）</td><td>练习</td></tr>
+    <tr><td>AI、视频课、专题、社区这类课外内容</td><td>探索</td></tr>
+    <tr><td>关于用户自己的设置和记录</td><td>我的</td></tr>
+  </table></div>
+</section>
+
+<section class="sec">
+  <h2><span class="no">02</span>每个 Tab 长什么样</h2>
+  <p class="muted">线框只表示结构和优先级（以考试目的的用户为例）。真实界面的讲解语言是印尼语。</p>
+  <div class="phones">
+
+    <div class="pcol">
+      <div class="phone"><div class="scr">
+        <div class="hd"><span class="ttl">HSK 3 · 考试课 ▾</span><span class="pill">已学 13 / 40 课</span></div>
+        <div class="box main">
+          <span class="k">下一课 · 约 20 分钟</span>
+          <span class="big">第 5 课　点菜</span>
+          <span>目标：看懂菜单，会用「要 / 来」点菜</span>
+          <div class="btn">继续上课</div>
+        </div>
+        <div>
+          <div class="row"><span class="muted">第 1 单元　打招呼</span><span class="r ok">✓ 3 / 3</span></div>
+          <div class="row"><span><b>第 2 单元　吃饭</b></span><span class="r">2 / 4</span></div>
+          <div class="row"><span>　第 4 课　在饭店</span><span class="r ok">✓</span></div>
+          <div class="row"><span>　<b>第 5 课　点菜</b></span><span class="r acc">进行中</span></div>
+          <div class="row"><span>　第 6 课　付钱</span><span class="r">—</span></div>
+          <div class="row"><span>　选修：中国菜名（视频）</span><span class="r">—</span></div>
+          <div class="row"><span class="muted">第 3 单元　出行</span><span class="r">0 / 3</span></div>
+          <div class="row"><span class="muted">第 4 单元　购物</span><span class="r">0 / 3</span></div>
+        </div>
+      </div><div class="tabs"><span class="on">学习</span><span>练习 <b class="acc">12</b></span><span>探索</span><span>我的</span></div></div>
+      <p class="cap"><b>学习</b>：只有课程表。顶部是下一课，下面是单元和课。从探索里「加入课程表」的视频课，作为选修课出现在对应单元里。</p>
+    </div>
+
+    <div class="pcol">
+      <div class="phone"><div class="scr">
+        <div class="search">🔍 查字词 / 知识点（考纲词典）</div>
+        <div class="box">
+          <span class="k">我现在的水平</span>
+          <span class="big">相当于 HSK 2.6</span>
+          <span class="muted">目标 HSK 3 · 还有 20 天</span>
+          <div class="bars"><div>听<div class="bar"><i style="width:62%"></i></div></div><div>读<div class="bar"><i style="width:70%"></i></div></div><div>写<div class="bar"><i style="width:38%"></i></div></div><div>说<div class="bar"><i style="width:50%"></i></div></div></div>
+        </div>
+        <div class="box main">
+          <span class="k">今天该复习</span>
+          <span class="big">12 个知识点 · 5 道错题</span>
+          <div class="btn">开始复习</div>
+        </div>
+        <span class="k label" style="letter-spacing:.06em">按知识练</span>
+        <div class="chips"><span class="chip">词汇 600 · 已学 214</span><span class="chip">汉字</span><span class="chip">语法</span><span class="chip">拼音声调</span></div>
+        <span class="k label" style="letter-spacing:.06em">按题练</span>
+        <div>
+          <div class="row"><span>题型专项</span><span class="r">听 · 读 · 写 ›</span></div>
+          <div class="row"><span>HSK 3 模考 1</span><span class="r">上次 186 / 300</span></div>
+          <div class="row"><span>定级测试</span><span class="r">8 分钟</span></div>
+        </div>
+        <div class="row"><span>错题本 18 · 收藏 · 成绩单</span><span class="r">›</span></div>
+      </div><div class="tabs"><span>学习</span><span class="on">练习 12</span><span>探索</span><span>我的</span></div></div>
+      <p class="cap"><b>练习</b>：顶部是查词，往下依次是「我在哪」「今天该复习」「按知识练」「按题练」。整个考纲都能练，学过的标「已学」。</p>
+    </div>
+
+    <div class="pcol">
+      <div class="phone"><div class="scr">
+        <div class="box main">
+          <span class="k">AI 老师</span>
+          <span class="big">和 AI 练对话</span>
+          <div class="chips"><span class="chip">自由聊</span><span class="chip">点菜</span><span class="chip">问路</span><span class="chip">面试自我介绍</span></div>
+        </div>
+        <span class="k label" style="letter-spacing:.06em">视频课</span>
+        <div>
+          <div class="row"><span>HSK 3 语法 10 讲<br><span class="muted">张老师 · 10 节</span></span><span class="r acc">+ 课程表</span></div>
+          <div class="row"><span>开会常用 30 句<br><span class="muted">职场 · 6 节</span></span><span class="r acc">+ 课程表</span></div>
+        </div>
+        <span class="k label" style="letter-spacing:.06em">专题</span>
+        <div>
+          <div class="row"><span>印尼人最容易读错的 20 个声调</span><span class="r">3 分钟</span></div>
+          <div class="row"><span>中国人怎么点外卖</span><span class="r">视频</span></div>
+          <div class="row"><span>春节说什么吉祥话</span><span class="r">文章</span></div>
+        </div>
+        <div class="row"><span class="muted">学员社区（二期）</span><span class="r">›</span></div>
+      </div><div class="tabs"><span>学习</span><span>练习 12</span><span class="on">探索</span><span>我的</span></div></div>
+      <p class="cap"><b>探索</b>：课外内容，按学习目的推荐，不计分。视频课可以「加入课程表」，加入后在学习里出现。</p>
+    </div>
+
+    <div class="pcol">
+      <div class="phone"><div class="scr">
+        <div class="hd"><span class="ttl">Rina</span><span class="pill">已登录</span></div>
+        <div class="box">
+          <div class="row"><span>学习目的</span><span class="r">考试（主）· 职场 ›</span></div>
+          <div class="row"><span>当前课程</span><span class="r">HSK 3 考试课 ›</span></div>
+          <div class="row"><span>每天计划</span><span class="r">20 分钟 ›</span></div>
+          <div class="row"><span>考试日期</span><span class="r">12 月 20 日 ›</span></div>
+        </div>
+        <div class="box">
+          <span class="k">学习记录 · 本周 96 分钟 · 连续 6 天</span>
+          <div class="cal"><i class="a"></i><i class="a"></i><i class="b"></i><i class="a"></i><i class="a"></i><i class="a"></i><i></i><i class="a"></i><i class="b"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="a"></i><i></i></div>
+        </div>
+        <div class="box">
+          <div class="row"><span>讲解语言</span><span class="r">印尼语 ›</span></div>
+          <div class="row"><span>界面语言</span><span class="r">印尼语 ›</span></div>
+          <div class="row"><span>提醒时间</span><span class="r">20:00 ›</span></div>
+          <div class="row"><span>退出登录</span><span class="r"></span></div>
+        </div>
+      </div><div class="tabs"><span>学习</span><span>练习 12</span><span>探索</span><span class="on">我的</span></div></div>
+      <p class="cap"><b>我的</b>：改目的或换课程，学习页按新课程重排。目标只在这里改。</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="sec">
+  <h2><span class="no">03</span>一节课里面</h2>
+  <p>一节课 = 一次完整的课堂，只教新内容；复习在练习里集中做。环节顺序固定，后端可以按课程增减。</p>
+  <div class="steps">
+    <div class="step"><b>讲解</b><span>老师视频或图文，讲本课目标</span></div>
+    <div class="step"><b>课文</b><span>对话或短文，逐句点读、点字查词</span></div>
+    <div class="step"><b>生词</b><span>词卡：拼音、释义、例句、笔顺</span></div>
+    <div class="step"><b>语法</b><span>句型、和印尼语对比、常犯的错</span></div>
+    <div class="step"><b>练习</b><span>写、听、选、排，要自己写出来或说出来</span></div>
+    <div class="step"><b>口语</b><span>跟读课文、情景对话</span></div>
+    <div class="step"><b>小结</b><span>学会了什么；生词进生词本，错题进错题本</span></div>
+  </div>
+  <div class="rules">
+    <div class="rule"><b>做题会话只有三种</b>上课（在学习）、练习和复习（在练习）、测评（在练习）。探索里的视频和 AI 对话不计分。</div>
+    <div class="rule"><b>完成页一个模板</b>上课：学会了什么 + 下一课。练习：掌握度变化。测评：分数 + 失分点。</div>
+    <div class="rule"><b>完成后回原处</b>从哪个 Tab 进来就回哪个 Tab，回去时页面已经更新。</div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2><span class="no">04</span>学习和练习怎么联动</h2>
+  <p>两边用的是<b>同一个知识库、同一个掌握度、同一个错题本</b>。学习决定「教到哪」，练习决定「练到多熟」，两边互相影响，但各自只有一个入口。</p>
+  <div class="tw"><table>
+    <tr><th>方向</th><th>怎么联动</th><th>用户看到的</th></tr>
+    <tr><td>学习 → 练习</td><td>课里学到的知识点在词典里标「已学」，进入复习队列；课里做错的题进错题本</td><td>课完成页有一个按钮「练本课的题」，直接进练习里这一课的题组</td></tr>
+    <tr><td>练习 → 学习</td><td>词条和知识点记录「在第几课学」；定级和测评的结果决定学习从哪一课开始、哪一课需要重学</td><td>词条页「第 5 课学过 ›」跳到课页；测评报告「建议重学第 4 课 ›」</td></tr>
+    <tr><td>没学过的内容</td><td>练习里可以查、可以练整个考纲，不受课程进度限制</td><td>词典里没学过的词标「第 8 课会学」，也能直接练</td></tr>
+  </table></div>
+</section>
+
+<section class="sec">
+  <h2><span class="no">05</span>页面之间怎么跳</h2>
+  <figure>
+    <div class="figbox">
+    <svg viewBox="0 0 860 520" role="img" aria-label="跳转关系：学习进上课；练习进词典、复习专项和测评，并与课页互相跳转；探索进视频和 AI 对话，可把视频课加入课程表；我的改课程后学习重排">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0473a"/></marker></defs>
+      <g font-size="12" fill="currentColor" font-family="Noto Sans SC, sans-serif" opacity=".6" text-anchor="middle">
+        <text x="75" y="20">Tab</text><text x="285" y="20">页面</text><text x="505" y="20">会话</text><text x="745" y="20">完成页</text>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.4">
+        <rect x="20" y="36" width="110" height="38" rx="6" fill="currentColor"/>
+        <rect x="20" y="126" width="110" height="38" rx="6" fill="currentColor"/>
+        <rect x="20" y="376" width="110" height="38" rx="6" fill="currentColor"/>
+        <rect x="20" y="466" width="110" height="38" rx="6" fill="currentColor"/>
+        <rect x="210" y="36" width="150" height="38" rx="6"/>
+        <rect x="210" y="126" width="150" height="38" rx="6"/>
+        <rect x="210" y="376" width="150" height="38" rx="6"/>
+        <rect x="210" y="466" width="150" height="38" rx="6"/>
+        <rect x="430" y="36" width="150" height="38" rx="6" stroke="#c0473a" stroke-width="2"/>
+        <rect x="430" y="206" width="150" height="38" rx="6" stroke="#c0473a" stroke-width="2"/>
+        <rect x="430" y="286" width="150" height="38" rx="6" stroke="#c0473a" stroke-width="2"/>
+        <rect x="430" y="376" width="150" height="38" rx="6"/>
+        <rect x="650" y="30" width="190" height="50" rx="6" stroke-dasharray="4 3"/>
+        <rect x="650" y="200" width="190" height="50" rx="6" stroke-dasharray="4 3"/>
+        <rect x="650" y="280" width="190" height="50" rx="6" stroke-dasharray="4 3"/>
+        <rect x="650" y="370" width="190" height="50" rx="6" stroke-dasharray="4 3"/>
+      </g>
+      <g font-size="13" font-family="Noto Sans SC, sans-serif" text-anchor="middle">
+        <g fill="var(--card, #fff)" font-weight="700">
+          <text x="75" y="60">学习</text><text x="75" y="150">练习</text><text x="75" y="400">探索</text><text x="75" y="490">我的</text>
+        </g>
+        <g fill="currentColor">
+          <text x="285" y="60">课页（目标 + 环节）</text>
+          <text x="285" y="150">词典 / 知识点</text>
+          <text x="285" y="400">视频课 · 专题</text>
+          <text x="285" y="490">目的 / 课程 / 计划</text>
+          <text x="505" y="60">上课</text><text x="505" y="230">练习 · 复习</text><text x="505" y="310">测评</text><text x="505" y="400">看视频 · AI 对话</text>
+          <text x="745" y="51">学会了什么 · 下一课</text><text x="745" y="70" font-size="11" opacity=".65">↩ 回学习</text>
+          <text x="745" y="221">掌握度变化</text><text x="745" y="240" font-size="11" opacity=".65">↩ 回练习</text>
+          <text x="745" y="301">分数 · 失分点</text><text x="745" y="320" font-size="11" opacity=".65">↩ 回练习</text>
+          <text x="745" y="391">看完 · 聊完</text><text x="745" y="410" font-size="11" opacity=".65">↩ 回探索</text>
+        </g>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)">
+        <path d="M130,55 H206"/><path d="M360,55 H426"/><path d="M580,55 H646"/>
+        <path d="M130,145 H206"/>
+        <path d="M75,164 V305 H426"/><path d="M75,225 H426"/>
+        <path d="M580,225 H646"/><path d="M580,305 H646"/>
+        <path d="M360,150 H400 V218 H426"/>
+        <path d="M130,395 H206"/><path d="M360,395 H426"/><path d="M580,395 H646"/>
+        <path d="M130,485 H206"/>
+        <path d="M210,402 H190 V68 H134" stroke-dasharray="5 3"/>
+        <path d="M210,492 H190 V402" stroke-dasharray="5 3" marker-end="none"/>
+      </g>
+      <g fill="none" stroke="#c0473a" stroke-width="1.5" marker-end="url(#arr)">
+        <path d="M745,80 V180 H530 V202"/>
+        <path d="M265,74 V122"/>
+        <path d="M305,126 V78"/>
+        <path d="M700,280 L584,246"/>
+      </g>
+      <g font-size="11" fill="currentColor" font-family="Noto Sans SC, sans-serif" opacity=".85">
+        <text x="168" y="49" text-anchor="middle">下一课</text>
+        <text x="393" y="49" text-anchor="middle">开始</text>
+        <text x="160" y="139" text-anchor="middle">查词</text>
+        <text x="300" y="219" text-anchor="middle">复习 / 题型专项</text>
+        <text x="300" y="299" text-anchor="middle">定级 / 单元测验 / 模考</text>
+        <text x="408" y="186">练这个点</text>
+        <text x="168" y="389" text-anchor="middle">挑内容</text>
+        <text x="393" y="389" text-anchor="middle">看 / 聊</text>
+        <text x="168" y="479" text-anchor="middle">修改</text>
+        <text x="198" y="338">加入课程表</text>
+        <text x="198" y="352">换课程</text>
+        <text x="198" y="366">→ 学习更新</text>
+      </g>
+      <g font-size="11" fill="#c0473a" font-family="Noto Sans SC, sans-serif">
+        <text x="640" y="174" text-anchor="end">课完成 → 练本课的题</text>
+        <text x="258" y="104" text-anchor="end">本课知识点</text>
+        <text x="312" y="104">第 n 课学过</text>
+        <text x="588" y="272" text-anchor="end">失分点进错题</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>实心是 Tab，红框是计分的做题会话，虚线框是完成页。红色箭头是学习和练习的联动：课页和词典互相跳，课完成后可以直接练本课的题，失分点自动进错题本。虚线箭头：探索和我的可以改变学习的课程表。</figcaption>
+  </figure>
+</section>
+
+<section class="sec">
+  <h2><span class="no">06</span>第一次打开</h2>
+  <div class="flow">
+    <div class="fs"><span class="n">STEP 1</span><b>选讲解语言</b><span>印尼语 / 英语 / 中文</span></div>
+    <div class="fs"><span class="n">STEP 2</span><b>学习目的</b><span>考试 / 职场 / 华裔，可多选，第一个为主</span></div>
+    <div class="fs"><span class="n">STEP 3</span><b>定级测试</b><span>约 8 分钟，可跳过（跳过就从第 1 课开始）</span></div>
+    <div class="fs"><span class="n">STEP 4</span><b>结果</b><span>「你相当于 HSK 2」→ 推荐课程和起点</span></div>
+    <div class="fs"><span class="n">STEP 5</span><b>进入学习</b><span>直接开始第一课；登录放在第一课之后</span></div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2><span class="no">07</span>三类人：同一个框架，内容不同</h2>
+  <div class="tw"><table>
+    <tr><th></th><th>学习：课程表</th><th>练习：题和测评的侧重</th><th>探索：推荐内容</th></tr>
+    <tr><td>考试 / 留学</td><td>HSK 3 考试课</td><td>题型专项、模考、预计分数</td><td>真题讲解、考试技巧视频</td></tr>
+    <tr><td>职场</td><td>职场中文 1（报到、会议、汇报）</td><td>口语和听力专项、场景任务测评</td><td>商务场景视频、AI 情景对话</td></tr>
+    <tr><td>华裔</td><td>华裔读写 1</td><td>汉字书写、阅读专项、读写测评</td><td>汉字故事、阅读短文</td></tr>
+  </table></div>
+  <p class="muted">四个 Tab 的页面完全一样，区别全部来自后端下发的内容。三类人的练习页顶部都有「相当于 HSK 几级」，用的是同一把尺子。</p>
+</section>
+
+<section class="sec">
+  <h2><span class="no">08</span>需要你定</h2>
+  <div class="qs">
+    <div class="q"><p><b>第二个 Tab 的名字。</b>候选：「练习」「训练」「题库」「练考」。它包含词典、做题、复习和考试。印尼语界面上会是 Latihan 一类的词。</p></div>
+    <div class="q"><p><b>联动方式</b>（第 04 节）：课完成页「练本课的题」，词条页「第几课学过」，测评报告「建议重学第几课」。这三条够不够？</p></div>
+    <div class="q"><p><b>探索一期</b>先放 AI 老师、视频课和专题，学员社区放到二期。可以吗？</p></div>
+  </div>
+</section>
+
+</div>
