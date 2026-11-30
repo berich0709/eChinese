@@ -1837,7 +1837,7 @@ t(id="B-1", ms="M17", title="书房：首页（书桌 + 三层书架）、书的
   ctx=[PDDOC,
        "契约（只读）：core/model studyroom/StudyRoom.kt（ShelfKind、BookSpec、StudyRoomConfig.booksFor、DEFAULT 书架）；Repositories.studyRoom（StudyRoomRepository.config()）；designsystem slot/Slots.kt 的 BookType（type / status / Content）与 BookStatus；Route.BookRoute(bookId)；AppConfig.tabs 已含 studyroom",
        "组件用 A-1 做好的：components/shelf（BookCover、ShelfRow、DeskCard）、components/ai（AiCard，书桌的「为什么推荐」先只显示入口）；书房首页与书内页的结构照 sop/19 第 05 节两张手机图",
-       "书的统一模板（studyroom/BookTemplate.kt，本卡新写，供所有 BookType 复用）：书名 + 小封面 + 一句说明 + 进度条 → 章节 Tab（可无）→ 筛选胶囊 → 列表行（汉字宋体、拼音 · 释义、小字「第 n 课学过 / 第 n 课会学」、四点掌握度，薄弱用朱红）→ 底部固定「练这些 · n」",
+       "书的统一模板写在 core:designsystem components/shelf/BookTemplate.kt（纯界面、不取数，本卡新写；feature:exam 的书也要用，所以不能放在 feature:practice）：书名 + 小封面 + 一句说明 + 进度条 → 章节 Tab（可无）→ 筛选胶囊 → 列表行（汉字宋体、拼音 · 释义、小字「第 n 课学过 / 第 n 课会学」、四点掌握度，薄弱用朱红）→ 底部固定「练这些 · n」",
        "数据：错题本 = repos.study.knowledgeStates() 里 lastWrongItemId != null 且 mastery < 0.8 的考点（按最近更新时间倒序），练这些 → Route.ReviewRoute(\"wrong\")；生词本 = 已有作答（reps > 0）的 word 类考点，章节按级别，筛选 没学 / 薄弱 / 已掌握，练这些 → Route.ReviewRoute(\"due\")；收藏 = repos.study.favorites()，练这些照现有 PointsEntry 的「练这些」写法（feature/practice points/PointsEntry.kt:47）",
        "「第 n 课学过」：考点所在课 = 课程大纲 LessonOutline.newPointIds 含该考点的课（repos.courses 当前课程）；找不到就不显示",
        "书桌规则（本地兜底，后端以后下发）：到期 + 错题 > 0 → 「复习 n 题」→ ReviewRoute(\"due\")；否则学习目的为 exam → 最弱题型的专项（现有 Route.DrillsRoute(level)）；否则 → 打开生词本",
@@ -1846,7 +1846,7 @@ t(id="B-1", ms="M17", title="书房：首页（书桌 + 三层书架）、书的
   reqs=["StudyRoomTab、StudyRoomScreen（书桌 + ShelfRow×3，每层最多 3 本，多的进「全部」页——本卡「全部」先做成同页展开）、BookEntry（BookRoute → 找 BookSpec 与 BookType，找不到显示「暂不支持」）、BookTemplate、MistakesBook / WordsBook / FavoritesBook",
         "单测：booksFor 结果分层；书桌规则三个分支；错题本、生词本的筛选",
         "截图：studyroom_home（考试目的，有到期题）、studyroom_book_words（生词本）、studyroom_book_mistakes"],
-  extra_allow=["feature/practice/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
+  extra_allow=["feature/practice/src/**", DSC + "components/shelf/BookTemplate.kt", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
   accept=["截图：studyroom_home、studyroom_book_words、studyroom_book_mistakes", "./ci.sh 六项 0"], ui=True)
 
 t(id="B-4", ms="M17", title="学习：首页改成课程表；课完成页（印章、学会了、下一课）", module=LRN, pkg="study", pre=["A-1"], registry_edit=True,
@@ -1896,12 +1896,12 @@ t(id="B-2", ms="M17", title="书房：资料层四本书（考纲、词典、拼
 t(id="B-3", ms="M17", title="书房：训练层（题型专项、模考）；考试 Tab 下线", module=EXF, pkg="books", pre=["B-2"], registry_edit=True,
   goal="题型专项、模考做成书房训练层的两本书（feature:exam 实现 BookType，注册到 books(g)）。考试 Tab（PrepTab）不再注册；预计分数、分项分从模考书的书名头进入（现有 ScoreRoute）。",
   ctx=[PDDOC,
-       "BookTemplate 在 feature:practice 里，feature:exam 不能依赖 feature:practice（规则 R1）：本卡把 BookTemplate 及其列表行、筛选组件从 feature/practice studyroom/ 挪到 core:designsystem components/shelf/BookTemplate.kt（纯界面，不取数），两边都从这里引用；feature:practice 里改为调用新位置",
+       "书的统一模板用 core:designsystem components/shelf/BookTemplate.kt（B-1 写好）；feature:exam 不能依赖 feature:practice（规则 R1），需要的列表行若在 feature:practice 里，挪进 BookTemplate.kt",
        "题型专项（type = drills）：章节 = 听 / 读 / 写；每行一个题型（repos.syllabus.questionTypes(level)），带正确率和「最弱」标记；练这些 → 现有 DrillsScreen 里的进入写法（feature/exam prep/DrillsScreen.kt:118）",
        "模考（type = papers）：书名头下显示「预计 n / 300 ›」→ Route.ScoreRoute；列表每行一套试卷（上次分数、时长），点 → Route.PaperRoute(paperId)，有报告的行加「报告」→ Route.PaperReportRoute；封面说明「n 套 · 最高 m」",
        "数据和现有 PrepModel（feature/exam prep/PrepModel.kt）一致，能复用就复用；PrepHomeScreen / PrepTab 不再注册后，只被它们使用的文件删掉，ScoreEntry / DrillsEntry / PaperEntry / PaperReportEntry 保留",
        "Plugins.kt：books(g) 加 DrillsBook、PapersBook；tabs 去掉 PrepTab"],
-  reqs=["DrillsBook、PapersBook；BookTemplate 挪到 designsystem", "单测：题型最弱标记；模考封面说明", "截图：studyroom_book_drills、studyroom_book_papers"],
+  reqs=["DrillsBook、PapersBook", "单测：题型最弱标记；模考封面说明", "截图：studyroom_book_drills、studyroom_book_papers"],
   extra_allow=["feature/exam/src/**", "feature/practice/src/**", DSC + "components/shelf/**", "core/designsystem/src/jvmTest/**",
                "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
   accept=["截图：studyroom_book_drills、studyroom_book_papers", "./ci.sh 六项 0"], ui=True)
