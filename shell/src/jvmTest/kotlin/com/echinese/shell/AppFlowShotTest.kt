@@ -41,7 +41,7 @@ import kotlinx.coroutines.runBlocking
  * - 首次启动：欢迎 → 演示账号登录 → 学习目的问卷 → 目标页 →「下一步：快速测试」进入课时页（placement 题组）；
  * - 已设目标的再次启动：直接到学习首页；
  * - 学习首页「继续上课」打开当前课的课页；
- * - 5 个 Tab（旧探索 Tab 已下线）都能切换，界面语言切到中文后 Tab 文案跟着变。
+ * - 4 个 Tab（旧探索、口语 Tab 已下线）都能切换，界面语言切到中文后 Tab 文案跟着变。
  *
  * 演示内容只有 HSK 3（AppGraph 的 repos 仓库），所以目标统一设 3 级；不联网。
  */
@@ -157,7 +157,7 @@ class AppFlowShotTest {
             tabOrderFor(AppConfig(), graph.repos.study.goal().value?.purposes.orEmpty()),
             graph.repos.account.session.value,
         )
-        assertEquals(listOf("learn", "studyroom", "speak", "me"), planned.map { it.type })
+        assertEquals(listOf("learn", "studyroom", "explore", "me"), planned.map { it.type })
         planned.forEachIndexed { index, tab ->
             onAllNodes(isSelectable())[index].performClick()
             waitForIdle()
@@ -172,7 +172,7 @@ class AppFlowShotTest {
         waitUntil(timeoutMillis = 3_000) {
             onAllNodesWithText(zh["learn.tab"]).fetchSemanticsNodes().isNotEmpty()
         }
-        for (label in listOf(zh["learn.tab"], zh["studyroom.tab"], zh["speak.tab"], zh["profile.me.tab"])) {
+        for (label in listOf(zh["learn.tab"], zh["studyroom.tab"], zh["discover.tab"], zh["profile.me.tab"])) {
             assertTrue(onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty(), "中文 Tab 文案：$label")
         }
         onRoot().captureRoboImage("build/outputs/roborazzi/app_me_zh.png")
@@ -183,8 +183,8 @@ class AppFlowShotTest {
         when (tab) {
             "learn" -> waitForText(strings["learn.study.today.continue"].uppercase())
             "studyroom" -> waitForText(strings["studyroom.title"])
-            // 口语页标题和 Tab 文案同名，用 AI 卡标题确认页面内容已出现。
-            "speak" -> waitForText(strings["speak.ai.title"])
+            // 探索页标题和 Tab 文案同名，用 AI 大卡标题确认页面内容已出现。
+            "explore" -> waitForText(strings["discover.ai.title"])
             "me" -> waitForText(strings["profile.me.footprint.title"])
         }
     }

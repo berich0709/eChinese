@@ -31,11 +31,11 @@ import kotlin.test.assertTrue
 /**
  * V-20 / RV-01：repos Tab 的整机截图与内容断言。
  *
- * - tabBarNew：默认配置 + 考级目的（学习 / 书房 / 口语 / 我的）的文案与顺序，截图 tabs_default；
+ * - tabBarNew：默认配置 + 考级目的（学习 / 书房 / 探索 / 我的）的文案与顺序，截图 tabs_default；
  * - learnTabShowsCourseSchedule：学习首页有课程表、今天这一课与单元课列表；
  * - meTabShowsFootprintAndSettings：我的页有学习足迹（14 天日历）与设置入口。
  *
- * 考试 Tab 已在 B-3 下线（题型专项 / 模考搬进书房训练层）。
+ * 考试 Tab 已在 B-3 下线（题型专项 / 模考搬进书房训练层），口语 Tab 已在 C-1 下线（情景对话进探索）。
  * 演示内容只有 HSK 3 一门课（core/data/mock/content/courses.json），所以测试统一把目标设在 3 级；
  * 数据来自 AppGraph 的 repos 仓库，不联网。
  */
@@ -57,15 +57,15 @@ class TabsShotTest {
             graph.repos.account.session.value,
         )
         assertEquals(
-            listOf("learn", "studyroom", "speak", "me"),
+            listOf("learn", "studyroom", "explore", "me"),
             planned.map { it.type },
-            "考级目的下显示 4 个 Tab（探索 / 考试 Tab 已下线）",
+            "考级目的下显示 4 个 Tab（口语 / 考试 Tab 已下线）",
         )
         assertEquals(
             listOf(
                 strings["learn.tab"],
                 strings["studyroom.tab"],
-                strings["speak.tab"],
+                strings["discover.tab"],
                 strings["profile.me.tab"],
             ),
             tabLabels(),

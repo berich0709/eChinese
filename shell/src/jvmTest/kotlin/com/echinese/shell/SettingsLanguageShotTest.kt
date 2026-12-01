@@ -47,9 +47,9 @@ class SettingsLanguageShotTest {
     private val thai = Strings(MOCK_THAI_LANG, Plugins.strings, thaiBundle.entries)
     private val thaiTabs = listOf(
         thai["learn.tab"],
-        // 书房没有泰语覆盖，按回退链显示内置印尼语。
+        // 书房 / 探索没有泰语覆盖，按回退链显示内置印尼语。
         thai["studyroom.tab"],
-        thai["speak.tab"],
+        thai["discover.tab"],
         thai["profile.me.tab"],
     )
 

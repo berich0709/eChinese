@@ -20,8 +20,7 @@ import com.echinese.core.model.route.Route
  * 只依赖 [Repositories]、复习题源和注册进来的 [books]（BookType 插件）；数据由 [StudyRoomModel] 汇总，
  * 本类只订阅状态、处理导航。点书去 [Route.BookRoute]；书桌按 [DeskTarget] 去复习页 / 题型专项 / 生词本。
  *
- * 图标用 [EIcons.Book]：图标集里没有「书架」图标（原型 #i-study）；探索 Tab 暂时也用同一个图标，
- * B-3 删掉旧探索 Tab 后不会重复。
+ * 图标用 [EIcons.Book]：图标集里没有「书架」图标（原型 #i-study）。
  */
 class StudyRoomTab(
     private val repos: Repositories,

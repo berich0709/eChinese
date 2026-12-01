@@ -42,9 +42,11 @@ import com.echinese.feature.learn.study.StudyTab
 import com.echinese.feature.learn.lesson.LessonEntry
 import com.echinese.feature.learn.lessonpage.CourseLessonEntry
 import com.echinese.feature.learn.lessonpage.LessonPageStrings
-import com.echinese.feature.learn.speak.SpeakStrings
-import com.echinese.feature.learn.speak.SpeakTab
 import com.echinese.feature.learn.study.StudyStrings
+import com.echinese.feature.practice.discover.AiChatEntry
+import com.echinese.feature.practice.discover.DiscoverStrings
+import com.echinese.feature.practice.discover.ExploreItemEntry
+import com.echinese.feature.practice.discover.ExploreTab
 import com.echinese.feature.practice.session.ReviewEntry
 import com.echinese.feature.practice.session.ReviewStrings
 import com.echinese.feature.practice.points.PointEntry
@@ -184,13 +186,14 @@ object Plugins {
 
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
-        // 契约 repos（docs/sop/05-产品设计.md D4 + sop/16 §7.3）：学习 / 书房 / 口语 / 我的。
-        // 练习 Tab 已取消，旧探索 Tab 已下线（B-2），考试 Tab 已下线（B-3）：题型专项 / 模考是书房训练层的书。
+        // 产品设计 v1 四个 Tab：学习 / 书房 / 探索 / 我的（docs/sop/19）。
+        // 练习 Tab 已取消，旧探索 Tab 已下线（B-2），口语 Tab、考试 Tab 已下线（C-1 / B-3）：题型专项 / 模考是书房训练层的书。
         StudyTab(g.repos, g.platform.clock, homeModules(g), g.repos.config),
         // 书房：书桌 + 积累 / 资料 / 训练三层书架（产品设计 v1，docs/sop/19 第 05 节）。
         StudyRoomTab(g.repos, g.reviewItems, books(g)),
-        // 口语：AI 陪练入口 + 按话题分组的情景对话（RV-03）；type = "speak" 由 AppConfig 决定位置。
-        SpeakTab(g.repos, g.platform.clock),
+        // 探索（产品设计 v1）：AI 老师 + 情景对话 + 内容流；type = explore 由 AppConfig 决定位置。
+        // 口语 Tab 已下线，情景对话从探索的「情景对话」进入（C-1）。
+        ExploreTab(g.repos, g.ai),
         MeTab(g.repos, g.repos.account, g.repos.settings, g.platform.clock, links = g.platform.links),
     )
 
@@ -219,6 +222,9 @@ object Plugins {
         DrillsEntry(g.repos),
         PaperReportEntry(g.repos, g.paperHistory),
         WeeklyReportEntry(g.repos, g.repos.account, g.platform.share),
+        // AI 对话（free / ask / scenario/<id>）与探索内容详情（docs/sop/19 第 06 节）。
+        AiChatEntry(g.ai, g.repos, g.platform.clock),
+        ExploreItemEntry(g.repos),
         // 设置页（我的 → 设置）：7 组；离线与存储跳 StorageRoute（E-1 注册页面）。
         SettingsEntry(g.repos, g.platform.links, g.platform.device.appVersionCode),
     )
@@ -247,7 +253,7 @@ object Plugins {
         LearnStrings,
         StudyStrings,
         AskTeacherStrings,
-        SpeakStrings,
+        DiscoverStrings,
         StudyRoomStrings,
         ReviewStrings,
         ExamStrings,
