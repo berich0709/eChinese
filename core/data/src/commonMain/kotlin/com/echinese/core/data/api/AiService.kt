@@ -48,4 +48,7 @@ interface AiService {
      * 离线或失败时返回 null（界面改用内置精选课文或提示需要联网）。
      */
     suspend fun readingText(context: AiContext, knownWords: List<String>): AiText? = null
+
+    /** 老师审核过的精选课文（离线或 AI 不可用时用），按级别筛；本机内置，不消耗次数。 */
+    suspend fun curatedTexts(context: AiContext): List<AiText> = emptyList()
 }

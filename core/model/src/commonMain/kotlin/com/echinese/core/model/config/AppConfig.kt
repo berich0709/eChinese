@@ -65,7 +65,14 @@ data class SkinSpec(
 
 /** 联系渠道：国际区号写全的号码（WhatsApp，如 +62812…）、LINE 官方账号 id、邮箱。 */
 @Serializable
-data class SupportContact(val whatsapp: String? = null, val line: String? = null, val email: String? = null) {
+data class SupportContact(
+    val whatsapp: String? = null,
+    val line: String? = null,
+    val email: String? = null,
+    /** 隐私政策、用户协议的网页地址（设置 → 关于与帮助）；为空时不显示那一行。 */
+    val privacyUrl: String? = null,
+    val termsUrl: String? = null,
+) {
     val any: Boolean get() = !whatsapp.isNullOrBlank() || !line.isNullOrBlank() || !email.isNullOrBlank()
 }
 

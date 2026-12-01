@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import com.echinese.core.designsystem.theme.LocalSerifFont
 import com.echinese.core.designsystem.theme.LocalUiFont
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Palette
@@ -62,7 +63,7 @@ fun EText(
         style = style.copy(
             color = color,
             textAlign = align ?: TextAlign.Unspecified,
-            fontFamily = style.fontFamily ?: LocalUiFont.current,
+            fontFamily = resolveFontFamily(style.fontFamily, LocalUiFont.current, LocalSerifFont.current),
         ),
         maxLines = maxLines,
         overflow = if (maxLines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis,
@@ -75,3 +76,10 @@ fun EText(
  */
 internal fun defaultTextColor(style: TextStyle, colors: Palette): Color =
     if (style.fontWeight == FontWeight.Medium) colors.muted else colors.ink
+
+/** 样式没指定字体 → 界面字体；指定了系统 Serif → 打包的宋体（有的话）；其它照样式。 */
+internal fun resolveFontFamily(style: FontFamily?, ui: FontFamily?, serif: FontFamily?): FontFamily? = when (style) {
+    null -> ui
+    FontFamily.Serif -> serif ?: FontFamily.Serif
+    else -> style
+}
