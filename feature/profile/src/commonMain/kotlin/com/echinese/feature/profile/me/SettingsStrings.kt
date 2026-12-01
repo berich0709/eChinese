@@ -62,6 +62,7 @@ object SettingsStrings : StringTable {
         "profile.settings.about.terms" to "Ketentuan layanan",
         "profile.settings.about.version" to "Versi",
         "profile.settings.about.version_value" to "v{0}",
+        "profile.settings.about.open_failed" to "Tautan tidak bisa dibuka",
         "profile.settings.value.none" to "—",
     )
     override val en = mapOf(
@@ -116,6 +117,7 @@ object SettingsStrings : StringTable {
         "profile.settings.about.terms" to "Terms of use",
         "profile.settings.about.version" to "Version",
         "profile.settings.about.version_value" to "v{0}",
+        "profile.settings.about.open_failed" to "Couldn't open the link",
         "profile.settings.value.none" to "—",
     )
     override val zh = mapOf(
@@ -170,6 +172,7 @@ object SettingsStrings : StringTable {
         "profile.settings.about.terms" to "用户协议",
         "profile.settings.about.version" to "版本号",
         "profile.settings.about.version_value" to "v{0}",
+        "profile.settings.about.open_failed" to "打不开链接",
         "profile.settings.value.none" to "—",
     )
 }

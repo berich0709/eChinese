@@ -62,6 +62,8 @@ data class BookRowUi(
     val hanzi: String,
     val meta: String,
     val note: String? = null,
+    /** 行尾小标签（词典里同形的字 / 词）；调用方先本地化。 */
+    val tag: String? = null,
     val mastery: Float = 0f,
     val weak: Boolean = false,
     val wide: Boolean = false,
@@ -110,6 +112,9 @@ internal fun BookRowItem(row: BookRowUi, onClick: () -> Unit, onAction: (String)
             MasteryDots(filled = masteryDots(row.mastery), weak = row.weak)
         } else if (!row.wide) {
             MasteryDots(filled = masteryDots(row.mastery), weak = row.weak)
+        }
+        if (row.tag != null) {
+            Chip(text = row.tag, tone = ChipTone.Grey)
         }
         if (row.action != null) {
             Chip(

@@ -1,6 +1,7 @@
 package com.echinese.core.designsystem.components.text
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.echinese.core.designsystem.tokens.Skins
 import kotlin.test.Test
@@ -33,6 +34,15 @@ class TypographyTest {
             listOf(PageTitle, H1, Question, H2, Title, Body, Small, Label, Micro, Button, Pinyin)
         }
         styles.forEach { assertEquals(Color.Unspecified, it.color, "样式里不写颜色") }
+    }
+
+    @Test
+    fun serifStylesUseTheInjectedSerifFont() {
+        val serif = FontFamily.Monospace
+        val ui = FontFamily.Cursive
+        assertEquals(serif, resolveFontFamily(FontFamily.Serif, ui, serif))
+        assertEquals(FontFamily.Serif, resolveFontFamily(FontFamily.Serif, ui, null), "没有宋体时回退系统 Serif")
+        assertEquals(ui, resolveFontFamily(null, ui, serif), "普通样式仍用界面字体")
     }
 
     @Test

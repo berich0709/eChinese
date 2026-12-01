@@ -49,6 +49,9 @@ object EIcons {
     val Spark: ImageVector get() = IconSpark
     val Wa: ImageVector get() = IconWa
     val ToneGrid: ImageVector get() = IconToneGrid
+    val Search: ImageVector get() = IconSearch
+    val Compass: ImageVector get() = IconCompass
+    val Gear: ImageVector get() = IconGear
 
     val All: List<ImageVector> by lazy {
         listOf(
@@ -95,6 +98,9 @@ object EIcons {
             Wa,
             Line,
             ToneGrid,
+            Search,
+            Compass,
+            Gear,
         )
     }
 }

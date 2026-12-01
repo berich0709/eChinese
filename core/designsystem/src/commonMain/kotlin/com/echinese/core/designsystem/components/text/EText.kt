@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +52,32 @@ object TextStyles {
 @Composable
 fun EText(
     text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = TextStyles.Body,
+    color: Color = defaultTextColor(style, LocalTokens.current.colors),
+    align: TextAlign? = null,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style = style.copy(
+            color = color,
+            textAlign = align ?: TextAlign.Unspecified,
+            fontFamily = resolveFontFamily(style.fontFamily, LocalUiFont.current, LocalSerifFont.current),
+        ),
+        maxLines = maxLines,
+        overflow = if (maxLines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis,
+    )
+}
+
+/**
+ * 富文本重载（Z-1）：AI 课文的新词金线等局部样式用 [AnnotatedString]；
+ * 字体解析、默认颜色、行数截断与字符串版本完全一致，局部 SpanStyle 的颜色优先于默认颜色。
+ */
+@Composable
+fun EText(
+    text: AnnotatedString,
     modifier: Modifier = Modifier,
     style: TextStyle = TextStyles.Body,
     color: Color = defaultTextColor(style, LocalTokens.current.colors),

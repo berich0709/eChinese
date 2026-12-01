@@ -130,6 +130,17 @@ class AiScenarioTest {
         assertTrue(correction.correction.note!!.contains("量词"))
     }
 
+    @Test
+    fun 纠正说明按讲解语言给印尼语英语中文() = runTest {
+        val notes = listOf(Langs.ID, Langs.EN, Langs.ZH).associateWith { lang ->
+            val chunks = newService().reply(listOf(userMsg("我要茶")), ctx(lang, scenarioId = "u2")).toList()
+            assertIs<AiChunk.Correction>(chunks.first()).correction.note.orEmpty()
+        }
+        assertTrue(notes.getValue(Langs.ID).startsWith("Tambahkan kata penggolong"), notes.getValue(Langs.ID))
+        assertTrue(notes.getValue(Langs.EN).startsWith("Add a measure word"), notes.getValue(Langs.EN))
+        assertTrue(notes.getValue(Langs.ZH).contains("量词"), notes.getValue(Langs.ZH))
+    }
+
     private fun newService(): MockAiService = MockAiService(MutableStateFlow(true), FakeClock())
 
     private fun ctx(lang: String = Langs.ID, scenarioId: String? = null): AiContext =

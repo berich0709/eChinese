@@ -111,13 +111,13 @@ private fun SectionSteps(sections: List<LessonSectionUi>, modifier: Modifier = M
 
 /**
  * 一个单元（原型 .unit）：单元头下面横线，课行之间细线。
- * 单元头右侧是「第 2 单元 · 2 / 3」；大纲没有单元测验（testOutPaperId 为空）时补「单元测验未开放」。
+ * 单元头右侧是本单元进度「已学 1 / 3 课」；大纲没有单元测验（testOutPaperId 为空）时补「单元测验未开放」。
  */
 @Composable
-internal fun UnitSection(courseId: String, unit: UnitCardUi, unitCount: Int, nav: Navigator) {
+internal fun UnitSection(courseId: String, unit: UnitCardUi, nav: Navigator) {
     val t = LocalTokens.current
     Column(Modifier.fillMaxWidth()) {
-        UnitHeader(unit = unit, unitCount = unitCount)
+        UnitHeader(unit = unit)
         unit.lessons.forEach { lesson ->
             LessonRow(courseId = courseId, lesson = lesson, nav = nav)
         }
@@ -125,7 +125,7 @@ internal fun UnitSection(courseId: String, unit: UnitCardUi, unitCount: Int, nav
 }
 
 @Composable
-private fun UnitHeader(unit: UnitCardUi, unitCount: Int) {
+private fun UnitHeader(unit: UnitCardUi) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     Column(Modifier.fillMaxWidth()) {
@@ -142,7 +142,7 @@ private fun UnitHeader(unit: UnitCardUi, unitCount: Int) {
                 maxLines = 1,
             )
             EText(
-                text = unitMeta(unit = unit, unitCount = unitCount, strings = s),
+                text = unitMeta(unit = unit, strings = s),
                 style = TextStyles.Small,
                 color = t.colors.muted,
                 maxLines = 1,
@@ -152,16 +152,15 @@ private fun UnitHeader(unit: UnitCardUi, unitCount: Int) {
     }
 }
 
-/** 单元头的右侧文字；单元测验没开放时显示原因，开放时只显示单元序号。 */
-internal fun unitMeta(unit: UnitCardUi, unitCount: Int, strings: Strings): String = if (unit.unitTestOpen) {
-    strings.format("learn.study.unit.number", unit.order, unitCount)
-} else {
-    strings.format(
-        "learn.study.unit.meta",
-        unit.order,
-        unitCount,
-        strings["learn.study.unit.test_closed"],
-    )
+/** 单元头的右侧文字：本单元「已学 n / m 课」；单元测验没开放时补原因。 */
+internal fun unitMeta(unit: UnitCardUi, strings: Strings): String {
+    val done = unit.lessons.count { it.state == LessonStatus.DONE }
+    val progress = strings.format("learn.study.unit.number", done, unit.lessons.size)
+    return if (unit.unitTestOpen) {
+        progress
+    } else {
+        strings.format("learn.study.unit.meta", progress, strings["learn.study.unit.test_closed"])
+    }
 }
 
 /** 一课一行（原型 .ls）：左侧状态圆点（完成打勾 / 当前朱红 / 未解锁），中间课名与副行，当前课右侧「进行中」。 */

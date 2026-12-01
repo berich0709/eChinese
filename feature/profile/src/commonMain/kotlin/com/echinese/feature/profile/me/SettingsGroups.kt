@@ -245,18 +245,35 @@ internal fun AccountGroup(
 }
 
 /**
- * 关于与帮助组：联系老师（support 有渠道才显示）、隐私政策 / 用户协议（AppConfig.support 没有链接字段，
- * 按任务卡「没有就隐藏」整行不渲染）、版本号。
+ * 关于与帮助组：联系老师（support 有渠道才显示）、隐私政策 / 用户协议（SupportContact 有地址才显示，
+ * 用平台 links 打开）、版本号。
  */
 @Composable
-internal fun AboutGroup(state: SettingsUiState, onOpen: (SettingsSheet) -> Unit) {
+internal fun AboutGroup(
+    state: SettingsUiState,
+    onOpen: (SettingsSheet) -> Unit,
+    onOpenUrl: (String) -> Unit,
+) {
     val s = LocalStrings.current
+    val support = state.config.support
     SettingsGroup(title = s["profile.settings.group.about"]) {
-        if (state.config.support.any) {
+        if (support.any) {
             SettingsRow(
                 label = s["profile.me.row.contact"],
-                value = contactValue(state.config.support, s),
+                value = contactValue(support, s),
                 onClick = { onOpen(SettingsSheet.Contact) },
+            )
+        }
+        support.privacyUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            SettingsRow(
+                label = s["profile.settings.about.privacy"],
+                onClick = { onOpenUrl(url) },
+            )
+        }
+        support.termsUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            SettingsRow(
+                label = s["profile.settings.about.terms"],
+                onClick = { onOpenUrl(url) },
             )
         }
         SettingsRow(

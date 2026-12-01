@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.sp
+import com.echinese.core.designsystem.components.button.IconButton
 import com.echinese.core.designsystem.components.shelf.BookCover
 import com.echinese.core.designsystem.components.shelf.DeskCard
 import com.echinese.core.designsystem.components.shelf.ShelfRow
@@ -22,6 +23,7 @@ import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalExplainLang
 import com.echinese.core.designsystem.i18n.LocalStrings
+import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.studyroom.ShelfKind
 
@@ -39,6 +41,7 @@ internal fun StudyRoomScreen(
     onBook: (String) -> Unit,
     onDesk: (DeskTarget) -> Unit,
     onToggleShelf: (ShelfKind) -> Unit,
+    onSearch: () -> Unit = {},
 ) {
     val t = LocalTokens.current
     Column(
@@ -47,7 +50,7 @@ internal fun StudyRoomScreen(
             .background(t.colors.bg)
             .statusBarsPadding(),
     ) {
-        StudyRoomTopBar()
+        StudyRoomTopBar(onSearch = onSearch)
         if (!state.loaded) return@Column
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -70,9 +73,9 @@ internal fun StudyRoomScreen(
     }
 }
 
-/** 页头：原型 .top 的「书房」（宋体 22dp 特粗）。 */
+/** 页头：原型 .top 的「书房」（宋体 22dp 特粗）+ 右上搜索（打开资料层的词典书）。 */
 @Composable
-private fun StudyRoomTopBar() {
+private fun StudyRoomTopBar(onSearch: () -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     Row(
@@ -81,9 +84,15 @@ private fun StudyRoomTopBar() {
     ) {
         EText(
             text = s["studyroom.title"],
+            modifier = Modifier.weight(1f),
             style = TitleStyle,
             color = t.colors.ink,
             maxLines = 1,
+        )
+        IconButton(
+            icon = EIcons.Search,
+            contentDescription = s["ds.search"],
+            onClick = onSearch,
         )
     }
 }

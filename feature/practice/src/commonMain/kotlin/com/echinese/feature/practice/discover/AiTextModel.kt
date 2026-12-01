@@ -1,6 +1,5 @@
 package com.echinese.feature.practice.discover
 
-import com.echinese.core.data.ai.MockReadingTexts
 import com.echinese.core.data.api.AiService
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
@@ -28,7 +27,7 @@ import kotlinx.coroutines.flow.first
  * AI 课文页（docs/sop/19 第 06 节第 3 张图）的状态与取数。
  *
  * 进入页面时从 repos 取「学过的词」（knowledgeStates 里 reps > 0 的 word 考点 → 考纲里的汉字），
- * 交给 AiService.readingText 按目标级别生成一篇；返回 null 时退到 Mock 内置的第一篇精选课文。
+ * 交给 AiService.readingText 按目标级别生成一篇；返回 null 时退到 AiService.curatedTexts 的第一篇精选课文。
  * 页面只读 AiTextUiState：朗读 / 跟读 / 拼音 / 句子展开 / 读后题都通过回调改状态，判分在本地完成。
  */
 
@@ -96,10 +95,11 @@ internal class AiTextModel(
         val known = knownWords()
         val text = loadAiTextOrNull { ai.readingText(context(level, lang), known) }
         _state.value = if (text == null) {
+            val featured = loadAiTextOrNull { ai.curatedTexts(context(level, lang)) }.orEmpty().firstOrNull()
             AiTextUiState(
                 loaded = true,
                 needsNetwork = true,
-                featured = MockReadingTexts.featured(lang, known),
+                featured = featured,
                 level = level,
                 lang = lang,
                 knownWords = known,

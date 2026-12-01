@@ -15,7 +15,7 @@ class IconSetTest {
         "Learn", "Practice", "Exam", "Class", "Me", "Qr", "Download", "Globe", "Palette",
         "Bell", "Logout", "Key", "Clock", "Grid", "Mail", "Building", "Target", "Cards",
         "Headph", "Pen", "Tone", "Flag", "Wifi", "Pause", "Sync", "Speaker", "Star",
-        "Flame", "Bolt", "Spark", "Wa", "ToneGrid",
+        "Flame", "Bolt", "Spark", "Wa", "ToneGrid", "Search", "Compass", "Gear",
     )
 
     /** 原型之外、按需求池 18 新增的渠道品牌图标（Z-14）。 */

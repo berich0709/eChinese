@@ -64,22 +64,31 @@ class StudyRoomDomainTest {
     }
 
     @Test
-    fun 书桌推荐_有到期或错题时先复习去重后的题数() {
-        assertEquals(DeskTarget.Review(3), deskTarget(reviewCount = 3, purpose = Purpose.EXAM, level = 3))
-        assertEquals(DeskTarget.Review(1), deskTarget(reviewCount = 1, purpose = Purpose.WORK, level = 2))
-        assertEquals(DeskTarget.Review(2), deskTarget(reviewCount = 2, purpose = Purpose.HERITAGE, level = 1))
+    fun 书桌推荐_有到期题时先复习到期和错题的总数() {
+        assertEquals(DeskTarget.Review(3), deskTarget(dueIds = setOf("a", "b", "c"), wrongIds = emptySet(), purpose = Purpose.EXAM, level = 3))
+        assertEquals(DeskTarget.Review(2), deskTarget(dueIds = setOf("a"), wrongIds = setOf("b"), purpose = Purpose.WORK, level = 2))
+        assertEquals(DeskTarget.Review(3), deskTarget(dueIds = setOf("a"), wrongIds = setOf("b", "c"), purpose = Purpose.HERITAGE, level = 1))
+    }
+
+    @Test
+    fun 书桌推荐_只有错题时跳错题复习而不是到期() {
+        assertEquals(
+            DeskTarget.Review(2, REVIEW_SOURCE_WRONG),
+            deskTarget(dueIds = emptySet(), wrongIds = setOf("a", "b"), purpose = Purpose.EXAM, level = 3),
+        )
+        assertEquals(Route.ReviewRoute("wrong"), DeskTarget.Review(2, REVIEW_SOURCE_WRONG).route())
     }
 
     @Test
     fun 书桌推荐_没有复习题时考级目的给最弱题型的专项() {
-        assertEquals(DeskTarget.Drills(3), deskTarget(reviewCount = 0, purpose = Purpose.EXAM, level = 3))
-        assertEquals(DeskTarget.Drills(1), deskTarget(reviewCount = 0, purpose = Purpose.EXAM, level = 1))
+        assertEquals(DeskTarget.Drills(3), deskTarget(dueIds = emptySet(), wrongIds = emptySet(), purpose = Purpose.EXAM, level = 3))
+        assertEquals(DeskTarget.Drills(1), deskTarget(dueIds = emptySet(), wrongIds = emptySet(), purpose = Purpose.EXAM, level = 1))
     }
 
     @Test
     fun 书桌推荐_没有复习题的其他目的打开生词本() {
-        assertEquals(DeskTarget.Book("words"), deskTarget(reviewCount = 0, purpose = Purpose.WORK, level = 3))
-        assertEquals(DeskTarget.Book("words"), deskTarget(reviewCount = 0, purpose = Purpose.HERITAGE, level = 3))
+        assertEquals(DeskTarget.Book("words"), deskTarget(dueIds = emptySet(), wrongIds = emptySet(), purpose = Purpose.WORK, level = 3))
+        assertEquals(DeskTarget.Book("words"), deskTarget(dueIds = emptySet(), wrongIds = emptySet(), purpose = Purpose.HERITAGE, level = 3))
     }
 
     @Test

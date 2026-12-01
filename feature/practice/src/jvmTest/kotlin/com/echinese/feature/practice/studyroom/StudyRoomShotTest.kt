@@ -70,9 +70,9 @@ class StudyRoomShotTest {
             }
         }
         waitForIdle()
-        onAllNodesWithText("Buku kosakata").assertCountEquals(2)
+        onAllNodesWithText("Buku kosakata").assertCountEquals(1)
         onNodeWithText("HSK 3").assertExists()
-        onNodeWithText("Belum dipelajari").assertExists()
+        onNodeWithText("Kurang lancar").assertExists()
         onNodeWithText("Pelajaran 1 sudah dipelajari").assertExists()
         onNodeWithText("LATIHAN · 5").assertExists()
         onRoot().captureRoboImage("build/outputs/roborazzi/studyroom_book_words.png")
@@ -91,7 +91,7 @@ class StudyRoomShotTest {
             }
         }
         waitForIdle()
-        onAllNodesWithText("Buku salah").assertCountEquals(2)
+        onAllNodesWithText("Buku salah").assertCountEquals(1)
         onNodeWithText("3 soal salah · 3 perlu diulang").assertExists()
         onNodeWithText("Pelajaran 3 sudah dipelajari").assertExists()
         onNodeWithText("Akan dipelajari di pelajaran 5").assertExists()

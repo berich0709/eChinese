@@ -50,7 +50,8 @@ class BooksShotTest {
         }
         waitForIdle()
         onAllNodesWithText("Latihan tipe soal").assertCountEquals(1)
-        onNodeWithText("Tipe soal").assertExists()
+        // 小封面只显示书名首两字（Z-1）：Tipe soal → Ti。
+        onNodeWithText("Ti").assertExists()
         onNodeWithText("Mendengar").assertExists()
         onNodeWithText("Menulis").performClick()
         waitForIdle()
@@ -74,7 +75,8 @@ class BooksShotTest {
         }
         waitForIdle()
         onAllNodesWithText("Ujian simulasi").assertCountEquals(1)
-        onNodeWithText("Ujian").assertExists()
+        // 小封面只显示书名首两字（Z-1）：Ujian → Uj。
+        onNodeWithText("Uj").assertExists()
         onNodeWithText("Perkiraan 142 / 300").assertExists()
         onNodeWithText("3 set · tertinggi 138").assertExists()
         onNodeWithText("Terakhir 138 poin · 85 menit").assertExists()

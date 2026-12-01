@@ -211,9 +211,10 @@ private fun DrillsEmpty(modifier: Modifier = Modifier) {
 internal fun drillQtypeMeta(qtype: DrillQtypeUi, strings: Strings): String {
     val count = qtype.itemCount
     val percent = qtype.ratePercent
-    return if (percent == null) {
-        strings.format("exam.prep.drill_qtype_untrained", count)
-    } else {
-        strings.format("exam.prep.drill_qtype_meta", count, percent)
+    return when {
+        // 题数为 0 时没有可练的题，正确率再高也没有意义：只显示题数（Z-1）。
+        count <= 0 -> strings.format("exam.prep.drill_qtype_count", count)
+        percent == null -> strings.format("exam.prep.drill_qtype_untrained", count)
+        else -> strings.format("exam.prep.drill_qtype_meta", count, percent)
     }
 }

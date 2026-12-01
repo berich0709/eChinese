@@ -14,6 +14,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ai.AiScenario
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
+import com.echinese.feature.practice.studyroom.DICTIONARY_BOOK_ID
 import kotlinx.coroutines.launch
 
 /**
@@ -25,7 +26,7 @@ import kotlinx.coroutines.launch
  * - 情景对话 → 底部面板，点一条进 thread = scenario/<id>，并带上 scenarioId；
  * - AI 课文 → [Route.AiTextRoute]（页面在 C-2，本卡只导航）；内容卡片 → [Route.ExploreItemRoute]。
  *
- * 图标用 [EIcons.Spark]：图标集里没有「指南针」图标（原型 #i-explore），探索以 AI 为主，用 Spark 语义最接近。
+ * 图标用 [EIcons.Compass]（原型 #i-explore）；页头右上搜索打开书房的词典书。
  */
 class ExploreTab(
     private val repos: Repositories,
@@ -37,7 +38,7 @@ class ExploreTab(
     @Composable
     override fun Icon(selected: Boolean) {
         val colors = LocalTokens.current.colors
-        EIcon(EIcons.Spark, if (selected) colors.brand else colors.muted)
+        EIcon(EIcons.Compass, if (selected) colors.brand else colors.muted)
     }
 
     @Composable
@@ -57,6 +58,7 @@ class ExploreTab(
             onAsk = { nav.go(Route.AiChatRoute(thread = THREAD_ASK)) },
             onAiText = { nav.go(Route.AiTextRoute()) },
             onItem = { itemId -> nav.go(Route.ExploreItemRoute(itemId)) },
+            onSearch = { nav.go(Route.BookRoute(DICTIONARY_BOOK_ID)) },
         )
     }
 

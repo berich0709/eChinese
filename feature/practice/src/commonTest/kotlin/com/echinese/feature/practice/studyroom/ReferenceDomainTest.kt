@@ -59,6 +59,14 @@ class ReferenceDomainTest {
     }
 
     @Test
+    fun 同形的字和词各一行时都带字词标签() {
+        val rows = dictionaryView(points, states, lessons, query = "菜", selectedLevel = null, preferredLevel = 3).rows
+        assertEquals(DICTIONARY_TAG_CHAR, rows.first { it.id == "C-1" }.tagKey)
+        assertEquals(DICTIONARY_TAG_WORD, rows.first { it.id == "W-1" }.tagKey)
+        assertNull(rows.first { it.id == "W-6" }.tagKey, "菜单只作为词出现，不加字 / 词标签")
+    }
+
+    @Test
     fun 词典有搜索词时跨级别并隐藏级别章节() {
         val view = dictionaryView(points, states, lessons, query = "cai", selectedLevel = 1, preferredLevel = 3)
         assertEquals(4, view.rows.size)

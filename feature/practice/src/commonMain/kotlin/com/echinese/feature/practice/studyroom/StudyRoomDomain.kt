@@ -75,8 +75,8 @@ internal fun coverTone(tone: String): CoverTone = when (tone.lowercase()) {
 
 /** 书桌推荐的去处（本卡只实现这三种，不认识的配置不会出现在这里）。 */
 internal sealed interface DeskTarget {
-    /** 复习到期 + 错题的题组（[count] = 去重后的题数）。 */
-    data class Review(val count: Int) : DeskTarget
+    /** 复习题组（[count] = 去重后的题数）；[source] 是到期（due）还是只有错题（wrong）。 */
+    data class Review(val count: Int, val source: String = REVIEW_SOURCE_DUE) : DeskTarget
 
     /** 最弱题型的专项练习；级别 = 目标级别（没有目标时为当前课程级别）。 */
     data class Drills(val level: Int) : DeskTarget
@@ -87,13 +87,17 @@ internal sealed interface DeskTarget {
 
 /**
  * 书桌推荐（本地兜底，后端以后下发 `desk.recommend`）：
- * 到期 + 错题 > 0 → 「复习 n 题」；否则学习目的为考级 → 最弱题型的专项；否则打开生词本。
- * 与学习页单元末尾的复习节点同一口径：n = 到期与错题去重后的题数。
+ * 有到期题 → 「复习 n 题」（due）；只有错题 → 复习错题（wrong）；都没有时考级目的 → 最弱题型专项，
+ * 否则打开生词本。与学习页单元末尾的复习节点同一口径：n = 到期与错题去重后的题数。
  */
-internal fun deskTarget(reviewCount: Int, purpose: String, level: Int): DeskTarget = when {
-    reviewCount > 0 -> DeskTarget.Review(reviewCount)
-    purpose == Purpose.EXAM -> DeskTarget.Drills(level)
-    else -> DeskTarget.Book(WORDS_BOOK_ID)
+internal fun deskTarget(dueIds: Set<String>, wrongIds: Set<String>, purpose: String, level: Int): DeskTarget {
+    val reviewCount = (dueIds + wrongIds).size
+    return when {
+        dueIds.isNotEmpty() -> DeskTarget.Review(reviewCount, REVIEW_SOURCE_DUE)
+        wrongIds.isNotEmpty() -> DeskTarget.Review(reviewCount, REVIEW_SOURCE_WRONG)
+        purpose == Purpose.EXAM -> DeskTarget.Drills(level)
+        else -> DeskTarget.Book(WORDS_BOOK_ID)
+    }
 }
 
 /** 当前学习目的：目标的主目的；没有目标时按考级处理（与知识库 / 课程选择一致）。 */
@@ -163,6 +167,8 @@ internal data class BookRowData(
     val mastery: Double = 0.0,
     val mastered: Boolean = false,
     val meta: String? = null,
+    /** 行尾小标签的文案键（词典里同形的字 / 词）；为 null 不显示。 */
+    val tagKey: String? = null,
 ) {
     /** 薄弱：还没掌握且低于薄弱线（原型里实心点用朱红）。 */
     val weak: Boolean get() = !mastered && mastery < WEAK_LIMIT

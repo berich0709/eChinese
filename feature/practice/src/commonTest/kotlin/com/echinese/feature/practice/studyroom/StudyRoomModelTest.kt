@@ -65,6 +65,13 @@ class StudyRoomModelTest {
     }
 
     @Test
+    fun 只有错题没有到期题时推荐错题复习() {
+        val repos = studyRoomRepositories()
+        val state = model(repos, review = FakeReviewItems(due = emptyList(), wrong = listOf("it-1", "it-2"))).loaded()
+        assertEquals(DeskTarget.Review(2, REVIEW_SOURCE_WRONG), state.desk?.target)
+    }
+
+    @Test
     fun 没有复习题时考级目的推荐最弱题型的专项() {
         val repos = studyRoomRepositories()
         val state = model(repos, review = FakeReviewItems(due = emptyList(), wrong = emptyList())).loaded()

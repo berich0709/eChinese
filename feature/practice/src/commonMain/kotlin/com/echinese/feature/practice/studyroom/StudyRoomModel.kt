@@ -103,8 +103,7 @@ internal class StudyRoomModel(
         }
         val due = loadStudyRoomOrNull { reviewItems.itemIds(REVIEW_SOURCE_DUE) }.orEmpty()
         val wrong = loadStudyRoomOrNull { reviewItems.itemIds(REVIEW_SOURCE_WRONG) }.orEmpty()
-        val reviewCount = (due + wrong).distinct().size
-        val target = deskTarget(reviewCount, purpose, level)
+        val target = deskTarget(due.toSet(), wrong.toSet(), purpose, level)
         return StudyRoomUiState(
             loaded = true,
             desk = DeskUi(

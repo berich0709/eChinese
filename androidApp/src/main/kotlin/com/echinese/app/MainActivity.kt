@@ -39,6 +39,8 @@ import com.echinese.shell.App
 import com.echinese.shell.AppGraph
 import com.echinese.shell.DataSourceMode
 import com.echinese.shell.nav.NavState
+import com.echinese.shell.nav.restoreFromJson
+import com.echinese.shell.nav.saveToJson
 
 class MainActivity : ComponentActivity() {
     // 音频 / 录音 / 音效 / 震动 / 时钟用 Android 系统能力实现；其余平台服务暂时仍用假实现（C-06 的契约）。
@@ -112,6 +114,14 @@ class MainActivity : ComponentActivity() {
         Font(R.font.nunito_800, FontWeight.Black),
     )
 
+    // 宋体（Noto Serif SC 子集，OFL）：标题 / 课名 / 汉字。半粗一份，特粗一份按字重复用。
+    private val serifFont = FontFamily(
+        Font(R.font.noto_serif_sc_semibold, FontWeight.SemiBold),
+        Font(R.font.noto_serif_sc_black, FontWeight.Bold),
+        Font(R.font.noto_serif_sc_black, FontWeight.ExtraBold),
+        Font(R.font.noto_serif_sc_black, FontWeight.Black),
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -129,6 +139,8 @@ class MainActivity : ComponentActivity() {
         crashReporter.breadcrumb("MainActivity.onCreate")
         soundsDelegate.value
         hapticsDelegate.value
+        // Z-1：Activity 重建（旋转 / 进程恢复）后回到上次停留的二级页；快照里的 currentTab 一起恢复。
+        graph.nav.restoreFromJson(savedInstanceState?.getString(NAV_STATE_KEY))
         // 返回规则在 NavState 里（二级页 → 上一级，其他 Tab → 学习，学习根页 → 退出）
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -161,10 +173,15 @@ class MainActivity : ComponentActivity() {
                 FeedbackCues(sounds, haptics, settings.soundOn, settings.hapticsOn)
             }
             CompositionLocalProvider(LocalProfileDebugInfo provides debugInfo, LocalFeedbackCues provides cues) {
-                App(graph, fontFamily = uiFont)
+                App(graph, fontFamily = uiFont, serifFontFamily = serifFont)
             }
         }
         openLearnIfRequested(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(NAV_STATE_KEY, graph.nav.saveToJson())
+        super.onSaveInstanceState(outState)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -194,5 +211,10 @@ class MainActivity : ComponentActivity() {
         if (deviceDelegate.isInitialized()) device.close()
         if (soundsDelegate.isInitialized()) sounds.release()
         super.onDestroy()
+    }
+
+    private companion object {
+        /** savedInstanceState 里导航快照的键。 */
+        const val NAV_STATE_KEY = "echinese.nav.state"
     }
 }

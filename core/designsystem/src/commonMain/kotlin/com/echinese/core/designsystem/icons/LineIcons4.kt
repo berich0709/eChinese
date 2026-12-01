@@ -120,3 +120,36 @@ internal val IconEyeOff: ImageVector by lazy {
         svgStroke("M4 4l16 16")
     }
 }
+
+/** 搜索（原型 #i-search）：放大镜。 */
+internal val IconSearch: ImageVector by lazy {
+    icon("Search") {
+        svgStroke("M11 4.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z")
+        svgStroke("M16 16l4.5 4.5")
+    }
+}
+
+/** 探索（原型 #i-explore）：指南针外圈 + 指针。 */
+internal val IconCompass: ImageVector by lazy {
+    icon("Compass") {
+        svgStroke("M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z")
+        svgStroke("M15.5 8.5l-2 5-5 2 2-5z")
+    }
+}
+
+/** 设置（Z-1 新增）：齿轮外轮廓 + 中心圆。 */
+internal val IconGear: ImageVector by lazy {
+    icon("Gear") {
+        svgStroke(
+            "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0" +
+                "l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51" +
+                "a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08" +
+                "a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18" +
+                "a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39" +
+                "a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09" +
+                "a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25" +
+                "a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z",
+        )
+        svgStroke("M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z")
+    }
+}

@@ -202,6 +202,10 @@ internal data class DictionaryView(
     val showLevels: Boolean get() = query.isBlank()
 }
 
+/** 词典行尾的字 / 词标签文案键（同形的字和词各出现一行时）。 */
+internal const val DICTIONARY_TAG_WORD = "studyroom.dictionary.tag.word"
+internal const val DICTIONARY_TAG_CHAR = "studyroom.dictionary.tag.char"
+
 /** 词典的整页计算：空搜索只看当前级别，有搜索词时跨级别查全部词和字。 */
 internal fun dictionaryView(
     points: List<KnowledgePoint>,
@@ -220,10 +224,22 @@ internal fun dictionaryView(
         else -> levels.firstOrNull() ?: 0
     }
     val shown = if (query.isBlank()) entries.filter { it.level == level } else entries
+    // 同一个汉字（词）既作为字、又作为词出现时，两行都加「字 / 词」标签。
+    val hasChar = shown.filter { it.point is KnowledgePoint.Char }.map { it.hanzi }.toSet()
+    val hasWord = shown.filter { it.point is KnowledgePoint.Word }.map { it.hanzi }.toSet()
     return DictionaryView(
         levels = levels,
         level = level,
-        rows = shown.mapNotNull { entry -> bookRow(entry.point, states[entry.point.id], lessons) },
+        rows = shown.mapNotNull { entry ->
+            val row = bookRow(entry.point, states[entry.point.id], lessons) ?: return@mapNotNull null
+            row.copy(
+                tagKey = when {
+                    entry.point is KnowledgePoint.Char && entry.hanzi in hasWord -> DICTIONARY_TAG_CHAR
+                    entry.point is KnowledgePoint.Word && entry.hanzi in hasChar -> DICTIONARY_TAG_WORD
+                    else -> null
+                },
+            )
+        },
         totalWords = points.count { it is KnowledgePoint.Word },
         query = query,
     )

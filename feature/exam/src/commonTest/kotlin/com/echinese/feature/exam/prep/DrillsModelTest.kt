@@ -137,7 +137,7 @@ class DrillsModelTest {
 
         assertEquals("6 soal · 68%", drillQtypeMeta(trained, strings))
         assertEquals("1 soal · belum dilatih", drillQtypeMeta(untrained, strings))
-        assertEquals("0 soal · belum dilatih", drillQtypeMeta(noItems, strings))
+        assertEquals("0 soal", drillQtypeMeta(noItems, strings))
         assertEquals(68, trained.ratePercent)
         assertNull(untrained.ratePercent)
     }

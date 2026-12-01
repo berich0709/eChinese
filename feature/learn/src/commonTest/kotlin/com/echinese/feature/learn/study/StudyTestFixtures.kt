@@ -122,7 +122,7 @@ private fun testLesson(order: Int, title: LocalizedText): LessonOutline = Lesson
             "第 $order 课的情景对话。",
         )
     },
-    estMinutes = 20,
+    estMinutes = 21,
     sections = SectionKind.ALL.map { kind -> SectionOutline(kind = kind, itemCount = 2, estMinutes = 4) },
 )
 

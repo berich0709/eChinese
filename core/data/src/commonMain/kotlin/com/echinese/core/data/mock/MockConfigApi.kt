@@ -53,7 +53,11 @@ class MockConfigApi : ConfigApi {
         return base.copy(
             skins = base.skins + MOCK_SUNSET_SKIN_ID,
             skinThemes = listOf(MOCK_SUNSET_SKIN),
-            support = SupportContact(whatsapp = MOCK_SUPPORT_WHATSAPP),
+            support = SupportContact(
+                whatsapp = MOCK_SUPPORT_WHATSAPP,
+                privacyUrl = MOCK_PRIVACY_URL,
+                termsUrl = MOCK_TERMS_URL,
+            ),
         )
     }
 
@@ -68,6 +72,10 @@ class MockConfigApi : ConfigApi {
     companion object {
         /** 演示客服号码（国际区号写全）。 */
         const val MOCK_SUPPORT_WHATSAPP: String = "+6281234567890"
+
+        /** 演示用的隐私政策 / 用户协议地址（设置 → 关于与帮助）。 */
+        const val MOCK_PRIVACY_URL: String = "https://echinese.app/privacy"
+        const val MOCK_TERMS_URL: String = "https://echinese.app/terms"
 
         /** 演示用的「服务端皮肤」id：不在客户端内置列表里，由 [MOCK_SUNSET_SKIN] 定义。 */
         const val MOCK_SUNSET_SKIN_ID: String = "sunset"

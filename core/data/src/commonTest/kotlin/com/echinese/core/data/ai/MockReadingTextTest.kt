@@ -71,6 +71,15 @@ class MockReadingTextTest {
     }
 
     @Test
+    fun 精选课文按级别给且离线也能读() = runTest {
+        val service = MockAiService(MutableStateFlow(false), FakeClock())
+        val curated = service.curatedTexts(AiContext(lang = Langs.ID, hskLevel = "HSK 3"))
+
+        assertEquals(listOf("reading-hsk3-meal"), curated.map { it.id })
+        assertEquals(0, service.quota.value.used)
+    }
+
+    @Test
     fun featured是内置第一篇并可计算用过词数() = runTest {
         val text = MockReadingTexts.featured(Langs.ID, listOf("公园", "你好", "不存在"))
 

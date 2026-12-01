@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -72,14 +71,14 @@ private fun PassageSentence(
                 maxLines = 2,
             )
         }
-        BasicText(
+        EText(
             text = annotated,
             style = TextStyles.SerifSmall.copy(
                 fontSize = 19.sp,
                 lineHeight = 34.sp,
                 fontWeight = FontWeight.Normal,
-                color = t.colors.ink,
             ),
+            color = t.colors.ink,
         )
         if (expanded && sentence.translation.isNotBlank()) {
             EText(

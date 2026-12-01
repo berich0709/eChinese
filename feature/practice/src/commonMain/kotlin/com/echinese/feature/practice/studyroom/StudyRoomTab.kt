@@ -45,13 +45,14 @@ class StudyRoomTab(
             onBook = { bookId -> nav.go(Route.BookRoute(bookId)) },
             onDesk = { target -> nav.go(target.route()) },
             onToggleShelf = model::toggleShelf,
+            onSearch = { nav.go(Route.BookRoute(DICTIONARY_BOOK_ID)) },
         )
     }
 }
 
 /** 书桌推荐 → 路由：复习进复习页（到期），专项进分项练习，书进统一的书页。 */
 internal fun DeskTarget.route(): Route = when (this) {
-    is DeskTarget.Review -> Route.ReviewRoute(REVIEW_SOURCE_DUE)
+    is DeskTarget.Review -> Route.ReviewRoute(source)
     is DeskTarget.Drills -> Route.DrillsRoute(level)
     is DeskTarget.Book -> Route.BookRoute(bookId)
 }

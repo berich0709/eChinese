@@ -52,6 +52,8 @@ fun App(
     requireLogin: Boolean = graph.requireLogin,
     /** 界面字体（Android 壳从 res/font 提供圆体）；null 用系统字体（截图测试）。 */
     fontFamily: FontFamily? = null,
+    /** 宋体（标题、课名、汉字；Android 壳从 res/font 提供子集）；null 用系统 Serif。 */
+    serifFontFamily: FontFamily? = null,
 ) {
     val settings by graph.repos.settings.settings.collectAsState()
     val session by graph.repos.account.session.collectAsState()
@@ -156,7 +158,14 @@ fun App(
         // repos「我的」页的设置面板通过环境取同一份 repos.config（Plugins 注册行不能改）。
         LocalConfigRepository provides graph.repos.config,
     ) {
-        ETheme(tokens = Skins.resolve(settings.skinId, config.skinThemes), strings = strings, motion = motion, fontFamily = fontFamily, explainLang = settings.explainLang) {
+        ETheme(
+            tokens = Skins.resolve(settings.skinId, config.skinThemes),
+            strings = strings,
+            motion = motion,
+            fontFamily = fontFamily,
+            serifFontFamily = serifFontFamily,
+            explainLang = settings.explainLang,
+        ) {
             Box(Modifier.fillMaxSize()) {
                 when {
                     showWelcome -> welcomeEntry!!.Content(Route.WelcomeRoute, welcomeNav)

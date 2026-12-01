@@ -1,5 +1,6 @@
 package com.echinese.feature.practice.discover
 
+import com.echinese.core.data.ai.MockReadingTexts
 import com.echinese.core.data.api.AiService
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
@@ -47,7 +48,10 @@ internal fun aiTextUserSettings(): UserSettings =
 internal data class ReadingCall(val context: AiContext, val knownWords: List<String>)
 
 /** 按顺序返回给定课文；用完后一直返回最后一篇（null 表示离线 / 失败）。 */
-internal class FakeReadingAiService(private val texts: List<AiText?>) : AiService {
+internal class FakeReadingAiService(
+    private val texts: List<AiText?>,
+    private val curated: List<AiText> = listOf(MockReadingTexts.forLevel(1, Langs.ID)),
+) : AiService {
     override val quota: StateFlow<AiQuota> = MutableStateFlow(AiQuota())
     val readingCalls: MutableList<ReadingCall> = mutableListOf()
     private var next = 0
@@ -58,6 +62,8 @@ internal class FakeReadingAiService(private val texts: List<AiText?>) : AiServic
         next += 1
         return text
     }
+
+    override suspend fun curatedTexts(context: AiContext): List<AiText> = curated
 
     override fun reply(history: List<AiMessage>, context: AiContext): Flow<AiChunk> = flowOf(AiChunk.Done)
 

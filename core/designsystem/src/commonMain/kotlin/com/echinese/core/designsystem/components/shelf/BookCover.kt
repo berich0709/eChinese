@@ -74,6 +74,9 @@ private val RibbonHeight = 26.dp
 private val RibbonEndInset = 9.dp
 private const val RibbonNotch = 0.78f
 
+/** 书名要避开的书签宽度（书签本体 + 右边距 - 列已有的右内边距）。 */
+private val RibbonTitleClearance = RibbonWidth + RibbonEndInset - BookPaddingEnd
+
 /**
  * 一本书的封面（原型 .book）：3:4、左侧书脊阴影、右上金色书签、底部细进度条。
  * 书名的换行由数据决定（如「HSK 3\n考纲」），最多两行；说明最多两行。
@@ -127,7 +130,14 @@ fun BookCover(
                 ),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            EText(title, style = BookTitleStyle, color = c.onCover, maxLines = 2)
+            EText(
+                text = title,
+                // 书签在右上角：书名右侧让出书签宽度，长书名不会被金色书签压住。
+                modifier = Modifier.padding(end = if (bookmark) RibbonTitleClearance else 0.dp),
+                style = BookTitleStyle,
+                color = c.onCover,
+                maxLines = 2,
+            )
             Column(verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
                 if (caption != null) {
                     EText(caption, style = BookCaptionStyle, color = c.onCover.copy(alpha = CAPTION_ALPHA), maxLines = 2)

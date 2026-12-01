@@ -43,11 +43,44 @@ class DbSettingsRepository(
     }
 
     private fun load(): UserSettings {
-        val raw = db.kvQueries.get(KEY).executeAsOneOrNull() ?: return firstRun
-        return runCatching { EJson.decodeFromString(UserSettings.serializer(), raw) }.getOrDefault(firstRun)
+        val raw = db.kvQueries.get(KEY).executeAsOneOrNull()
+        if (raw == null) {
+            // 新用户：写迁移标记，之后自己选回旧皮肤不会再被改。
+            markSkinMigrated()
+            return firstRun
+        }
+        val loaded = runCatching { EJson.decodeFromString(UserSettings.serializer(), raw) }.getOrDefault(firstRun)
+        return migrateOldSkin(loaded)
+    }
+
+    /**
+     * 产品设计 v1 换纸墨（Z-1）：老用户本机保存的 jade / sky / batik 一次性改成 paper。
+     * 迁移标记存在 kv 里，只做一次；之后用户自己改回旧皮肤不会再被改。
+     */
+    private fun migrateOldSkin(settings: UserSettings): UserSettings {
+        if (db.kvQueries.get(SKIN_MIGRATION_KEY).executeAsOneOrNull() != null) return settings
+        val migrated = if (settings.skinId in OLD_SKINS) settings.copy(skinId = MIGRATED_SKIN) else settings
+        if (migrated != settings) {
+            db.kvQueries.put(KEY, EJson.encodeToString(UserSettings.serializer(), migrated))
+        }
+        markSkinMigrated()
+        return migrated
+    }
+
+    private fun markSkinMigrated() {
+        db.kvQueries.put(SKIN_MIGRATION_KEY, "1")
     }
 
     private companion object {
         const val KEY = "settings"
+
+        /** 旧皮肤迁移标记：有值表示已经迁移过。 */
+        const val SKIN_MIGRATION_KEY = "settings.skinPaperMigrated"
+
+        /** 产品设计 v1 之前的旧皮肤。 */
+        val OLD_SKINS = setOf("jade", "sky", "batik")
+
+        /** 产品设计 v1 的默认纸墨皮肤。 */
+        const val MIGRATED_SKIN = "paper"
     }
 }

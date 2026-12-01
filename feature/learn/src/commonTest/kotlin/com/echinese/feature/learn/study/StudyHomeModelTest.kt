@@ -88,11 +88,11 @@ class StudyHomeModelTest {
             state = LessonStatus.IN_PROGRESS,
             current = true,
             sectionsDone = 2,
-            estMinutes = 20,
+            estMinutes = 21,
         )
         assertEquals("Sudah sampai bagian 2", lessonSubline(base, idStrings))
         assertEquals("Belum dimulai", lessonSubline(base.copy(sectionsDone = 0), idStrings))
-        assertEquals("20 menit", lessonSubline(base.copy(current = false, state = LessonStatus.AVAILABLE), idStrings))
+        assertEquals("21 menit", lessonSubline(base.copy(current = false, state = LessonStatus.AVAILABLE), idStrings))
         assertEquals(
             idStrings.format("learn.study.unit.done_on", idStrings.formatDate(1_795_000_000_000)),
             lessonSubline(
@@ -104,10 +104,18 @@ class StudyHomeModelTest {
     }
 
     @Test
-    fun 单元头显示单元序号与单元测验状态() {
-        val unit = UnitCardUi(unitId = "U-3-2", order = 2, title = LocalizedText.Empty)
-        assertEquals("2 / 3 · Ujian unit belum dibuka", unitMeta(unit, unitCount = 3, strings = idStrings))
-        assertEquals("2 / 3", unitMeta(unit.copy(unitTestOpen = true), unitCount = 3, strings = idStrings))
+    fun 单元头显示本单元已学课数与单元测验状态() {
+        val lessons = listOf(
+            UnitLessonUi("L-1", 1, LocalizedText.Empty, LessonStatus.DONE),
+            UnitLessonUi("L-2", 2, LocalizedText.Empty, LessonStatus.IN_PROGRESS),
+            UnitLessonUi("L-3", 3, LocalizedText.Empty, LessonStatus.AVAILABLE),
+        )
+        val unit = UnitCardUi(unitId = "U-3-2", order = 2, title = LocalizedText.Empty, lessons = lessons)
+        assertEquals(
+            "Sudah belajar 1 / 3 pelajaran · Ujian unit belum dibuka",
+            unitMeta(unit, strings = idStrings),
+        )
+        assertEquals("Sudah belajar 1 / 3 pelajaran", unitMeta(unit.copy(unitTestOpen = true), strings = idStrings))
     }
 
     @Test
@@ -137,7 +145,7 @@ class StudyHomeModelTest {
         assertEquals(5, state.today?.order)
         assertEquals("Memesan makanan", state.today?.title?.get(Langs.ID))
         assertEquals("Melihat menu dan memesan makanan serta minuman.", state.today?.scene?.get(Langs.ID))
-        assertEquals(20, state.today?.estMinutes)
+        assertEquals(21, state.today?.estMinutes)
         assertEquals(listOf(true, true, false, false, false), state.today?.sections?.map { it.done })
         assertEquals(listOf("U-3-2", "U-3-3"), state.units.map { it.unitId })
     }

@@ -67,6 +67,18 @@ class NavState(
 
     fun stack(tab: String): List<Route> = snapshot.stack(tab)
 
+    /**
+     * 从保存的快照恢复（Z-1：Activity 重建 / 进程恢复后回到上次停留的二级页）。
+     * [snapshot] 里的 currentTab 必须一起恢复，否则返回时会因为当前 Tab 是学习而直接退出。
+     */
+    fun restore(snapshot: NavSnapshot) {
+        val tab = snapshot.currentTab.ifBlank { initialTab }
+        _state.value = NavSnapshot(
+            currentTab = tab,
+            stacks = snapshot.stacks.filterValues { it.isNotEmpty() },
+        )
+    }
+
     override fun go(route: Route) {
         if (route is Route.TabRoute) {
             switchTab(route.tab)

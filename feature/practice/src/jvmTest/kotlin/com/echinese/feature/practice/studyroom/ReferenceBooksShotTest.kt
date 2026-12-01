@@ -47,7 +47,7 @@ class ReferenceBooksShotTest {
             }
         }
         waitForIdle()
-        onAllNodesWithText("Silabus HSK").assertCountEquals(2)
+        onAllNodesWithText("Silabus HSK").assertCountEquals(1)
         onNodeWithText("Kosakata").assertExists()
         onNodeWithText("Poin 7 · dikuasai 1 · lemah 6").assertExists()
         onNodeWithText("cài · sayur").assertExists()
@@ -78,7 +78,7 @@ class ReferenceBooksShotTest {
             }
         }
         waitForIdle()
-        onAllNodesWithText("Kamus").assertCountEquals(2)
+        onAllNodesWithText("Kamus").assertCountEquals(1)
         onNodeWithText("Kamus silabus · 9 kata").assertExists()
         onAllNodesWithText("菜").assertCountEquals(2)
         onNodeWithText("菜单").assertExists()
@@ -98,7 +98,7 @@ class ReferenceBooksShotTest {
             }
         }
         waitForIdle()
-        onAllNodesWithText("Tabel pinyin").assertCountEquals(2)
+        onAllNodesWithText("Tabel pinyin").assertCountEquals(1)
         onNodeWithText("Nada").assertExists()
         onNodeWithText("Inisial").assertExists()
         onNodeWithText("Final").assertExists()

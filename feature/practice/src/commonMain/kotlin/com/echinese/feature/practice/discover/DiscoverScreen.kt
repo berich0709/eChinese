@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.button.IconButton
 import com.echinese.core.designsystem.components.overlay.BottomSheet
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
@@ -54,11 +55,12 @@ internal fun DiscoverScreen(
     onAsk: () -> Unit,
     onAiText: () -> Unit,
     onItem: (String) -> Unit,
+    onSearch: () -> Unit = {},
 ) {
     val t = LocalTokens.current
     Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
-            DiscoverTopBar()
+            DiscoverTopBar(onSearch = onSearch)
             if (state.loaded) {
                 LazyColumn(
                     Modifier.weight(1f).fillMaxWidth(),
@@ -91,9 +93,9 @@ internal fun DiscoverScreen(
     }
 }
 
-/** 页头：原型 .top .t 的 22px 特粗宋体（图标集没有搜索图标，原型右上的搜索入口先不放）。 */
+/** 页头：原型 .top 的「探索」（22px 特粗宋体）+ 右上搜索（打开书房的词典书）。 */
 @Composable
-private fun DiscoverTopBar() {
+private fun DiscoverTopBar(onSearch: () -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     Row(
@@ -102,9 +104,15 @@ private fun DiscoverTopBar() {
     ) {
         EText(
             text = s["discover.title"],
+            modifier = Modifier.weight(1f),
             style = TextStyles.SerifDisplay.copy(fontSize = 22.sp, lineHeight = 28.sp),
             color = t.colors.ink,
             maxLines = 1,
+        )
+        IconButton(
+            icon = EIcons.Search,
+            contentDescription = s["ds.search"],
+            onClick = onSearch,
         )
     }
 }

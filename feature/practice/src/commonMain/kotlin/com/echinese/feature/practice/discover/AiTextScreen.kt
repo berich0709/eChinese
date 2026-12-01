@@ -40,8 +40,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
  * （新词金线，点句子显示拼音和翻译）、朗读全文 / 逐句跟读 / 显示拼音、读后练习与「换一篇」。
  *
  * 整页只读 [AiTextUiState]；返回、换一篇、朗读、展开句子、开始做题都只回调。
- * 正文用 BasicText + AnnotatedString 才能给新词单独描金线；designsystem 目前没有富文本组件
- * （EText 只接 String），样式仍全部来自 TextStyles 与 LocalTokens。
+ * 正文用 designsystem 的 EText(AnnotatedString) 画新词金线；样式仍全部来自 TextStyles 与 LocalTokens。
  */
 @Composable
 internal fun AiTextScreen(

@@ -212,7 +212,7 @@ private fun MeHeader(state: MeUiState, nav: Navigator) {
             }
         }
         IconButton(
-            icon = EIcons.Grid,
+            icon = EIcons.Gear,
             contentDescription = s["profile.me.row.settings"],
             onClick = { nav.go(Route.SettingsRoute) },
         )

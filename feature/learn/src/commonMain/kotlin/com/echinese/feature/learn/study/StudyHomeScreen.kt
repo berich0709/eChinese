@@ -117,7 +117,7 @@ private fun StudyHomeList(
         // 从当前单元开始列课：已学完的单元不再占首页空间，完整目录在 CourseRoute。
         state.units.forEach { unit ->
             item(key = "unit-${unit.unitId}") {
-                UnitSection(courseId = state.courseId, unit = unit, unitCount = state.unitCount, nav = nav)
+                UnitSection(courseId = state.courseId, unit = unit, nav = nav)
             }
         }
         // homeModules（问老师等）按 AppConfig.homeModules 的顺序排在课程表末尾；未注册的类型已丢掉。

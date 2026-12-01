@@ -32,6 +32,13 @@ class BookCoverTest {
     }
 
     @Test
+    fun 小封面只取书名首两字() {
+        assertEquals("错题", miniCoverTitle("错题本"))
+        assertEquals("Bu", miniCoverTitle("Buku salah"))
+        assertEquals("", miniCoverTitle("   "))
+    }
+
+    @Test
     fun 封面四色都来自token() {
         val colors = Skins.default.colors
         assertEquals(colors.coverRed, coverBackground(CoverTone.Red, colors))

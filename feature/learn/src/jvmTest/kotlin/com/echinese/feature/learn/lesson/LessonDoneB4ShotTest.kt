@@ -64,7 +64,7 @@ class LessonDoneB4ShotTest {
     fun lessonDone() {
         System.setProperty("skiko.data.path", "build/skiko")
         val strings = Strings(Langs.ID, listOf(LessonStrings, LessonDoneStrings, DesignStrings))
-        val nextKicker = strings.format("lesson.done.next_kicker", 12)
+        val nextKicker = strings.format("lesson.done.next_kicker", 21)
         runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
             setContent {
                 PhoneFrame {
@@ -83,7 +83,8 @@ class LessonDoneB4ShotTest {
                                 lessonId = "L-3-06",
                                 order = 6,
                                 title = "Membayar",
-                                minutes = 12,
+                                // Mock 课程 JSON（core/data/mock/content/course-hsk3.json）里 L-3-06 的 estMinutes = 21。
+                                minutes = 21,
                                 subtitle = "Menanyakan harga, membayar, dan memahami kembalian.",
                             ),
                             onNext = {},

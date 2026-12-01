@@ -64,6 +64,9 @@ private val HeaderTitleStyle = TextStyles.SerifTitle
 private val HeaderCaptionStyle = TextStyles.Small
 private val MiniCoverTitleStyle = TextStyles.SerifSmall.copy(fontSize = 10.sp, lineHeight = 13.sp)
 
+/** 小封面放不下长书名：只显示书名首两字（54dp 宽、6dp 内边距）。 */
+internal fun miniCoverTitle(title: String): String = title.trim().take(2)
+
 /** 章节 Tab（原型 .chap）：13sp，选中 ink 加粗 + 2dp 朱红下划线。 */
 private val ChapterStyle = TextStyles.Small.copy(fontSize = 13.sp, lineHeight = 16.sp)
 private val ChapterGap = 18.dp
@@ -230,7 +233,12 @@ fun BookHeader(page: BookPageUi) {
                 },
         ) {
             Box(Modifier.fillMaxSize().padding(HeaderCoverPadding)) {
-                EText(page.coverTitle, style = MiniCoverTitleStyle, color = t.colors.onCover, maxLines = 2)
+                EText(
+                    text = miniCoverTitle(page.coverTitle),
+                    style = MiniCoverTitleStyle,
+                    color = t.colors.onCover,
+                    maxLines = 1,
+                )
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(HeaderBarGap)) {

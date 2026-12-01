@@ -101,6 +101,7 @@ internal fun bookPageUi(
                         .filter { it.isNotBlank() }
                         .joinToString(META_SEPARATOR),
                     note = lessonNote(row, s),
+                    tag = row.tagKey?.let { s[it] },
                     mastery = row.mastery.toFloat(),
                     weak = row.weak,
                 )

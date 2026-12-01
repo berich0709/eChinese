@@ -95,7 +95,13 @@ internal fun SettingsScreen(
                 )
             }
             item(key = "settings-about") {
-                AboutGroup(state, onOpen = { sheet = it })
+                AboutGroup(
+                    state = state,
+                    onOpen = { sheet = it },
+                    onOpenUrl = { url ->
+                        if (!links.open(url)) toast = s["profile.settings.about.open_failed"]
+                    },
+                )
             }
         }
         when (sheet) {
