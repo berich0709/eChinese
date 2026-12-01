@@ -29,14 +29,6 @@ class PrepModelTest {
     }
 
     @Test
-    fun 备考Tab用新文案键且三语齐全() {
-        assertEquals("exam.prep.tab", PrepTab(fullPrepRepositories(), FakeClock(TEST_NOW)).labelKey)
-        assertEquals("Persiapan", PrepStrings.forLang(Langs.ID)["exam.prep.tab"])
-        assertEquals("Prep", PrepStrings.forLang(Langs.EN)["exam.prep.tab"])
-        assertEquals("备考", PrepStrings.forLang(Langs.ZH)["exam.prep.tab"])
-    }
-
-    @Test
     fun 分项按听读写顺序并带题型正确率() {
         val parts = partRows(testEstimate, testQuestionTypeMap())
 

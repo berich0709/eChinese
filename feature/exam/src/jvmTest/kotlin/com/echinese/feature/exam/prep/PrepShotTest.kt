@@ -22,25 +22,14 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
 /**
- * V-15 / RV-05 截图：
- * - prep_home：备考首页（142 / 300、分项 52 / 61 / 29、模考 1 上次 138 分）；
- * - score_detail：预计分数详情（大号分数、听 / 读 / 写分项与题型正确率、近 4 周曲线）。
- * 数据用 [fullPrepRepositories] 的假仓库，不联网。
+ * V-15 / RV-05 截图：score_detail（预计分数详情：大号分数、听 / 读 / 写分项与题型正确率、近 4 周曲线）。
+ * 数据用 [fullPrepRepositories] 的假仓库，不联网；备考首页已下线（B-3 搬进书房的模考书）。
  */
 @OptIn(ExperimentalTestApi::class)
 class PrepShotTest {
     @Test
-    fun prepHome() = capture("prep_home") {
-        PrepHomeScreen(prepState(), NoopNavigator)
-    }
-
-    @Test
     fun scoreDetail() = capture("score_detail") {
         ScoreScreen(scoreState(), NoopNavigator)
-    }
-
-    private fun prepState(): PrepHomeUiState = runBlocking {
-        PrepModel(fullPrepRepositories(), FakeClock(TEST_NOW), JAKARTA).state.first()
     }
 
     private fun scoreState(): ScoreDetailUiState = runBlocking {

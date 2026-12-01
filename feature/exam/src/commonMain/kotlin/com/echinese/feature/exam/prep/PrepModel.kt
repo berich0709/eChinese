@@ -72,6 +72,9 @@ internal data class MockPaperUi(
     val taken: Boolean get() = lastScore != null && lastAtMs != null
 }
 
+/** 做过的卷才有「看报告」入口（要有上次分数和交卷时间）；没做过的卷只能整行点进去开考。 */
+internal fun showReport(mock: MockPaperUi): Boolean = mock.taken
+
 /** 备考首页的不可变状态；[loaded] 为 false 表示还在取数据（不渲染假数字）。 */
 internal data class PrepHomeUiState(
     val loaded: Boolean = false,

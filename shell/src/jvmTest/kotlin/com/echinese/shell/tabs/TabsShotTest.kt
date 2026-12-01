@@ -31,11 +31,11 @@ import kotlin.test.assertTrue
 /**
  * V-20 / RV-01：repos Tab 的整机截图与内容断言。
  *
- * - tabBarNew：默认配置 + 考级目的（学习 / 书房 / 考试 / 口语 / 我的）的文案与顺序，截图 tabs_default；
+ * - tabBarNew：默认配置 + 考级目的（学习 / 书房 / 口语 / 我的）的文案与顺序，截图 tabs_default；
  * - learnTabShowsCourseSchedule：学习首页有课程表、今天这一课与单元课列表；
- * - prepTabShowsScoreAndParts：考试首页有预计分数与听 / 读 / 写分项；
  * - meTabShowsFootprintAndSettings：我的页有学习足迹（14 天日历）与设置入口。
  *
+ * 考试 Tab 已在 B-3 下线（题型专项 / 模考搬进书房训练层）。
  * 演示内容只有 HSK 3 一门课（core/data/mock/content/courses.json），所以测试统一把目标设在 3 级；
  * 数据来自 AppGraph 的 repos 仓库，不联网。
  */
@@ -57,20 +57,19 @@ class TabsShotTest {
             graph.repos.account.session.value,
         )
         assertEquals(
-            listOf("learn", "studyroom", "exam", "speak", "me"),
+            listOf("learn", "studyroom", "speak", "me"),
             planned.map { it.type },
-            "考级目的下显示 5 个 Tab（旧探索 Tab 已下线）",
+            "考级目的下显示 4 个 Tab（探索 / 考试 Tab 已下线）",
         )
         assertEquals(
             listOf(
                 strings["learn.tab"],
                 strings["studyroom.tab"],
-                strings["exam.prep.tab"],
                 strings["speak.tab"],
                 strings["profile.me.tab"],
             ),
             tabLabels(),
-            "Tab 栏按考级目的的顺序显示 5 个文案",
+            "Tab 栏按考级目的的顺序显示 4 个文案",
         )
         onRoot().captureRoboImage("build/outputs/roborazzi/tabs_default.png")
 
@@ -99,29 +98,11 @@ class TabsShotTest {
     }
 
     @Test
-    fun prepTabShowsScoreAndParts() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = graphWithGoal()
-        setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
-        waitForIdle()
-        // 书房插入后 Tab 顺序是 学习 / 书房 / 考试 / 口语 / 我的。
-        openTab(2)
-
-        waitForText(strings["exam.prep.title"])
-        waitForText(strings["exam.prep.score_estimate"])
-        waitForText(strings["exam.prep.drills_title"])
-        assertTrue(
-            onAllNodesWithText(strings["exam.prep.part.listening"]).fetchSemanticsNodes().isNotEmpty(),
-            "备考首页有听 / 读 / 写分项",
-        )
-        onRoot().captureRoboImage("build/outputs/roborazzi/tab_exam.png")
-    }
-
-    @Test
     fun meTabShowsFootprintAndSettings() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        openTab(4)
+        openTab(3)
 
         waitForText(strings["profile.me.footprint.title"])
         waitForText(strings["profile.me.row.settings"])

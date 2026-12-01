@@ -143,7 +143,7 @@ class AppFlowShotTest {
         assertNull(graph.nav.snapshot.top, "返回学习首页")
     }
 
-    /** 5 个 Tab（含书房）都能切换；在「我的」把界面语言切成中文后 Tab 文案整体变成中文。 */
+    /** 4 个 Tab（含书房）都能切换；在「我的」把界面语言切成中文后 Tab 文案整体变成中文。 */
     @Test
     fun allTabsAndLanguageSwitch() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = AppGraph(fakePlatform())
@@ -157,7 +157,7 @@ class AppFlowShotTest {
             tabOrderFor(AppConfig(), graph.repos.study.goal().value?.purposes.orEmpty()),
             graph.repos.account.session.value,
         )
-        assertEquals(listOf("learn", "studyroom", "exam", "speak", "me"), planned.map { it.type })
+        assertEquals(listOf("learn", "studyroom", "speak", "me"), planned.map { it.type })
         planned.forEachIndexed { index, tab ->
             onAllNodes(isSelectable())[index].performClick()
             waitForIdle()
@@ -172,7 +172,7 @@ class AppFlowShotTest {
         waitUntil(timeoutMillis = 3_000) {
             onAllNodesWithText(zh["learn.tab"]).fetchSemanticsNodes().isNotEmpty()
         }
-        for (label in listOf(zh["learn.tab"], zh["studyroom.tab"], zh["exam.prep.tab"], zh["speak.tab"], zh["profile.me.tab"])) {
+        for (label in listOf(zh["learn.tab"], zh["studyroom.tab"], zh["speak.tab"], zh["profile.me.tab"])) {
             assertTrue(onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty(), "中文 Tab 文案：$label")
         }
         onRoot().captureRoboImage("build/outputs/roborazzi/app_me_zh.png")
@@ -183,7 +183,6 @@ class AppFlowShotTest {
         when (tab) {
             "learn" -> waitForText(strings["learn.study.today.continue"].uppercase())
             "studyroom" -> waitForText(strings["studyroom.title"])
-            "exam" -> waitForText(strings["exam.prep.title"])
             // 口语页标题和 Tab 文案同名，用 AI 卡标题确认页面内容已出现。
             "speak" -> waitForText(strings["speak.ai.title"])
             "me" -> waitForText(strings["profile.me.footprint.title"])

@@ -24,7 +24,9 @@ import com.echinese.feature.account.onboarding.WelcomeEntry
 import com.echinese.feature.commerce.CommerceStrings
 import com.echinese.feature.commerce.unlock.UnlockEntry
 import com.echinese.feature.exam.ExamStrings
-import com.echinese.feature.exam.prep.PrepTab
+import com.echinese.feature.exam.books.BooksStrings
+import com.echinese.feature.exam.books.DrillsBook
+import com.echinese.feature.exam.books.PapersBook
 import com.echinese.feature.exam.prep.DrillsEntry
 import com.echinese.feature.exam.prep.PaperReportEntry
 import com.echinese.feature.exam.prep.PrepStrings
@@ -165,8 +167,8 @@ object Plugins {
     )
 
     /**
-     * 书房里的书（BookType 插件）：积累层三本（错题本 / 生词本 / 收藏）+ 资料层四本（考纲 / 词典 / 拼音表 / 汉字表）；
-     * 训练书（B-3）以后再加一行。书架上的哪些书、放在哪层由后端配置（BookSpec）决定。
+     * 书房里的书（BookType 插件）：积累层三本（错题本 / 生词本 / 收藏）+ 资料层四本（考纲 / 词典 / 拼音表 / 汉字表）
+     * + 训练层两本（题型专项 / 模考）；书架上的哪些书、放在哪层由后端配置（BookSpec）决定。
      */
     fun books(g: AppGraph): List<BookType> = listOf(
         MistakesBook(g.repos),
@@ -176,18 +178,19 @@ object Plugins {
         DictionaryBook(g.repos),
         PinyinBook(g.repos, g.platform.audio),
         HanziBook(g.repos),
+        DrillsBook(g.repos),
+        PapersBook(g.repos),
     )
 
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
     fun tabs(g: AppGraph): List<TabEntry> = listOf(
-        // 契约 repos（docs/sop/05-产品设计.md D4 + sop/16 §7.3）：学习 / 书房 / 口语 / 备考 / 我的。
-        // 练习 Tab 已取消，旧探索 Tab 已下线（B-2）：词汇 / 拼音 / 汉字搬进书房资料书，探索位置由 C-1 接上。
+        // 契约 repos（docs/sop/05-产品设计.md D4 + sop/16 §7.3）：学习 / 书房 / 口语 / 我的。
+        // 练习 Tab 已取消，旧探索 Tab 已下线（B-2），考试 Tab 已下线（B-3）：题型专项 / 模考是书房训练层的书。
         StudyTab(g.repos, g.platform.clock, homeModules(g), g.repos.config),
         // 书房：书桌 + 积累 / 资料 / 训练三层书架（产品设计 v1，docs/sop/19 第 05 节）。
         StudyRoomTab(g.repos, g.reviewItems, books(g)),
         // 口语：AI 陪练入口 + 按话题分组的情景对话（RV-03）；type = "speak" 由 AppConfig 决定位置。
         SpeakTab(g.repos, g.platform.clock),
-        PrepTab(g.repos, g.platform.clock),
         MeTab(g.repos, g.repos.account, g.repos.settings, g.platform.clock, links = g.platform.links),
     )
 
@@ -248,6 +251,7 @@ object Plugins {
         StudyRoomStrings,
         ReviewStrings,
         ExamStrings,
+        BooksStrings,
         CommerceStrings,
         ProfileStrings,
         MeStrings,
