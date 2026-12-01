@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.button.GhostButton
 import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
@@ -22,17 +23,17 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.tokens.LocalTokens
 
 /**
- * P04 快速测试结果与计划（原型 #P04）：预计分数、及格线与差距、分项分数、起点课与本周计划。
+ * 定级结果与推荐课程（原型 sop/19 第 03 节的第二张手机图）：
+ * 印章样式「相当于 HSK n」、听读写说四条、为你推荐（课程名 + 起点课 + 每周计划），主按钮开始第一课。
  *
- * 整页只读 [PlanResultUiState]；主按钮「开始第一课」由调用方决定去哪（学习 Tab + 起点课）。
- * 计划到不了及格线时，计划卡里显示「每天 Y 分钟可到及格线」并把改动交给 [onChangeDailyMinutes]。
- * 没有结果时显示空状态，不编造分数。
+ * 整页只读 [PlacementResultUiState]；主按钮由调用方决定去哪（学习 Tab + 起点课），
+ * 「换一门课」打开推荐课程的目录。没有结果时显示空状态，不编造级别。
  */
 @Composable
-internal fun PlanResultScreen(
-    state: PlanResultUiState,
+internal fun PlacementResultScreen(
+    state: PlacementResultUiState,
     onStart: () -> Unit,
-    onChangeDailyMinutes: (Int) -> Unit,
+    onChangeCourse: () -> Unit,
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
@@ -52,23 +53,16 @@ internal fun PlanResultScreen(
             color = t.colors.muted,
             align = TextAlign.Center,
         )
-        EText(
-            text = strings["account.onboard.result_title"],
-            modifier = Modifier.fillMaxWidth().padding(top = t.spacing.xs),
-            style = TextStyles.H1,
-            color = t.colors.ink,
-            align = TextAlign.Center,
-        )
         Spacer(Modifier.height(t.spacing.lg))
         when {
             !state.loaded -> Unit
             !state.hasResult -> EmptyResult(onStart)
             else -> {
-                ScoreOverviewCard(state)
-                Spacer(Modifier.height(t.spacing.md))
-                StatGrid(state)
-                Spacer(Modifier.height(t.spacing.md))
-                PlanCard(state, onChangeMinutes = onChangeDailyMinutes)
+                LevelSeal(level = state.level)
+                Spacer(Modifier.height(t.spacing.xl))
+                FourSkillBars(state)
+                Spacer(Modifier.height(t.spacing.xl))
+                RecommendCard(state)
                 Spacer(Modifier.height(t.spacing.xl))
                 PrimaryButton(
                     text = if (state.hasStartLesson) {
@@ -78,6 +72,13 @@ internal fun PlanResultScreen(
                     },
                     onClick = onStart,
                 )
+                if (state.courseId.isNotEmpty()) {
+                    GhostButton(
+                        text = strings["account.onboard.result_change_course"],
+                        onClick = onChangeCourse,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
     }

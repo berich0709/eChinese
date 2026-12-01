@@ -11,8 +11,8 @@ import com.echinese.core.model.study.Purpose
 /** 问卷里最多同时选中的目的数（协议 Goal.purposes 的上限）。 */
 internal const val MAX_PURPOSES = 3
 
-/** 目标页的两个步骤：先问目的，再设等级 / 日期 / 每日分钟。 */
-internal enum class OnboardStep { Purpose, Goal }
+/** 引导的三个步骤：先问目的，再设等级 / 日期 / 每日分钟，最后做定级测试。 */
+internal enum class OnboardStep { Purpose, Goal, Placement }
 
 /**
  * 问卷的不可变状态。[selected] 的顺序就是目的优先级：第一项是主目的；
@@ -30,6 +30,9 @@ internal data class PurposeUiState(
 
     /** 目的在问卷里的顺序（1 起）；没选时为 0。 */
     fun orderOf(purpose: String): Int = selected.indexOf(purpose) + 1
+
+    /** 主目的是考级才问 HSK 级别和考试日期；职场 / 日常生活只问每天分钟。 */
+    val needsHskGoal: Boolean get() = Purpose.needsHskGoal(selected)
 }
 
 /** 已有目标 → 问卷草稿：只保留客户端认识的目的，顺序（主目的）不变。 */

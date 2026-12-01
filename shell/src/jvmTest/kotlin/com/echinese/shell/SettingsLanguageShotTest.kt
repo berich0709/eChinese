@@ -27,6 +27,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.platform.fake.fakePlatform
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -56,7 +57,7 @@ class SettingsLanguageShotTest {
     @Test
     fun settingsLanguageThai() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = AppGraph(fakePlatform(), configApi = ThaiConfigApi())
-        runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
+        runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM), dailyMinutes = 10)) }
         graph.nav.switchTab(TAB_ME)
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()

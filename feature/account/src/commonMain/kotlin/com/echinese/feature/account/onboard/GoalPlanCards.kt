@@ -48,7 +48,7 @@ internal fun SectionTitle(text: String) {
     EText(
         text = text,
         modifier = Modifier.padding(top = t.spacing.xl, bottom = t.spacing.sm),
-        style = TextStyles.Title,
+        style = TextStyles.SerifSmall,
         color = t.colors.ink,
         maxLines = 1,
     )
@@ -100,7 +100,7 @@ private fun LevelCell(level: Int, selected: Boolean, modifier: Modifier, onClick
 }
 
 /**
- * 选中等级的考纲描述（原型 P02 的金色卡）：词数、语法数、canDo 与考纲版本说明。
+ * 选中等级的考纲描述（纸墨卡片）：词数、语法数、canDo 与考纲版本说明。
  * 考纲还没加载 / 没有这一级时显示占位文案，不编造数字。
  */
 @Composable
@@ -110,8 +110,6 @@ internal fun LevelDescriptionCard(state: GoalPlanUiState) {
     val level = state.selectedLevel
     ECard(
         modifier = Modifier.fillMaxWidth(),
-        borderColor = t.colors.goldSoft,
-        background = t.colors.goldSoft,
         radius = t.radii.lg,
         padding = PaddingValues(t.spacing.lg),
     ) {

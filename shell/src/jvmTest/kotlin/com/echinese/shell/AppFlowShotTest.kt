@@ -25,6 +25,7 @@ import com.echinese.core.model.account.Session
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.course.PlayIds
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.tabs.planTabs
@@ -38,7 +39,7 @@ import kotlinx.coroutines.runBlocking
 
 /**
  * V-20 / RV-01 整机流程（repos）：
- * - 首次启动：欢迎 → 演示账号登录 → 学习目的问卷 → 目标页 →「下一步：快速测试」进入课时页（placement 题组）；
+ * - 首次启动：欢迎 → 演示账号登录 → 学习目的问卷 → 目标页 →「下一步：定级测试」说明页 → 开始测试进入课时页（placement 题组）；
  * - 已设目标的再次启动：直接到学习首页；
  * - 学习首页「继续上课」打开当前课的课页；
  * - 4 个 Tab（旧探索、口语 Tab 已下线）都能切换，界面语言切到中文后 Tab 文案跟着变。
@@ -67,16 +68,21 @@ class AppFlowShotTest {
         onAllNodesWithText(strings["account.provider.demo"])[0].performClick()
         waitUntil(timeoutMillis = 3_000) { graph.repos.account.session.value != null }
 
-        // 登录后自动进两步引导的第一步：学习目的问卷；选考级 / 留学后进入目标页。
+        // 登录后自动进三步引导的第一步：学习目的问卷；选考级 / 留学后进入目标页（问 HSK 等级 / 日期 / 分钟）。
         waitForText(strings["account.onboard.purpose.title"])
         assertTrue(graph.nav.snapshot.top is Route.GoalRoute, "登录后自动打开目标页（第一步问卷）")
         onAllNodesWithText(strings["account.onboard.purpose.exam"])[0].performClick()
         onAllNodesWithText(strings["ds.continue"].uppercase())[0].performClick()
-        waitForText(strings["account.onboard.goal_title"])
+        waitForText(strings["account.onboard.level_title"])
         waitForText(strings.format("account.onboard.level_need", DEMO_LEVEL))
         onRoot().captureRoboImage("build/outputs/roborazzi/demo_goal.png")
-        val continueTest = strings["account.onboard.continue_test"].uppercase()
+        val continueTest = strings["account.onboard.continue_placement"].uppercase()
         onAllNodesWithText(continueTest)[0].performScrollTo().performClick()
+
+        // 先到定级测试说明页：点「开始测试」才进课时页播 placement 题组。
+        val startTest = strings["account.onboard.placement.start"].uppercase()
+        waitUntil(timeoutMillis = 3_000) { graph.nav.snapshot.top is Route.QuickCheckRoute }
+        onAllNodesWithText(startTest)[0].performScrollTo().performClick()
 
         waitUntil(timeoutMillis = 3_000) { graph.nav.snapshot.top is Route.LessonRoute }
         val lesson = assertNotNull(graph.nav.snapshot.top as? Route.LessonRoute, "快速测试应打开课时页")
@@ -100,7 +106,9 @@ class AppFlowShotTest {
         runBlocking {
             createOnboardingStore(first.db).complete()
             first.repos.account.signIn(Session("u-demo", displayName = "Rina (demo)", orgIds = listOf("org-jaya")))
-            first.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10))
+            first.repos.study.setGoal(
+                Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM), dailyMinutes = 10),
+            )
         }
 
         val second = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
@@ -123,7 +131,9 @@ class AppFlowShotTest {
     @Test
     fun learnTabOpensCourseLesson() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = AppGraph(fakePlatform())
-        runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
+        runBlocking {
+            graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM), dailyMinutes = 10))
+        }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
         val continueLabel = strings["learn.study.today.continue"].uppercase()
@@ -147,7 +157,9 @@ class AppFlowShotTest {
     @Test
     fun allTabsAndLanguageSwitch() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = AppGraph(fakePlatform())
-        runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
+        runBlocking {
+            graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM), dailyMinutes = 10))
+        }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
         waitForText(strings["learn.study.today.continue"].uppercase())

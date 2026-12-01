@@ -182,7 +182,7 @@ private fun PurposeOptionCard(purpose: String, order: Int, onClick: () -> Unit) 
 
 private fun purposeIcon(purpose: String): ImageVector = when (purpose) {
     Purpose.WORK -> EIcons.Building
-    Purpose.HERITAGE -> EIcons.Book
+    Purpose.DAILY -> EIcons.Globe
     else -> EIcons.Target
 }
 

@@ -11,8 +11,6 @@ object StudyStrings : StringTable {
     override val id = mapOf(
         "learn.study.goal.level" to "HSK {0}",
         "learn.study.goal.streak" to "Berturut-turut {0} hari",
-        "learn.study.purpose.prompt" to "Pilih tujuan belajar untuk kursus yang lebih cocok",
-        "learn.study.purpose.action" to "Pilih",
         "learn.study.header.switch" to "Ganti kursus",
         "learn.study.today.kicker" to "Pelajaran hari ini · {0} menit",
         "learn.study.today.lesson" to "Pelajaran {0} · {1}",
@@ -36,8 +34,6 @@ object StudyStrings : StringTable {
     override val en = mapOf(
         "learn.study.goal.level" to "HSK {0}",
         "learn.study.goal.streak" to "{0}-day streak",
-        "learn.study.purpose.prompt" to "Choose your study purpose for better courses",
-        "learn.study.purpose.action" to "Choose",
         "learn.study.header.switch" to "Switch course",
         "learn.study.today.kicker" to "Today's lesson · {0} min",
         "learn.study.today.lesson" to "Lesson {0} · {1}",
@@ -61,8 +57,6 @@ object StudyStrings : StringTable {
     override val zh = mapOf(
         "learn.study.goal.level" to "HSK {0}",
         "learn.study.goal.streak" to "连续 {0} 天",
-        "learn.study.purpose.prompt" to "选择学习目的，获得更合适的课程",
-        "learn.study.purpose.action" to "去选择",
         "learn.study.header.switch" to "切换课程",
         "learn.study.today.kicker" to "今天这一课 · {0} 分钟",
         "learn.study.today.lesson" to "第 {0} 课　{1}",

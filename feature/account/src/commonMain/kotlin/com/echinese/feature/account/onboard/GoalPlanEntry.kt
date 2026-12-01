@@ -18,13 +18,15 @@ import kotlinx.datetime.TimeZone
 import kotlin.reflect.KClass
 
 /**
- * 首次使用 / 修改目标的两步页（[Route.GoalRoute]）：先问学习目的，再设 HSK 等级 · 考试日期 · 每天几分钟。
- * 第一步只改草稿；第二步「继续」时把目的一起写进 Goal（老用户改目标时不改已有目的）。
- * 进入时用当前目标初始化草稿；目标里已有目的（老用户）直接从第二步开始，不强制补问卷。
+ * 首次使用 / 修改目标的三步页（[Route.GoalRoute]）：先问学习目的，再设目标
+ * （只有主目的是考级时问 HSK 级别和考试日期，职场 / 日常生活只问每天分钟），最后进入定级测试说明页。
+ *
+ * 第一步只改草稿；目标步「继续」时把目的一起写进 Goal。进入时用当前目标初始化草稿；
+ * 目标里已有目的（老用户改目标）直接从第二步开始，不强制补问卷。
  *
  * 页面只渲染 [GoalPlanScreen]，日期步进与目标换算都在 OnboardLogic.kt，问卷规则在 PurposeLogic.kt。
- * 点「继续」先 repos.study.setGoal 保存；onboarding 时接着打开快速测试（课时页播放 placement 题组），
- * 否则直接返回上一页（「我的」页修改目标）。
+ * 点「继续」先 repos.study.setGoal 保存；onboarding 时接着打开定级测试说明页（[Route.QuickCheckRoute]），
+ * 否则直接返回上一页（「我的」页修改目标 / 老用户补问目的）。
  */
 class GoalPlanEntry(
     private val repos: Repositories,
@@ -50,7 +52,7 @@ class GoalPlanEntry(
             state = loadGoalPlanState(repos, nowMs, zone)
         }
 
-        // 系统返回键也按两步走：从问卷进来的第二步先回到问卷，再退出页面。
+        // 系统返回键也按步骤走：从问卷进来的第二步先回到问卷，再退出页面。
         InterceptBack(enabled = step == OnboardStep.Goal && startsAtPurpose) {
             step = OnboardStep.Purpose
         }
@@ -83,6 +85,12 @@ class GoalPlanEntry(
                     }
                 }
             },
+            // 老用户补问目的可跳过：不写目标，直接回学习页（只问一次由 App 的 PurposeAskedStore 记录）。
+            onPurposeSkip = if (!goalRoute.onboarding && startsAtPurpose) {
+                { if (!saving) nav.back() }
+            } else {
+                null
+            },
             onLevel = { state = state.withLevel(it) },
             onDailyMinutes = { state = state.withDailyMinutes(it) },
             onPickExamDate = { state = state.withExamDate(it, zone) },
@@ -98,12 +106,11 @@ class GoalPlanEntry(
                         val existing = repos.study.goal().value
                         // 草稿为空时保留已有目的（服务端可能下发了客户端不认识的值，不能顺手清掉）。
                         val purposes = purpose.selected.ifEmpty { existing?.purposes.orEmpty() }
-                        val goal = state.toGoal(existing, zone).copy(purposes = purposes)
-                        // 保存失败也继续：进入快速测试后仍可在结果页重试（目标在服务端可再写入）。
+                        val goal = state.toGoal(existing, zone, purposes)
+                        // 保存失败也继续：定级结果与推荐课程在结果页仍可重试写回目标。
                         loadOrNull { repos.study.setGoal(goal) }
                         if (goalRoute.onboarding) {
-                            val lesson = placementLessonRoute(repos, goal.level)
-                            if (lesson != null) nav.go(lesson) else nav.go(Route.TabRoute(LEARN_TAB))
+                            nav.go(Route.QuickCheckRoute())
                         } else {
                             nav.back()
                         }

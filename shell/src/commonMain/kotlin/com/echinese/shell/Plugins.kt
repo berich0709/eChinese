@@ -18,7 +18,9 @@ import com.echinese.feature.account.login.providers.DemoAccountProvider
 import com.echinese.feature.account.login.providers.OrgAccountProvider
 import com.echinese.feature.account.login.providers.PhoneOtpProvider
 import com.echinese.feature.account.onboard.OnboardStrings
-import com.echinese.feature.account.onboard.PlanResultEntry
+import com.echinese.feature.account.onboard.PlacementBook
+import com.echinese.feature.account.onboard.PlacementIntroEntry
+import com.echinese.feature.account.onboard.PlacementResultEntry
 import com.echinese.feature.account.onboarding.OnboardingStrings
 import com.echinese.feature.account.onboarding.WelcomeEntry
 import com.echinese.feature.commerce.CommerceStrings
@@ -183,6 +185,7 @@ object Plugins {
         HanziBook(g.repos),
         DrillsBook(g.repos),
         PapersBook(g.repos),
+        PlacementBook(g.repos),
     )
 
     /** 底部 Tab；实际顺序与是否出现由 AppConfig 决定（B-02）。 */
@@ -211,7 +214,8 @@ object Plugins {
         LoginEntry(g.repos.account, authProviders(g)),
         WelcomeEntry(g.repos.settings),
         GoalPlanEntry(g.repos, g.platform.clock),
-        PlanResultEntry(g.repos),
+        PlacementIntroEntry(g.repos),
+        PlacementResultEntry(g.repos),
         CatalogEntry(g.repos),
         CourseLessonEntry(g.repos),
         UnitGuideEntry(g.repos, g.platform.audio),

@@ -26,11 +26,11 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import kotlinx.datetime.LocalDate
 
 /**
- * 首次使用 / 修改目标的两步页（step = 目的 → 目标）：先问「为什么学中文」，再设等级、考试日期与每天分钟。
- * 第二步对应原型 #P02：等级 1–9 + 该级考纲描述、考试日期（可选）、每天 5–60 分钟（每行 4 格）。
+ * 首次使用 / 修改目标的三步页（step = 目的 → 目标 → 定级测试）：先问「为什么学中文」，
+ * 再设目标 —— 只有主目的是考级时才问 HSK 级别和考试日期，职场 / 日常生活只问每天分钟。
  *
  * 只读 [GoalPlanUiState] / [PurposeUiState]，所有事件通过回调往上送；日期面板的内容见 GoalDatePicker.kt。
- * 顶部有 2 段进度条，正文可滚动，低端机也只组合这些固定数量的卡片。
+ * 顶部是返回 + 3 段进度条，页首用宋体大标题，正文可滚动，低端机也只组合这些固定数量的卡片。
  */
 @Composable
 internal fun GoalPlanScreen(
@@ -51,6 +51,8 @@ internal fun GoalPlanScreen(
     purpose: PurposeUiState = PurposeUiState(),
     onPurpose: (String) -> Unit = {},
     onPurposeContinue: () -> Unit = {},
+    /** 老用户补问目的：非空时问卷底部显示「跳过」（新用户必选，不显示）。 */
+    onPurposeSkip: (() -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
@@ -61,17 +63,6 @@ internal fun GoalPlanScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(EIcons.ChevL, strings["account.onboard.back"], onBack)
-                EText(
-                    text = if (step == OnboardStep.Purpose) {
-                        strings["account.onboard.purpose.title"]
-                    } else {
-                        strings["account.onboard.goal_title"]
-                    },
-                    modifier = Modifier.weight(1f).padding(start = t.spacing.xs),
-                    style = TextStyles.Title,
-                    color = t.colors.ink,
-                    maxLines = 1,
-                )
             }
             OnboardProgress(step)
             if (step == OnboardStep.Purpose) {
@@ -81,12 +72,14 @@ internal fun GoalPlanScreen(
                     onToggle = onPurpose,
                     onContinue = onPurposeContinue,
                     modifier = Modifier.weight(1f),
+                    onSkip = onPurposeSkip,
                 )
             } else {
                 GoalPlanContent(
                     state = state,
                     onboarding = onboarding,
                     enabled = enabled,
+                    needsHskGoal = purpose.needsHskGoal,
                     onLevel = onLevel,
                     onDailyMinutes = onDailyMinutes,
                     onPickExamDate = onPickExamDate,
@@ -109,12 +102,13 @@ internal fun GoalPlanScreen(
     }
 }
 
-/** 第二步的正文：等级、考试日期、每天分钟与「继续」。 */
+/** 第二步的正文：考级问级别 / 日期 / 分钟，其他目的只问每天分钟。 */
 @Composable
 private fun ColumnScope.GoalPlanContent(
     state: GoalPlanUiState,
     onboarding: Boolean,
     enabled: Boolean,
+    needsHskGoal: Boolean,
     onLevel: (Int) -> Unit,
     onDailyMinutes: (Int) -> Unit,
     onPickExamDate: (LocalDate) -> Unit,
@@ -132,20 +126,36 @@ private fun ColumnScope.GoalPlanContent(
             .padding(horizontal = t.spacing.page)
             .padding(top = t.spacing.xs, bottom = t.spacing.md),
     ) {
-        EText(
-            text = strings["account.onboard.level_title"],
-            style = TextStyles.H2,
-            color = t.colors.ink,
-        )
-        Spacer(Modifier.height(t.spacing.sm))
-        LevelGrid(selected = state.level, onLevel = onLevel)
-        Spacer(Modifier.height(t.spacing.md))
-        LevelDescriptionCard(state)
-        SectionTitle(strings["account.onboard.date_title"])
-        ExamDateCard(state, onOpen = onOpenDateSheet)
-        Spacer(Modifier.height(t.spacing.sm))
-        ExamDateQuickRow(state, onPick = onPickExamDate, onClear = onClearDate)
-        SectionTitle(strings["account.onboard.minutes_title"])
+        if (needsHskGoal) {
+            EText(
+                text = strings["account.onboard.level_title"],
+                style = TextStyles.SerifDisplay,
+                color = t.colors.ink,
+            )
+            Spacer(Modifier.height(t.spacing.md))
+            LevelGrid(selected = state.level, onLevel = onLevel)
+            Spacer(Modifier.height(t.spacing.md))
+            LevelDescriptionCard(state)
+            SectionTitle(strings["account.onboard.date_title"])
+            ExamDateCard(state, onOpen = onOpenDateSheet)
+            Spacer(Modifier.height(t.spacing.sm))
+            ExamDateQuickRow(state, onPick = onPickExamDate, onClear = onClearDate)
+            SectionTitle(strings["account.onboard.minutes_title"])
+        } else {
+            // 职场 / 日常生活：级别由定级测试决定，目标页只问每天分钟。
+            EText(
+                text = strings["account.onboard.minutes_title"],
+                style = TextStyles.SerifDisplay,
+                color = t.colors.ink,
+            )
+            Spacer(Modifier.height(t.spacing.sm))
+            EText(
+                text = strings["account.onboard.level_by_test"],
+                style = TextStyles.Body,
+                color = t.colors.muted,
+            )
+            Spacer(Modifier.height(t.spacing.lg))
+        }
         DailyMinutesRow(
             options = state.minuteOptions,
             selected = state.dailyMinutes,
@@ -155,7 +165,7 @@ private fun ColumnScope.GoalPlanContent(
         // 与原型 P02 一致：主按钮跟在内容后面，随正文一起滚动。
         PrimaryButton(
             text = if (onboarding) {
-                strings["account.onboard.continue_test"]
+                strings["account.onboard.continue_placement"]
             } else {
                 strings["account.onboard.continue_save"]
             },

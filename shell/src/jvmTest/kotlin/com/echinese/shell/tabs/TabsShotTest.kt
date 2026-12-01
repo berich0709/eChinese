@@ -17,6 +17,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.model.Langs
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.App
 import com.echinese.shell.AppGraph
@@ -112,7 +113,7 @@ class TabsShotTest {
     /** 演示内容只有 HSK 3：先把目标设好，首页才有分数、今天与知识库，不走首次使用引导。 */
     private fun graphWithGoal(): AppGraph {
         val graph = AppGraph(fakePlatform())
-        runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, dailyMinutes = 10)) }
+        runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM), dailyMinutes = 10)) }
         return graph
     }
 

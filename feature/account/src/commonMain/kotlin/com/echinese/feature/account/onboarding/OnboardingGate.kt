@@ -42,15 +42,8 @@ class OnboardingGate(initialUserId: String? = null) {
                 return null
             }
 
-            // 快速测试页已删除：新的新手流程是「目标 → 课时播放器（快速测试卷）→ 结果页」，
-            // 旧的 QuickCheckRoute 若还在栈顶，改为去目标页。
-            is Route.QuickCheckRoute -> {
-                if (!goalRequested) {
-                    goalRequested = true
-                    return OnboardingStep.Goal
-                }
-                return null
-            }
+            // 定级测试说明页（QuickCheckRoute）已经是正常二级页：用户在那里时不再重复打开目标页。
+            is Route.QuickCheckRoute -> return null
 
             null -> Unit
             else -> return null

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,9 +28,10 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.study.Purpose
 
 /**
- * 首次使用第一步：为什么学中文（考级 / 职场 / 华裔家庭，最多 3 项，第一项为主）。
+ * 首次使用第一步：为什么学中文（考级 / 职场 / 日常生活，最多 3 项，第一项为主）。
  *
  * 只读 [PurposeUiState]；点卡片把目的 id 交给 [onToggle]，顺序由 [PurposeUiState.toggle] 维护。
+ * 卡片是纸墨样式（原型 .opt）：未选 = 纸底细描边，已选 = 墨绿描边 + 浅绿底 + 左侧圆形序号。
  * 颜色 / 圆角 / 间距全部来自 LocalTokens；标题与说明来自 OnboardStrings。
  */
 @Composable
@@ -45,7 +45,7 @@ internal fun PurposeScreen(
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
         EText(
             text = strings["account.onboard.purpose.subtitle"],
-            style = TextStyles.Body,
+            style = TextStyles.Small,
             color = t.colors.muted,
         )
         Spacer(Modifier.height(t.spacing.xs))
@@ -78,26 +78,32 @@ private fun PurposeCard(purpose: String, order: Int, onClick: () -> Unit) {
         raised = true,
         borderColor = if (selected) t.colors.brand else t.colors.line,
         background = if (selected) t.colors.brandSoft else t.colors.card,
-        radius = t.radii.lg,
-        padding = PaddingValues(t.spacing.md),
+        radius = t.radii.md,
+        padding = PaddingValues(horizontal = t.spacing.md, vertical = t.spacing.md),
     ) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(t.spacing.md),
         ) {
+            // 原型 .opt .no：已选是墨绿实心圆 + 顺序号，未选是空描边圆。
             Box(
                 Modifier
-                    .size(PURPOSE_ICON_TILE)
-                    .clip(RoundedCornerShape(t.radii.md))
-                    .background(if (selected) t.colors.brand else t.colors.brandSoft),
+                    .size(ORDER_BADGE)
+                    .clip(CircleShape)
+                    .background(if (selected) t.colors.brand else t.colors.card),
                 contentAlignment = Alignment.Center,
             ) {
-                EIcon(
-                    icon = purposeIcon(purpose),
-                    tint = if (selected) t.colors.onBrand else t.colors.brand,
-                    size = PURPOSE_ICON,
-                )
+                if (selected) {
+                    EText(
+                        text = order.toString(),
+                        style = TextStyles.Small,
+                        color = t.colors.onBrand,
+                        maxLines = 1,
+                    )
+                } else {
+                    EIcon(purposeIcon(purpose), t.colors.muted, size = PURPOSE_ICON)
+                }
             }
             Column(
                 Modifier.weight(1f),
@@ -107,37 +113,25 @@ private fun PurposeCard(purpose: String, order: Int, onClick: () -> Unit) {
                     text = strings["account.onboard.purpose.$purpose"],
                     style = TextStyles.Title,
                     color = t.colors.ink,
+                    maxLines = 2,
                 )
                 EText(
                     text = strings["account.onboard.purpose.${purpose}_hint"],
                     style = TextStyles.Small,
                     color = t.colors.muted,
+                    maxLines = 2,
                 )
-            }
-            if (selected) {
-                Box(
-                    Modifier.size(ORDER_BADGE).clip(CircleShape).background(t.colors.brand),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    EText(
-                        text = order.toString(),
-                        style = TextStyles.Small,
-                        color = t.colors.onBrand,
-                        maxLines = 1,
-                    )
-                }
             }
         }
     }
 }
 
-/** 每个目的一个图标：考级用靶心、职场用楼房、华裔用书本。 */
+/** 每个目的一个图标：考级用靶心、职场用楼房、日常生活用地球（出行 / 日常交流）。 */
 private fun purposeIcon(purpose: String): ImageVector = when (purpose) {
     Purpose.WORK -> EIcons.Building
-    Purpose.HERITAGE -> EIcons.Book
+    Purpose.DAILY -> EIcons.Globe
     else -> EIcons.Target
 }
 
-private val PURPOSE_ICON_TILE = 44.dp
-private val PURPOSE_ICON = 22.dp
-private val ORDER_BADGE = 26.dp
+private val PURPOSE_ICON = 20.dp
+private val ORDER_BADGE = 28.dp

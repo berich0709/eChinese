@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** O-01：登录后自动进入目标页（目标页自己串起快速测试卷），每次登录只一次。 */
+/** O-01：登录后自动进入目标页（目标页自己串起定级测试），每次登录只一次。 */
 class OnboardingGateTest {
     @Test
     fun 登录且没有进度时打开目标页() {
@@ -61,10 +61,11 @@ class OnboardingGateTest {
     }
 
     @Test
-    fun 停在已删除的快速测试页时改为去目标页() {
+    fun 停在定级测试说明页时不再打开目标页() {
         val gate = OnboardingGate()
 
-        assertEquals(OnboardingStep.Goal, gate.next("u-demo", hasProgress = false, top = Route.QuickCheckRoute()))
-        assertNull(gate.next("u-demo", hasProgress = false, top = null))
+        assertNull(gate.next("u-demo", hasProgress = false, top = Route.QuickCheckRoute()))
+        // 说明页是正常二级页：停在那里不打扰；退出后如果仍没有进度，才去目标页。
+        assertEquals(OnboardingStep.Goal, gate.next("u-demo", hasProgress = false, top = null))
     }
 }

@@ -105,10 +105,6 @@ private fun StudyHomeList(
         ),
         verticalArrangement = Arrangement.spacedBy(t.spacing.md),
     ) {
-        // 老用户（目标里还没有学习目的）的一次性提示：点进同一个问卷；选过目的后整条不再出现。
-        if (goal.purposes.isEmpty()) {
-            item(key = "purpose-prompt") { PurposePrompt(nav) }
-        }
         item(key = "header") { CourseHeader(state = state, nav = nav) }
         state.today?.let { today ->
             item(key = "today-lesson") {
@@ -190,48 +186,6 @@ private fun StreakPill(days: Int) {
             color = t.colors.muted,
             maxLines = 1,
         )
-    }
-}
-
-/** 老用户的一次性目的提示：点整条打开 GoalRoute（目的步骤），选过目的后由调用方隐藏。 */
-@Composable
-private fun PurposePrompt(nav: Navigator) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    ECard(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = { nav.go(Route.GoalRoute()) },
-        raised = true,
-        borderColor = t.colors.gold,
-        background = t.colors.goldSoft,
-        radius = t.radii.lg,
-        padding = PaddingValues(t.spacing.md),
-    ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
-        ) {
-            EIcon(EIcons.Target, t.colors.goldDark, size = 20.dp)
-            Column(
-                Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
-            ) {
-                EText(
-                    text = s["learn.study.purpose.prompt"],
-                    style = TextStyles.Title,
-                    color = t.colors.ink,
-                    maxLines = 2,
-                )
-                EText(
-                    text = s["learn.study.purpose.action"],
-                    style = TextStyles.Micro,
-                    color = t.colors.brandInk,
-                    maxLines = 1,
-                )
-            }
-            EIcon(EIcons.ChevR, t.colors.muted, size = 18.dp)
-        }
     }
 }
 

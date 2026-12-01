@@ -13,9 +13,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
 
 /*
- * 首次使用流程的数据读取（P02 目标 / P04 结果与计划）。
+ * 首次使用流程的数据读取（学习目的 / 目标 / 定级测试 / 结果与推荐课程）。
  *
- * 全部只依赖 Repositories：考纲、课程大纲、快速测试卷、最近一次定级结果。
+ * 全部只依赖 Repositories：考纲、课程大纲、定级卷、最近一次定级结果。
  * 辅助读取失败一律降级为空（考纲加载失败只影响等级描述，不阻塞页面），协程取消照常抛出。
  */
 
@@ -26,7 +26,7 @@ internal suspend fun loadGoalPlanState(repos: Repositories, nowMs: Long, zone: T
 }
 
 /**
- * 快速测试的播放路由：找该级别的定级卷（kind = placement，没有时退到 quick），
+ * 定级测试的播放路由：找该级别的定级卷（kind = placement，没有时退到 quick），
  * 用 PlayIds.items("placement:<paperId>", 卷里全部题 id) 交给课时页播放。
  *
  * 演示内容只有一份 HSK 3 的快速测试卷：选中级别还没有卷时退到任意一份，保证流程能走完。
@@ -69,24 +69,25 @@ private fun primaryPurpose(repos: Repositories): String =
     repos.study.goal().value?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
 
 /**
- * 结果页：最近一次快速测试结果 + 起点课所在的单元 / 课名（考纲与课程大纲）。
+ * 结果页：最近一次定级结果 + 按主目的挑出的推荐课程与起点课（考纲与课程大纲）。
  * 本周计划单独重新取一次：改过每天分钟后定级结果里存的是旧计划，刷新要用当前目标重算。
- * 没做过快速测试时返回 loaded = true、hasResult = false 的空状态，页面显示引导文案。
+ * 没做过定级测试时返回 loaded = true、hasResult = false 的空状态，页面显示引导文案。
  */
-internal suspend fun loadPlanResultState(repos: Repositories): PlanResultUiState {
-    val placement = loadOrNull { repos.study.lastPlacement() } ?: return PlanResultUiState(loaded = true)
+internal suspend fun loadPlacementResultState(repos: Repositories): PlacementResultUiState {
+    val placement = loadOrNull { repos.study.lastPlacement() } ?: return PlacementResultUiState(loaded = true)
     val goal = repos.study.goal().value
     val purpose = goal?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
     val course = loadOrNull { repos.courses.courseForLevel(placement.estimate.level, purpose) }
     val outline = course?.let { loadOrNull { repos.courses.outline(it.id) } }
     val found = outline?.let { findLesson(it, placement.startLessonId) }
     val plan = loadOrNull { repos.study.weeklyPlan() } ?: placement.plan
-    return planResultState(
+    return placementResultState(
         result = placement,
         courseId = course?.id.orEmpty(),
+        courseTitle = course?.title ?: LocalizedText.Empty,
         unitTitle = found?.first?.title ?: LocalizedText.Empty,
         lessonTitle = found?.second?.title ?: LocalizedText.Empty,
-        dailyMinutes = repos.study.goal().value?.dailyMinutes,
+        dailyMinutes = goal?.dailyMinutes,
         plan = plan,
     )
 }

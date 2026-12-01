@@ -24,7 +24,9 @@ import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
+import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.Purpose
+import com.echinese.feature.account.onboard.createPurposeAskedStore
 import com.echinese.feature.account.onboarding.LocalOnboardingStore
 import com.echinese.feature.account.onboarding.OnboardingGate
 import com.echinese.feature.account.onboarding.OnboardingStep
@@ -38,8 +40,9 @@ import com.echinese.shell.tabs.planTabs
  * 应用根界面：主题 + 文案 + 导航宿主。Tab 与二级页全部来自 [Plugins]（新增板块不改这里）。
  * 系统返回键由平台壳调 [AppGraph.nav] 的 backOrExit()。
  *
- * 首次启动顺序：欢迎（[Route.WelcomeRoute]，整屏门）→ 登录（整屏门）→ 目标（[Route.GoalRoute]）
- * → 课时播放器播快速测试卷 → 结果页 → 学习页；之后启动直接进学习页。
+ * 首次启动顺序：欢迎（[Route.WelcomeRoute]，整屏门）→ 登录（整屏门）→ 学习目的与目标（[Route.GoalRoute]）
+ * → 定级测试说明（[Route.QuickCheckRoute]）→ 课时播放器播定级题组 → 结果页 → 学习页；之后启动直接进学习页。
+ * 目标里还没有学习目的的老用户，首次打开会补问一次（可跳过，记在本机 kv）。
  * 欢迎 / 登录不在导航栈里，避免未登录时露出底下的 Tab；目标页和课时播放器是正常二级页，系统返回可用。
  */
 @Composable
@@ -62,7 +65,7 @@ fun App(
         Strings(settings.uiLang, Plugins.strings, overrides)
     }
     // 学习记录：设过目标或已有作答就算「已开始」；新用户只自动进目标页，
-    // 快速测试与结果页由目标页（GoalPlanEntry）自己串起来。
+    // 定级测试与结果页由目标页（GoalPlanEntry）自己串起来。
     val studyGoal by graph.repos.study.goal().collectAsState()
     val hasAttempts by graph.repos.study.hasAttempts().collectAsState(false)
     val hasProgress = studyGoal != null || hasAttempts
@@ -72,6 +75,8 @@ fun App(
     }
     val onboarding = remember(graph) { createOnboardingStore(graph.db) }
     val onboardingDone by onboarding.done.collectAsState()
+    // 老用户补问学习目的只问一次：有数据库时持久化，没有时（截图测试）用内存版。
+    val purposeAsked = remember(graph) { createPurposeAskedStore(graph.db) }
     val registered = remember(graph) { Plugins.tabs(graph) }
     // 学习目的决定 Tab 顺序（sop/16 §7.3）：没有该目的的配置时退回 AppConfig.tabs。
     val tabOrder = remember(config, studyGoal) { tabOrderFor(config, studyGoal?.purposes.orEmpty()) }
@@ -101,13 +106,22 @@ fun App(
     LaunchedEffect(session?.userId) {
         if (session != null) graph.platform.push.requestPermission()
     }
-    // 新手引导：登录且没有本机进度时自动进目标页；目标页的「继续」自己接快速测试卷。
+    // 新手引导：登录且没有本机进度时自动进目标页；目标页的「继续」自己接定级测试说明页。
     LaunchedEffect(requireLogin, showWelcome, session?.userId, hasProgress, navSnapshot.top) {
         if (!requireLogin) return@LaunchedEffect
         when (onboardingGate.next(session?.userId, hasProgress, navSnapshot.top)) {
             OnboardingStep.Goal -> graph.nav.go(Route.GoalRoute(onboarding = true))
             null -> Unit
         }
+    }
+    // 老用户补问学习目的：目标里还没有目的时首次打开直接进学习目的页；选过或跳过之后记一笔，不再问。
+    LaunchedEffect(session?.userId, studyGoal, navSnapshot.top) {
+        val top = navSnapshot.top
+        if (!needsPurposePrompt(studyGoal, session?.userId, top, asked = purposeAsked.asked())) {
+            return@LaunchedEffect
+        }
+        purposeAsked.markAsked()
+        graph.nav.go(Route.GoalRoute())
     }
     // 登录页的「关闭」在未登录时回到欢迎（上一步）；登录成功后 loginEntry 调用的 back 不再改变页面。
     val loginNav = remember(graph) {
@@ -180,3 +194,18 @@ internal fun pushToastOnClick(graph: AppGraph, toast: PushToast): (() -> Unit)? 
  */
 internal fun tabOrderFor(config: AppConfig, purposes: List<String>): List<String> =
     config.tabsByPurpose[Purpose.primary(purposes)] ?: config.tabs
+
+/**
+ * 老用户补问学习目的的判断（纯函数）：登录后、目标里没有目的、本机还没问过、且停在 Tab 根页时才问。
+ * 已经选了目的、正在新建目标的引导里（栈顶是二级页）、或还没登录都不打扰。
+ */
+internal fun needsPurposePrompt(
+    goal: Goal?,
+    sessionUserId: String?,
+    top: Route?,
+    asked: Boolean,
+): Boolean {
+    if (sessionUserId == null || asked) return false
+    if (goal == null || goal.purposes.isNotEmpty()) return false
+    return top == null
+}
