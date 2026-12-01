@@ -1907,6 +1907,49 @@ t(id="B-3", ms="M17", title="书房：训练层（题型专项、模考）；考
                "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
   accept=["截图：studyroom_book_drills、studyroom_book_papers", "./ci.sh 六项 0"], ui=True)
 
+
+t(id="C-1", ms="M17", title="探索：首页（AI 老师 + 小工具 + 内容流）、AI 对话、内容详情；口语 Tab 下线", module=PRA, pkg="discover", pre=["B-3"], registry_edit=True,
+  goal="新探索 Tab（type = explore）照 sop/19 第 06 节第 1、2 张图：顶部 AI 老师大卡（开始对话）+ 三个小工具（AI 课文 / 情景对话 / 问一个问题）+ 内容流（推荐 / 视频 / 阅读 / 文化 / 考试 筛选）。口语 Tab（SpeakTab）不再注册，它的情景对话从探索的「情景对话」进入。",
+  ctx=[PDDOC,
+       "契约（只读）：Repositories.explore（ExploreRepository.feed()，ExploreFeed.itemsFor(purpose, level, kind)，DEFAULT 5 条示例）；Route.AiChatRoute(thread, scenarioId)、Route.AiTextRoute、Route.ExploreItemRoute(itemId)；AiService（core/data api/AiService.kt：reply 流式、scenarios(courseId)、thread / append；AppGraph 的 g.ai 是 MockAiService）",
+       "AI 对话页（AiChatRoute）：消息气泡（AI 蓝紫底 / 我墨绿浅底），用户句子下显示 AiChunk.Correction（朱红「✎ 改：…」，说对显示绿色「✓ 很地道」），底部输入框；情景对话（scenarioId 不为空）顶部显示角色与目标清单；离线 / 次数用完时用 AiFailure 显示对应提示，不崩溃。thread 约定：free / ask / scenario/<id>",
+       "情景对话列表：AiService.scenarios(当前课程 id)；现有 feature/learn speak/ 的话题分组可以参考，但新代码写在 feature/practice discover/，不跨模块引用（R1）",
+       "内容详情（ExploreItemRoute）：书名头式标题 + 作者 · 分钟 + 正文段落；视频类显示封面占位与「联网后观看」（播放器以后接）；schedulable 的条目显示「加入课程表」按钮但先置灰（选修课以后做）",
+       "「AI 课文」小工具本卡只导航到 Route.AiTextRoute（页面在 C-2）；「问一个问题」= AiChatRoute(thread = \"ask\")",
+       "学习目的与级别取当前 Goal（Purpose.primary 已把旧值 heritage 归为 daily）",
+       "Plugins.kt：tabs 加新 ExploreTab（type explore），去掉 SpeakTab 注册行；screens 加 AiChatEntry、ExploreItemEntry；strings 加 DiscoverStrings（前缀 discover.）。feature/learn speak/ 不再被引用的文件删掉"],
+  reqs=["ExploreTab / DiscoverScreen、AiChatEntry、ExploreItemEntry、情景对话列表（底部面板或子页）", "单测：内容流按目的 / 级别 / 类型过滤；对话页处理 Correction 与 Failed", "截图：discover_home、ai_chat_scenario、explore_item_culture"],
+  extra_allow=["feature/practice/src/**", "feature/learn/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
+  accept=["截图：discover_home、ai_chat_scenario、explore_item_culture", "./ci.sh 六项 0"], ui=True)
+
+t(id="C-2", ms="M17", title="探索：AI 课文（按学过的词生成、朗读、跟读、读后题）", module=PRA, pkg="discover", pre=["C-1"], registry_edit=True,
+  goal="AI 课文页（AiTextRoute）照 sop/19 第 06 节第 3 张图：标题、标签（AI 课文 · HSK n · 用了你学过的 n 个词 · 新词 n 个）、正文（宋体大字，新词金色下划线，点句子显示拼音和翻译）、朗读全文 / 逐句跟读 / 显示拼音、读完做题（单选，判对错）、「换一篇」。",
+  ctx=[PDDOC,
+       "契约（只读）：AiText / AiTextSentence / AiTextQuestion（core/model ai/Ai.kt）；AiService.readingText(context, knownWords) 默认返回 null",
+       "MockAiService（core/data/src/commonMain/kotlin/com/echinese/core/data/ai/MockAiService.kt）本卡实现 readingText：从内置 3 篇示例里按级别挑一篇（中文、拼音、三语翻译按 context.lang 给），离线返回 null；knownWordCount = knownWords 与课文用词的交集大小",
+       "学过的词 = repos.study.knowledgeStates() 里 reps > 0 的 word 考点的汉字；readingText 返回 null 时显示「需要联网」+ 内置精选课文入口（用 Mock 的第一篇）",
+       "朗读用 platform.audio 的 TTS（若无 TTS 能力就隐藏朗读按钮，不要新增依赖）",
+       "Plugins.kt：screens 加 AiTextEntry"],
+  reqs=["AiTextEntry / AiTextScreen；MockAiService.readingText", "单测：readingText 选篇与 knownWordCount；读后题判分", "截图：ai_text、ai_text_quiz"],
+  extra_allow=["feature/practice/src/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/ai/MockAiService.kt", "core/data/src/commonTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**"],
+  accept=["截图：ai_text、ai_text_quiz", "./ci.sh 六项 0"], ui=True)
+
+t(id="D-1", ms="M17", title="第一次打开：学习目的（考级 / 职场 / 日常生活）→ 只有考级设 HSK 目标 → 定级测试 → 结果与推荐课程", module=ACC, pkg="onboard", pre=["C-2"], registry_edit=True,
+  goal="首次使用照 sop/19 第 03 节：选讲解语言 → 学习目的（可多选，第一个为主）→（只有主目的是考级时）HSK 目标级别 + 考试日期 + 每天分钟 → 定级测试（约 8 分钟，可跳过）→ 结果页（印章样式「相当于 HSK n」、听读写说四条、推荐课程与起点）→ 开始第一课。",
+  ctx=[PDDOC,
+       "12-01 产品负责人：职场和日常生活不需要设定 HSK 目标，只有考级需要；「华裔家庭」改为「日常生活」。契约已改：Purpose.DAILY（旧值 heritage 读到时按 daily）、Purpose.needsHskGoal(purposes)、Goal.level 对非考级目的表示当前水平（core/model study/Plan.kt）；Mock 课程 hsk3-heritage 的 track 已改为 daily（「日常中文 3」）",
+       "现状：feature/account onboard/（PurposeScreen 三张卡、GoalPlanEntry 两步、PlanResultEntry）；PurposeScreen / MePurposeSheet（feature/profile me/）里「华裔」的文案和图标改为日常生活（三语：Kehidupan sehari-hari / Daily life / 日常生活，说明「点餐、购物、出行等日常交流」）",
+       "非考级目的：跳过级别 / 日期页，只问每天分钟；Goal.level 先按定级结果写，跳过定级时写 1；examDate = null",
+       "定级测试：复用现有快速测试题组（feature/learn lesson/PlacementPlay.kt：PlayIds.items(\"placement:<paperId>\", …) 与 submitPlacementPlay；Route.QuickCheckRoute 现在没有页面）——本卡在 feature/account onboard/ 新做 PlacementIntro（说明 + 开始 / 跳过）和 PlacementResult 页（Seal 样式级别、四项条、推荐课程 = repos.courses.courseForLevel(level, Purpose.primary(purposes)) 与起点课），中间作答走 LessonRoute；跨模块只用 Route 导航",
+       "书房训练层的「定级测试」书（type = placement）也在本卡注册：BookType 实现放 feature/account，封面「8 分钟」，打开直接进 PlacementIntro",
+       "学习页顶部旧的黄色「选择学习目的」横幅（feature/learn study/StudyStrings.kt 里的 purpose 横幅及 StudyHomeScreen 的调用）删掉：老用户没选目的时首次打开直接进学习目的页（只问一次，可跳过）",
+       "整个流程用纸墨组件与宋体标题，不要旧的金色卡片样式"],
+  reqs=["PurposeScreen 改为考级 / 职场 / 日常生活；GoalPlan 只在考级时问级别和日期；PlacementIntro / PlacementResult；PlacementBook；老用户补问目的；删旧横幅",
+        "单测：needsHskGoal 分支；推荐课程按目的；跳过定级时 level = 1",
+        "截图：onboard_purpose、onboard_goal_exam、placement_result"],
+  extra_allow=["feature/account/src/**", "feature/learn/src/**", "feature/profile/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/jvmTest/**", "shell/src/commonTest/**"],
+  accept=["截图：onboard_purpose、onboard_goal_exam、placement_result", "./ci.sh 六项 0"], ui=True)
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
