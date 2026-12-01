@@ -85,3 +85,21 @@ interface BookType : Keyed {
 data class BookStatus(val caption: String? = null, val progress: Float? = null, val bookmark: Boolean = false) {
     companion object { val Empty = BookStatus() }
 }
+
+
+/**
+ * AI 插槽的显示宿主（产品设计 v1）。页面只写 `AiSlot(slot, payload)`，不关心 AI 怎么取、开没开；
+ * 宿主由 shell 实现（读 AppConfig.aiSlots、UserSettings.aiEnabled / aiExpanded，调 AiService.slot，用 AiCard 画），
+ * 经 [LocalAiSlotHost] 提供。没有宿主或插槽关闭时什么都不画。
+ */
+interface AiSlotHost {
+    @Composable fun Render(slot: String, payload: JsonObject, title: String?)
+}
+
+val LocalAiSlotHost = staticCompositionLocalOf<AiSlotHost?> { null }
+
+/** 在当前位置放一个 AI 插槽（[slot] 见 core:model 的 AiSlots）。 */
+@Composable
+fun AiSlot(slot: String, payload: JsonObject = JsonObject(emptyMap()), title: String? = null) {
+    LocalAiSlotHost.current?.Render(slot, payload, title)
+}

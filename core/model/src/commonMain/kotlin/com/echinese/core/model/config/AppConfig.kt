@@ -25,6 +25,13 @@ data class AppConfig(
         "exam" to listOf("learn", "studyroom", "exam", "explore", "speak", "me"),
         "daily" to listOf("learn", "studyroom", "explore", "exam", "speak", "me"),
     ),
+    /** AI 插槽开关与能力（产品设计 v1，docs/sop/19 第 08 节）；后端可按人群下发，默认开四个。 */
+    val aiSlots: List<com.echinese.core.model.ai.AiSlotConfig> = listOf(
+        com.echinese.core.model.ai.AiSlotConfig("step.after_answer", listOf("explain", "similar")),
+        com.echinese.core.model.ai.AiSlotConfig("text.sentence", listOf("explain")),
+        com.echinese.core.model.ai.AiSlotConfig("session.complete", listOf("summary")),
+        com.echinese.core.model.ai.AiSlotConfig("notebook.item", listOf("explain", "similar")),
+    ),
     /** 学习页首页模块；config 里 "slot": "top" 的放在 HUD 下方通栏，其余在底部并排。 */
     val homeModules: List<HomeModuleConfig> = listOf(
         // repos 学习首页只渲染这里列出的模块；daily_quest / review_due 是 v1 路径首页的模块（v1 合并时删除），

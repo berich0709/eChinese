@@ -51,4 +51,12 @@ interface AiService {
 
     /** 老师审核过的精选课文（离线或 AI 不可用时用），按级别筛；本机内置，不消耗次数。 */
     suspend fun curatedTexts(context: AiContext): List<AiText> = emptyList()
+
+    /**
+     * AI 插槽的统一入口：[slot] / [capability] 见 AiSlots / AiCapabilities；[payload] 是插槽给的上下文
+     * （例如 step.after_answer：题目 id、用户作答、标准答案；session.complete：本次作答摘要）。流式返回，约定同上。
+     * 默认实现返回 Unavailable（界面不显示卡片）。
+     */
+    fun slot(slot: String, capability: String, context: AiContext, payload: JsonObject): Flow<AiChunk> =
+        kotlinx.coroutines.flow.flowOf(AiChunk.Failed(com.echinese.core.model.ai.AiFailure.Unavailable))
 }
