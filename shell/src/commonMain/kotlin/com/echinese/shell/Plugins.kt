@@ -44,6 +44,7 @@ import com.echinese.feature.learn.lessonpage.CourseLessonEntry
 import com.echinese.feature.learn.lessonpage.LessonPageStrings
 import com.echinese.feature.learn.study.StudyStrings
 import com.echinese.feature.practice.discover.AiChatEntry
+import com.echinese.feature.practice.discover.AiTextEntry
 import com.echinese.feature.practice.discover.DiscoverStrings
 import com.echinese.feature.practice.discover.ExploreItemEntry
 import com.echinese.feature.practice.discover.ExploreTab
@@ -224,6 +225,8 @@ object Plugins {
         WeeklyReportEntry(g.repos, g.repos.account, g.platform.share),
         // AI 对话（free / ask / scenario/<id>）与探索内容详情（docs/sop/19 第 06 节）。
         AiChatEntry(g.ai, g.repos, g.platform.clock),
+        // AI 课文（探索小工具，docs/sop/19 第 06 节）：生成 / 朗读 / 跟读 / 读后题。
+        AiTextEntry(g.ai, g.repos, g.platform.audio),
         ExploreItemEntry(g.repos),
         // 设置页（我的 → 设置）：7 组；离线与存储跳 StorageRoute（E-1 注册页面）。
         SettingsEntry(g.repos, g.platform.links, g.platform.device.appVersionCode),
