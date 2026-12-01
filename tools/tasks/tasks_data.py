@@ -1950,6 +1950,27 @@ t(id="D-1", ms="M17", title="第一次打开：学习目的（考级 / 职场 / 
   extra_allow=["feature/account/src/**", "feature/learn/src/**", "feature/profile/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/jvmTest/**", "shell/src/commonTest/**"],
   accept=["截图：onboard_purpose、onboard_goal_exam、placement_result", "./ci.sh 六项 0"], ui=True)
 
+
+t(id="Z-1", ms="M17", title="产品设计 v1 收尾：宋体生效、老用户换纸墨、导航返回、各卡评审遗留的小问题", module=SH, pkg="", pre=["D-1"], registry_edit=True,
+  goal="把 A-1…D-1 评审里记下的 C 类问题一次收掉，并让宋体在真机上生效。逐条做，做完每条在报告里打勾。",
+  ctx=[PDDOC,
+       "契约已由 Claude 加好（只读）：LocalSerifFont 与 ETheme(serifFontFamily)（core/designsystem theme/ETheme.kt），EText 已按样式把 FontFamily.Serif 换成它；字体文件 androidApp/src/main/res/font/noto_serif_sc_semibold.otf、noto_serif_sc_black.otf；SupportContact.privacyUrl / termsUrl；AiService.curatedTexts(context)",
+       "1 宋体：androidApp MainActivity 照 nunito 的写法建 FontFamily（SemiBold → noto_serif_sc_semibold，Black / ExtraBold / Bold → noto_serif_sc_black），传给 shell App（App.kt 加参数 serifFontFamily，转给 ETheme）",
+       "2 老用户皮肤：本机设置里 skinId 是 jade / sky / batik 且没迁移过的，一次性改成 paper（core/data settings/DbSettingsRepository.kt 读设置时做，kv 记一个迁移标记，只做一次；用户之后自己改回别的皮肤不再改）",
+       "3 导航：App 从上次停留的二级页（如书页 BookRoute）恢复后按返回直接退出 App——应回到该页所属 Tab 的根页（shell nav/NavState.kt 恢复逻辑）；补单测",
+       "4 书房：生词本筛选「没学」改名「生疏」（掌握度 < 0.5）；书桌只有错题、没有到期题时跳 ReviewRoute(\"wrong\")；BookCover 书名右侧留出书签宽度（不被压住）；小封面（BookHeader 里的）只显示书名首两字；题型专项行题数为 0 时不显示正确率",
+       "5 词典：同形的字和词各一行时，行尾加小标签「字 / 词」，字那一行释义取 char 考点的 meaning",
+       "6 学习：单元头「2 / 3」改为本单元进度「已学 n / m 课」；Mock 课程 JSON 里同一课的时长与 teaser 卡一致（以 estMinutes 为准）",
+       "7 图标：designsystem 补齐 Gear（设置）、Search（搜索）、Compass（探索 Tab）三个线性图标，替换我的页右上角的 Grid、探索 Tab 的 Spark；书房、探索页头右上加搜索入口（打开书房的词典书）",
+       "8 设置 → 关于与帮助：隐私政策 / 用户协议读 SupportContact.privacyUrl / termsUrl，有值才显示，用 platform.links 打开；Mock 配置给两个示例地址",
+       "9 AI：MockAiService 纠错的 note 按 context.lang 给（印尼语 / 英语 / 中文）；AI 课文离线时改用 AiService.curatedTexts（MockAiService 实现），页面不再直接引用 core:data 的 MockReadingTexts；designsystem 加 EText(AnnotatedString) 重载，AI 课文的金线改用它"],
+  reqs=["按 1–9 逐条完成；每条有对应单测或截图", "本卡跨多个模块：除下面的六项外，必须再跑全量 ./ci.sh build 与 ./ci.sh test 并贴真实退出码", "截图：studyroom_home、study_home、me_home、settings_about、ai_chat_scenario（印尼语纠错）"],
+  extra_allow=["androidApp/src/main/kotlin/**", "shell/src/**", "core/designsystem/src/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/ai/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/mock/**", "core/data/mock/**",
+               "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
+               "feature/practice/src/**", "feature/learn/src/**", "feature/profile/src/**", "feature/exam/src/**", "feature/account/src/**"],
+  accept=["截图：studyroom_home、study_home、me_home、settings_about、ai_chat_scenario", "./ci.sh 六项 0", "./ci.sh build 含 Android 编译（字体资源可用）"], ui=True)
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
