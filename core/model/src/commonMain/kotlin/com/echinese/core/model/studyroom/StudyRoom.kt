@@ -60,7 +60,7 @@ data class StudyRoomConfig(val books: List<BookSpec> = emptyList()) {
                 BookSpec("syllabus", "syllabus", ShelfKind.Reference, t("Silabus HSK", "HSK syllabus", "HSK 考纲"), "green", purposes = EXAM, minLevel = 1, order = 0),
                 BookSpec("dictionary", "dictionary", ShelfKind.Reference, t("Kamus", "Dictionary", "词典"), "ochre", order = 1),
                 BookSpec("pinyin", "pinyin", ShelfKind.Reference, t("Tabel pinyin", "Pinyin chart", "拼音表"), "ink", order = 2),
-                BookSpec("hanzi", "hanzi", ShelfKind.Reference, t("Daftar hanzi", "Characters", "汉字表"), "red", purposes = listOf(Purpose.HERITAGE), order = 3),
+                BookSpec("hanzi", "hanzi", ShelfKind.Reference, t("Daftar hanzi", "Characters", "汉字表"), "red", purposes = listOf(Purpose.DAILY), order = 3),
                 BookSpec("drills", "drills", ShelfKind.Training, t("Latihan tipe soal", "Question types", "题型专项"), "ink", purposes = EXAM, minLevel = 1, order = 0),
                 BookSpec("papers", "papers", ShelfKind.Training, t("Ujian simulasi", "Mock exams", "模考"), "red", purposes = EXAM, minLevel = 1, order = 1),
                 BookSpec("placement", "placement", ShelfKind.Training, t("Tes penempatan", "Placement test", "定级测试"), "ochre", order = 2),

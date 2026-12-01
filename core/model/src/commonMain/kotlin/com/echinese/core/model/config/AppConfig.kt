@@ -23,7 +23,7 @@ data class AppConfig(
     val tabsByPurpose: Map<String, List<String>> = mapOf(
         "work" to listOf("learn", "studyroom", "speak", "explore", "exam", "me"),
         "exam" to listOf("learn", "studyroom", "exam", "explore", "speak", "me"),
-        "heritage" to listOf("learn", "studyroom", "explore", "exam", "speak", "me"),
+        "daily" to listOf("learn", "studyroom", "explore", "exam", "speak", "me"),
     ),
     /** 学习页首页模块；config 里 "slot": "top" 的放在 HUD 下方通栏，其余在底部并排。 */
     val homeModules: List<HomeModuleConfig> = listOf(

@@ -14,7 +14,7 @@ class PurposeLogicTest {
         assertEquals(Purpose.EXAM, Purpose.primary(emptyList()))
         assertEquals(Purpose.WORK, Purpose.primary(listOf(Purpose.WORK)))
         assertEquals(Purpose.WORK, Purpose.primary(listOf(Purpose.WORK, Purpose.HERITAGE)))
-        assertEquals(Purpose.HERITAGE, Purpose.primary(listOf("server_new", Purpose.HERITAGE)))
+        assertEquals(Purpose.DAILY, Purpose.primary(listOf("server_new", Purpose.HERITAGE)))
         assertEquals(Purpose.WORK, Purpose.primary(listOf("server_new", Purpose.WORK)))
     }
 

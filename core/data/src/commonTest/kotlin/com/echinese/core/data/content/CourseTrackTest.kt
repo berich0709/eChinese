@@ -22,6 +22,7 @@ class CourseTrackTest {
 
         assertEquals("hsk3", repo.courseForLevel(3, Purpose.EXAM)?.id)
         assertEquals("hsk3-work", repo.courseForLevel(3, Purpose.WORK)?.id)
+        assertEquals("hsk3-heritage", repo.courseForLevel(3, Purpose.DAILY)?.id)
         assertEquals("hsk3-heritage", repo.courseForLevel(3, Purpose.HERITAGE)?.id)
         assertEquals("hsk3", repo.courseForLevel(3)?.id)
     }
@@ -50,7 +51,7 @@ class CourseTrackTest {
         val heritage = courses.single { it.id == "hsk3-heritage" }
 
         assertEquals("HSK 3 职场中文", work.title[Langs.ZH])
-        assertEquals("HSK 3 华裔读写", heritage.title[Langs.ZH])
+        assertEquals("日常中文 3", heritage.title[Langs.ZH])
         assertEquals("exam", courses.single { it.id == "hsk3" }.track)
     }
 

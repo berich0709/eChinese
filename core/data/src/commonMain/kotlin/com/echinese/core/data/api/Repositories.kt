@@ -64,7 +64,8 @@ interface CourseRepository {
      */
     suspend fun courseForLevel(level: Int, purpose: String = Purpose.EXAM): CourseSummary? {
         val atLevel = courses().filter { it.level == level }
-        return atLevel.firstOrNull { it.track == purpose } ?: atLevel.firstOrNull { it.track.isBlank() } ?: atLevel.firstOrNull()
+        val track = Purpose.normalize(purpose)
+        return atLevel.firstOrNull { Purpose.normalize(it.track) == track } ?: atLevel.firstOrNull { it.track.isBlank() } ?: atLevel.firstOrNull()
     }
     suspend fun outline(courseId: String): CourseOutline
     suspend fun lesson(lessonId: String): CourseLesson

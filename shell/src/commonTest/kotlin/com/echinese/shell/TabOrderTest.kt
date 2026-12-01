@@ -14,7 +14,7 @@ class TabOrderTest {
         assertEquals(config.tabsByPurpose[Purpose.EXAM], tabOrderFor(config, emptyList()))
         assertEquals(config.tabsByPurpose[Purpose.WORK], tabOrderFor(config, listOf(Purpose.WORK)))
         assertEquals(
-            config.tabsByPurpose[Purpose.HERITAGE],
+            config.tabsByPurpose[Purpose.DAILY],
             tabOrderFor(config, listOf("server_new", Purpose.HERITAGE)),
         )
         assertEquals(config.tabsByPurpose[Purpose.EXAM], tabOrderFor(config, listOf("server_new")))

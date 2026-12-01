@@ -28,11 +28,11 @@
   {
     "id": "hsk3-heritage",
     "level": 3,
-    "track": "heritage",
+    "track": "daily",
     "title": {
-      "id": "HSK 3 Baca-Tulis untuk Keturunan Tionghoa",
-      "en": "HSK 3 Reading & Writing for Heritage Learners",
-      "zh": "HSK 3 华裔读写"
+      "id": "Bahasa Mandarin Sehari-hari 3",
+      "en": "Everyday Chinese 3",
+      "zh": "日常中文 3"
     },
     "version": 1,
     "unitCount": 3,

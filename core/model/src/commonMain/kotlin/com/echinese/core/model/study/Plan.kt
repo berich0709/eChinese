@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Goal(
-    /** HSK 1–9。 */
+    /** HSK 1–9。考级目的：目标级别；职场 / 日常生活：当前水平（定级或选课决定，界面不让用户设 HSK 目标）。 */
     val level: Int,
     /**
      * 学习目的（首次使用的问卷，最多 3 项，第一项为主）：[Purpose] 之一。决定后端给这个人哪条课程路线（[CourseSummary.track]）、
@@ -54,12 +54,20 @@ data class DrillQuota(val qtypeId: String, val count: Int)
 /** 今日计划部分类型。 */
 /** 学习目的（sop/16 §2.4）：考级留学 / 职场 / 华裔。服务端可以新增，客户端不认识的值按 exam 处理。 */
 object Purpose {
+    /** 考级 / 留学：唯一需要设 HSK 目标级别和考试日期的目的。 */
     const val EXAM = "exam"
+    /** 职场。 */
     const val WORK = "work"
+    /** 日常生活（12-01 产品负责人：原「华裔家庭」改为「日常生活」）。 */
+    const val DAILY = "daily"
+    /** 旧值，读到时按 [DAILY] 处理（本机已存的目标、旧配置）。 */
     const val HERITAGE = "heritage"
-    val ALL = listOf(EXAM, WORK, HERITAGE)
-    /** 主目的：第一项，没有时 exam。 */
-    fun primary(purposes: List<String>): String = purposes.firstOrNull { it in ALL } ?: EXAM
+    val ALL = listOf(EXAM, WORK, DAILY)
+    fun normalize(purpose: String): String = if (purpose == HERITAGE) DAILY else purpose
+    /** 主目的：第一项（旧值先换成新值），没有时 exam。 */
+    fun primary(purposes: List<String>): String = purposes.map(::normalize).firstOrNull { it in ALL } ?: EXAM
+    /** 只有考级目的需要设 HSK 目标；职场、日常生活的级别由定级或选课决定。 */
+    fun needsHskGoal(purposes: List<String>): Boolean = primary(purposes) == EXAM
 }
 
 object TodayKind {
