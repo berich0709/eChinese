@@ -1,0 +1,344 @@
+<title>竞品借鉴</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap">
+<style>
+:root{--bg:#f1ede4;--paper:#fbf9f4;--ink:#1f2622;--muted:#6b6f68;--line:#ddd6c7;--green:#1f5d45;--green-soft:#e2ebe5;--red:#b3372b;--red-soft:#f5e2dd;--gold:#a8823a;--shelf:#cbbfa6;--cover-red:#9e3a2f;--cover-green:#24614a;--cover-ink:#2d3a44;--cover-ochre:#8a6a2e;--on-cover:#fbf7ee;--ai:#4b5ea8;--ai-soft:#e8ebf6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151614;--paper:#1e1f1c;--ink:#ebe8df;--muted:#a19f95;--line:#38382f;--green:#7cbf9e;--green-soft:#1e3128;--red:#e2725f;--red-soft:#3a2420;--gold:#d2ad62;--shelf:#4a4436;--cover-red:#8a3329;--cover-green:#1f5541;--cover-ink:#2f3c47;--cover-ochre:#7a5d28;--on-cover:#f6f1e6;--ai:#9fb0f0;--ai-soft:#232a44;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151614;--paper:#1e1f1c;--ink:#ebe8df;--muted:#a19f95;--line:#38382f;--green:#7cbf9e;--green-soft:#1e3128;--red:#e2725f;--red-soft:#3a2420;--gold:#d2ad62;--shelf:#4a4436;--cover-red:#8a3329;--cover-green:#1f5541;--cover-ink:#2f3c47;--cover-ochre:#7a5d28;--on-cover:#f6f1e6;--ai:#9fb0f0;--ai-soft:#232a44;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+.wrap{max-width:1160px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px;display:flex;flex-direction:column;gap:56px}
+h1,h2,.serif{font-family:"Noto Serif SC","Songti SC",serif}
+h1{font-size:2.1rem;font-weight:900;margin:0;text-wrap:balance}
+h2{font-size:1.35rem;font-weight:600;margin:0;display:flex;gap:.6em;align-items:baseline;text-wrap:balance}
+h2 .no{color:var(--red);font-size:1rem}
+p{margin:0;max-width:68ch}
+.muted{color:var(--muted)}
+.label{font-size:.72rem;letter-spacing:.12em;color:var(--muted)}
+.sec{display:flex;flex-direction:column;gap:18px}
+.lede{display:flex;flex-direction:column;gap:12px}
+.decided{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.dc{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.9rem;min-width:0}
+.dc b{display:block;font-family:"Noto Serif SC",serif}
+/* phones */
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px;align-items:start}
+.pcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cap{font-size:.88rem}
+.cap b{font-family:"Noto Serif SC",serif}
+.phone{width:100%;max-width:340px;background:var(--paper);border:1px solid var(--line);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;font-size:13px;line-height:1.5;box-shadow:0 1px 0 var(--line)}
+.scr{padding:18px 16px 14px;display:flex;flex-direction:column;gap:14px;min-height:600px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top .t{font-family:"Noto Serif SC",serif;font-size:22px;font-weight:900}
+.ico{width:20px;height:20px;color:var(--ink)}
+.desk{background:var(--green-soft);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.desk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--red)}
+.desk .k{font-size:11px;color:var(--green);letter-spacing:.08em;font-weight:700}
+.desk .h{font-family:"Noto Serif SC",serif;font-size:17px;font-weight:600}
+.desk .s{color:var(--muted);font-size:12px}
+.desk .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{background:var(--green);color:var(--paper);border-radius:8px;padding:7px 16px;font-weight:700;font-size:13px;text-align:center;white-space:nowrap}
+.btn.wide{display:block;padding:11px}
+.btn.ghost{background:transparent;color:var(--green);border:1px solid var(--line)}
+.ai-chip{display:inline-flex;align-items:center;gap:4px;color:var(--ai);font-size:12px;font-weight:500}
+.shelf-h{display:flex;justify-content:space-between;align-items:baseline}
+.shelf-h b{font-family:"Noto Serif SC",serif;font-size:15px}
+.shelf-h span{font-size:12px;color:var(--muted)}
+.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 6px 7px;border-bottom:7px solid var(--shelf);border-radius:0 0 3px 3px;margin-top:-4px}
+.book{aspect-ratio:3/4;border-radius:3px 7px 7px 3px;background:var(--c);color:var(--on-cover);padding:9px 8px 8px 12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:inset 5px 0 0 rgba(0,0,0,.18);min-width:0}
+.book .bt{font-family:"Noto Serif SC",serif;font-weight:600;font-size:13.5px;line-height:1.25}
+.book .bn{font-size:11px;opacity:.85}
+.book .pb{height:3px;background:rgba(255,255,255,.25);border-radius:2px;overflow:hidden}
+.book .pb i{display:block;height:100%;background:var(--on-cover)}
+.book .rib{position:absolute;top:0;right:9px;width:7px;height:26px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.red{--c:var(--cover-red)}.green{--c:var(--cover-green)}.inkc{--c:var(--cover-ink)}.ochre{--c:var(--cover-ochre)}
+.tabbar{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);text-align:center;font-size:11px;color:var(--muted);padding:6px 0 10px}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar svg{width:20px;height:20px}
+.tabbar .on{color:var(--green);font-weight:700}
+/* inner */
+.bk-head{display:flex;gap:12px;align-items:center}
+.bk-head .book{width:54px;flex:none;padding:6px}
+.bk-head .bt{font-size:10px}
+.bk-head .h{font-family:"Noto Serif SC",serif;font-size:18px;font-weight:600}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+.chap{display:flex;gap:18px;border-bottom:1px solid var(--line);font-size:13px}
+.chap span{padding:6px 0;color:var(--muted)}
+.chap span.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--red)}
+.fil{display:flex;gap:6px;flex-wrap:wrap}
+.fil span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--muted)}
+.fil span.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.li .hz{font-family:"Noto Serif SC",serif;font-size:20px;width:46px;flex:none}
+.li .m{flex:1;min-width:0;display:flex;flex-direction:column}
+.li .m small{color:var(--muted);font-size:11.5px}
+.dots{display:flex;gap:3px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.f{background:var(--green)}
+.dots.w i.f{background:var(--red)}
+.footbar{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 16px 14px}
+/* done */
+.seal{width:64px;height:64px;border:3px solid var(--red);color:var(--red);font-family:"Noto Serif SC",serif;font-weight:900;font-size:30px;display:flex;align-items:center;justify-content:center;border-radius:6px;transform:rotate(-6deg);align-self:center;margin-top:6px}
+.center{text-align:center;display:flex;flex-direction:column;gap:2px}
+.center .h{font-family:"Noto Serif SC",serif;font-size:20px;font-weight:600}
+.got{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.got .k{font-size:11px;color:var(--muted);letter-spacing:.08em}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tags span{background:var(--green-soft);color:var(--green);border-radius:4px;padding:1px 7px;font-size:12px}
+.aic{background:var(--ai-soft);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;border-left:3px solid var(--ai)}
+.aic .k{color:var(--ai);font-size:11.5px;font-weight:700;display:flex;justify-content:space-between}
+.aic .k em{font-style:normal;font-weight:400;color:var(--muted)}
+.aic .acts{display:flex;gap:12px;font-size:12px;color:var(--ai)}
+.next{border:1.5px dashed var(--gold);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.next .k{font-size:11px;color:var(--gold);font-weight:700}
+.next .h{font-family:"Noto Serif SC",serif;font-size:16px;font-weight:600}
+/* quiz */
+.prog{display:flex;align-items:center;gap:10px}
+.prog .bar{flex:1}
+.q{font-family:"Noto Serif SC",serif;font-size:16px}
+.tiles{display:flex;flex-wrap:wrap;gap:6px}
+.tiles span{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-family:"Noto Serif SC",serif;font-size:16px;background:var(--paper)}
+.ans{border-bottom:1.5px solid var(--ink);padding:6px 2px;font-family:"Noto Serif SC",serif;font-size:16px;min-height:34px}
+.ans s{color:var(--red);text-decoration-thickness:1.5px}
+.fb{background:var(--red-soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.fb .x{color:var(--red);font-weight:700}
+.fb .ok{font-family:"Noto Serif SC",serif;font-size:15px}
+/* table, figure */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:.9rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-weight:500;color:var(--muted);font-size:.8rem;background:var(--bg)}
+td:first-child{font-weight:700;white-space:nowrap}
+code{font-size:.85em;background:var(--bg);padding:0 4px;border-radius:3px}
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+.figbox{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px}
+.figbox svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+figcaption{font-size:.88rem;color:var(--muted)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.rule{border-left:3px solid var(--ai);padding:4px 0 4px 12px;font-size:.92rem;min-width:0}
+.rule b{display:block}
+.qs{display:flex;flex-direction:column;gap:10px;counter-reset:q}
+.qq{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;counter-increment:q;display:flex;gap:12px}
+.qq::before{content:counter(q);font-family:"Noto Serif SC",serif;color:var(--red);font-weight:900;font-size:1.2rem}
+
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.88rem}
+.toc a{color:var(--green);text-decoration:none;border-bottom:1px solid var(--line)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.sw{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper);font-size:.8rem;min-width:0}
+.sw i{display:block;height:54px;background:var(--c)}
+.sw div{padding:8px 10px;display:flex;flex-direction:column}
+.sw b{font-family:"Noto Serif SC",serif;font-size:.9rem}
+.typo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.ty{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.kit{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px}
+.kit .book{width:70px}
+.chip2{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px}
+.chip2.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.course-sw{display:flex;justify-content:space-between;align-items:center}
+.course-sw .t{font-family:"Noto Serif SC",serif;font-size:19px;font-weight:900}
+.streak{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+.lesson-next{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--green);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.lesson-next .k{font-size:11px;color:var(--green);font-weight:700;letter-spacing:.06em}
+.lesson-next .h{font-family:"Noto Serif SC",serif;font-size:19px;font-weight:600}
+.steps-mini{display:flex;gap:4px}
+.steps-mini i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps-mini i.d{background:var(--green)}
+.unit{display:flex;flex-direction:column}
+.unit-h{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1.5px solid var(--ink)}
+.unit-h b{font-family:"Noto Serif SC",serif;font-size:15px}
+.unit-h span{font-size:12px;color:var(--muted)}
+.ls{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ls .n{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);flex:none}
+.ls .n.d{background:var(--green);border-color:var(--green);color:var(--paper)}
+.ls .n.c{border-color:var(--red);color:var(--red);font-weight:700}
+.ls .m{flex:1;min-width:0;display:flex;flex-direction:column}
+.ls .m small{color:var(--muted);font-size:11.5px}
+.ls .r{font-size:12px;color:var(--muted)}
+.ls.opt .m{font-style:normal}
+.sent{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sent .py{font-size:11px;color:var(--muted)}
+.sent .zh{font-family:"Noto Serif SC",serif;font-size:17px}
+.sent .zh u{text-decoration:none;background:var(--red-soft);border-radius:3px;padding:0 2px}
+.sent .tr{font-size:12px;color:var(--muted)}
+.sent .who{font-size:11px;color:var(--green);font-weight:700}
+.pop{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper);box-shadow:0 6px 18px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:4px}
+.pop .hz{font-family:"Noto Serif SC",serif;font-size:22px}
+.opts{display:flex;flex-direction:column;gap:9px}
+.opt{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+.opt .no{width:24px;height:24px;border-radius:50%;background:var(--green);color:var(--paper);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.opt .no.e{background:transparent;border:1.5px solid var(--line)}
+.opt.on{border-color:var(--green);background:var(--green-soft)}
+.opt .m{display:flex;flex-direction:column}
+.opt .m b{font-size:14px}
+.opt .m small{color:var(--muted);font-size:12px}
+.qh{font-family:"Noto Serif SC",serif;font-size:21px;font-weight:600;line-height:1.35}
+.lvl{align-self:center;width:110px;height:110px;border:3px solid var(--red);border-radius:8px;transform:rotate(-4deg);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--red);font-family:"Noto Serif SC",serif}
+.lvl b{font-size:34px;font-weight:900;line-height:1}
+.lvl span{font-size:12px}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11px;color:var(--muted)}
+.ai-hero{background:var(--ai-soft);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.ai-hero .h{font-family:"Noto Serif SC",serif;font-size:19px;font-weight:600}
+.ai-hero .s{font-size:12px;color:var(--muted)}
+.btn.ai{background:var(--ai);color:var(--paper)}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tool{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center;font-size:12px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.tool i{font-style:normal;font-size:18px;color:var(--ai)}
+.feed-tabs{display:flex;gap:14px;font-size:13px;color:var(--muted)}
+.feed-tabs .on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--red)}
+.card{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.card .img{height:84px;background:var(--c);display:flex;align-items:flex-end;padding:8px 10px;color:var(--on-cover);font-size:11px}
+.card .b{padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.card .b b{font-size:14px}
+.card .b small{color:var(--muted);font-size:11.5px}
+.bubble{max-width:82%;border-radius:14px;padding:8px 11px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.bubble.ai{background:var(--ai-soft);align-self:flex-start;border-top-left-radius:4px}
+.bubble.me{background:var(--green-soft);align-self:flex-end;border-top-right-radius:4px}
+.bubble .zh{font-family:"Noto Serif SC",serif;font-size:15px}
+.bubble small{color:var(--muted);font-size:11px}
+.fix{font-size:11.5px;color:var(--red);border-top:1px dashed var(--line);padding-top:3px;margin-top:2px}
+.inputbar{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 14px 14px}
+.inputbar .f{flex:1;border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:12px}
+.mic{width:36px;height:36px;border-radius:50%;background:var(--ai);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:15px}
+.passage{font-family:"Noto Serif SC",serif;font-size:17px;line-height:2}
+.passage u{text-decoration:none;border-bottom:2px solid var(--gold)}
+.meta{display:flex;gap:6px;flex-wrap:wrap}
+.meta span{font-size:11px;border-radius:4px;padding:1px 7px;background:var(--bg);color:var(--muted)}
+.prof{display:flex;gap:12px;align-items:center}
+.ava{width:52px;height:52px;border-radius:50%;background:var(--green);color:var(--paper);display:flex;align-items:center;justify-content:center;font-family:"Noto Serif SC",serif;font-size:22px;flex:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px}
+.stats b{display:block;font-family:"Noto Serif SC",serif;font-size:20px}
+.stats span{font-size:11px;color:var(--muted)}
+.heat{display:grid;grid-template-columns:repeat(14,1fr);gap:3px}
+.heat i{aspect-ratio:1;border-radius:2px;background:var(--line)}
+.heat i.a{background:var(--green)}
+.heat i.b{background:var(--green-soft);outline:1px solid var(--line)}
+.grp{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.grp .g{display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px;gap:8px}
+.grp .g:last-child{border-bottom:0}
+.grp .g span:last-child{color:var(--muted);white-space:nowrap}
+.gt{font-size:11px;color:var(--muted);letter-spacing:.08em;margin-bottom:-6px}
+.tg{width:30px;height:17px;border-radius:999px;background:var(--green);position:relative;display:inline-block;vertical-align:middle}
+.tg::after{content:"";position:absolute;right:2px;top:2px;width:13px;height:13px;border-radius:50%;background:var(--paper)}
+.tg.off{background:var(--line)}
+.tg.off::after{right:auto;left:2px}
+.store{display:flex;flex-direction:column;gap:6px}
+.stbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+.stbar i{display:block;height:100%}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;vertical-align:middle}
+.offline{background:var(--ink);color:var(--paper);font-size:12px;border-radius:8px;padding:6px 10px;display:flex;gap:8px;align-items:center}
+.cloud{color:var(--muted)}
+.dim{opacity:.45}
+
+</style>
+<div class="wrap">
+
+<header class="lede">
+  <span class="label">eChinese · 竞品借鉴 · 2026-12-01 · 讨论稿</span>
+  <h1>别人的好点子，放进我们的四个板块</h1>
+  <p>来源：多邻国、SuperChinese、Chinesia 的公开资料（官方博客、评测、商店镜像页），本机已有的竞品笔记和约 1200 张截图（<code>~/berich/hsk-app-study</code>），桌面上 Chinesia 的 4 张截图，以及两个「爱中文」——<b>Ai Chinese</b>（机构用，包名 com.azw.aichinese）和 <b>iChinese</b>（<code>/Applications/iChinese.app</code>，桌面壳，只能看到页面目录、看不到页面长相）。框架不动，只往里填。</p>
+  <nav class="toc"><a href="#s1">01 学习</a><a href="#s2">02 书房</a><a href="#s3">03 探索</a><a href="#s4">04 我的</a><a href="#s5">05 首次使用</a><a href="#s6">06 AI 卡片</a><a href="#s7">07 不学的</a><a href="#s8">08 建议排期</a></nav>
+</header>
+
+<section class="sec" id="s1">
+  <h2><span class="no">01</span>学习（课程表 · 一节课）</h2>
+  <div class="tw"><table>
+    <tr><th>点子</th><th>谁在做、怎么做</th><th>我们的版本</th><th>建议</th></tr>
+    <tr><td>答题纸</td><td>多邻国课后「成绩卡」：一格一题，绿对红错，点格子看你的答案和正确答案，听力可重听</td><td>完成页加「答题纸」：批改过的作业样式，对的墨绿勾、错的朱红圈，点开看订正；错题一键进错题本</td><td>一期</td></tr>
+    <tr><td>订正</td><td>多邻国一课末尾把本课错题再出一遍，不扣能量</td><td>练习环节最后一步叫「订正」，做对才盖「完」印章，不扣任何东西（我们现有的错题重做改个名和样子即可）</td><td>一期</td></tr>
+    <tr><td>单元标题写能力</td><td>多邻国单元叫「问路」而不是「城市 3」；Chinesia 按场景分 6 类</td><td>单元标题写「能做到什么」：第 2 单元 · 能在饭馆点菜。三类目的的课程都按场景命名</td><td>一期（内容）</td></tr>
+    <tr><td>单元要点页</td><td>多邻国 Guidebook：单元右上角入口，关键句中文 + 母语 + 发音</td><td>每单元一页「要点」：关键句（拼音、印尼语、发音）、语法、生词，可收藏；也作为书房资料书的一章</td><td>一期</td></tr>
+    <tr><td>环节写时长</td><td>SuperChinese 一课拆成小块，课头写时长，前一块做完解锁下一块</td><td>课页每个环节标预计分钟（我们已有环节结构，补上时长）</td><td>一期</td></tr>
+    <tr><td>部件课</td><td>多邻国 2026-10：每次 4 个部件，认形 → 在字里找 → 用部件猜新字</td><td>生词环节后加一个「部件」小环节；汉字表每个字页面加部件拆解和同部件字。不用插画，用字源 / 篆书对照</td><td>二期</td></tr>
+    <tr><td>入门拼音讲解</td><td>SuperChinese 把 Zhōngwén 拆开，用颜色标声母、韵母、声调</td><td>拼音预备课的讲解只用墨、朱两色批注</td><td>一期（内容）</td></tr>
+  </table></div>
+</section>
+
+<section class="sec" id="s2">
+  <h2><span class="no">02</span>书房（积累 · 资料 · 训练）</h2>
+  <div class="tw"><table>
+    <tr><th>点子</th><th>谁在做、怎么做</th><th>我们的版本</th><th>建议</th></tr>
+    <tr><td>错题按来源自动归档</td><td>多邻国 Practice Hub：每次做错自动记录，按类型集中复练</td><td>错题本按「课 / 题型」两种章节分组；状态只有「待复习 / 已复习」，不给 XP</td><td>一期（收尾卡）</td></tr>
+    <tr><td>词表按主题分组带进度</td><td>Chinesia Words：HSK1 下按主题（名字、感谢、国家…）分组，每组 0/5</td><td>考纲书的「词汇」章节加一种分组：按主题，每组显示掌握数（和我们的模板天然契合）</td><td>一期</td></tr>
+    <tr><td>级别用能力描述</td><td>SuperChinese 选 L3 时写「约 520 词、130 个语法点，能完成接机、就医」</td><td>考纲书书名头下写这一级的能力描述 + 词数 + 语法数，像教材扉页</td><td>一期</td></tr>
+    <tr><td>描红</td><td>SuperChinese 田字格灰色模板描，回放 / 重写 / 提示三个按钮</td><td>汉字表每个字：笔顺动画 → 描红 → 默写（我们已有笔顺组件和描红题型）；iChinese 带的 hanzi-writer-data（6867 字笔顺）可作数据源，需核实 ARPHIC 许可</td><td>一期</td></tr>
+    <tr><td>拼音口型图</td><td>Chinesia 拼音课每个音配口型图</td><td>拼音表每个音节：口型图 + 示范音 + 易错对比（印尼人常混的音）</td><td>二期（素材）</td></tr>
+    <tr><td>课本视图</td><td>SuperChinese 按 Level 列出全部课文</td><td>资料层加一本「课本」：只翻看课文，不记进度，「去第 n 课」回学习（sop/19 已定）</td><td>二期</td></tr>
+    <tr><td>正式模考模式</td><td>iChinese 正式考试锁屏、退出提示「已作答部分会保存」</td><td>模考分「练习模式 / 正式模式」：正式模式不能暂停、计时不停，退出提示照用那句</td><td>一期</td></tr>
+    <tr><td>成绩分项</td><td>Ai Chinese 成绩分「听力 / 读写」</td><td>模考报告按听、读、写分项（已有），加历次分项曲线</td><td>已有</td></tr>
+  </table></div>
+  <p class="muted">iChinese 的导航分组（study：学习 / 书架 / 词；practice：口语 / 写作 / 错题；exams：HSK / AI 考试 / 定级）和我们的书房三层书架几乎一样——说明这个分法是行业里自然长出来的，不是我们拍脑袋。</p>
+</section>
+
+<section class="sec" id="s3">
+  <h2><span class="no">03</span>探索（AI 老师 · 内容流）</h2>
+  <div class="tw"><table>
+    <tr><th>点子</th><th>谁在做、怎么做</th><th>我们的版本</th><th>建议</th></tr>
+    <tr><td>自由 / 情景两个入口</td><td>Chinesia AI Talk：Free Talk、Scenario Talk 两个按钮，下面按话题排情景卡，可切难度</td><td>已在 C-1：AI 大卡 + 情景对话；情景按 HSK 级别排，难度跟当前级别走</td><td>一期（进行中）</td></tr>
+    <tr><td>情景 6 大类</td><td>Chinesia：自我介绍、餐饮、购物支付、交通出行、家庭日常、职场沟通</td><td>情景对话目录直接用这 6 类；「职场沟通」给职场用户置顶，「家庭日常」给日常生活用户置顶</td><td>一期（内容）</td></tr>
+    <tr><td>对话结束报告</td><td>多邻国 Roleplay：每轮有目标字数，结束出报告指出可改进处</td><td>情景对话结束出一张 AI 小结卡：完成了哪些目标、要改的 3 句话；错的词进生词本</td><td>一期（C-1/C-3）</td></tr>
+    <tr><td>老师风格可选</td><td>Chinesia 2026-09：5 位 AI 老师，声音形象可选，Free Chat 可自设角色</td><td>2 种教学风格：「严格纠错」「先鼓励后纠错」；不做卡通形象；自设情景放进情景对话</td><td>二期</td></tr>
+    <tr><td>双语文化视频</td><td>Chinesia 节日文化双语视频</td><td>内容流的文化视频一律双语字幕（中文 + 印尼语）</td><td>一期（内容）</td></tr>
+    <tr><td>教师社区</td><td>iChinese 有 discover / community / 申请成为教师</td><td>二期教师社区：老师发帖、学员提问、「申请成为老师」入口，进同一条内容流</td><td>二期</td></tr>
+  </table></div>
+</section>
+
+<section class="sec" id="s4">
+  <h2><span class="no">04</span>我的（学习足迹 · 计划）</h2>
+  <div class="tw"><table>
+    <tr><th>点子</th><th>谁在做、怎么做</th><th>我们的版本</th><th>建议</th></tr>
+    <tr><td>进度对应能力标准</td><td>多邻国 Duolingo Score：0–160 分对应 CEFR，每段一句能力描述（中文课是否上线没查到）</td><td>不另造分数：用「相当于 HSK x · 本级完成 y%」，每级一句能力描述；学习足迹顶部显示</td><td>一期</td></tr>
+    <tr><td>口语长期薄弱音</td><td>Ai Chinese 跟读分音准、声调、流利度，累计「薄弱发音」</td><td>学习足迹加一块「我的发音」：最常错的 5 个音，点了进书房的拼音训练</td><td>二期</td></tr>
+  </table></div>
+</section>
+
+<section class="sec" id="s5">
+  <h2><span class="no">05</span>首次使用</h2>
+  <div class="tw"><table>
+    <tr><th>点子</th><th>谁在做、怎么做</th><th>我们的版本</th><th>建议</th></tr>
+    <tr><td>「从零开始 / 先测水平」二选一</td><td>多邻国引导最后问这一句，测完直接从第 2 部分起步</td><td>目的问卷之后问一次：完全零基础 → 先上拼音预备课再进 HSK 1；有基础 → 定级测试（可跳过，跳过按 HSK 1）</td><td>一期（D-1 补一句）</td></tr>
+    <tr><td>目的最多选 3 项</td><td>Chinesia 多选最多 3 项，顶部三段进度条</td><td>已在 D-1：最多 3 项，第一个为主；只有考级进 HSK 目标页</td><td>一期（进行中）</td></tr>
+    <tr><td>级别能力描述</td><td>SuperChinese 选级别时写词数、语法数和能做的事</td><td>考级用户选目标级别时，每级配能力描述（与书房、我的同一套文字）</td><td>一期</td></tr>
+  </table></div>
+</section>
+
+<section class="sec" id="s6">
+  <h2><span class="no">06</span>AI 卡片</h2>
+  <div class="tw"><table>
+    <tr><th>点子</th><th>谁在做、怎么做</th><th>我们的版本</th><th>建议</th></tr>
+    <tr><td>三栏讲解</td><td>多邻国 Explain My Answer：点句子各部分看哪里对、哪里错、怎么改，给例句；评测说「有时会讲错」</td><td>纠错类 AI 卡片固定三栏：对的地方 / 错的地方 / 例句；底部「AI 生成 · 有误请反馈」</td><td>一期（C-3）</td></tr>
+    <tr><td>「这题不懂」</td><td>多邻国反馈条有「太简单 / 太难 / 报错」</td><td>题后只留两个小按钮：「报错」「这题不懂」；点「这题不懂」弹出 AI 卡片讲这道题</td><td>一期（C-3）</td></tr>
+    <tr><td>口语逐字批注</td><td>SuperChinese 逐字彩色分数；用户抱怨不说错在声调还是声母</td><td>跟读结果像老师批改：朱红标出错字，并写明「声调」「声母」「韵母」哪一项错</td><td>一期</td></tr>
+    <tr><td>全局查词</td><td>iChinese 选中任意文字弹词典小窗</td><td>课文、AI 回复、内容流里的字都能长按查词，一键加生词本（课文已有点字查词，推广到 AI 和内容流）</td><td>一期</td></tr>
+  </table></div>
+</section>
+
+<section class="sec" id="s7">
+  <h2><span class="no">07</span>不学的</h2>
+  <div class="rules">
+    <div class="rule"><b>体力、红心、宝石、宝箱</b>多邻国 2025 起用 Energy 卡学习次数。用次数卡住学习，和教材感冲突。</div>
+    <div class="rule"><b>课后一连串弹窗</b>多邻国实测一课结束要过 7 屏（XP、打卡、任务、宝箱、小组件、求评分）。我们完成页只有一屏。</div>
+    <div class="rule"><b>吉祥物和卡通老师</b>Duo、SuperChinese 的猴子、Chinesia 的熊猫和人设化老师。AI 统一用 AI 卡片。</div>
+    <div class="rule"><b>排行榜、联赛、限时双倍</b>以及「别人完成率高 51%」这类话术。</div>
+    <div class="rule"><b>第一课就付费墙、常驻会员倒计时</b>SuperChinese 的做法。收费以后再定，但不在学习页挂倒计时。</div>
+    <div class="rule"><b>改教材时覆盖用户进度</b>多邻国 2026 重建课程后进度对不上，4 月公开道歉。我们改教材要保留已学记录，新增内容单独提示。</div>
+  </div>
+</section>
+
+<section class="sec" id="s8">
+  <h2><span class="no">08</span>建议排期</h2>
+  <div class="tw"><table>
+    <tr><th>放进哪里</th><th>内容</th></tr>
+    <tr><td>正在做的卡（C-1 / D-1）</td><td>情景对话 6 大类与按目的置顶、对话结束报告；首次使用加「零基础 → 拼音预备课 / 有基础 → 定级」</td></tr>
+    <tr><td>C-3 AI 插槽</td><td>三栏讲解、「这题不懂」、AI 卡片底部声明</td></tr>
+    <tr><td>新卡 B-6「学习细节」</td><td>答题纸、订正改名、单元能力标题与要点页、环节时长</td></tr>
+    <tr><td>新卡 B-7「书房细节」</td><td>错题本按课 / 题型分组、考纲按主题分组与能力描述、描红默写、模考正式模式</td></tr>
+    <tr><td>新卡 B-8「足迹与口语批注」</td><td>相当于 HSK x + 能力描述、跟读逐字批注、全局长按查词</td></tr>
+    <tr><td>二期</td><td>部件课、拼音口型图、课本、AI 老师风格、薄弱发音、教师社区</td></tr>
+    <tr><td>内容团队</td><td>单元按能力命名、每级能力描述（HSK 1–9）、情景 6 大类脚本、双语文化视频</td></tr>
+  </table></div>
+  <p class="muted">需要确认：你说的「电脑里的爱中文」是 /Applications 里的 iChinese（桌面版），还是之前笔记里的 Ai Chinese（机构版）？两者都写进来了；如果指别的，告诉我位置。</p>
+</section>
+
+</div>
