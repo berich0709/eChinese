@@ -1,6 +1,7 @@
 package com.echinese.core.data.api
 
 import com.echinese.core.model.studyroom.StudyRoomConfig
+import com.echinese.core.model.explore.ExploreFeed
 import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.Attempt
 import com.echinese.core.model.course.CourseLesson
@@ -156,7 +157,18 @@ data class Repositories(
     val strings: UiStringsRepository = NoUiStrings,
     /** 书房的书架配置（产品设计 v1）；后端未就绪前用内置默认。 */
     val studyRoom: StudyRoomRepository = DefaultStudyRoom,
+    /** 探索的内容流（产品设计 v1）；后端未就绪前用内置示例。 */
+    val explore: ExploreRepository = DefaultExplore,
 )
+
+/** 探索内容流：先缓存后远端；拿不到时用 [ExploreFeed.DEFAULT]。 */
+interface ExploreRepository {
+    suspend fun feed(): ExploreFeed
+}
+
+object DefaultExplore : ExploreRepository {
+    override suspend fun feed(): ExploreFeed = ExploreFeed.DEFAULT
+}
 
 /** 书房配置：先缓存后远端；拿不到时用 [StudyRoomConfig.DEFAULT]。 */
 interface StudyRoomRepository {

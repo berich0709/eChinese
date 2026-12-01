@@ -5,6 +5,7 @@ import com.echinese.core.model.ai.AiContext
 import com.echinese.core.model.ai.AiMessage
 import com.echinese.core.model.ai.AiQuota
 import com.echinese.core.model.ai.AiScenario
+import com.echinese.core.model.ai.AiText
 import com.echinese.core.model.play.Step
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,4 +42,10 @@ interface AiService {
     suspend fun append(threadId: String, message: AiMessage)
 
     suspend fun clearThread(threadId: String)
+
+    /**
+     * AI 课文：按 [context] 的级别，只用 [knownWords]（学过的词，汉字）生成一篇；新词不超过 2 个。
+     * 离线或失败时返回 null（界面改用内置精选课文或提示需要联网）。
+     */
+    suspend fun readingText(context: AiContext, knownWords: List<String>): AiText? = null
 }

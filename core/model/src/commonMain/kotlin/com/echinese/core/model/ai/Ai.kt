@@ -81,3 +81,24 @@ data class AiQuota(
 ) {
     val exhausted: Boolean get() = limit != null && used >= limit
 }
+
+/**
+ * AI 课文（产品设计 v1，docs/sop/19 第 06 节）：按用户级别、只用学过的词生成的一篇短文或对话。
+ * [sentences] 逐句（中文 + 拼音 + 讲解语言翻译）；[newWords] 是不超过 2 个的新词（界面标金线）；[questions] 读后单选题。
+ */
+@Serializable
+data class AiText(
+    val id: String,
+    val title: String,
+    val sentences: List<AiTextSentence>,
+    val newWords: List<String> = emptyList(),
+    val questions: List<AiTextQuestion> = emptyList(),
+    /** 用了多少个学过的词（界面显示「用了你学过的 n 个词」）。 */
+    val knownWordCount: Int = 0,
+)
+
+@Serializable
+data class AiTextSentence(val zh: String, val pinyin: String = "", val translation: String = "")
+
+@Serializable
+data class AiTextQuestion(val prompt: String, val options: List<String>, val answerIndex: Int)

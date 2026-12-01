@@ -57,6 +57,11 @@ sealed interface Route {
      * AI 老师对话页。[thread] 见 AiService 的线程约定：free / scenario/<id> / explain/<stepId>；
      * [scenarioId] 不为空时是情景对话（页面顶部显示角色与目标清单）。
      */
+    @Serializable @SerialName("ai_chat") data class AiChatRoute(val thread: String = "free", val scenarioId: String? = null) : Route
+    /** AI 课文（探索）：每次进入生成一篇；[textId] 不为空时打开已保存的那篇。 */
+    @Serializable @SerialName("ai_text") data class AiTextRoute(val textId: String? = null) : Route
+    /** 探索内容流里的一条（视频 / 阅读 / 文化 / 资讯）。 */
+    @Serializable @SerialName("explore_item") data class ExploreItemRoute(val itemId: String) : Route
     // 书房与设置（产品设计 v1，docs/sop/19）
     /** 打开书房里的一本书（[bookId] = BookSpec.id）。 */
     @Serializable @SerialName("book") data class BookRoute(val bookId: String) : Route
