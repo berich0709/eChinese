@@ -1971,6 +1971,57 @@ t(id="Z-1", ms="M17", title="产品设计 v1 收尾：宋体生效、老用户�
                "feature/practice/src/**", "feature/learn/src/**", "feature/profile/src/**", "feature/exam/src/**", "feature/account/src/**"],
   accept=["截图：studyroom_home、study_home、me_home、settings_about、ai_chat_scenario", "./ci.sh 六项 0", "./ci.sh build 含 Android 编译（字体资源可用）"], ui=True)
 
+
+SUP21 = "竞品借鉴：docs/sop/21-竞品借鉴.html（必读对应小节；产品负责人 12-02 同意按其第 08 节排期）"
+t(id="C-3", ms="M17", title="AI 插槽接入：宿主、答题后纠错与「这题不懂」、课文句子、完成页小结、错题讲解、情景对话结束小结", module=SH, pkg="ai", pre=["Z-1"], registry_edit=True,
+  goal="实现 sop/19 第 08 节的 AI 插槽：shell 提供统一宿主，页面只放 AiSlot(slot, payload)。本卡接入 4 个插槽 + 情景对话结束小结 + 情景按 6 大类分组。",
+  ctx=[PDDOC, SUP21,
+       "契约（只读）：core/model ai/Ai.kt 的 AiSlots / AiCapabilities / AiSlotConfig、AiScenario.category；AppConfig.aiSlots（默认开 step.after_answer、text.sentence、session.complete、notebook.item）；AiService.slot(slot, capability, context, payload)；designsystem slot/Slots.kt 的 AiSlotHost、LocalAiSlotHost、AiSlot()；UserSettings.aiEnabled / aiExpanded",
+       "宿主（shell/src/commonMain/kotlin/com/echinese/shell/ai/）：读 aiSlots 与设置——aiEnabled = false 或插槽 enabled = false 或客户端不认识 → 不画；aiExpanded = false 时先显示 AiCard 入口（点了才请求），true 时直接请求；结果用 A-1 的 AiCard，Result 文本底部加一行「AI 生成 · 有误请反馈」，👍👎 先只记本地事件；失败（Offline / QuotaExceeded / Unavailable）显示 AiCard.Failed 的对应文案；在 App.kt 用 LocalAiSlotHost 提供",
+       "MockAiService.slot（core/data ai/MockAiService.kt）：按 capability 给预设文本，explain 用固定三栏「对的地方 / 错的地方 / 例句」（竞品借鉴 06），summary 给两三句；文本按 context.lang；逐字流出",
+       "接入点：① step.after_answer —— engine/lesson ui/Feedback.kt 的反馈面板，标准讲解下方放 AiSlot；反馈条加两个小按钮「报错」「这题不懂」（「这题不懂」= 直接展开这个插槽；「报错」先记一个本地事件）；现有 AiExplainSheet 若与之重复，改为由插槽替代并删除不再使用的代码 ② text.sentence —— interactions/cards dialogue 与 sentence 的句子长按菜单加「解释这句」→ 底部面板里放 AiSlot ③ session.complete —— engine/lesson ui/done/LessonDoneScreen.kt 的 AI 小结位换成 AiSlot ④ notebook.item —— 书房错题本行展开后放 AiSlot",
+       "情景对话：结束（用户点「结束」或目标全部完成）时在对话页底部放 session.complete 插槽做小结；情景列表按 AiScenario.category 分 6 组（自我介绍、餐饮、购物、出行、家庭日常、职场沟通），主目的 work 时职场沟通置顶、daily 时家庭日常置顶；MockAiService.scenarios 给 6 类各至少 1 个",
+       "Plugins.kt / App.kt 按需改注册与提供"],
+  reqs=["宿主 + 4 个接入点 + 情景结束小结 + 情景分组", "单测：宿主的显示规则（总开关 / 插槽开关 / 未知插槽 / 展开设置）；MockAiService.slot 三栏格式", "截图：ai_slot_feedback（答错后标准讲解 + AI 三栏）、ai_slot_done（完成页小结）、scenario_groups"],
+  extra_allow=["shell/src/**", "engine/lesson/src/**", "interactions/cards/src/**", "feature/practice/src/**", "feature/learn/src/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/ai/**", "core/data/src/commonTest/**", "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/components/ai/**"],
+  accept=["截图：ai_slot_feedback、ai_slot_done、scenario_groups", "./ci.sh 六项 0", "额外跑全量 ./ci.sh test 并贴退出码"], ui=True)
+
+t(id="B-6", ms="M17", title="学习细节：答题纸、订正、单元能力标题与要点页、环节时长", module=LRN, pkg="", pre=["C-3"], registry_edit=True,
+  goal="照 sop/21 第 01 节把一节课做得更像课堂：完成页加答题纸；课末错题重做改叫「订正」，做对才盖「完」；单元标题写能力并有要点页；课页环节标时长。",
+  ctx=[PDDOC, SUP21,
+       "答题纸：完成页「学会了」下方一块网格，一格一题（墨绿勾 / 朱红圈），点格子弹出底部面板：题干、你的答案、正确答案、听力可重听、「收进错题本」；数据来自本次课的作答（LessonCompletionData / 引擎的作答记录）",
+       "订正：现有课末错题重做（feature/learn lesson/LessonRetryIntro.kt 及引擎的 retry 段）文案改为「订正」，过渡屏说明「把刚才做错的再做一遍，做对才算完成这一课」；不扣任何东西",
+       "单元标题：Mock 课程 JSON（core/data/mock/content/course-*.json）的单元标题改成能力句（例：「能在饭馆点菜」），三种课程都改；单元头右侧加「要点」入口 → 现有 Route.UnitRoute（UnitGuideEntry，feature/learn catalog/），要点页改为纸墨样式：关键句（拼音、印尼语、发音）、语法、生词，可收藏",
+       "环节时长：课页（feature/learn lessonpage/）每个环节一行显示预计分钟（按 SectionOutline 的条目数估，或用内容里已有的字段）"],
+  reqs=["答题纸、订正、单元能力标题与要点页、环节时长", "单测：答题纸数据（对 / 错 / 未作答）", "截图：lesson_done_sheet、unit_guide、course_lesson_minutes"],
+  extra_allow=["feature/learn/src/**", "engine/lesson/src/**", "core/data/mock/content/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**", "shell/src/jvmTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt"],
+  accept=["截图：lesson_done_sheet、unit_guide、course_lesson_minutes", "./ci.sh 六项 0", "额外跑全量 ./ci.sh test 并贴退出码"], ui=True)
+
+t(id="B-7", ms="M17", title="书房细节：错题本分组、考纲主题分组与级别扉页、汉字描红默写、模考正式模式", module=PRA, pkg="studyroom", pre=["B-6"], registry_edit=True,
+  goal="照 sop/21 第 02 节补书房：错题本按「课 / 题型」两种章节；考纲词汇可按主题分组并在书名头显示级别扉页；汉字表每个字可以笔顺 → 描红 → 默写；模考分练习 / 正式两种模式。",
+  ctx=[PDDOC, SUP21,
+       "契约（只读）：core/model syllabus/LevelProfile.kt（LevelProfiles.of(level)：词数、语法点数、canDo）",
+       "错题本：章节「按课 / 按题型」切换；状态只有「待复习 / 已复习」；不给分数或 XP",
+       "考纲：词汇章节加分组切换「按课 / 按主题」（主题来自 Word.topicIds 与 Topic 考点，每组显示已掌握数，Chinesia 式）；书名头下方显示 LevelProfiles 的「约 n 词 · m 个语法点 · 能做什么」",
+       "汉字表：点一个字进字页：笔顺动画（designsystem components/hanzi 已有）→ 描红 → 默写，三步一屏切换；数据用现有考纲 Char 的 strokeOrder",
+       "模考：试卷行点开先选「练习模式（可暂停、交卷前可看提示）/ 正式模式（计时不停、不能暂停）」；正式模式退出时提示「已作答的部分会保存，计时不会停」；PaperRoute.mode 已有（\"exam\" / 新增 \"practice\" 值由本卡约定）"],
+  reqs=["四项", "单测：主题分组计数；模考模式选择", "截图：studyroom_book_mistakes_bytype、studyroom_book_syllabus_topics、hanzi_trace、paper_mode"],
+  extra_allow=["feature/practice/src/**", "feature/exam/src/**", "engine/exam/src/commonMain/kotlin/com/echinese/engine/exam/ui/**", DSC + "components/shelf/**", DSC + "components/hanzi/**", "core/designsystem/src/jvmTest/**", "shell/src/jvmTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt"],
+  accept=["截图：studyroom_book_mistakes_bytype、studyroom_book_syllabus_topics、hanzi_trace、paper_mode", "./ci.sh 六项 0", "额外跑全量 ./ci.sh test 并贴退出码"], ui=True)
+
+t(id="B-8", ms="M17", title="足迹与口语：相当于 HSK x 的能力描述、跟读逐字批注、全局长按查词；首次使用加「零基础」分流", module=PRF, pkg="me", pre=["B-7"], registry_edit=True,
+  goal="照 sop/21 第 04、05、06 节：我的页顶部显示「相当于 HSK x · 本级完成 y%」和这一级能做什么；跟读结果逐字批注错在声调 / 声母 / 韵母；AI 回复、内容详情、AI 课文里的字都能长按查词；首次使用选完目的后问一句「完全零基础吗」。",
+  ctx=[PDDOC, SUP21,
+       "契约（只读）：LevelProfiles（core/model syllabus/LevelProfile.kt）；SpeechChar.issue（tone / initial / final / fluency）与 expectedTone / heardTone（core/model study/Progress.kt）",
+       "我的：头部下方一行「相当于 HSK x · 本级完成 y%」（y = 当前级别考纲已掌握比例）+ canDo 一句",
+       "跟读批注：interactions/speaking 的跟读结果——错字朱红下划线，字下小字写「声调 3→2」「声母」「韵母」；整体分数保留，不用红绿灯配色",
+       "长按查词：探索的 AI 对话气泡、内容详情正文、AI 课文正文里的汉字长按 → 现有查词小气泡（课文里的点字查词组件，repos.lookup），可「加入生词本」",
+       "零基础分流：feature/account onboard/ 目的页之后加一页二选一「我完全零基础 / 我学过一些」：零基础 → 跳过定级，Goal.level = 1，并在结果页推荐先翻书房的「拼音表」（BookRoute(\"pinyin\")）再开始第一课；学过 → 进定级说明"],
+  reqs=["四项", "单测：本级完成比例；零基础分流", "截图：me_level、speech_marks、ai_chat_lookup、onboard_zero"],
+  extra_allow=["feature/profile/src/**", "interactions/speaking/src/**", "feature/practice/src/**", "feature/account/src/**", "shell/src/jvmTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt"],
+  accept=["截图：me_level、speech_marks、ai_chat_lookup、onboard_zero", "./ci.sh 六项 0", "额外跑全量 ./ci.sh test 并贴退出码"], ui=True)
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
