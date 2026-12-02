@@ -211,11 +211,11 @@ internal fun AppearanceGroup(
 internal fun AccountGroup(
     session: Session?,
     nav: Navigator,
-    onOpenLogout: (LogoutSheet) -> Unit,
+    onOpenLogout: () -> Unit,
     onOpenDelete: () -> Unit,
 ) {
     val s = LocalStrings.current
-    val kind = logoutSheet(session)
+    val signedIn = canSignOut(session)
     SettingsGroup(title = s["profile.settings.group.account"]) {
         SettingsRow(
             label = s["profile.settings.account.method"],
@@ -226,7 +226,7 @@ internal fun AccountGroup(
                 null
             },
         )
-        if (kind == null) {
+        if (!signedIn) {
             SettingsRow(
                 label = s["profile.settings.account.sign_in"],
                 onClick = { nav.go(Route.LoginRoute("save_progress")) },
@@ -234,12 +234,15 @@ internal fun AccountGroup(
         } else {
             SettingsRow(
                 label = s["profile.logout"],
-                onClick = { onOpenLogout(kind) },
+                onClick = onOpenLogout,
             )
-            SettingsRow(
-                label = s["profile.settings.account.delete"],
-                onClick = onOpenDelete,
-            )
+            // 游客没有后端账号，不显示注销入口。
+            if (session?.guest == false) {
+                SettingsRow(
+                    label = s["profile.settings.account.delete"],
+                    onClick = onOpenDelete,
+                )
+            }
         }
     }
 }

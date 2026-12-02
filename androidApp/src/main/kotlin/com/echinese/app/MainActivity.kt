@@ -28,6 +28,7 @@ import com.echinese.app.platform.AndroidSocialSignIn
 import com.echinese.app.platform.BuglyCrashReporter
 import com.echinese.app.platform.FcmPushService
 import com.echinese.app.platform.ReminderNotification
+import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.platform.fake.fakePlatform
@@ -102,6 +103,8 @@ class MainActivity : ComponentActivity() {
             ),
             mode = DataSourceMode.Demo,
             driver = AndroidSqliteDriver(EchineseDb.Schema, applicationContext, DB_NAME),
+            // API_BASE_URL 为空时整套走 Mock；配了就走自有后端（sop/22），Origin 用于写请求的 CSRF 校验。
+            apiConfig = ApiConfig(BuildConfig.API_BASE_URL, BuildConfig.API_ORIGIN),
         )
     }
 

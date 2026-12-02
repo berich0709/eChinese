@@ -8,9 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import com.echinese.core.data.settings.createOnboardingStore
@@ -42,8 +40,9 @@ import com.echinese.shell.tabs.planTabs
  * 应用根界面：主题 + 文案 + 导航宿主。Tab 与二级页全部来自 [Plugins]（新增板块不改这里）。
  * 系统返回键由平台壳调 [AppGraph.nav] 的 backOrExit()。
  *
- * 首次启动顺序：欢迎（[Route.WelcomeRoute]，整屏门）→ 登录（整屏门）→ 学习目的与目标（[Route.GoalRoute]）
- * → 定级测试说明（[Route.QuickCheckRoute]）→ 课时播放器播定级题组 → 结果页 → 学习页；之后启动直接进学习页。
+ * 首次启动顺序：欢迎（[Route.WelcomeRoute]，首次引导门）→ 登录（可关闭，游客也可直接学）→ 学习目的与目标
+ * （[Route.GoalRoute]）→ 定级测试说明（[Route.QuickCheckRoute]）→ 课时播放器播定级题组 → 结果页 → 学习页；
+ * 之后启动直接进学习页。登录不再是强制门：所有模式都从未登录开始，需要账号时从设置 / 触发页进登录页。
  * 目标里还没有学习目的的老用户，首次打开会补问一次（可跳过，记在本机 kv）。
  * 欢迎 / 登录不在导航栈里，避免未登录时露出底下的 Tab；目标页和课时播放器是正常二级页，系统返回可用。
  */
@@ -51,7 +50,6 @@ import com.echinese.shell.tabs.planTabs
 fun App(
     graph: AppGraph,
     motionOverride: MotionLevel? = null,
-    requireLogin: Boolean = graph.requireLogin,
     /** 界面字体（Android 壳从 res/font 提供圆体）；null 用系统字体（截图测试）。 */
     fontFamily: FontFamily? = null,
     /** 宋体（标题、课名、汉字；Android 壳从 res/font 提供子集）；null 用系统 Serif。 */
@@ -61,6 +59,8 @@ fun App(
     val session by graph.repos.account.session.collectAsState()
     // 推送提示：前台收到的数据消息，显示服务端下发的 title（不是界面文案）。
     val pushToast by graph.pushToast.collectAsState()
+    // 启动续期发现会话失效：显示一次「登录已过期，请重新登录」。
+    val sessionExpired by graph.sessionExpired.collectAsState()
     val config by graph.repos.config.config.collectAsState()
     // Y-01：服务端可下发某种语言的覆盖表（也可以是内置没有的新语言）。先发缓存再拉远端，
     // 没有缓存 / 断网时是空表，Strings 用内置三语按 id → en 回退。
@@ -87,17 +87,14 @@ fun App(
     val tabs = remember(registered, tabOrder, session) { planTabs(registered, tabOrder, session) }
     val screens = remember(graph) { Plugins.screens(graph) }
     val welcomeEntry = remember(screens) { screens.firstOrNull { it.route.isInstance(Route.WelcomeRoute) } }
-    val loginEntry = remember(screens) { screens.firstOrNull { it.route.isInstance(Route.LoginRoute()) } }
     // 当前 Tab 被配置移除（例如退出登录后班级 Tab 消失）时切到新列表的第一个，避免停在不可见页。
     LaunchedEffect(tabs) {
         fallbackTab(tabs, graph.nav.currentTab)?.let(graph.nav::switchTab)
     }
     // 动效按设备档位和省流量设置分级（低端机关闭动效）；测试可以强制指定
     val motion = motionOverride ?: motionLevelFor(MotionDeviceTier.valueOf(graph.platform.device.tier.name), settings.dataSaver)
-    // 欢迎与登录都是整屏门；看过引导后不再显示欢迎，登录关闭可以回到欢迎看语言。
-    var welcomeAgain by remember { mutableStateOf(false) }
-    val showWelcome = requireLogin && welcomeEntry != null && (!onboardingDone || welcomeAgain)
-    val gated = requireLogin && session == null && loginEntry != null
+    // 欢迎页是首次启动的引导门：看过引导后不再显示；登录不再强制（游客可先学，需要时从设置进入登录）。
+    val showWelcome = graph.welcomeEnabled && welcomeEntry != null && !onboardingDone
     val navSnapshot by graph.nav.state.collectAsState()
     val onboardingGate = remember(graph) { OnboardingGate(initialUserId = session?.userId) }
     // AI 插槽宿主（sop/19 第 08 节）：页面只放 AiSlot，开关 / 取数 / 卡片都收起在这里。
@@ -106,8 +103,8 @@ fun App(
     }
 
     // 登录成功后回到学习 Tab；目标页由 onboardingGate 决定是否自动压栈（快速测试卷由目标页自己打开）。
-    LaunchedEffect(session?.userId, requireLogin) {
-        if (requireLogin && session != null) graph.nav.switchTab(NavState.LEARN_TAB)
+    LaunchedEffect(session?.userId) {
+        if (session != null) graph.nav.switchTab(NavState.LEARN_TAB)
     }
     // 推送（需求池 17）：进入首页且有会话时请求一次通知权限（Android 13+）；
     // FcmPushService 记住已经问过，用户拒绝后不再弹框。
@@ -115,8 +112,9 @@ fun App(
         if (session != null) graph.platform.push.requestPermission()
     }
     // 新手引导：登录且没有本机进度时自动进目标页；目标页的「继续」自己接定级测试说明页。
-    LaunchedEffect(requireLogin, showWelcome, session?.userId, hasProgress, navSnapshot.top) {
-        if (!requireLogin) return@LaunchedEffect
+    // 未登录（游客）时 OnboardingGate 返回 null，不打扰学习。
+    LaunchedEffect(showWelcome, session?.userId, hasProgress, navSnapshot.top) {
+        if (showWelcome) return@LaunchedEffect
         when (onboardingGate.next(session?.userId, hasProgress, navSnapshot.top)) {
             OnboardingStep.Goal -> graph.nav.go(Route.GoalRoute(onboarding = true))
             null -> Unit
@@ -131,28 +129,11 @@ fun App(
         purposeAsked.markAsked()
         graph.nav.go(Route.GoalRoute())
     }
-    // 登录页的「关闭」在未登录时回到欢迎（上一步）；登录成功后 loginEntry 调用的 back 不再改变页面。
-    val loginNav = remember(graph) {
-        object : Navigator {
-            override fun go(route: Route) = graph.nav.go(route)
-            override fun back() {
-                if (graph.repos.account.session.value == null) welcomeAgain = true else graph.nav.back()
-            }
-            override fun switchTab(tab: String) = graph.nav.switchTab(tab)
-            override fun replaceAll(tab: String, routes: List<Route>) = graph.nav.replaceAll(tab, routes)
-            override fun popTo(inclusive: Boolean, predicate: (Route) -> Boolean) =
-                graph.nav.popTo(inclusive, predicate)
-        }
-    }
-    // 欢迎页的「开始」：onboarding/done 已由 WelcomeEntry 写入，这里只关掉整屏门（不往导航栈压登录页）。
+    // 欢迎页的「开始」：onboarding/done 已由 WelcomeEntry 写入；随后按正常导航打开登录页（可关闭）。
     val welcomeNav = remember(graph) {
         object : Navigator {
-            override fun go(route: Route) {
-                if (route is Route.LoginRoute) welcomeAgain = false else graph.nav.go(route)
-            }
-            override fun back() {
-                welcomeAgain = false
-            }
+            override fun go(route: Route) = graph.nav.go(route)
+            override fun back() = Unit
             override fun switchTab(tab: String) = graph.nav.switchTab(tab)
             override fun replaceAll(tab: String, routes: List<Route>) = graph.nav.replaceAll(tab, routes)
             override fun popTo(inclusive: Boolean, predicate: (Route) -> Boolean) =
@@ -174,10 +155,10 @@ fun App(
             explainLang = settings.explainLang,
         ) {
             Box(Modifier.fillMaxSize()) {
-                when {
-                    showWelcome -> welcomeEntry!!.Content(Route.WelcomeRoute, welcomeNav)
-                    gated -> loginEntry!!.Content(Route.LoginRoute("start"), loginNav)
-                    else -> NavHost(tabs, screens, graph.nav, session)
+                if (showWelcome) {
+                    welcomeEntry!!.Content(Route.WelcomeRoute, welcomeNav)
+                } else {
+                    NavHost(tabs, screens, graph.nav, session)
                 }
                 // 前台推送 Toast：同一条消息重复到达时用 id 重新计时（Toast 内部按 message 重启延时）。
                 pushToast?.let { toast ->
@@ -190,6 +171,14 @@ fun App(
                             onClick = pushToastOnClick(graph, toast),
                         )
                     }
+                }
+                // 启动续期失败提示（sop/22）：会话被后端判定失效后只提示一次。
+                if (sessionExpired) {
+                    Toast(
+                        message = strings["account.session.expired"],
+                        visible = true,
+                        onDismiss = graph::dismissSessionExpired,
+                    )
                 }
             }
         }

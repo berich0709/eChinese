@@ -3,6 +3,7 @@ package com.echinese.feature.account.login
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import com.echinese.core.data.api.AuthApi
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
 import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
@@ -11,20 +12,13 @@ import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.model.Langs
 import com.echinese.core.model.ext.AuthProvider
 import com.echinese.feature.account.login.providers.EmailProvider
-import com.echinese.feature.account.login.providers.OrgAccountProvider
-import com.echinese.feature.account.login.providers.PhoneOtpProvider
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 
-/** A-03 截图：登录 / 验证码 / 输入错误。 */
+/** AU-2 截图：邮箱登录与注册失败态。 */
 @OptIn(ExperimentalTestApi::class)
 class LoginShotTest {
-    private val providers: List<AuthProvider> = listOf(
-        PhoneOtpProvider(PhoneOtpProvider.CHANNEL_WHATSAPP),
-        PhoneOtpProvider(PhoneOtpProvider.CHANNEL_SMS),
-        EmailProvider,
-        OrgAccountProvider,
-    )
+    private val providers: List<AuthProvider> = listOf(EmailProvider(NoopAuthApi))
 
     private fun run(name: String, state: LoginUiState) {
         runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
@@ -35,17 +29,13 @@ class LoginShotTest {
                             state = state,
                             providers = providers,
                             onClose = {},
-                            onPhoneChange = {},
-                            onSendCode = {},
-                            onCodeChange = {},
-                            onVerifyCode = {},
-                            onResend = {},
-                            onOpenPassword = {},
-                            onIdentifierChange = {},
+                            onModeChange = {},
+                            onEmailChange = {},
                             onPasswordChange = {},
-                            onSubmitPassword = {},
+                            onNameChange = {},
+                            onSubmit = {},
+                            onForgotPassword = {},
                             onExternal = {},
-                            onBack = {},
                         )
                     }
                 }
@@ -56,28 +46,22 @@ class LoginShotTest {
     }
 
     @Test
-    fun login() = run("login", LoginUiState())
+    fun loginEmailSignIn() = run("login_email_signin", LoginUiState())
 
     @Test
-    fun loginCode() = run(
-        "login_code",
+    fun loginEmailSignUpError() = run(
+        "login_email_signup_error",
         LoginUiState(
-            stage = LoginStage.Code,
-            phone = "812 3456 7890",
-            codeSentTo = "+62 81234567890",
-            codeHintKey = "account.code.sent_to",
-            codeGeneration = 1,
-            resendSec = LoginFlow.RESEND_SECONDS,
-            activeProviderType = PhoneOtpProvider.TYPE_WHATSAPP,
+            mode = LoginMode.SignUp,
+            name = "Rina",
+            email = "rina@example.com",
+            password = "secret-password-12",
+            errorKey = "account.error.email_taken",
         ),
     )
 
-    @Test
-    fun loginError() = run(
-        "login_error",
-        LoginUiState(
-            phone = "81234",
-            errorKey = "account.error.phone",
-        ),
-    )
+    private object NoopAuthApi : AuthApi {
+        override suspend fun exchangeExternal(provider: String, idToken: String) = error("unused")
+        override suspend fun registerPushToken(token: String, platform: String) = Unit
+    }
 }

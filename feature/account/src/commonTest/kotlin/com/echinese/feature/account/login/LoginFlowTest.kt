@@ -5,11 +5,7 @@ import com.echinese.core.data.mock.MockAccountRepository
 import com.echinese.core.model.ext.AuthProvider
 import com.echinese.core.platform.fake.FakeClock
 import com.echinese.feature.account.login.providers.EmailProvider
-import com.echinese.feature.account.login.providers.OrgAccountProvider
-import com.echinese.feature.account.login.providers.PhoneOtpProvider
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
+import com.echinese.feature.account.login.providers.FakeEmailAuthApi
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,187 +14,145 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LoginFlowTest {
-    private val whatsapp = PhoneOtpProvider(PhoneOtpProvider.CHANNEL_WHATSAPP)
-    private val providers: List<AuthProvider> = listOf(
-        whatsapp,
-        PhoneOtpProvider(PhoneOtpProvider.CHANNEL_SMS),
-        EmailProvider,
-        OrgAccountProvider,
-    )
+    private val api = FakeEmailAuthApi()
+    private val providers: List<AuthProvider> = listOf(EmailProvider(api))
 
     private fun flow(account: AccountRepository) = LoginFlow("save_progress", account, providers)
 
     @Test
-    fun sendCodeSwitchesToCodeStageAndStartsCountdown() = runTest {
+    fun 登录成功写入会话并置done() = runTest {
         val account = MockAccountRepository(FakeClock())
         val flow = flow(account)
-        flow.onPhoneChange("812 3456 7890")
+        flow.onEmailChange("rina@example.com")
+        flow.onPasswordChange("secret-password-12")
 
-        assertTrue(flow.sendCode(whatsapp))
-
-        val state = flow.state.value
-        assertEquals(LoginStage.Code, state.stage)
-        assertEquals("phone_otp_whatsapp", state.activeProviderType)
-        assertEquals("+62 81234567890", state.codeSentTo)
-        assertEquals("account.code.sent_to", state.codeHintKey)
-        assertEquals(LoginFlow.RESEND_SECONDS, state.resendSec)
-        assertEquals(1, state.codeGeneration)
-        assertNull(state.errorKey)
-        assertNull(account.session.value)
-    }
-
-    @Test
-    fun invalidPhoneShowsErrorAndStaysOnPhoneStage() = runTest {
-        val flow = flow(MockAccountRepository(FakeClock()))
-        flow.onPhoneChange("8123")
-
-        assertFalse(flow.sendCode(whatsapp))
-
-        val state = flow.state.value
-        assertEquals(LoginStage.Phone, state.stage)
-        assertEquals("account.error.phone", state.errorKey)
-    }
-
-    @Test
-    fun wrongCodeShowsErrorAndDoesNotSignIn() = runTest {
-        val account = MockAccountRepository(FakeClock())
-        val flow = flow(account)
-        flow.onPhoneChange("81234567890")
-        flow.sendCode(whatsapp)
-        flow.onCodeChange("111111")
-
-        assertFalse(flow.verifyCode())
-
-        assertEquals("account.error.code", flow.state.value.errorKey)
-        assertNull(account.session.value)
-    }
-
-    @Test
-    fun correctCodeSignsInAndWritesSession() = runTest {
-        val account = MockAccountRepository(FakeClock())
-        val flow = flow(account)
-        flow.onPhoneChange("81234567890")
-        flow.sendCode(whatsapp)
-        flow.onCodeChange("123456")
-
-        assertTrue(flow.verifyCode())
+        assertTrue(flow.submit())
 
         assertTrue(flow.state.value.done)
         assertNull(flow.state.value.errorKey)
-        assertEquals("u-6281234567890", account.session.value?.userId)
-        assertEquals(false, account.session.value?.guest)
-    }
-
-    @Test
-    fun emailFormSignsIn() = runTest {
-        val account = MockAccountRepository(FakeClock())
-        val flow = flow(account)
-
-        flow.openPassword(EmailProvider)
-        assertEquals(LoginStage.Password, flow.state.value.stage)
-        assertEquals(LoginForm.Email, flow.state.value.form)
-
-        flow.onIdentifierChange("rina@example.com")
-        flow.onPasswordChange("secret1")
-        assertTrue(flow.submitPassword())
-
         assertEquals("u-email-rina@example.com", account.session.value?.userId)
+        assertEquals("rina@example.com", account.session.value?.email)
     }
 
     @Test
-    fun orgFormSignsInWithOrganization() = runTest {
+    fun 注册成功写入会话() = runTest {
         val account = MockAccountRepository(FakeClock())
         val flow = flow(account)
+        flow.setMode(LoginMode.SignUp)
+        flow.onNameChange("Rina")
+        flow.onEmailChange("rina@example.com")
+        flow.onPasswordChange("secret-password-12")
 
-        flow.openPassword(OrgAccountProvider)
-        assertEquals(LoginForm.Org, flow.state.value.form)
-        flow.onIdentifierChange("jaya001")
-        flow.onPasswordChange("123456")
-        assertTrue(flow.submitPassword())
+        assertTrue(flow.submit())
 
-        assertEquals("u-jaya001", account.session.value?.userId)
-        assertEquals(listOf("org-jaya"), account.session.value?.orgIds)
+        assertEquals("Rina", api.signUpEmail?.third)
+        assertEquals("u-email-rina@example.com", account.session.value?.userId)
+        assertTrue(flow.state.value.done)
     }
 
     @Test
-    fun invalidPasswordFormShowsMessageKey() = runTest {
+    fun 注册密码太短显示密码文案() = runTest {
         val account = MockAccountRepository(FakeClock())
         val flow = flow(account)
-        flow.openPassword(EmailProvider)
-        flow.onIdentifierChange("not-an-email")
-        flow.onPasswordChange("secret1")
+        flow.setMode(LoginMode.SignUp)
+        flow.onNameChange("Rina")
+        flow.onEmailChange("rina@example.com")
+        flow.onPasswordChange("short1")
 
-        assertFalse(flow.submitPassword())
+        assertFalse(flow.submit())
+
+        assertEquals("account.error.password", flow.state.value.errorKey)
+        assertNull(account.session.value)
+        assertNull(api.signUpEmail)
+    }
+
+    @Test
+    fun 邮箱格式错误显示邮箱文案() = runTest {
+        val flow = flow(MockAccountRepository(FakeClock()))
+        flow.onEmailChange("not-an-email")
+        flow.onPasswordChange("secret-password-12")
+
+        assertFalse(flow.submit())
 
         assertEquals("account.error.email", flow.state.value.errorKey)
-        assertNull(account.session.value)
     }
 
     @Test
-    fun editingInputClearsPreviousError() = runTest {
+    fun 切换模式清空密码和错误() = runTest {
         val flow = flow(MockAccountRepository(FakeClock()))
-        flow.onPhoneChange("8123")
-        assertFalse(flow.sendCode(whatsapp))
-        assertEquals("account.error.phone", flow.state.value.errorKey)
+        flow.onEmailChange("not-an-email")
+        flow.onPasswordChange("secret-password-12")
+        assertFalse(flow.submit())
+        assertEquals("account.error.email", flow.state.value.errorKey)
 
-        flow.onPhoneChange("81234567890")
+        flow.setMode(LoginMode.SignUp)
+
+        val state = flow.state.value
+        assertEquals(LoginMode.SignUp, state.mode)
+        assertEquals("", state.password)
+        assertNull(state.errorKey)
+        // 邮箱保留，注册时不用重填。
+        assertEquals("not-an-email", state.email)
+    }
+
+    @Test
+    fun 忘记密码成功显示提示() = runTest {
+        val flow = flow(MockAccountRepository(FakeClock()))
+        flow.onEmailChange("rina@example.com")
+
+        assertTrue(flow.requestPasswordReset())
+
+        assertEquals("account.reset.sent", flow.state.value.noticeKey)
+        assertNull(flow.state.value.errorKey)
+        assertEquals("rina@example.com", api.resetEmail)
+    }
+
+    @Test
+    fun 忘记密码失败显示错误() = runTest {
+        api.resetFailure = com.echinese.core.data.api.AuthException(com.echinese.core.data.api.AuthError.TooFrequent)
+        val flow = flow(MockAccountRepository(FakeClock()))
+        flow.onEmailChange("rina@example.com")
+
+        assertFalse(flow.requestPasswordReset())
+
+        assertEquals("account.error.too_frequent", flow.state.value.errorKey)
+        assertNull(flow.state.value.noticeKey)
+    }
+
+    @Test
+    fun 编辑输入清掉旧错误() = runTest {
+        val flow = flow(MockAccountRepository(FakeClock()))
+        flow.onEmailChange("bad")
+        flow.onPasswordChange("secret-password-12")
+        assertFalse(flow.submit())
+        assertEquals("account.error.email", flow.state.value.errorKey)
+
+        flow.onEmailChange("rina@example.com")
 
         assertNull(flow.state.value.errorKey)
     }
 
     @Test
-    fun resendIsBlockedDuringCountdown() = runTest {
-        val flow = flow(MockAccountRepository(FakeClock()))
-        flow.onPhoneChange("81234567890")
-        flow.sendCode(whatsapp)
+    fun 只保留enabled的Provider() {
+        val disabled = object : AuthProvider {
+            override val type = "disabled"
+            override val kind = com.echinese.core.model.ext.AuthKind.External
+            override val labelKey = "account.provider.google"
+            override val icon = "globe"
+            override val enabled = false
+            override suspend fun start(input: com.echinese.core.model.ext.AuthInput) =
+                com.echinese.core.model.ext.AuthStep.Failed("x")
 
-        assertFalse(flow.resend())
-        assertEquals(1, flow.state.value.codeGeneration)
+            override suspend fun complete(input: com.echinese.core.model.ext.AuthInput) =
+                com.echinese.core.model.ext.AuthResult.Failed("x")
+        }
+        val flow = LoginFlow("save_progress", MockAccountRepository(FakeClock()), listOf(disabled, EmailProvider(api)))
+
+        assertEquals(listOf(EmailProvider.TYPE), flow.providers.map { it.type })
     }
 
     @Test
-    fun countdownReachesZeroAndThenResendWorks() = runTest {
-        val flow = flow(MockAccountRepository(FakeClock()))
-        flow.onPhoneChange("81234567890")
-        flow.sendCode(whatsapp)
-        val generation = flow.state.value.codeGeneration
-
-        val job = backgroundScope.launch { flow.runResendCountdown(generation) }
-        runCurrent()
-        assertEquals(LoginFlow.RESEND_SECONDS, flow.state.value.resendSec)
-
-        advanceTimeBy(1_000)
-        runCurrent()
-        assertEquals(LoginFlow.RESEND_SECONDS - 1, flow.state.value.resendSec)
-
-        advanceTimeBy(59_000)
-        runCurrent()
-        assertEquals(0, flow.state.value.resendSec)
-
-        assertTrue(flow.resend())
-        assertEquals(generation + 1, flow.state.value.codeGeneration)
-        assertEquals(LoginFlow.RESEND_SECONDS, flow.state.value.resendSec)
-        job.cancel()
-    }
-
-    @Test
-    fun backToOptionsKeepsPhoneAndClearsCode() = runTest {
-        val flow = flow(MockAccountRepository(FakeClock()))
-        flow.onPhoneChange("81234567890")
-        flow.sendCode(whatsapp)
-        flow.onCodeChange("123456")
-
-        flow.backToOptions()
-
-        val state = flow.state.value
-        assertEquals(LoginStage.Phone, state.stage)
-        assertEquals("81234567890", state.phone)
-        assertEquals("", state.code)
-        assertEquals(0, state.resendSec)
-    }
-
-    @Test
-    fun titleFollowsReason() {
+    fun 标题跟随reason() {
         assertEquals("account.login.title.save_progress", loginTitleKey("save_progress"))
         assertEquals("account.login.title.class", loginTitleKey("class"))
         assertEquals("account.login.title.purchase", loginTitleKey("purchase"))

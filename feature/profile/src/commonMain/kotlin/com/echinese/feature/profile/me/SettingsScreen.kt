@@ -11,9 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.echinese.core.designsystem.components.overlay.ConfirmSheet
 import com.echinese.core.designsystem.components.overlay.Toast
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -25,6 +25,7 @@ import com.echinese.core.platform.api.Links
 import com.echinese.feature.profile.LanguageMenuSheet
 import com.echinese.feature.profile.ReminderSheet
 import com.echinese.feature.profile.SoundSheet
+import kotlinx.coroutines.launch
 
 /** 设置页需要的不可变状态：设置、会话（登录方式 / 退出）、服务端配置与版本号。 */
 internal data class SettingsUiState(
@@ -51,15 +52,19 @@ internal fun SettingsScreen(
     nav: Navigator,
     links: Links,
     onChange: (SettingsChange) -> Unit,
-    onSignOut: (saveProgress: Boolean) -> Unit,
-    onDeleteAccount: () -> Unit,
+    onSignOut: () -> Unit,
+    onDeleteAccount: suspend (currentPassword: String) -> DeleteAccountResult,
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val settings = state.settings
+    val scope = rememberCoroutineScope()
     var sheet by remember { mutableStateOf<SettingsSheet?>(null) }
-    var logout by remember { mutableStateOf<LogoutSheet?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var logout by remember { mutableStateOf(false) }
+    var deleteSheet by remember { mutableStateOf(false) }
+    var deletePassword by remember { mutableStateOf("") }
+    var deleteBusy by remember { mutableStateOf(false) }
+    var deleteErrorKey by remember { mutableStateOf<String?>(null) }
     var toast by remember { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize().background(t.colors.bg)) {
         LazyColumn(
@@ -90,8 +95,12 @@ internal fun SettingsScreen(
                 AccountGroup(
                     session = state.session,
                     nav = nav,
-                    onOpenLogout = { logout = it },
-                    onOpenDelete = { confirmDelete = true },
+                    onOpenLogout = { logout = true },
+                    onOpenDelete = {
+                        deletePassword = ""
+                        deleteErrorKey = null
+                        deleteSheet = true
+                    },
                 )
             }
             item(key = "settings-about") {
@@ -205,28 +214,51 @@ internal fun SettingsScreen(
             null -> Unit
         }
         MeLogoutSheet(
-            kind = logout,
-            onDismiss = { logout = null },
-            onSignOut = { saveProgress ->
-                logout = null
-                onSignOut(saveProgress)
+            visible = logout,
+            onDismiss = { logout = false },
+            onSignOut = {
+                logout = false
+                onSignOut()
             },
         )
-        if (confirmDelete) {
-            ConfirmSheet(
-                title = s["profile.settings.account.delete_title"],
-                message = s["profile.settings.account.delete_message"],
-                primaryText = s["profile.settings.account.delete_cancel"],
-                onPrimary = { confirmDelete = false },
-                onDismiss = { confirmDelete = false },
-                dangerText = s["profile.settings.account.delete_confirm"],
-                onDanger = {
-                    confirmDelete = false
-                    onDeleteAccount()
-                    toast = s["profile.settings.account.delete_done"]
-                },
-            )
-        }
+        DeleteAccountSheet(
+            visible = deleteSheet,
+            password = deletePassword,
+            onPasswordChange = {
+                deletePassword = it
+                deleteErrorKey = null
+            },
+            busy = deleteBusy,
+            errorKey = deleteErrorKey,
+            onDismiss = {
+                if (!deleteBusy) {
+                    deleteSheet = false
+                    deletePassword = ""
+                    deleteErrorKey = null
+                }
+            },
+            onSubmit = {
+                if (!deleteBusy && deletePassword.isNotEmpty()) {
+                    scope.launch {
+                        deleteBusy = true
+                        deleteErrorKey = null
+                        when (val result = onDeleteAccount(deletePassword)) {
+                            is DeleteAccountResult.Done -> {
+                                deleteBusy = false
+                                deleteSheet = false
+                                deletePassword = ""
+                                toast = deleteDoneText(s, result.dueAt)
+                            }
+
+                            is DeleteAccountResult.Failed -> {
+                                deleteBusy = false
+                                deleteErrorKey = result.messageKey
+                            }
+                        }
+                    }
+                }
+            },
+        )
         Toast(message = toast.orEmpty(), visible = toast != null, onDismiss = { toast = null })
     }
 }

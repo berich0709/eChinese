@@ -1,73 +1,73 @@
 package com.echinese.feature.profile.me
 
-import com.echinese.core.data.api.AccountRepository
-import com.echinese.core.data.api.DemoDataTools
+import com.echinese.core.data.api.AuthApi
+import com.echinese.core.data.api.AuthError
+import com.echinese.core.data.api.AuthException
 import com.echinese.core.model.account.LearningGoal
 import com.echinese.core.model.account.Session
-import com.echinese.feature.profile.DEMO_USER_ID
-import com.echinese.feature.profile.signOutAccount
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
-/** Z-15：「我的」页退出登录的入口可见性、面板类型与两条退出链路。 */
+/** 设置页退出登录：入口可见性 + 先远端后本地的顺序与失败忽略。 */
 class MeLogoutTest {
     @Test
     fun 没有会话时不显示退出入口() {
-        assertNull(logoutSheet(null))
+        assertFalse(canSignOut(null))
     }
 
     @Test
-    fun 演示账号显示保存进度面板() {
-        assertEquals(LogoutSheet.Demo, logoutSheet(Session(DEMO_USER_ID)))
+    fun 有会话包括游客都显示退出入口() {
+        assertTrue(canSignOut(Session("u-6281234567890")))
+        assertTrue(canSignOut(Session("u-email-rina@example.com")))
+        assertTrue(canSignOut(Session("u-guest", guest = true)))
     }
 
     @Test
-    fun 其他账号显示确认面板() {
-        assertEquals(LogoutSheet.Confirm, logoutSheet(Session("u-6281234567890")))
-        assertEquals(LogoutSheet.Confirm, logoutSheet(Session("u-email-rina@example.com")))
-        // 游客会话也算有会话：仍然显示入口（只是页面头部同时有「登录」）。
-        assertEquals(LogoutSheet.Confirm, logoutSheet(Session("u-guest", guest = true)))
-    }
-
-    @Test
-    fun 演示账号保存进度时只退出登录() = runTest {
+    fun 退出先调后端再清本地会话() = runTest {
         val events = mutableListOf<String>()
-        val account = RecordingAccount(Session(DEMO_USER_ID), events)
+        val account = RecordingAccount(Session("u-1", accessToken = "learn.session_token=a.b"), events)
+        val auth = FakeAccountAuthApi(events)
 
-        signOutAccount(RecordingDemo(events), account, saveProgress = true)
+        signOutAccount(auth, account)
 
-        assertEquals(listOf("signOut"), events)
+        assertEquals(listOf("remoteSignOut", "localSignOut"), events)
         assertNull(account.session.value)
     }
 
     @Test
-    fun 演示账号不保存进度时先清空再退出() = runTest {
+    fun 后端退出失败不阻塞本地登出() = runTest {
         val events = mutableListOf<String>()
-        val account = RecordingAccount(Session(DEMO_USER_ID), events)
+        val account = RecordingAccount(Session("u-1", accessToken = "learn.session_token=a.b"), events)
+        val auth = FakeAccountAuthApi(events, signOutFailure = AuthException(AuthError.Network))
 
-        signOutAccount(RecordingDemo(events), account, saveProgress = false)
+        signOutAccount(auth, account)
 
-        assertEquals(listOf("clearAll", "signOut"), events)
+        assertEquals(listOf("remoteSignOutFailed", "localSignOut"), events)
         assertNull(account.session.value)
     }
 
     @Test
-    fun 普通账号直接退出登录() = runTest {
+    fun 没有凭证时不请求后端() = runTest {
         val events = mutableListOf<String>()
-        val account = RecordingAccount(Session("u-6281234567890"), events)
+        val account = RecordingAccount(Session("u-guest", guest = true), events)
+        val auth = FakeAccountAuthApi(events)
 
-        signOutAccount(RecordingDemo(events), account, saveProgress = false)
+        signOutAccount(auth, account)
 
-        assertEquals(listOf("signOut"), events)
-        assertNull(account.session.value)
+        assertEquals(listOf("localSignOut"), events)
     }
 }
 
-/** 记录退出顺序的假账号：只实现测试用到的 session / signOut。 */
-private class RecordingAccount(initial: Session?, private val events: MutableList<String>) : AccountRepository {
+/** 记录调用顺序的假账号（与生产一样先 delegate 后写本地状态）。 */
+internal class RecordingAccount(
+    initial: Session?,
+    private val events: MutableList<String>,
+) : com.echinese.core.data.api.AccountRepository {
     override val session = MutableStateFlow<Session?>(initial)
     override val goal = MutableStateFlow<LearningGoal?>(null)
 
@@ -76,16 +76,36 @@ private class RecordingAccount(initial: Session?, private val events: MutableLis
     override suspend fun saveGoal(goal: LearningGoal) = error("unused")
 
     override suspend fun signOut() {
-        events += "signOut"
+        events += "localSignOut"
         session.value = null
     }
 }
 
-/** 记录清空学习记录顺序的假演示工具。 */
-private class RecordingDemo(private val events: MutableList<String>) : DemoDataTools {
-    override suspend fun loadDemoHistory() = error("unused")
+/** 假 AuthApi：只实现退出 / 注销，记录事件；可注入失败。 */
+internal class FakeAccountAuthApi(
+    private val events: MutableList<String>,
+    private val signOutFailure: AuthException? = null,
+    private val deleteFailure: AuthException? = null,
+    private val dueAt: String? = "2027-01-15T00:00:00.000Z",
+) : AuthApi {
+    var deletedPassword: String? = null
 
-    override suspend fun clearAll() {
-        events += "clearAll"
+    override suspend fun exchangeExternal(provider: String, idToken: String): Session = error("unused")
+
+    override suspend fun registerPushToken(token: String, platform: String) = Unit
+
+    override suspend fun signOut(session: Session) {
+        signOutFailure?.let {
+            events += "remoteSignOutFailed"
+            throw it
+        }
+        events += "remoteSignOut"
+    }
+
+    override suspend fun deleteAccount(session: Session, currentPassword: String): String {
+        deletedPassword = currentPassword
+        deleteFailure?.let { throw it }
+        events += "remoteDelete"
+        return dueAt ?: throw AuthException(AuthError.Server)
     }
 }

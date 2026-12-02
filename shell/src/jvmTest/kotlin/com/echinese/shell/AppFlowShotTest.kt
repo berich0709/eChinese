@@ -51,51 +51,29 @@ class AppFlowShotTest {
     private val strings = Strings(Langs.ID, Plugins.strings)
 
     @Test
-    fun demoStartsAtWelcomeThenOnboarding() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+    fun firstLaunchShowsWelcomeAndLoginCanBeClosed() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         EchineseDb.Schema.create(driver)
         val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
 
+        // 首次启动先选语言；登录不再是强制门（2026-12-02 产品负责人：所有模式从未登录开始，游客可先学）。
         val start = strings["onboarding.start"].uppercase()
         waitForText(start)
         onRoot().captureRoboImage("build/outputs/roborazzi/demo_welcome.png")
         onAllNodesWithText(start)[0].performClick()
 
-        waitForText(strings["account.provider.demo"])
+        // 欢迎页的「开始」打开登录页；关闭后直接以游客进入学习 Tab。
+        waitForText(strings["account.form.signin_title"])
         onRoot().captureRoboImage("build/outputs/roborazzi/demo_login.png")
-        onAllNodesWithText(strings["account.provider.demo"])[0].performClick()
-        waitUntil(timeoutMillis = 3_000) { graph.repos.account.session.value != null }
+        onAllNodesWithContentDescription(strings["account.login.close"])[0].performClick()
+        waitForIdle()
 
-        // 登录后自动进三步引导的第一步：学习目的问卷；选考级 / 留学后进入目标页（问 HSK 等级 / 日期 / 分钟）。
-        waitForText(strings["account.onboard.purpose.title"])
-        assertTrue(graph.nav.snapshot.top is Route.GoalRoute, "登录后自动打开目标页（第一步问卷）")
-        onAllNodesWithText(strings["account.onboard.purpose.exam"])[0].performClick()
-        onAllNodesWithText(strings["ds.continue"].uppercase())[0].performClick()
-        waitForText(strings["account.onboard.level_title"])
-        waitForText(strings.format("account.onboard.level_need", DEMO_LEVEL))
-        onRoot().captureRoboImage("build/outputs/roborazzi/demo_goal.png")
-        val continueTest = strings["account.onboard.continue_placement"].uppercase()
-        onAllNodesWithText(continueTest)[0].performScrollTo().performClick()
-
-        // 先到定级测试说明页：点「开始测试」才进课时页播 placement 题组。
-        val startTest = strings["account.onboard.placement.start"].uppercase()
-        waitUntil(timeoutMillis = 3_000) { graph.nav.snapshot.top is Route.QuickCheckRoute }
-        onAllNodesWithText(startTest)[0].performScrollTo().performClick()
-
-        waitUntil(timeoutMillis = 3_000) { graph.nav.snapshot.top is Route.LessonRoute }
-        val lesson = assertNotNull(graph.nav.snapshot.top as? Route.LessonRoute, "快速测试应打开课时页")
-        assertEquals("hsk3", lesson.courseId, "演示内容只有 HSK 3 一门课")
-        val target = assertNotNull(PlayIds.parse(lesson.lessonId) as? PlayIds.Target.Items, "快速测试是 v2 题组")
-        assertTrue(target.key.startsWith("placement:"), "题组来源是 placement：${target.key}")
-        assertTrue(target.itemIds.isNotEmpty(), "快速测试题组带题目")
-
-        // 题组走课时播放器：确认播放器已经渲染（有「关闭」按钮）而不是空白页。
-        waitUntil(timeoutMillis = 3_000) {
-            onAllNodesWithContentDescription(strings["lesson.close"]).fetchSemanticsNodes().isNotEmpty()
-        }
-        onRoot().captureRoboImage("build/outputs/roborazzi/demo_quick_check.png")
+        assertNull(graph.nav.snapshot.top, "关闭登录后回到 Tab 根页")
+        assertEquals("learn", graph.nav.currentTab)
+        assertNull(graph.repos.account.session.value, "未登录启动就是游客会话，不再默认登录 Rina")
+        onRoot().captureRoboImage("build/outputs/roborazzi/demo_guest_learn.png")
     }
 
     @Test
@@ -119,7 +97,7 @@ class AppFlowShotTest {
             "第二次启动不再显示欢迎",
         )
         assertTrue(
-            onAllNodesWithText(strings["account.provider.demo"]).fetchSemanticsNodes().isEmpty(),
+            onAllNodesWithText(strings["account.form.signin_title"]).fetchSemanticsNodes().isEmpty(),
             "已登录不再显示登录页",
         )
         waitForText(strings["learn.study.today.continue"].uppercase())

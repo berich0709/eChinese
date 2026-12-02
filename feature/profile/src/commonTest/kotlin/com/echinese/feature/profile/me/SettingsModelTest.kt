@@ -95,9 +95,13 @@ class SettingsModelTest {
     fun `登录方式按会话字段推断`() {
         assertEquals("profile.settings.method.guest", loginMethodKey(null))
         assertEquals("profile.settings.method.guest", loginMethodKey(Session("u-guest", guest = true)))
-        assertEquals("profile.settings.method.demo", loginMethodKey(Session("u-demo", orgIds = listOf("org-jaya"))))
-        assertEquals("profile.settings.method.org", loginMethodKey(Session("u-jaya001", orgIds = listOf("org-jaya"))))
+        // 真实后端会话没有 u-email- 前缀：以 Session.email 为准（sop/22）。
         assertEquals("profile.settings.method.email", loginMethodKey(Session("u-email-rina@example.com")))
+        assertEquals(
+            "profile.settings.method.email",
+            loginMethodKey(Session("real-user-id", email = "rina@example.com")),
+        )
+        assertEquals("profile.settings.method.org", loginMethodKey(Session("u-jaya001", orgIds = listOf("org-jaya"))))
         assertEquals("profile.settings.method.phone", loginMethodKey(Session("u-6281234567890")))
         assertEquals("profile.settings.method.account", loginMethodKey(Session("google-123")))
     }

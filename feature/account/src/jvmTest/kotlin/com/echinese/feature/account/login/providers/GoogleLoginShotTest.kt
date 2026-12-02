@@ -22,11 +22,8 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class GoogleLoginShotTest {
     private val providers: List<AuthProvider> = listOf(
-        PhoneOtpProvider(PhoneOtpProvider.CHANNEL_WHATSAPP),
-        PhoneOtpProvider(PhoneOtpProvider.CHANNEL_SMS),
         GoogleProvider(FakeSocialSignIn(availableValue = true), MockAuthApi()),
-        EmailProvider,
-        OrgAccountProvider,
+        EmailProvider(MockAuthApi()),
     )
 
     @Test
@@ -39,17 +36,13 @@ class GoogleLoginShotTest {
                             state = LoginUiState(),
                             providers = providers,
                             onClose = {},
-                            onPhoneChange = {},
-                            onSendCode = {},
-                            onCodeChange = {},
-                            onVerifyCode = {},
-                            onResend = {},
-                            onOpenPassword = {},
-                            onIdentifierChange = {},
+                            onModeChange = {},
+                            onEmailChange = {},
                             onPasswordChange = {},
-                            onSubmitPassword = {},
+                            onNameChange = {},
+                            onSubmit = {},
+                            onForgotPassword = {},
                             onExternal = {},
-                            onBack = {},
                         )
                     }
                 }

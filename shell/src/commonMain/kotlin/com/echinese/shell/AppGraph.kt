@@ -4,6 +4,7 @@ import com.echinese.core.data.account.PersistentAccountRepository
 import com.echinese.core.data.ai.MockAiService
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.AiService
+import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.api.AuthApi
 import com.echinese.core.data.api.ConfigApi
 import com.echinese.core.data.api.ConfigRepository
@@ -27,6 +28,7 @@ import com.echinese.core.data.mock.MockResumeStore
 import com.echinese.core.data.mock.MockSettingsRepository
 import com.echinese.core.data.mock.MockConfigApi
 import com.echinese.core.data.mock.MockSpeechRepository
+import com.echinese.core.data.net.createAuthApi
 import com.echinese.core.data.settings.DbResumeStore
 import com.echinese.core.data.settings.DbSettingsRepository
 import com.echinese.core.data.settings.firstRunSettings
@@ -42,7 +44,6 @@ import com.echinese.core.data.study.ReviewItemSource
 import com.echinese.core.data.study.StudyStore
 import com.echinese.core.data.syllabus.SyllabusLookup
 import com.echinese.core.model.account.LearningGoal
-import com.echinese.core.model.account.Session
 import com.echinese.core.model.account.UserSettings
 import com.echinese.core.model.commerce.ALL_SCOPE
 import com.echinese.core.model.commerce.Entitlement
@@ -74,7 +75,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** 数据来源：真实后端、单测用 Mock（协议示例）、真机演示（演示内容 + 启动先登录）。 */
+/** 数据来源：真实后端、单测用 Mock（协议示例）、真机演示（演示内容 + 演示数据工具）。 */
 enum class DataSourceMode { Real, Mock, Demo }
 
 /**
@@ -90,13 +91,15 @@ class AppGraph(
     configApi: ConfigApi = MockConfigApi(),
     /** 应用级作用域（后台同步、待出分回填）；单测注入 TestScope 让推送协程可控。 */
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    /** 自有后端地址（sop/22）：baseUrl 为空时整套走 Mock；配了才创建真实 AuthApi 并做启动续期。 */
+    apiConfig: ApiConfig = ApiConfig(),
 ) {
-    /** 演示与正式模式启动时必须先登录；单测用的 Mock 模式直接进入（整机截图测试不受影响）。 */
-    val requireLogin: Boolean = mode != DataSourceMode.Mock
     /** 应用级协程作用域（后台同步、待出分回填）。 */
     val appScope: CoroutineScope = scope
     /** 本地数据库（模块设计 6.1）。 */
     val db: EchineseDb? = driver?.let(::createDatabase)
+    /** 首次启动是否显示欢迎 / 选语言页；Mock 模式（单测、截图、预览）直接进 Tab。 */
+    val welcomeEnabled: Boolean = mode != DataSourceMode.Mock
 
     /*
      * 内容与学习记录（唯一实现）：内容用演示接口 + 本地缓存，学习记录本机优先。
@@ -144,14 +147,13 @@ class AppGraph(
 
     /*
      * 账号 / 设置 / 权益：有数据库时持久化（会话、目标、设置写 kv 表），否则用内存 Mock。
-     * 演示包启动未登录、内容全开；Mock / Real 已登录原型用户 Rina（后端联调时换真实账号）。
+     * 所有模式启动都未登录（2026-12-02 产品负责人）：演示包不再默认登录原型用户 Rina；
+     * 演示包只额外给一个 HSK 1 演示目标，登录态一律来自持久化会话或登录页。
      */
-    private val defaultAccount: MockAccountRepository = if (mode == DataSourceMode.Demo) {
-        MockAccountRepository(platform.clock, null).apply {
+    private val defaultAccount: MockAccountRepository = MockAccountRepository(platform.clock, null).apply {
+        if (mode == DataSourceMode.Demo) {
             goal.value = LearningGoal(purpose = "exam", targetLevel = "HSK 1", examDateMs = DEMO_EXAM_MS)
         }
-    } else {
-        MockAccountRepository(platform.clock, Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")))
     }
     /** 首次启动的当前课程：演示包 HSK 1，其余 HSK 2（沿用旧 Mock 默认值）。 */
     private val firstRunCourseId: String = if (mode == DataSourceMode.Demo) "hsk1" else "hsk2"
@@ -198,10 +200,10 @@ class AppGraph(
     )
 
     /**
-     * 第三方登录与推送 token 登记的远端接口（Y-04）：Mock 阶段用演示实现，
-     * 后端联调时只把这一处换成 Ktor 实现，页面与 Provider 不变。
+     * 登录 / 推送 token 登记的远端接口：ApiConfig 配了 baseUrl 就用真实后端（sop/22），
+     * 否则整套走 Mock（演示包）；壳与页面只依赖 AuthApi，不接触 Ktor 类型。
      */
-    val authApi: AuthApi = MockAuthApi()
+    val authApi: AuthApi = if (apiConfig.enabled) createAuthApi(apiConfig) else MockAuthApi()
 
     /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
     val resume: LessonResumeStore = db?.let(::DbResumeStore) ?: MockResumeStore()
@@ -230,7 +232,19 @@ class AppGraph(
     /** 前台推送提示；界面显示后调用 [dismissPushToast] 收起。 */
     val pushToast: StateFlow<PushToast?> = _pushToast.asStateFlow()
 
+    private val _sessionExpired = MutableStateFlow(false)
+
+    /** 启动续期发现会话失效时为 true；App 显示「登录已过期」提示后调用 [dismissSessionExpired]。 */
+    val sessionExpired: StateFlow<Boolean> = _sessionExpired.asStateFlow()
+
     init {
+        // 启动续期（sop/22）：只对已登录且带 Cookie 凭证的真实后端会话发一次请求；
+        // 网络失败保留本地会话，后端明确失效才登出并提示（见 SessionRenewal.kt）。
+        appScope.launch {
+            if (renewSession(accountRepository, authApi, apiConfig) == SessionRenewalResult.Expired) {
+                _sessionExpired.value = true
+            }
+        }
         // 崩溃上报（Z-11）：会话变化时同步用户 id；未登录传 null，平台实现按 guest 处理。
         appScope.launch {
             repos.account.session.collect { session ->
@@ -258,6 +272,11 @@ class AppGraph(
     /** 收起当前推送提示（Toast 到时或用户关闭）。 */
     fun dismissPushToast() {
         _pushToast.value = null
+    }
+
+    /** 收起「登录已过期」提示（Toast 到时或用户关闭）。 */
+    fun dismissSessionExpired() {
+        _sessionExpired.value = false
     }
 
     private suspend fun registerPushToken(token: String?) {

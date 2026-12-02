@@ -14,9 +14,6 @@ import com.echinese.feature.account.login.AccountStrings
 import com.echinese.feature.account.login.LoginEntry
 import com.echinese.feature.account.login.providers.EmailProvider
 import com.echinese.feature.account.login.providers.GoogleProvider
-import com.echinese.feature.account.login.providers.DemoAccountProvider
-import com.echinese.feature.account.login.providers.OrgAccountProvider
-import com.echinese.feature.account.login.providers.PhoneOtpProvider
 import com.echinese.feature.account.onboard.OnboardStrings
 import com.echinese.feature.account.onboard.PlacementBook
 import com.echinese.feature.account.onboard.PlacementIntroEntry
@@ -162,14 +159,13 @@ object Plugins {
         AskTeacherModule(g.repos.config, g.platform.links, g.repos.account, g.repos.study),
     )
 
-    /** 登录方式（手机验证码、邮箱、机构账号、Google …）；登录页按注册顺序显示，新增方式只加一行。 */
+    /**
+     * 登录方式：邮箱（自有后端，sop/22）与 Google（没配 client id 时自己隐藏）。
+     * 手机验证码 / 机构账号 / 演示账号已按 2026-12-02 产品负责人意见下线，以后接时再加行。
+     */
     fun authProviders(g: AppGraph): List<AuthProvider> = listOf(
-        DemoAccountProvider,
-        PhoneOtpProvider("whatsapp"),
-        PhoneOtpProvider("sms"),
         GoogleProvider(g.platform.social, g.authApi),
-        EmailProvider,
-        OrgAccountProvider,
+        EmailProvider(g.authApi),
     )
 
     /**
@@ -234,7 +230,7 @@ object Plugins {
         AiTextEntry(g.ai, g.repos, g.platform.audio),
         ExploreItemEntry(g.repos),
         // 设置页（我的 → 设置）：7 组；离线与存储跳 StorageRoute（E-1 注册页面）。
-        SettingsEntry(g.repos, g.platform.links, g.platform.device.appVersionCode),
+        SettingsEntry(g.repos, g.authApi, g.platform.links, g.platform.device.appVersionCode),
     )
 
     val strings: List<StringTable> = listOf(

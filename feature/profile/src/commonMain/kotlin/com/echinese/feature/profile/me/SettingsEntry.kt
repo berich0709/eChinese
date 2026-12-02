@@ -5,12 +5,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import com.echinese.core.data.api.AuthApi
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.platform.api.Links
-import com.echinese.feature.profile.signOutAccount
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
@@ -23,6 +23,8 @@ import kotlin.reflect.KClass
  */
 class SettingsEntry(
     private val repos: Repositories,
+    /** 账号远端接口：退出先调后端 signOut，注销调 deleteAccount（sop/22）。 */
+    private val authApi: AuthApi,
     private val links: Links,
     /** 壳注入的版本号；没有平台实现时传 0，页面显示 v0（截图 / 预览）。 */
     private val versionCode: Int,
@@ -49,15 +51,15 @@ class SettingsEntry(
             nav = nav,
             links = links,
             onChange = { change -> scope.launch { model.apply(change) } },
-            onSignOut = { saveProgress ->
+            onSignOut = {
                 scope.launch {
-                    signOutAccount(repos.demo, repos.account, saveProgress)
+                    signOutAccount(authApi, repos.account)
                     nav.replaceAll(LEARN_TAB)
                 }
             },
-            onDeleteAccount = {
-                // 后端注销接口未就绪：先按任务卡退出登录并提示「已提交注销申请」。
-                scope.launch { repos.account.signOut() }
+            onDeleteAccount = { currentPassword ->
+                // 成功后保留在设置页显示「计划删除日期」提示；本地会话已清，账号组会变回「登录」。
+                deleteAccountAndSignOut(authApi, repos.account, currentPassword)
             },
         )
     }

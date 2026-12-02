@@ -25,6 +25,10 @@ class PushWiringTest {
         val graph = AppGraph(fakePlatform().copy(push = push), scope = backgroundScope)
         runCurrent()
         val auth = graph.authApi as MockAuthApi
+        // AU-2：启动不再默认登录，先登录再登记 token。
+        assertTrue(auth.pushTokens.isEmpty())
+        graph.repos.account.signIn(Session("u-test"))
+        runCurrent()
         assertEquals(listOf("token-1" to "android"), auth.pushTokens)
 
         // 同一个 token 再回调一次（FCM 可能重复回调）不重复登记。

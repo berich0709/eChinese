@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 仅 debug：允许明文 http 访问本机联调地址（sop/22）。release 不引用这个配置。 -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

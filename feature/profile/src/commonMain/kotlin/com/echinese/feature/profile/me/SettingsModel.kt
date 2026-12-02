@@ -4,7 +4,6 @@ import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.account.UserSettings
-import com.echinese.feature.profile.isDemoAccount
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.abs
 
@@ -136,9 +135,9 @@ internal fun isSameAudioRate(a: Float, b: Float): Boolean = abs(a - b) < 0.001f
 /** 登录方式（账号与安全）：只能从 Session 推断协议已有的字段，不认识的会话显示「已登录」。 */
 internal fun loginMethodKey(session: Session?): String = when {
     session == null || session.guest -> "profile.settings.method.guest"
-    isDemoAccount(session) -> "profile.settings.method.demo"
+    // 真实后端会话可能没有 u-email- 前缀，Session.email 是更可靠的判断（sop/22）。
+    session.email != null || session.userId.startsWith("u-email-") -> "profile.settings.method.email"
     session.orgIds.isNotEmpty() -> "profile.settings.method.org"
-    session.userId.startsWith("u-email-") -> "profile.settings.method.email"
     session.userId.startsWith("u-62") -> "profile.settings.method.phone"
     else -> "profile.settings.method.account"
 }

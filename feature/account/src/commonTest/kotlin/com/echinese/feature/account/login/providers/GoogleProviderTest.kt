@@ -150,11 +150,11 @@ class GoogleProviderTest {
         val flow = LoginFlow(
             reason = "save_progress",
             account = MockAccountRepository(FakeClock()),
-            providers = listOf(google, EmailProvider),
+            providers = listOf(google, EmailProvider(RecordingAuthApi())),
         )
 
         assertTrue(flow.providers.none { it.type == GoogleProvider.TYPE })
-        assertTrue(flow.providers.any { it.type == EmailProvider.type })
+        assertTrue(flow.providers.any { it.type == EmailProvider.TYPE })
     }
 
     @Test

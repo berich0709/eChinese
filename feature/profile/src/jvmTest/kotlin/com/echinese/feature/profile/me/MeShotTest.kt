@@ -13,6 +13,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import com.echinese.core.data.mock.MockAuthApi
 import com.echinese.core.data.mock.MockConfigRepository
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -76,7 +77,7 @@ class MeShotTest {
             ),
         )
         shot(name = "settings", expected = profileStrings()["profile.settings.title"]) {
-            val entry = remember(repos) { SettingsEntry(repos, NoopLinks, versionCode = 6) }
+            val entry = remember(repos) { SettingsEntry(repos, MockAuthApi(), NoopLinks, versionCode = 6) }
             entry.Content(Route.SettingsRoute, SilentNavigator)
         }
     }

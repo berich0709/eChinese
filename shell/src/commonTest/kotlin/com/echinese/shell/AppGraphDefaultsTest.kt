@@ -10,23 +10,22 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * W-08：旧容器删除后，AppGraph 直接构造账号 / 设置 / 权益。
- * 这里锁住 Mock 与演示两套默认值（行为与删除前一致），以及新手引导依赖的学习记录判断。
+ * W-08 / AU-2：AppGraph 直接构造账号 / 设置 / 权益。
+ * 登录接入后所有模式都从未登录开始（2026-12-02 产品负责人），这里锁住该默认值。
  */
 class AppGraphDefaultsTest {
 
     @Test
-    fun `Mock 模式已登录原型用户`() {
+    fun `Mock 模式启动未登录`() {
         val graph = AppGraph(fakePlatform())
 
-        assertEquals("Rina", graph.repos.account.session.value?.displayName)
-        assertFalse(graph.repos.account.session.value!!.guest)
+        assertNull(graph.repos.account.session.value)
         assertEquals("hsk2", graph.repos.settings.settings.value.currentCourseId)
         assertTrue(graph.repos.entitlements.entitlements.value.isEmpty())
     }
 
     @Test
-    fun `演示模式未登录且内容全开`() {
+    fun `演示模式启动也未登录且内容全开`() {
         val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo)
 
         assertNull(graph.repos.account.session.value)
