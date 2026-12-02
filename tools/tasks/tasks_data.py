@@ -2053,7 +2053,7 @@ t(id="AU-2", ms="M18", title="邮箱登录接线与界面：登录 / 注册 / �
        "12-02 产品负责人：登录接入后去掉演示的默认登录。① Plugins.authProviders 只留 EmailProvider(g.authApi) 和 GoogleProvider（没配 client id 时它自己隐藏）；删 DemoAccountProvider、PhoneOtpProvider（whatsapp / sms）、OrgAccountProvider 的注册行和不再被引用的文件 / 测试（后端没有这些登录方式，以后接时再加回）② AppGraph（shell AppGraph.kt:147-154）不再默认登录原型用户 Rina（u-demo）：所有模式启动都是未登录（游客学习、需要时去登录页）；feature/profile DemoLogoutLogic.kt 等只为演示账号存在的逻辑删掉，退出登录统一走 AuthApi.signOut + 本地登出 ③ 「我的」页的演示专区（载入 3 周学习记录 / 清空）是学习数据工具，不是登录，保留",
        "Plugins.kt：authProviders(g) 里 EmailProvider 改为 EmailProvider(g.authApi)"],
   reqs=["上述接线与界面；去掉演示默认登录", "单测：EmailProvider 两种模式与错误映射（假 AuthApi）；启动续期三个分支；启动默认未登录", "截图：login_email_signin、login_email_signup_error"],
-  extra_allow=["feature/account/src/**", "feature/profile/src/**", "shell/src/**", "androidApp/src/main/kotlin/**", "androidApp/src/debug/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/net/**", "core/data/src/androidMain/kotlin/com/echinese/core/data/net/**", "core/data/src/jvmMain/kotlin/com/echinese/core/data/net/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/net/**"],
+  extra_allow=["feature/account/src/**", "feature/profile/src/**", "shell/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "androidApp/src/main/kotlin/**", "androidApp/src/debug/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/net/**", "core/data/src/androidMain/kotlin/com/echinese/core/data/net/**", "core/data/src/jvmMain/kotlin/com/echinese/core/data/net/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/net/**"],
   accept=["截图：login_email_signin、login_email_signup_error", "./ci.sh 六项 0", "额外跑全量 ./ci.sh build 与 ./ci.sh test 并贴退出码"], ui=True)
 
 for _x in T:

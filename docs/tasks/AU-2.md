@@ -33,6 +33,7 @@ API_BASE_URL 配了就走真后端：邮箱登录和注册真实可用，重开 
 - 允许：`feature/account/src/**`
 - 允许：`feature/profile/src/**`
 - 允许：`shell/src/**`
+- 允许：`shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt`
 - 允许：`androidApp/src/main/kotlin/**`
 - 允许：`androidApp/src/debug/**`
 - 允许：`core/data/src/commonMain/kotlin/com/echinese/core/data/net/**`
