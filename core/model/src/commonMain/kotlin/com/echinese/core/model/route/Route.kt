@@ -33,6 +33,8 @@ sealed interface Route {
     @Serializable @SerialName("weekly_report") data class WeeklyReportRoute(val week: String) : Route
     /** P04 快速测试结果与计划（读 StudyRepository 最近一次定级结果）。 */
     @Serializable @SerialName("plan_result") data object PlanResultRoute : Route
+    /** 首次使用选了「完全零基础」后的结果页：不显示定级结果，推荐先看拼音表再开始第一课（B-8）。 */
+    @Serializable @SerialName("zero_start") data object ZeroStartRoute : Route
     // 练习
     @Serializable @SerialName("review") data class ReviewRoute(val source: String = "due") : Route
     // 考试

@@ -116,6 +116,8 @@ sealed interface KnowledgePoint {
         val syllabusRef: String? = null,
         val char: String,
         val pinyin: List<String> = emptyList(),
+        /** 字义（讲解语言）；词典里同形的「字」一行用它（Z-1 遗留）。 */
+        val meaning: com.echinese.core.model.LocalizedText = com.echinese.core.model.LocalizedText.Empty,
         val readLevel: Int? = null,
         val writeLevel: Int? = null,
         val strokes: MediaRef? = null,

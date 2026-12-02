@@ -42,6 +42,8 @@ data class DictEntry(
     val meaning: LocalizedText,
     val audio: MediaRef? = null,
     val words: List<DictWord> = emptyList(),
+    /** 对应的考纲考点 id（查词面板「加入生词本」写 setFavorite 用）；考纲外的字为 null。 */
+    val pointId: String? = null,
 )
 
 @Serializable

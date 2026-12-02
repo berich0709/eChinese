@@ -2058,6 +2058,21 @@ t(id="AU-2", ms="M18", title="邮箱登录接线与界面：登录 / 注册 / �
   extra_allow=["feature/account/src/**", "feature/profile/src/**", "shell/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "androidApp/src/main/kotlin/**", "androidApp/src/debug/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/net/**", "core/data/src/androidMain/kotlin/com/echinese/core/data/net/**", "core/data/src/jvmMain/kotlin/com/echinese/core/data/net/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/net/**"],
   accept=["截图：login_email_signin、login_email_signup_error", "./ci.sh 六项 0", "额外跑全量 ./ci.sh build 与 ./ci.sh test 并贴退出码"], ui=True)
 
+
+t(id="Z-2", ms="M18", title="收尾 2：Mock 邮箱登录、查词加生词本落库、零基础结果页路由、词典字义、Mock 考纲主题", module=DATA, pkg="", pre=["B-8"], registry_edit=True,
+  goal="把 AU-2、B-7、B-8、Z-1 评审遗留的 C 类问题收掉。逐条做，报告里逐条打勾。",
+  ctx=[PDDOC,
+       "契约已由 Claude 加好（只读）：DictEntry.pointId（core/model play/Dictionary.kt）、Route.ZeroStartRoute（core/model route/Route.kt）、KnowledgePoint.Char.meaning（core/model syllabus/Syllabus.kt）",
+       "1 MockAuthApi（core/data mock/MockAuthApi.kt）实现邮箱方法：本机内存里记账号；signUpEmail 校验密码 ≥ 12 位、邮箱重复抛 EmailTaken；signInEmail 错误抛 InvalidCredentials；currentSession 原样返回；deleteAccount 校验密码；requestPasswordReset 什么都不做。演示包（不配 API_BASE_URL）邮箱登录可用",
+       "2 查词「加入生词本」落库：DictionaryRepository 的实现（core/data 里查词用的那个）在构造 DictEntry 时填 pointId（考纲里同形的 word / char 考点）；查词面板点「加入生词本」→ repos.study.setFavorite(pointId, true)；pointId 为 null 时按钮不显示",
+       "3 零基础结果页：feature/account 里零基础分支改为导航到 Route.ZeroStartRoute（新 ScreenEntry 注册在 Plugins.kt），不再用「无定级且 level = 1」推断；PlanResultRoute 只给定级结果用",
+       "4 词典「字」一行释义取 KnowledgePoint.Char.meaning；Mock 考纲（core/data/mock/content/points-hsk*.json）给出现的字补 meaning（三语）",
+       "5 Mock 考纲补 Word.topicIds：菜、点菜、菜单、服务员 等归饮食主题，考纲主题分组里不再落到「其他」"],
+  reqs=["1–5 逐条完成，各有单测", "额外跑全量 ./ci.sh build 与 ./ci.sh test 并贴退出码"],
+  extra_allow=["core/data/src/**", "core/data/mock/**", "feature/account/src/**", "feature/practice/src/**", "feature/learn/src/**", "interactions/cards/src/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**", "shell/src/commonTest/**"],
+  accept=["./ci.sh 六项 0"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
