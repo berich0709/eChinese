@@ -11,8 +11,11 @@ import com.echinese.core.model.study.Purpose
 /** 问卷里最多同时选中的目的数（协议 Goal.purposes 的上限）。 */
 internal const val MAX_PURPOSES = 3
 
-/** 引导的三个步骤：先问目的，再设等级 / 日期 / 每日分钟，最后做定级测试。 */
-internal enum class OnboardStep { Purpose, Goal, Placement }
+/**
+ * 引导的四个步骤：先问目的，再问「完全零基础吗」，然后设等级 / 日期 / 每日分钟，最后做定级测试。
+ * 老用户补目的 / 改目标从 Purpose 或 Goal 进入，不会经过 Zero。
+ */
+internal enum class OnboardStep { Purpose, Zero, Goal, Placement }
 
 /**
  * 问卷的不可变状态。[selected] 的顺序就是目的优先级：第一项是主目的；
@@ -59,3 +62,10 @@ internal fun PurposeUiState.toggle(purpose: String): PurposeUiState {
  */
 internal fun initialOnboardStep(goal: Goal?): OnboardStep =
     if (goal?.purposes.orEmpty().isNotEmpty()) OnboardStep.Goal else OnboardStep.Purpose
+
+/**
+ * 选完目的之后的一步：还没有目的的老用户（首次使用）先问零基础，已有目的的补问卷 / 改目标直接进目标页。
+ * 以进入页面时的目标为准（不是保存目的后的目标），避免新用户跳过零基础问题。
+ */
+internal fun stepAfterPurpose(goal: Goal?): OnboardStep =
+    if (goal?.purposes.orEmpty().isEmpty()) OnboardStep.Zero else OnboardStep.Goal

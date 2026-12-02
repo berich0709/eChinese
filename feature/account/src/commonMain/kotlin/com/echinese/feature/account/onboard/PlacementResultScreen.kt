@@ -34,6 +34,7 @@ internal fun PlacementResultScreen(
     state: PlacementResultUiState,
     onStart: () -> Unit,
     onChangeCourse: () -> Unit,
+    onOpenPinyin: () -> Unit = {},
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
@@ -46,16 +47,19 @@ internal fun PlacementResultScreen(
             .padding(horizontal = t.spacing.page)
             .padding(top = t.spacing.xl, bottom = t.spacing.xxl),
     ) {
-        EText(
-            text = strings["account.onboard.result_done"],
-            modifier = Modifier.fillMaxWidth(),
-            style = TextStyles.Small,
-            color = t.colors.muted,
-            align = TextAlign.Center,
-        )
-        Spacer(Modifier.height(t.spacing.lg))
+        if (!state.zeroBasis) {
+            EText(
+                text = strings["account.onboard.result_done"],
+                modifier = Modifier.fillMaxWidth(),
+                style = TextStyles.Small,
+                color = t.colors.muted,
+                align = TextAlign.Center,
+            )
+            Spacer(Modifier.height(t.spacing.lg))
+        }
         when {
             !state.loaded -> Unit
+            state.zeroBasis -> ZeroBasisResult(state = state, onStart = onStart, onOpenPinyin = onOpenPinyin)
             !state.hasResult -> EmptyResult(onStart)
             else -> {
                 LevelSeal(level = state.level)

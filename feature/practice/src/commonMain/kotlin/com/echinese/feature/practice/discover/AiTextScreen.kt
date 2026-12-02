@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
+import com.echinese.core.data.api.DictionaryRepository
+import com.echinese.core.data.api.NoLookup
 import com.echinese.core.designsystem.components.basic.Chip
 import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.basic.ECard
@@ -56,8 +58,11 @@ internal fun AiTextScreen(
     onSelectAnswer: (Int) -> Unit,
     onNextQuestion: () -> Unit,
     onBackToReading: () -> Unit,
+    dictionary: DictionaryRepository = NoLookup,
 ) {
     val t = LocalTokens.current
+    val lookup = rememberLongPressLookup(dictionary)
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -98,9 +103,12 @@ internal fun AiTextScreen(
                 onPlayAll = onPlayAll,
                 onSentenceClick = onSentenceClick,
                 onSwap = onSwap,
+                lookup = lookup,
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+    LongPressLookupPanel(lookup)
     }
 }
 
@@ -154,6 +162,7 @@ private fun ReadingBody(
     onPlayAll: () -> Unit,
     onSentenceClick: (Int) -> Unit,
     onSwap: () -> Unit,
+    lookup: LongPressLookupState,
     modifier: Modifier = Modifier,
 ) {
     val t = LocalTokens.current
@@ -170,7 +179,14 @@ private fun ReadingBody(
             verticalArrangement = Arrangement.spacedBy(t.spacing.md),
         ) {
             item(key = "head") { Head(state = state, text = text) }
-            item(key = "passage") { AiTextPassage(state = state, text = text, onSentenceClick = onSentenceClick) }
+            item(key = "passage") {
+                AiTextPassage(
+                    state = state,
+                    text = text,
+                    onSentenceClick = onSentenceClick,
+                    lookup = lookup,
+                )
+            }
             item(key = "controls") {
                 Controls(
                     state = state,

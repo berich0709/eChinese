@@ -113,6 +113,47 @@ class RecordShotTest {
         ),
     )
 
+    /** B-8 逐字批注截图：声调 3→2、声母、韵母三种问题同时出现，错字朱红下划线 + 字下小字。 */
+    private val marksState = StepUiState(
+        response = RecordResponse("fake://recording.m4a", 2400),
+        phase = StepPhase.Checked,
+        result = ScoreResult.Graded(
+            score = 0.72,
+            detail = buildJsonObject {
+                put("percent", 72)
+                put(
+                    "chars",
+                    buildJsonArray {
+                        payload.sentence.forEachIndexed { index, char ->
+                            add(
+                                buildJsonObject {
+                                    put("index", index)
+                                    put("char", char.text)
+                                    put("ok", index != 1 && index != 3 && index != 5)
+                                    char.pinyin?.let { pinyin -> put("pinyin", pinyin) }
+                                },
+                            )
+                        }
+                    },
+                )
+                put(
+                    "issues",
+                    buildJsonArray {
+                        add(
+                            buildJsonObject {
+                                put("index", 3); put("char", "一"); put("kind", "tone")
+                                put("expectedTone", 3); put("heardTone", 2)
+                            },
+                        )
+                        add(buildJsonObject { put("index", 1); put("char", "给"); put("kind", "initial") })
+                        add(buildJsonObject { put("index", 5); put("char", "茶"); put("kind", "final") })
+                    },
+                )
+                put("expected", "请给我一杯茶。")
+            },
+        ),
+    )
+
     private class PreviewHost(
         private val respond: (Any?) -> Unit = {},
         permission: Boolean = true,
@@ -176,6 +217,10 @@ class RecordShotTest {
 
     @Test
     fun scored() = capture("record_scored", scoredState)
+
+    /** B-8 截图：跟读结果的逐字批注（声调 / 声母 / 韵母）。 */
+    @Test
+    fun speechMarks() = capture("speech_marks", marksState)
 
     /** SP-01：点问题字（声调）→ 逐字反馈面板。 */
     @Test

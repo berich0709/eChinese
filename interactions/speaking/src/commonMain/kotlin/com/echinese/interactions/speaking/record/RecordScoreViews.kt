@@ -27,11 +27,8 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 @Composable
 internal fun RecordScoreHeader(score: RecordScore) {
     val t = LocalTokens.current
-    val gradeColor = when (score.grade) {
-        RecordGrade.Excellent -> t.colors.okDark
-        RecordGrade.Good -> t.colors.brandInk
-        RecordGrade.Practice -> t.colors.goldDark
-    }
+    // 分数不做红绿灯：等级文字用墨色 / 品牌墨绿，避免「绿=好、红=差」的考试焦虑暗示。
+    val gradeColor = if (score.grade == RecordGrade.Practice) t.colors.muted else t.colors.brandInk
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
@@ -73,7 +70,7 @@ private fun ScoreRing(percent: Int) {
             )
             if (percent > 0) {
                 drawArc(
-                    color = t.colors.ok,
+                    color = t.colors.brand,
                     startAngle = -90f,
                     sweepAngle = 360f * percent.coerceIn(0, 100) / 100f,
                     useCenter = false,
@@ -83,6 +80,6 @@ private fun ScoreRing(percent: Int) {
                 )
             }
         }
-        EText(percent.toString(), style = TextStyles.H1, color = t.colors.okDark, maxLines = 1)
+        EText(percent.toString(), style = TextStyles.H1, color = t.colors.ink, maxLines = 1)
     }
 }

@@ -16,6 +16,7 @@ import kotlin.reflect.KClass
 /**
  * 定级结果与推荐课程（[Route.PlanResultRoute]）：读 StudyRepository 的最近一次定级结果，
  * 用印章样式给出「相当于 HSK n」、听读写说四条与推荐课程（课程名 + 起点课 + 本周计划）。
+ * 「完全零基础」分流没有定级结果：同一路由按目标级别 1 显示拼音表推荐与第一课。
  *
  * 只依赖 [Repositories]，数据由 [loadPlacementResultState] 一次读完。非考级目的的级别表示当前水平，
  * 进页面时把定级结果写回目标（考级目的的级别是用户选的目标，不覆盖；跳过定级时写 1）。
@@ -25,6 +26,9 @@ import kotlin.reflect.KClass
  * 返回也用 [Navigator.replaceAll] 回学习首页，不回到说明页、原 Tab 的栈里也不留结果页。
  */
 class PlacementResultEntry(private val repos: Repositories) : ScreenEntry {
+    private companion object {
+        const val PINYIN_BOOK_ID = "pinyin"
+    }
     override val route: KClass<out Route> = Route.PlanResultRoute::class
 
     @Composable
@@ -67,6 +71,8 @@ class PlacementResultEntry(private val repos: Repositories) : ScreenEntry {
                     ),
                 )
             },
+            // 零基础结果页：先去书房的拼音表，返回后还能从结果页开始第一课。
+            onOpenPinyin = { nav.go(Route.BookRoute(PINYIN_BOOK_ID)) },
         )
     }
 }

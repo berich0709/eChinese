@@ -190,7 +190,8 @@ private fun MeHeader(state: MeUiState, nav: Navigator) {
     val s = LocalStrings.current
     val name = state.displayName.trim().ifBlank { s["profile.me.guest"] }
     val initial = name.firstOrNull()?.uppercaseChar()?.toString().orEmpty().ifEmpty { "?" }
-    val subtitle = headerSubtitle(state.goal, state.equivalentLevel, s)
+    val levelLine = headerLevelLine(state.equivalentLevel, state.levelPercent, s)
+    val canDo = state.canDo[s.lang].trim()
     Row(
         Modifier.fillMaxWidth().padding(top = t.spacing.xs, bottom = t.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -207,8 +208,11 @@ private fun MeHeader(state: MeUiState, nav: Navigator) {
             verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
         ) {
             EText(name, style = TextStyles.Title, color = t.colors.ink, maxLines = 1)
-            if (subtitle.isNotEmpty()) {
-                EText(subtitle, style = TextStyles.Small, color = t.colors.muted, maxLines = 2)
+            if (levelLine.isNotEmpty()) {
+                EText(levelLine, style = TextStyles.Small, color = t.colors.brandInk, maxLines = 1)
+            }
+            if (canDo.isNotEmpty()) {
+                EText(canDo, style = TextStyles.Small, color = t.colors.muted, maxLines = 2)
             }
         }
         IconButton(

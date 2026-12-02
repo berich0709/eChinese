@@ -33,6 +33,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.echinese.core.data.api.DictionaryRepository
+import com.echinese.core.data.api.NoLookup
 import com.echinese.core.designsystem.components.basic.Chip
 import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.basic.ECard
@@ -65,11 +67,13 @@ internal fun AiChatScreen(
     onBack: () -> Unit,
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
+    dictionary: DictionaryRepository = NoLookup,
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val listState = rememberLazyListState()
     val scenario = state.scenario
+    val lookup = rememberLongPressLookup(dictionary)
     // 结束：用户点「结束」，或情景目标全部完成；结束后底部出 AI 小结，输入框收起。
     var userEnded by remember { mutableStateOf(false) }
     val allGoalsDone = scenario != null && scenario.goals.isNotEmpty() && state.completedGoals.size >= scenario.goals.size
@@ -91,6 +95,7 @@ internal fun AiChatScreen(
             listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1)
         }
     }
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -128,10 +133,10 @@ internal fun AiChatScreen(
             itemsIndexed(
                 items = state.messages,
                 key = { index, item -> "${item.message.id}@$index" },
-            ) { _, item -> MessageBubble(item = item) }
+            ) { _, item -> MessageBubble(item = item, lookup = lookup) }
             state.streamingText?.let { text ->
                 item(key = "streaming") {
-                    AiBubble(text = text.ifBlank { s["discover.chat.thinking"] })
+                    AiBubble(text = text.ifBlank { s["discover.chat.thinking"] }, lookup = lookup)
                 }
             }
             state.failure?.let { failure ->
@@ -154,6 +159,8 @@ internal fun AiChatScreen(
             }
         }
         if (!ended) ChatInputBar(state = state, onDraftChange = onDraftChange, onSend = onSend)
+    }
+    LongPressLookupPanel(lookup)
     }
 }
 

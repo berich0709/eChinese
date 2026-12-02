@@ -8,6 +8,7 @@ import com.echinese.core.model.study.KnowledgeState
 import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.model.study.WeeklyReport
+import com.echinese.core.model.syllabus.KnowledgePoint
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -86,25 +87,26 @@ internal fun equivalentLevel(goal: Goal?, estimate: ScoreEstimate?): Int =
     estimate?.level ?: goal?.level ?: 0
 
 /**
- * 头部第二行：「考试（主）· 职场 · 相当于 HSK 3」。
- * 没有目的时只显示等级；没有等级时只显示目的；都为空时返回空串（界面不渲染第二行）。
+ * 本级完成比例：当前级别考纲里的学习考点（词 / 字 / 语法，与书房考纲口径一致）中已掌握的占比。
+ * 考纲还没加载或这一级没有考点时返回 null，头部只显示「相当于 HSK x」，不显示假的 0%。
  */
-internal fun headerSubtitle(goal: Goal?, level: Int, strings: Strings): String {
-    val summary = purposeSummary(goal?.purposes.orEmpty(), strings)
-    return when {
-        level <= 0 -> summary
-        summary.isEmpty() -> strings.format("profile.me.header.equivalent", level)
-        else -> strings.format("profile.me.header.line", summary, level)
+internal fun levelCompletionPercent(points: List<KnowledgePoint>, states: Map<String, KnowledgeState>): Int? {
+    val learning = points.filter {
+        it is KnowledgePoint.Word || it is KnowledgePoint.Char || it is KnowledgePoint.Grammar
     }
+    if (learning.isEmpty()) return null
+    val mastered = learning.count { states[it.id]?.mastered == true }
+    return (mastered * 100.0 / learning.size).roundToInt().coerceIn(0, 100)
 }
 
-/** 学习目的一行：主目的加「（主）」，其余用「 · 」连接；不认识的目的丢掉。 */
-internal fun purposeSummary(purposes: List<String>, strings: Strings): String {
-    val normalized = purposes.filter { it in Purpose.ALL }.distinct().take(ME_MAX_PURPOSES)
-    return normalized.mapIndexed { index, purpose ->
-        val label = strings["profile.me.purpose.$purpose"]
-        if (index == 0) strings.format("profile.me.header.primary", label) else label
-    }.joinToString(" · ")
+/**
+ * 头部第二行：「相当于 HSK 3 · 本级完成 42%」。没有等级时返回空串（界面不渲染这一行）；
+ * 考纲未加载时只显示等级，不显示假的完成比例。
+ */
+internal fun headerLevelLine(level: Int, percent: Int?, strings: Strings): String = when {
+    level <= 0 -> ""
+    percent == null -> strings.format("profile.me.header.equivalent", level)
+    else -> strings.format("profile.me.header.level_percent", level, percent.coerceIn(0, 100))
 }
 
 /** 学习目的列表（不带主目的标记），用于「我的学习」行；不认识的目的丢掉。 */

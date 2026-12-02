@@ -44,6 +44,7 @@ class AiChatEntry(
             onBack = { nav.back() },
             onDraftChange = model::onDraftChange,
             onSend = { scope.launch { model.send() } },
+            dictionary = repos.lookup,
         )
     }
 }

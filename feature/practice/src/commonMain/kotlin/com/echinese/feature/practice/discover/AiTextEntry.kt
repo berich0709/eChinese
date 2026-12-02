@@ -72,6 +72,7 @@ class AiTextEntry(
             onSelectAnswer = model::selectAnswer,
             onNextQuestion = model::nextQuestion,
             onBackToReading = model::backToReading,
+            dictionary = repos.lookup,
         )
     }
 }

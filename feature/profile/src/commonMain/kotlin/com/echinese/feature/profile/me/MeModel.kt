@@ -10,6 +10,7 @@ import com.echinese.core.model.config.SupportContact
 import com.echinese.core.model.study.DailySummaries
 import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.KnowledgeState
+import com.echinese.core.model.syllabus.LevelProfiles
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,6 +40,10 @@ internal data class MeUiState(
     val goal: Goal? = null,
     /** 头部的「相当于 HSK x」；0 表示没有可显示的水平（不渲染）。 */
     val equivalentLevel: Int = 0,
+    /** 当前级别考纲里已掌握的考点比例（0–100）；考纲还没加载或为空时为 null（只显示等级）。 */
+    val levelPercent: Int? = null,
+    /** 这一级能做什么（LevelProfiles 的 canDo）；没有这一级时为空。 */
+    val canDo: LocalizedText = LocalizedText.Empty,
     val courseId: String = "",
     val courseTitle: LocalizedText = LocalizedText.Empty,
     /** 考试日期换算成时间戳，交给 Designs 的 formatDate 显示。 */
@@ -100,6 +105,13 @@ internal class MeModel(
         )
         val plan = orNull { repos.study.weeklyPlan() }
         val estimate = orNull { repos.study.scoreEstimate().first() }
+        val level = equivalentLevel(input.goal, estimate)
+        // 「本级完成 y%」：当前级别考纲里已掌握的考点占全部学习考点的比例。
+        val points = if (level > 0) {
+            orNull { repos.syllabus.points(level, null).first() }.orEmpty()
+        } else {
+            emptyList()
+        }
         val courses = orNull { repos.courses.courses() }.orEmpty()
         val course = pickCourse(courses, input.currentCourseId, input.goal)
         return MeUiState(
@@ -107,7 +119,9 @@ internal class MeModel(
             displayName = input.displayName,
             guest = input.guest,
             goal = input.goal,
-            equivalentLevel = equivalentLevel(input.goal, estimate),
+            equivalentLevel = level,
+            levelPercent = levelCompletionPercent(points, input.states),
+            canDo = LevelProfiles.of(level)?.canDo ?: LocalizedText.Empty,
             courseId = course?.id.orEmpty(),
             courseTitle = course?.title ?: LocalizedText.Empty,
             examMs = examDateMs(input.goal?.examDate, zone),

@@ -25,9 +25,14 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ai.AiText
 import com.echinese.core.model.ai.AiTextSentence
 
-/** 正文：一句一块，点句子展开拼音和翻译；新词在句内描金线。 */
+/** 正文：一句一块，点句子展开拼音和翻译；新词在句内描金线；汉字长按查词。 */
 @Composable
-internal fun AiTextPassage(state: AiTextUiState, text: AiText, onSentenceClick: (Int) -> Unit) {
+internal fun AiTextPassage(
+    state: AiTextUiState,
+    text: AiText,
+    onSentenceClick: (Int) -> Unit,
+    lookup: LongPressLookupState,
+) {
     val t = LocalTokens.current
     Column(Modifier.fillMaxWidth()) {
         text.sentences.forEachIndexed { index, sentence ->
@@ -37,6 +42,7 @@ internal fun AiTextPassage(state: AiTextUiState, text: AiText, onSentenceClick: 
                 expanded = state.expandedSentence == index,
                 showPinyin = state.showPinyin || state.expandedSentence == index,
                 onClick = { onSentenceClick(index) },
+                lookup = lookup,
             )
         }
     }
@@ -49,6 +55,7 @@ private fun PassageSentence(
     expanded: Boolean,
     showPinyin: Boolean,
     onClick: () -> Unit,
+    lookup: LongPressLookupState,
 ) {
     val t = LocalTokens.current
     val annotated = remember(sentence.zh, newWords, t.colors.gold) {
@@ -71,14 +78,16 @@ private fun PassageSentence(
                 maxLines = 2,
             )
         }
-        EText(
+        LookupText(
             text = annotated,
+            lookup = lookup,
             style = TextStyles.SerifSmall.copy(
                 fontSize = 19.sp,
                 lineHeight = 34.sp,
                 fontWeight = FontWeight.Normal,
             ),
             color = t.colors.ink,
+            onClick = onClick,
         )
         if (expanded && sentence.translation.isNotBlank()) {
             EText(

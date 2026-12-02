@@ -43,18 +43,27 @@ class GoalPlanEntry(
         val nowMs = remember(clock) { clock.nowMs() }
         val startGoal = remember(repos) { repos.study.goal().value }
         val startsAtPurpose = remember(startGoal) { initialOnboardStep(startGoal) == OnboardStep.Purpose }
+        // 首次使用（进入页面时还没有目的）才问「完全零基础吗」；老用户补目的 / 改目标不重复问。
+        val firstUse = remember(startGoal) { startGoal?.purposes.orEmpty().isEmpty() }
         var step by remember(repos) { mutableStateOf(initialOnboardStep(startGoal)) }
         var purpose by remember(repos) { mutableStateOf(purposeUiState(startGoal)) }
         var state by remember(repos) { mutableStateOf(GoalPlanUiState(nowMs = nowMs)) }
         var saving by remember(repos) { mutableStateOf(false) }
+        var zeroBasis by remember(repos) { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
         LaunchedEffect(repos, nowMs) {
             state = loadGoalPlanState(repos, nowMs, zone)
         }
 
-        // 系统返回键也按步骤走：从问卷进来的第二步先回到问卷，再退出页面。
-        InterceptBack(enabled = step == OnboardStep.Goal && startsAtPurpose) {
-            step = OnboardStep.Purpose
+        // 系统返回键也按步骤走：零基础 → 问卷；首次使用的目标页 → 零基础；老用户直接退出。
+        val backStep = when {
+            step == OnboardStep.Zero -> OnboardStep.Purpose
+            step == OnboardStep.Goal && firstUse -> OnboardStep.Zero
+            step == OnboardStep.Goal && startsAtPurpose -> OnboardStep.Purpose
+            else -> null
+        }
+        InterceptBack(enabled = backStep != null) {
+            backStep?.let { step = it }
         }
 
         GoalPlanScreen(
@@ -64,9 +73,9 @@ class GoalPlanEntry(
             step = step,
             purpose = purpose,
             onBack = {
-                // 从问卷进来的第二步：返回回到问卷；老用户直接改目标：返回上一页。
-                if (step == OnboardStep.Goal && startsAtPurpose) {
-                    step = OnboardStep.Purpose
+                // 零基础 / 首次使用的目标页按步骤后退；老用户直接改目标：返回上一页。
+                if (backStep != null) {
+                    step = backStep
                 } else {
                     nav.back()
                 }
@@ -80,7 +89,7 @@ class GoalPlanEntry(
                         repos.study.goal().value?.let { existing ->
                             loadOrNull { repos.study.setGoal(existing.copy(purposes = purpose.selected)) }
                         }
-                        step = OnboardStep.Goal
+                        step = stepAfterPurpose(startGoal)
                         saving = false
                     }
                 }
@@ -91,6 +100,19 @@ class GoalPlanEntry(
             } else {
                 null
             },
+            onZeroBasis = {
+                if (!saving) {
+                    zeroBasis = true
+                    step = OnboardStep.Goal
+                }
+            },
+            onSomeBasics = {
+                if (!saving) {
+                    zeroBasis = false
+                    step = OnboardStep.Goal
+                }
+            },
+            zeroBasis = zeroBasis,
             onLevel = { state = state.withLevel(it) },
             onDailyMinutes = { state = state.withDailyMinutes(it) },
             onPickExamDate = { state = state.withExamDate(it, zone) },
@@ -106,13 +128,14 @@ class GoalPlanEntry(
                         val existing = repos.study.goal().value
                         // 草稿为空时保留已有目的（服务端可能下发了客户端不认识的值，不能顺手清掉）。
                         val purposes = purpose.selected.ifEmpty { existing?.purposes.orEmpty() }
-                        val goal = state.toGoal(existing, zone, purposes)
+                        val goal = state.toGoal(existing, zone, purposes, zeroBasis)
                         // 保存失败也继续：定级结果与推荐课程在结果页仍可重试写回目标。
                         loadOrNull { repos.study.setGoal(goal) }
-                        if (goalRoute.onboarding) {
-                            nav.go(Route.QuickCheckRoute())
-                        } else {
-                            nav.back()
+                        when {
+                            // 零基础跳过定级，直接进结果页（推荐先看拼音表再上第一课）。
+                            zeroBasis -> nav.go(Route.PlanResultRoute)
+                            goalRoute.onboarding -> nav.go(Route.QuickCheckRoute())
+                            else -> nav.back()
                         }
                         saving = false
                     }

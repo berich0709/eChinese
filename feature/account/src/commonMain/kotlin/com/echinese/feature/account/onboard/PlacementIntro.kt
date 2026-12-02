@@ -42,6 +42,7 @@ import kotlin.reflect.KClass
 
 /**
  * 定级测试说明页（[Route.QuickCheckRoute]）：说明「约 8 分钟、听读写都有、可以跳过」，再开始或跳过。
+ * 首次使用在「学过一些」分支才走到这里；「完全零基础」分支跳过本页，直接进结果页。
  *
  * 「开始」用 OnboardModel 的 [placementLessonRoute] 找该级别的定级卷，把它作为 placement 题组交给课时页播放；
  * 走完最后一题后课时页自己交卷并进结果页（[Route.PlanResultRoute]）。

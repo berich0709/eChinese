@@ -72,12 +72,9 @@ internal fun RecordIssue.note(): IssueNote? = when (kind) {
     RecordIssueKind.Unknown -> null
 }
 
-/** 问题字颜色：声调红、声母 / 韵母橙、流利度灰（不认识的类型也按灰处理，不装作知道原因）。 */
-internal fun issueColor(kind: RecordIssueKind, colors: Palette): Color = when (kind) {
-    RecordIssueKind.Tone -> colors.bad
-    RecordIssueKind.Initial, RecordIssueKind.Final -> colors.flame
-    RecordIssueKind.Fluency, RecordIssueKind.Unknown -> colors.muted
-}
+/** 问题字颜色：像老师批改一样统一朱红，具体错在声调 / 声母 / 韵母由字下小字说明。 */
+internal fun issueColor(kind: RecordIssueKind, colors: Palette): Color =
+    if (kind == RecordIssueKind.Unknown) colors.muted else colors.bad
 
 /**
  * 逐字反馈小面板：字 + 拼音 + 问题说明 + 标准音 / 慢速 + 「我读对了」。

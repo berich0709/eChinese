@@ -8,6 +8,7 @@ import com.echinese.core.model.study.DaySummary
 import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.KnowledgeState
 import com.echinese.core.model.study.Purpose
+import com.echinese.core.model.syllabus.KnowledgePoint
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test
@@ -88,12 +89,31 @@ class MeLogicTest {
     }
 
     @Test
-    fun `头部第二行目的加主目的标记与水平`() {
-        val goal = Goal(level = 3, purposes = listOf(Purpose.EXAM, Purpose.WORK), dailyMinutes = 15)
-        assertEquals("Ujian HSK / studi (utama) · Karier · Setara HSK 3", headerSubtitle(goal, 3, strings))
-        assertEquals("Ujian HSK / studi (utama) · Karier", headerSubtitle(goal, 0, strings))
-        assertEquals("Setara HSK 3", headerSubtitle(null, 3, strings))
-        assertEquals("", headerSubtitle(null, 0, strings))
+    fun `头部第二行显示水平与本级完成比例`() {
+        assertEquals("Setara HSK 3 · Level 42% selesai", headerLevelLine(3, 42, strings))
+        assertEquals("Setara HSK 3", headerLevelLine(3, null, strings))
+        assertEquals("", headerLevelLine(0, 42, strings))
+    }
+
+    @Test
+    fun `本级完成比例只算词字语法且忽略不认识的考点`() {
+        val points = listOf(
+            KnowledgePoint.Word(id = "W-1", level = 3, hanzi = "茶", pinyin = "chá"),
+            KnowledgePoint.Word(id = "W-2", level = 3, hanzi = "水", pinyin = "shuǐ"),
+            KnowledgePoint.Char(id = "C-1", level = 3, char = "茶"),
+            KnowledgePoint.Grammar(id = "G-1", level = 3, pattern = "因为…所以…"),
+            KnowledgePoint.Topic(id = "T-1", level = 3),
+        )
+        val states = mapOf(
+            "W-1" to KnowledgeState(pointId = "W-1", mastery = 0.9),
+            "W-2" to KnowledgeState(pointId = "W-2", mastery = 0.2),
+            "C-1" to KnowledgeState(pointId = "C-1", mastery = 0.0, familiar = true),
+            "G-1" to KnowledgeState(pointId = "G-1", mastery = 0.1),
+            "T-1" to KnowledgeState(pointId = "T-1", mastery = 1.0),
+        )
+
+        assertEquals(50, levelCompletionPercent(points, states), "W-1 + C-1 已掌握；话题不计")
+        assertEquals(null, levelCompletionPercent(emptyList(), states))
     }
 
     @Test

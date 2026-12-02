@@ -45,6 +45,31 @@ class MeModelTest {
     }
 
     @Test
+    fun `本级完成比例取当前级别考纲已掌握占比`() = runTest {
+        val model = MeModel(
+            meRepositories(syllabus = TestSyllabusRepository(testLevelPoints())),
+            mockAccount(clock),
+            mockSettings(),
+            MockConfigRepository(),
+            clock,
+            TEST_ZONE,
+        )
+        val state = model.state.first()
+
+        assertEquals(3, state.equivalentLevel)
+        assertEquals(80, state.levelPercent)
+        assertEquals("Urusan sehari-hari: bank, dokter, transportasi.", state.canDo["id"])
+    }
+
+    @Test
+    fun `考纲为空时本级完成比例为null`() = runTest {
+        val model = MeModel(meRepositories(), mockAccount(clock), mockSettings(), MockConfigRepository(), clock, TEST_ZONE)
+        val state = model.state.first()
+
+        assertEquals(null, state.levelPercent)
+    }
+
+    @Test
     fun `没有目标时目标考试日期与水平为空`() = runTest {
         val model = MeModel(meRepositories(goal = null), mockAccount(clock), mockSettings(), MockConfigRepository(), clock, TEST_ZONE)
         val state = model.state.first()

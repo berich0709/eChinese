@@ -140,8 +140,9 @@ internal fun meRepositories(
     demo: DemoDataTools? = null,
     courses: CourseRepository = TestCourses,
     states: Map<String, KnowledgeState> = testKnowledgeStates(),
+    syllabus: SyllabusRepository = EmptySyllabusRepository,
 ): Repositories = Repositories(
-    syllabus = EmptySyllabusRepository,
+    syllabus = syllabus,
     courses = courses,
     study = FakeStudyRepository(goal, history, summaries, report, favorites, week, states),
     speech = EmptySpeechRepository,
@@ -219,6 +220,30 @@ private class FakeStudyRepository(
     override suspend fun setFavorite(pointId: String, on: Boolean) {
         favoriteState.value = if (on) favoriteState.value + pointId else favoriteState.value - pointId
     }
+}
+
+/** 当前级别的考纲考点：8 个词 + 1 个汉字 + 1 个语法点（与 [testKnowledgeStates] 组合出 8/10 = 80%）。 */
+internal fun testLevelPoints(level: Int = 3): List<KnowledgePoint> = buildList {
+    (1..8).forEach { index ->
+        add(KnowledgePoint.Word(id = "W-$index", level = level, hanzi = "词$index", pinyin = "cí"))
+    }
+    add(KnowledgePoint.Char(id = "C-1", level = level, char = "茶", pinyin = listOf("chá")))
+    add(KnowledgePoint.Grammar(id = "G-1", level = level, pattern = "因为…所以…"))
+}
+
+/** 只按级别返回考纲考点的假仓库；kind 过滤留给真实仓库，我的页只查全部类别。 */
+internal class TestSyllabusRepository(private val points: List<KnowledgePoint>) : SyllabusRepository {
+    override suspend fun levels(): List<SyllabusLevel> = emptyList()
+
+    override fun points(level: Int, kind: String?): Flow<List<KnowledgePoint>> =
+        flowOf(points.filter { it.level == level })
+
+    override suspend fun point(pointId: String): KnowledgePoint? = points.firstOrNull { it.id == pointId }
+
+    override suspend fun pointsByIds(ids: List<String>): List<KnowledgePoint> =
+        ids.mapNotNull { id -> points.firstOrNull { it.id == id } }
+
+    override suspend fun questionTypes(level: Int): List<KnowledgePoint.QuestionType> = emptyList()
 }
 
 private object EmptySyllabusRepository : SyllabusRepository {

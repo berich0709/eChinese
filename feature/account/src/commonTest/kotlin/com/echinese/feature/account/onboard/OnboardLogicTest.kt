@@ -174,6 +174,54 @@ class OnboardLogicTest {
         assertEquals(listOf(Purpose.WORK), saved.purposes)
     }
 
+    // ── 零基础分流 ──
+
+    @Test
+    fun 选完目的后新用户先进零基础页老用户直接进目标页() {
+        assertEquals(OnboardStep.Zero, stepAfterPurpose(null))
+        assertEquals(OnboardStep.Zero, stepAfterPurpose(Goal(level = 3)))
+        assertEquals(OnboardStep.Goal, stepAfterPurpose(Goal(level = 3, purposes = listOf(Purpose.WORK))))
+        assertEquals(OnboardStep.Goal, stepAfterPurpose(Goal(level = 3, purposes = listOf("server_new"))))
+    }
+
+    @Test
+    fun 零基础分流跳过定级并把级别写成一() {
+        val state = goalPlanUiState(levels = emptyList(), goal = null, nowMs = 0L, zone = jakarta)
+            .withDailyMinutes(20)
+            .withLevel(3)
+
+        val saved = state.toGoal(null, jakarta, listOf(Purpose.EXAM), zeroBasis = true)
+
+        assertEquals(SKIPPED_PLACEMENT_LEVEL, saved.level)
+        assertNull(saved.examDate, "零基础先看拼音表，不急着写考试日期")
+        assertEquals(20, saved.dailyMinutes)
+        assertEquals(listOf(Purpose.EXAM), saved.purposes)
+    }
+
+    @Test
+    fun 零基础结果页按HSK1推荐第一课并带上拼音表() = runBlocking {
+        val courses = RouteRecordingCourses(courseId = "hsk1")
+        val state = loadPlacementResultState(
+            Repositories(
+                syllabus = LogicUnusedSyllabus(),
+                courses = courses,
+                study = GoalPlacementStudy(
+                    goal = Goal(level = 1, purposes = listOf(Purpose.WORK), dailyMinutes = 15),
+                    placement = null,
+                ),
+                speech = MockSpeechRepository(),
+            ),
+        )
+
+        assertTrue(state.zeroBasis)
+        assertEquals(1, state.level)
+        assertEquals("hsk1", state.courseId)
+        assertEquals("L-3-01", state.startLessonId)
+        assertEquals(15, state.dailyMinutes)
+        assertEquals(listOf(1 to Purpose.WORK), courses.requests)
+        assertTrue(state.hasStartLesson)
+    }
+
     // ── 定级结果写回目标 ──
 
     @Test
@@ -445,7 +493,7 @@ private class LogicUnusedSyllabus : SyllabusRepository {
 /** 只实现结果页真正读的三个方法；其余调用测到即说明用例假设错了。 */
 private class GoalPlacementStudy(
     goal: Goal,
-    private val placement: PlacementResult,
+    private val placement: PlacementResult?,
 ) : StudyRepository {
     private val goalState = MutableStateFlow<Goal?>(goal)
 
@@ -455,7 +503,7 @@ private class GoalPlacementStudy(
     }
 
     override suspend fun submitPlacement(paperId: String, attempts: List<Attempt>): PlacementResult = error("unused")
-    override suspend fun lastPlacement(): PlacementResult = placement
+    override suspend fun lastPlacement(): PlacementResult? = placement
     override suspend fun record(attempts: List<Attempt>): List<KnowledgeState> = error("unused")
     override suspend fun completeSection(
         lessonId: String,

@@ -35,13 +35,13 @@ import com.echinese.core.model.ai.AiFailure
 
 /** 一条消息：AI 靠左蓝紫底，我靠右墨绿浅底；我的句子下面挂纠正 / 绿色「很地道」。 */
 @Composable
-internal fun MessageBubble(item: AiChatMessageUi) {
+internal fun MessageBubble(item: AiChatMessageUi, lookup: LongPressLookupState) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = if (item.fromUser) Arrangement.End else Arrangement.Start,
     ) {
         if (!item.fromUser) {
-            AiBubble(message = item)
+            AiBubble(message = item, lookup = lookup)
         } else {
             UserBubble(item = item)
         }
@@ -49,12 +49,12 @@ internal fun MessageBubble(item: AiChatMessageUi) {
 }
 
 @Composable
-internal fun AiBubble(message: AiChatMessageUi) {
-    AiBubble(text = message.message.text)
+internal fun AiBubble(message: AiChatMessageUi, lookup: LongPressLookupState) {
+    AiBubble(text = message.message.text, lookup = lookup)
 }
 
 @Composable
-internal fun AiBubble(text: String) {
+internal fun AiBubble(text: String, lookup: LongPressLookupState) {
     val t = LocalTokens.current
     Column(
         Modifier
@@ -63,7 +63,12 @@ internal fun AiBubble(text: String) {
             .background(t.colors.aiSoft)
             .padding(horizontal = 11.dp, vertical = 8.dp),
     ) {
-        EText(text = text, style = TextStyles.SerifSmall, color = t.colors.ink, maxLines = 12)
+        LookupText(
+            text = text,
+            lookup = lookup,
+            style = TextStyles.SerifSmall,
+            color = t.colors.ink,
+        )
     }
 }
 

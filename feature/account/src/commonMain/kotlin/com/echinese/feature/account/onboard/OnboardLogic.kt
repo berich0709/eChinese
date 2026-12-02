@@ -6,6 +6,7 @@ import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.PlacementResult
 import com.echinese.core.model.study.Purpose
+import com.echinese.core.model.syllabus.LevelProfiles
 import com.echinese.core.model.syllabus.Skill
 import com.echinese.core.model.syllabus.SyllabusLevel
 import com.echinese.core.model.study.WeeklyPlan
@@ -161,19 +162,27 @@ internal fun stepDate(date: LocalDate, field: DateField, delta: Int): LocalDate 
  * 保存用的目标：只有主目的是考级时才写用户选的级别与考试日期；
  * 职场的 / 日常生活的级别由定级测试决定（这里保留已有级别，新用户先写初学者级别 [SKIPPED_PLACEMENT_LEVEL]），
  * examDate 一律为 null。保留已有目标里的起点课（做过定级后改目标不丢起点）。
+ *
+ * [zeroBasis] 为 true 时是「完全零基础」分流：跳过定级，级别固定写 [SKIPPED_PLACEMENT_LEVEL]（HSK 1），
+ * 也不写考试日期（零基础先看拼音表，不急着定考试目标）。
  */
-internal fun GoalPlanUiState.toGoal(existing: Goal?, zone: TimeZone, purposes: List<String>): Goal {
+internal fun GoalPlanUiState.toGoal(
+    existing: Goal?,
+    zone: TimeZone,
+    purposes: List<String>,
+    zeroBasis: Boolean = false,
+): Goal {
     val needsExam = Purpose.needsHskGoal(purposes)
     val base = existing ?: Goal(level = SKIPPED_PLACEMENT_LEVEL, dailyMinutes = dailyMinutes)
-    val targetLevel = if (needsExam) {
-        level
-    } else {
-        base.level.takeIf { it in LEVEL_OPTIONS } ?: SKIPPED_PLACEMENT_LEVEL
+    val targetLevel = when {
+        zeroBasis -> SKIPPED_PLACEMENT_LEVEL
+        needsExam -> level
+        else -> base.level.takeIf { it in LEVEL_OPTIONS } ?: SKIPPED_PLACEMENT_LEVEL
     }
     return base.copy(
         level = targetLevel,
         purposes = purposes.ifEmpty { base.purposes },
-        examDate = if (needsExam) examDateMs?.let { localDate(it, zone).toString() } else null,
+        examDate = if (needsExam && !zeroBasis) examDateMs?.let { localDate(it, zone).toString() } else null,
         dailyMinutes = dailyMinutes,
     )
 }
@@ -246,7 +255,11 @@ internal const val FULL_PART_SCORE = 100.0
 internal data class PlacementResultUiState(
     val loaded: Boolean = false,
     val hasResult: Boolean = false,
+    /** 「完全零基础」分流：没有定级结果，结果页推荐先看拼音表再上第一课。 */
+    val zeroBasis: Boolean = false,
     val level: Int = 0,
+    /** 这一级能做什么（LevelProfiles 的 canDo）；没有这一级时为空。 */
+    val canDo: LocalizedText = LocalizedText.Empty,
     val courseId: String = "",
     val courseTitle: LocalizedText = LocalizedText.Empty,
     val startLessonId: String = "",
@@ -324,6 +337,7 @@ internal fun placementResultState(
         loaded = true,
         hasResult = true,
         level = estimate.level,
+        canDo = LevelProfiles.of(estimate.level)?.canDo ?: LocalizedText.Empty,
         courseId = courseId,
         courseTitle = courseTitle,
         startLessonId = result.startLessonId,

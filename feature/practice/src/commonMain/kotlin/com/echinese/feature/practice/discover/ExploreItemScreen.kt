@@ -22,6 +22,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.echinese.core.data.api.DictionaryRepository
+import com.echinese.core.data.api.NoLookup
 import com.echinese.core.designsystem.components.basic.Chip
 import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.basic.ECard
@@ -44,10 +46,16 @@ import com.echinese.core.model.explore.ExploreKind
  * 整页只读 [ExploreItemUiState]，返回只回调；找不到条目时显示占位页而不是崩溃。
  */
 @Composable
-internal fun ExploreItemScreen(state: ExploreItemUiState, onBack: () -> Unit) {
+internal fun ExploreItemScreen(
+    state: ExploreItemUiState,
+    onBack: () -> Unit,
+    dictionary: DictionaryRepository = NoLookup,
+) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val item = state.item
+    val lookup = rememberLongPressLookup(dictionary)
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = t.spacing.sm, vertical = t.spacing.xs),
@@ -60,13 +68,15 @@ internal fun ExploreItemScreen(state: ExploreItemUiState, onBack: () -> Unit) {
         when {
             !state.loaded -> Unit
             item == null -> MissingItem(onBack = onBack)
-            else -> ItemBody(item = item, modifier = Modifier.weight(1f).fillMaxWidth())
+            else -> ItemBody(item = item, lookup = lookup, modifier = Modifier.weight(1f).fillMaxWidth())
         }
+    }
+    LongPressLookupPanel(lookup)
     }
 }
 
 @Composable
-private fun ItemBody(item: ExploreItem, modifier: Modifier) {
+private fun ItemBody(item: ExploreItem, lookup: LongPressLookupState, modifier: Modifier) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val lang = s.lang
@@ -97,8 +107,9 @@ private fun ItemBody(item: ExploreItem, modifier: Modifier) {
             item(key = "cover") { VideoCover(item = item) }
         }
         itemsIndexed(item.body, key = { index, _ -> "body-$index" }) { _, paragraph ->
-            EText(
+            LookupText(
                 text = paragraph[lang],
+                lookup = lookup,
                 style = TextStyles.SerifSmall.copy(fontSize = 17.sp, lineHeight = 30.sp),
                 color = t.colors.ink,
             )

@@ -8,7 +8,9 @@ import com.echinese.core.model.course.CourseUnit
 import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.course.PaperSummary
 import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.Purpose
+import com.echinese.core.model.syllabus.LevelProfiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
 
@@ -74,8 +76,17 @@ private fun primaryPurpose(repos: Repositories): String =
  * 没做过定级测试时返回 loaded = true、hasResult = false 的空状态，页面显示引导文案。
  */
 internal suspend fun loadPlacementResultState(repos: Repositories): PlacementResultUiState {
-    val placement = loadOrNull { repos.study.lastPlacement() } ?: return PlacementResultUiState(loaded = true)
+    val placement = loadOrNull { repos.study.lastPlacement() }
     val goal = repos.study.goal().value
+    if (placement == null) {
+        // 没有定级结果：只有「完全零基础」分流会走到结果页（跳过定级、级别写 1），
+        // 其他情况（直接打开结果页）仍显示空状态。
+        return if (goal?.level == SKIPPED_PLACEMENT_LEVEL) {
+            loadZeroBasisResultState(repos, goal)
+        } else {
+            PlacementResultUiState(loaded = true)
+        }
+    }
     val purpose = goal?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
     val course = loadOrNull { repos.courses.courseForLevel(placement.estimate.level, purpose) }
     val outline = course?.let { loadOrNull { repos.courses.outline(it.id) } }
@@ -91,6 +102,37 @@ internal suspend fun loadPlacementResultState(repos: Repositories): PlacementRes
         plan = plan,
     )
 }
+
+/**
+ * 「完全零基础」结果页：没有定级结果，按 HSK 1 推荐课程与第一课，并让结果页引导先看拼音表。
+ * 课程 / 大纲取不到时仍返回 loaded，页面按「开始学习」降级，不崩。
+ */
+private suspend fun loadZeroBasisResultState(repos: Repositories, goal: Goal): PlacementResultUiState {
+    val purpose = Purpose.primary(goal.purposes)
+    val course = loadOrNull { repos.courses.courseForLevel(SKIPPED_PLACEMENT_LEVEL, purpose) }
+    val outline = course?.let { loadOrNull { repos.courses.outline(it.id) } }
+    val found = outline?.let(::firstLesson)
+    val plan = loadOrNull { repos.study.weeklyPlan() }
+    return PlacementResultUiState(
+        loaded = true,
+        zeroBasis = true,
+        level = SKIPPED_PLACEMENT_LEVEL,
+        canDo = LevelProfiles.of(SKIPPED_PLACEMENT_LEVEL)?.canDo ?: LocalizedText.Empty,
+        courseId = course?.id.orEmpty(),
+        courseTitle = course?.title ?: LocalizedText.Empty,
+        startLessonId = found?.second?.id.orEmpty(),
+        startUnitTitle = found?.first?.title ?: LocalizedText.Empty,
+        startLessonTitle = found?.second?.title ?: LocalizedText.Empty,
+        plan = weekPlanUi(plan),
+        dailyMinutes = goal.dailyMinutes,
+    )
+}
+
+/** 课程大纲里的第一课（按单元、课的 order）；没有课时为 null。 */
+private fun firstLesson(outline: CourseOutline): Pair<CourseUnit, LessonOutline>? =
+    outline.units.sortedBy { it.order }.firstNotNullOfOrNull { unit ->
+        unit.lessons.sortedBy { it.order }.firstOrNull()?.let { lesson -> unit to lesson }
+    }
 
 /** 按单元、课的 order 排序找课，返回它所属的单元；找不到时为 null。 */
 internal fun findLesson(outline: CourseOutline, lessonId: String): Pair<CourseUnit, LessonOutline>? {
