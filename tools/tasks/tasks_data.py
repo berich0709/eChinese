@@ -2005,6 +2005,7 @@ t(id="B-7", ms="M17", title="书房细节：错题本分组、考纲主题分组
        "错题本：章节「按课 / 按题型」切换；状态只有「待复习 / 已复习」；不给分数或 XP",
        "考纲：词汇章节加分组切换「按课 / 按主题」（主题来自 Word.topicIds 与 Topic 考点，每组显示已掌握数，Chinesia 式）；书名头下方显示 LevelProfiles 的「约 n 词 · m 个语法点 · 能做什么」",
        "汉字表：点一个字进字页：笔顺动画（designsystem components/hanzi 已有）→ 描红 → 默写，三步一屏切换；数据用现有考纲 Char 的 strokeOrder",
+       "AI 插槽（C-3 遗留）：BookTemplate 的列表行加可选「展开」槽位；错题本行展开后放 AiSlot(AiSlots.NOTEBOOK_ITEM, payload 含 pointId / lastWrongItemId)，宿主已支持",
        "模考：试卷行点开先选「练习模式（可暂停、交卷前可看提示）/ 正式模式（计时不停、不能暂停）」；正式模式退出时提示「已作答的部分会保存，计时不会停」；PaperRoute.mode 已有（\"exam\" / 新增 \"practice\" 值由本卡约定）"],
   reqs=["四项", "单测：主题分组计数；模考模式选择", "截图：studyroom_book_mistakes_bytype、studyroom_book_syllabus_topics、hanzi_trace、paper_mode"],
   extra_allow=["feature/practice/src/**", "feature/exam/src/**", "engine/exam/src/commonMain/kotlin/com/echinese/engine/exam/ui/**", DSC + "components/shelf/**", DSC + "components/hanzi/**", "core/designsystem/src/jvmTest/**", "shell/src/jvmTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt"],
