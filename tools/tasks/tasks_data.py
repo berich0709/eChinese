@@ -1991,11 +1991,13 @@ t(id="B-6", ms="M17", title="学习细节：答题纸、订正、单元能力标
   goal="照 sop/21 第 01 节把一节课做得更像课堂：完成页加答题纸；课末错题重做改叫「订正」，做对才盖「完」；单元标题写能力并有要点页；课页环节标时长。",
   ctx=[PDDOC, SUP21,
        "答题纸：完成页「学会了」下方一块网格，一格一题（墨绿勾 / 朱红圈），点格子弹出底部面板：题干、你的答案、正确答案、听力可重听、「收进错题本」；数据来自本次课的作答（LessonCompletionData / 引擎的作答记录）",
+       "答题纸的数据（12-02 补，B 类）：本卡允许改只读文件 engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt——LessonState 加 answers: List<LessonAnswer>（新类 LessonAnswer(stepId, response: JsonObject?, result: ScoreResult?, skipped: Boolean = false)，放同一文件），check() 判分后追加一条，skipCategory() 给当前题追加 skipped = true；完成页用 answers + Lesson.steps 取题干与正确答案。只加这些，不改其它行为",
+       "「收进错题本」不做：答错的题已经自动进书房错题本（错题本由 knowledgeStates 的 lastWrongItemId 派生）；面板底部改为「去错题本」→ Route.BookRoute(\"mistakes\")",
        "订正：现有课末错题重做（feature/learn lesson/LessonRetryIntro.kt 及引擎的 retry 段）文案改为「订正」，过渡屏说明「把刚才做错的再做一遍，做对才算完成这一课」；不扣任何东西",
        "单元标题：Mock 课程 JSON（core/data/mock/content/course-*.json）的单元标题改成能力句（例：「能在饭馆点菜」），三种课程都改；单元头右侧加「要点」入口 → 现有 Route.UnitRoute（UnitGuideEntry，feature/learn catalog/），要点页改为纸墨样式：关键句（拼音、印尼语、发音）、语法、生词，可收藏",
        "环节时长：课页（feature/learn lessonpage/）每个环节一行显示预计分钟（按 SectionOutline 的条目数估，或用内容里已有的字段）"],
   reqs=["答题纸、订正、单元能力标题与要点页、环节时长", "单测：答题纸数据（对 / 错 / 未作答）", "截图：lesson_done_sheet、unit_guide、course_lesson_minutes"],
-  extra_allow=["feature/learn/src/**", "engine/lesson/src/**", "core/data/mock/content/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**", "shell/src/jvmTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt"],
+  extra_allow=["feature/learn/src/**", "engine/lesson/src/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt", "core/data/mock/content/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**", "shell/src/jvmTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt"],
   accept=["截图：lesson_done_sheet、unit_guide、course_lesson_minutes", "./ci.sh 六项 0", "额外跑全量 ./ci.sh test 并贴退出码"], ui=True)
 
 t(id="B-7", ms="M17", title="书房细节：错题本分组、考纲主题分组与级别扉页、汉字描红默写、模考正式模式", module=PRA, pkg="studyroom", pre=["B-6"], registry_edit=True,
