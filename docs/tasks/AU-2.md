@@ -20,6 +20,7 @@ API_BASE_URL 配了就走真后端：邮箱登录和注册真实可用，重开 
 - 启动续期：shell App 启动后，若当前会话有 accessToken 且 apiConfig.enabled，调 authApi.currentSession(session)：返回新会话 → repos.account.signIn(新会话)；返回 null → signOut 并 Toast「登录已过期，请重新登录」；抛 Network → 保持不变
 - 退出登录（我的 → 设置 → 账号与安全）：先 authApi.signOut(session)（失败忽略）再本地 signOut；注销账号：弹窗输入当前密码 → deleteAccount → 成功后本地登出并提示计划删除日期；WrongCurrentPassword 提示密码不对
 - Android 调试包允许明文 http 访问联调地址：androidApp/src/debug/res/xml/network_security_config.xml（cleartextTrafficPermitted=true）+ debug manifest 引用；release 不放开
+- 12-02 产品负责人：登录接入后去掉演示的默认登录。① Plugins.authProviders 只留 EmailProvider(g.authApi) 和 GoogleProvider（没配 client id 时它自己隐藏）；删 DemoAccountProvider、PhoneOtpProvider（whatsapp / sms）、OrgAccountProvider 的注册行和不再被引用的文件 / 测试（后端没有这些登录方式，以后接时再加回）② AppGraph（shell AppGraph.kt:147-154）不再默认登录原型用户 Rina（u-demo）：所有模式启动都是未登录（游客学习、需要时去登录页）；feature/profile DemoLogoutLogic.kt 等只为演示账号存在的逻辑删掉，退出登录统一走 AuthApi.signOut + 本地登出 ③ 「我的」页的演示专区（载入 3 周学习记录 / 清空）是学习数据工具，不是登录，保留
 - Plugins.kt：authProviders(g) 里 EmailProvider 改为 EmailProvider(g.authApi)
 
 ## 允许修改的路径
@@ -39,8 +40,8 @@ API_BASE_URL 配了就走真后端：邮箱登录和注册真实可用，重开 
 
 ## 要求
 
-1. 上述接线与界面
-2. 单测：EmailProvider 两种模式与错误映射（假 AuthApi）；启动续期三个分支
+1. 上述接线与界面；去掉演示默认登录
+2. 单测：EmailProvider 两种模式与错误映射（假 AuthApi）；启动续期三个分支；启动默认未登录
 3. 截图：login_email_signin、login_email_signup_error
 
 ## 验收标准
