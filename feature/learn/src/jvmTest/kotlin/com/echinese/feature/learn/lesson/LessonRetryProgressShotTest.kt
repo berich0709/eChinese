@@ -183,7 +183,7 @@ class LessonRetryProgressShotTest {
             answerWrong()
 
             // 课末过渡屏 → 进入错题重做。
-            awaitText("Kerjakan sekali lagi", substring = true)
+            awaitText("Kerjakan lagi soal", substring = true)
             click("LANJUT")
             awaitText("Soal yang salah tadi")
 

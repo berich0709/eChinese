@@ -46,7 +46,7 @@ import kotlin.test.assertTrue
 
 /**
  * LP-02 截图：用真实的 LessonEntry + LessonFlow 走一节课，第一步故意答错，然后停在
- * - `lesson_retry_intro`：课末过渡屏（「把刚才错的再练一遍」+ 本课错题数）；
+ * - `lesson_retry_intro`：课末过渡屏（「订正（把刚才做错的再做一遍）」+ 本课错题数）；
  * - `lesson_retry_tag`：过渡屏继续后的错题小课，题目上方有「之前的错题」标签（Step.tag = retry）。
  *
  * 步骤用测试内的假插件，避免依赖 interactions 模块；界面文案用印尼语（正式语言）。
@@ -132,7 +132,7 @@ class LessonRetryShotTest {
             waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("MENGERTI").fetchSemanticsNodes().isNotEmpty() }
             onAllNodesWithText("MENGERTI")[0].performClick()
             waitUntil(timeoutMillis = 5_000) {
-                onAllNodesWithText("Kerjakan sekali lagi", substring = true).fetchSemanticsNodes().isNotEmpty()
+                onAllNodesWithText("Kerjakan lagi soal", substring = true).fetchSemanticsNodes().isNotEmpty()
             }
             test()
             waitForIdle()

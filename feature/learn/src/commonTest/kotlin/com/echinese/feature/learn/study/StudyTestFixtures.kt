@@ -76,7 +76,7 @@ internal val testOutline: CourseOutline = CourseOutline(
         CourseUnit(
             id = "U-3-1",
             order = 1,
-            title = localized("Perkenalan diri", "Self-introduction", "自我介绍"),
+            title = localized("Bisa memperkenalkan diri", "Can introduce yourself", "能用中文介绍自己"),
             lessons = listOf(
                 testLesson(1, localized("Halo", "Hello", "你好")),
                 testLesson(2, localized("Nama saya Ani", "My name is Ani", "我叫安妮")),
@@ -86,7 +86,7 @@ internal val testOutline: CourseOutline = CourseOutline(
         CourseUnit(
             id = "U-3-2",
             order = 2,
-            title = localized("Makan", "Eating out", "吃饭"),
+            title = localized("Bisa memesan makanan", "Can order food", "能在饭馆点菜"),
             lessons = listOf(
                 testLesson(4, localized("Di restoran", "At the restaurant", "在饭馆")),
                 testLesson(5, localized("Memesan makanan", "Ordering food", "点菜")),
@@ -96,7 +96,7 @@ internal val testOutline: CourseOutline = CourseOutline(
         CourseUnit(
             id = "U-3-3",
             order = 3,
-            title = localized("Bepergian", "Getting around", "出行"),
+            title = localized("Bisa tanya arah dan naik MRT", "Can ask the way and take the subway", "能问路并乘坐地铁"),
             lessons = listOf(
                 testLesson(7, localized("Pergi ke bandara", "Going to the airport", "去机场")),
                 testLesson(8, localized("Naik kereta bawah tanah", "Taking the subway", "坐地铁")),

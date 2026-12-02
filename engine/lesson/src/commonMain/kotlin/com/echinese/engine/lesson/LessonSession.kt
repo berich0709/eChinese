@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 
 /** 课时播放器的界面状态（不可变，单向数据流）。 */
 data class LessonState(
@@ -39,6 +40,8 @@ data class LessonState(
     val answered: Int = 0,
     val correct: Int = 0,
     val wrongStepIds: List<String> = emptyList(),
+    /** 本次作答的逐题记录（答题纸用）；跳过的题 skipped = true。 */
+    val answers: List<LessonAnswer> = emptyList(),
     val skippedCategories: Set<String> = emptySet(),
     val finished: Boolean = false,
     val startedAtMs: Long = 0,
@@ -61,6 +64,17 @@ data class LessonState(
     /** 星级：正确率 ≥90% 三星、≥70% 两星，其余一星（规则以后由后台配置）。 */
     val stars: Int get() = when { accuracy >= 0.9f -> 3; accuracy >= 0.7f -> 2; else -> 1 }
 }
+
+/**
+ * 一道题的作答记录（完成页答题纸用）：[response] 是插件编码后的作答，[result] 是判分结果；
+ * 跳过同类题时 [skipped] 为 true，且没有 [response] / [result]。
+ */
+data class LessonAnswer(
+    val stepId: String,
+    val response: JsonObject?,
+    val result: ScoreResult?,
+    val skipped: Boolean = false,
+)
 
 /**
  * 课时播放器（学习、复习、班级作业共用）。不认识任何具体题型：
@@ -142,6 +156,7 @@ class LessonSession(
             xp = s.xp + gain,
             xpGain = gain,
             wrongStepIds = if (graded != null && !ok) s.wrongStepIds + playable.step.id else s.wrongStepIds,
+            answers = s.answers + LessonAnswer(playable.step.id, json, result),
         )
         record("answer", playable.step, json, result)
         if (result is ScoreResult.Pending) {
@@ -176,7 +191,11 @@ class LessonSession(
 
     /** 「现在不方便听 / 说」：本课剩下的同类题都跳过，不计分不算错。 */
     fun skipCategory(category: String) {
-        val s = _state.value.copy(skippedCategories = _state.value.skippedCategories + category)
+        val current = _state.value
+        val s = current.copy(
+            skippedCategories = current.skippedCategories + category,
+            answers = current.answers + LessonAnswer(current.step.id, null, null, skipped = true),
+        )
         record("skip", s.step, null, null, mapOf("category" to category))
         advance(s)
     }

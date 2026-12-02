@@ -126,7 +126,7 @@ internal val catalogOutline = CourseOutline(
         CourseUnit(
             id = "U-3-1",
             order = 1,
-            title = localized("Perkenalan diri", "Self-introduction", "自我介绍"),
+            title = localized("Bisa memperkenalkan diri", "Can introduce yourself", "能用中文介绍自己"),
             topicIds = listOf("T-3-自我介绍"),
             lessons = listOf(
                 lesson(
@@ -167,7 +167,7 @@ internal val catalogOutline = CourseOutline(
         CourseUnit(
             id = "U-3-2",
             order = 2,
-            title = localized("Makan", "Eating out", "吃饭"),
+            title = localized("Bisa memesan makanan", "Can order food", "能在饭馆点菜"),
             topicIds = listOf("T-3-饮食"),
             guide = UnitGuide(
                 keySentences = catalogSentences,
@@ -303,10 +303,11 @@ internal fun catalogRepositories(
     progress: List<LessonProgress> = catalogProgress,
     states: Map<String, KnowledgeState> = catalogKnowledge,
     points: List<KnowledgePoint> = catalogPoints,
+    favorites: Set<String> = emptySet(),
 ): Repositories = Repositories(
     syllabus = FakeCatalogSyllabus(points),
     courses = FakeCatalogCourses(course, outline),
-    study = FakeCatalogStudy(progress, states),
+    study = FakeCatalogStudy(progress, states, favorites),
     speech = FakeCatalogSpeech,
 )
 
@@ -338,12 +339,13 @@ private class FakeCatalogSyllabus(private val points: List<KnowledgePoint>) : Sy
 private class FakeCatalogStudy(
     progress: List<LessonProgress>,
     states: Map<String, KnowledgeState>,
+    favorites: Set<String>,
 ) : StudyRepository {
     private val progressState = MutableStateFlow(progress)
     private val knowledgeState = MutableStateFlow(states)
     private val goalState = MutableStateFlow<Goal?>(null)
     private val scoreState = MutableStateFlow<ScoreEstimate?>(null)
-    private val favoriteState = MutableStateFlow<Set<String>>(emptySet())
+    private val favoriteState = MutableStateFlow(favorites)
 
     override fun goal(): MutableStateFlow<Goal?> = goalState
     override suspend fun setGoal(goal: Goal) = Unit
@@ -372,7 +374,9 @@ private class FakeCatalogStudy(
     override suspend fun dailySummaries(from: String, to: String): DailySummaries = DailySummaries()
     override suspend fun weeklyReport(week: String): WeeklyReport = WeeklyReport(week = week)
     override fun favorites(): Flow<Set<String>> = favoriteState
-    override suspend fun setFavorite(pointId: String, on: Boolean) = Unit
+    override suspend fun setFavorite(pointId: String, on: Boolean) {
+        favoriteState.value = if (on) favoriteState.value + pointId else favoriteState.value - pointId
+    }
 }
 
 private object FakeCatalogSpeech : SpeechRepository {

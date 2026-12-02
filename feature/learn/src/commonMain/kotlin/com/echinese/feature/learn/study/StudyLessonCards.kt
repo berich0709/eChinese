@@ -111,13 +111,14 @@ private fun SectionSteps(sections: List<LessonSectionUi>, modifier: Modifier = M
 
 /**
  * 一个单元（原型 .unit）：单元头下面横线，课行之间细线。
- * 单元头右侧是本单元进度「已学 1 / 3 课」；大纲没有单元测验（testOutPaperId 为空）时补「单元测验未开放」。
+ * 单元标题写能力（「第 2 单元 · 能在饭馆点菜」）；右侧是「要点」入口（[Route.UnitRoute]），
+ * 下面一行是本单元进度「已学 1 / 3 课」；大纲没有单元测验（testOutPaperId 为空）时补「单元测验未开放」。
  */
 @Composable
 internal fun UnitSection(courseId: String, unit: UnitCardUi, nav: Navigator) {
     val t = LocalTokens.current
     Column(Modifier.fillMaxWidth()) {
-        UnitHeader(unit = unit)
+        UnitHeader(unit = unit, onGuide = { nav.go(Route.UnitRoute(courseId, unit.unitId)) })
         unit.lessons.forEach { lesson ->
             LessonRow(courseId = courseId, lesson = lesson, nav = nav)
         }
@@ -125,28 +126,44 @@ internal fun UnitSection(courseId: String, unit: UnitCardUi, nav: Navigator) {
 }
 
 @Composable
-private fun UnitHeader(unit: UnitCardUi) {
+private fun UnitHeader(unit: UnitCardUi, onGuide: () -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = t.spacing.xs),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            EText(
-                text = s.format("learn.study.unit.title", unit.order, unit.title[s.lang]),
-                modifier = Modifier.weight(1f),
-                style = TextStyles.SerifSmall,
-                color = t.colors.ink,
-                maxLines = 1,
-            )
-            EText(
-                text = unitMeta(unit = unit, strings = s),
-                style = TextStyles.Small,
-                color = t.colors.muted,
-                maxLines = 1,
-            )
+            Column(Modifier.weight(1f)) {
+                EText(
+                    text = s.format("learn.study.unit.title", unit.order, unit.title[s.lang]),
+                    style = TextStyles.SerifSmall,
+                    color = t.colors.ink,
+                    maxLines = 2,
+                )
+                EText(
+                    text = unitMeta(unit = unit, strings = s),
+                    modifier = Modifier.padding(top = 2.dp),
+                    style = TextStyles.Small,
+                    color = t.colors.muted,
+                    maxLines = 2,
+                )
+            }
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(t.radii.sm))
+                    .clickable(role = Role.Button, onClick = onGuide)
+                    .padding(horizontal = t.spacing.xs, vertical = t.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                EText(
+                    text = s["learn.study.unit.guide"],
+                    style = TextStyles.Small,
+                    color = t.colors.brandInk,
+                    maxLines = 1,
+                )
+                EIcon(EIcons.ChevR, t.colors.brandInk, size = 16.dp)
+            }
         }
         Box(Modifier.fillMaxWidth().height(UnitHeaderLine).background(t.colors.ink))
     }

@@ -7,9 +7,9 @@
       "id": "U-3-1",
       "order": 1,
       "title": {
-        "id": "Perkenalan diri",
-        "en": "Self-introduction",
-        "zh": "自我介绍"
+        "id": "Bisa memperkenalkan diri",
+        "en": "Can introduce yourself",
+        "zh": "能用中文介绍自己"
       },
       "topicIds": [
         "T-3-自我介绍"
@@ -460,9 +460,9 @@
       "id": "U-3-2",
       "order": 2,
       "title": {
-        "id": "Makan",
-        "en": "Eating out",
-        "zh": "吃饭"
+        "id": "Bisa memesan makanan",
+        "en": "Can order food",
+        "zh": "能在饭馆点菜"
       },
       "topicIds": [
         "T-3-饮食"
@@ -940,9 +940,9 @@
       "id": "U-3-3",
       "order": 3,
       "title": {
-        "id": "Bepergian",
-        "en": "Getting around",
-        "zh": "出行"
+        "id": "Bisa tanya arah dan naik MRT",
+        "en": "Can ask the way and take the subway",
+        "zh": "能问路并乘坐地铁"
       },
       "topicIds": [
         "T-3-出行"

@@ -23,7 +23,7 @@ class UnitGuideModelTest {
         val state = model.state.first { it.loaded }
         assertTrue(state.loaded)
         assertEquals(2, state.unitOrder)
-        assertEquals("Makan", state.unitTitle[Langs.ID])
+        assertEquals("Bisa memesan makanan", state.unitTitle[Langs.ID])
         assertEquals(listOf("Makan"), state.topics.map { it[Langs.ID] })
         assertEquals(3, state.keySentences.size)
         assertEquals("P-3-testout", state.testOutPaperId)
@@ -43,6 +43,19 @@ class UnitGuideModelTest {
         assertEquals(0.95, words.first().mastery)
         assertEquals(false, words.first { it.point.id == "W-碗" }.mastered)
         assertEquals("G-3-量词-01", grammar.first().point.id)
+    }
+
+    @Test
+    fun 收藏写回仓库并点亮星标() = runTest {
+        val repos = catalogRepositories(favorites = setOf("W-菜单"))
+        val model = UnitGuideModel(repos, "hsk3", "U-3-2")
+        val state = model.state.first { it.loaded }
+        assertTrue("W-菜单" in state.favoriteIds)
+
+        model.setFavorite("W-碗", true)
+        val updated = model.state.first { "W-碗" in it.favoriteIds }
+        assertTrue("W-菜单" in updated.favoriteIds)
+        assertTrue("W-碗" in updated.favoriteIds)
     }
 
     @Test
@@ -115,10 +128,10 @@ class UnitGuideModelTest {
     }
 
     @Test
-    fun 顶栏标题按单元序号拼接() {
+    fun 顶栏标题与入口同名要点() {
         val zh = Strings(Langs.ZH, listOf(CatalogStrings))
-        assertEquals("单元指南", unitGuideTitle(UnitGuideUiState(), zh))
-        val state = UnitGuideUiState(unitOrder = 2, unitTitle = localized("Makan", "Eating out", "吃饭"))
-        assertEquals("第 2 单元 · 吃饭", unitGuideTitle(state, zh))
+        val id = Strings(Langs.ID, listOf(CatalogStrings))
+        assertEquals("要点", unitGuideTitle(zh))
+        assertEquals("Poin kunci", unitGuideTitle(id))
     }
 }

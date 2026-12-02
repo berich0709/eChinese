@@ -289,5 +289,32 @@ class LessonSessionTest {
         assertEquals("appeal", learning.events.single { it.kind == "appeal" }.kind)
     }
 
+    @Test fun 作答后记录逐题答案() = runTest {
+        val s = session(q("1"), q("2"))
+        s.onResponse("b"); s.check()
+        val first = s.state.value.answers.single()
+        assertEquals("1", first.stepId)
+        assertEquals(JsonObject(mapOf("answer" to JsonPrimitive("b"))), first.response)
+        assertTrue(assertIs<ScoreResult.Graded>(first.result).correct)
+        assertFalse(first.skipped)
+
+        s.next()
+        s.onResponse("a"); s.check()
+        assertEquals(listOf("1", "2"), s.state.value.answers.map { it.stepId })
+        assertFalse(assertIs<ScoreResult.Graded>(s.state.value.answers.last().result).correct)
+    }
+
+    @Test fun 跳过同类题把当前题记为skipped() = runTest {
+        val s = session(q("1", skippable = "listening"), q("2"))
+        s.skipCategory("listening")
+        val skipped = s.state.value.answers.single()
+        assertEquals("1", skipped.stepId)
+        assertTrue(skipped.skipped)
+        assertEquals(null, skipped.response)
+        assertEquals(null, skipped.result)
+        // 后面同属听力的题会被整类跳过，没有逐题记录；答题纸会把它算未作答。
+        assertEquals("2", s.state.value.step.id)
+    }
+
     @Test fun 三种语言的文案键完整() = assertEquals(emptyList(), LessonStrings.problems())
 }

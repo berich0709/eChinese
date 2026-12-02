@@ -69,6 +69,11 @@ fun LessonDoneScreen(
     lessonTitle: String = "",
     /** 下一课卡的数据；为空时不显示这张卡。 */
     nextLesson: DoneNextLesson? = null,
+    /**
+     * 「学会了」下方的额外区块（答题纸）：宿主提供，引擎不关心内容。
+     * 网格和底部面板由宿主实现，面板要放在本页之外，避免被 LazyColumn 裁掉。
+     */
+    answerSheet: (@Composable () -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
@@ -101,6 +106,9 @@ fun LessonDoneScreen(
             }
             if (learnedPoints.isNotEmpty()) {
                 item(key = "learned") { LearnedCard(learnedPoints) }
+            }
+            answerSheet?.let { sheet ->
+                item(key = "answer_sheet") { sheet() }
             }
             item(key = "ai") {
                 // AI 小结位（sop/19 第 08 节）：页面只放插槽，总开关 / 展开 / 取数都在 shell 的宿主里。

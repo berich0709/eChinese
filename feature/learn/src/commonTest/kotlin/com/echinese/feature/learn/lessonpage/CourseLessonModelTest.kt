@@ -153,6 +153,29 @@ class CourseLessonModelTest {
     }
 
     @Test
+    fun 环节没有预计分钟时按题数估() {
+        assertEquals(4, sectionEstMinutes(SectionOutline(kind = SectionKind.DIALOGUE, itemCount = 4)))
+        assertEquals(4, sectionEstMinutes(SectionOutline(kind = SectionKind.DIALOGUE, itemCount = 9, estMinutes = 4)))
+        assertEquals(0, sectionEstMinutes(SectionOutline(kind = SectionKind.DIALOGUE, itemCount = 0)))
+    }
+
+    @Test
+    fun 课页状态用估出来的环节时长() {
+        val lesson = lesson.copy(
+            sections = lesson.sections.map { section ->
+                if (section.kind == SectionKind.WORDS) section.copy(itemCount = 3, estMinutes = 0) else section
+            },
+        )
+
+        val state = courseLessonState(lesson, progress = null, states = states, points = points)
+        val words = state.sections.single { it.kind == SectionKind.WORDS }
+        val strings = Strings(Langs.ID, listOf(LessonPageStrings, DesignStrings))
+
+        assertEquals(3, words.estMinutes)
+        assertEquals("3 soal · ±3 menit", sectionMeta(words, strings))
+    }
+
+    @Test
     fun 课页文案表三语完整() {
         assertTrue(LessonPageStrings.problems().isEmpty(), LessonPageStrings.problems().joinToString())
     }

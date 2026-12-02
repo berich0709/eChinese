@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * 课时页的可见阶段。Completing 是走完最后一步到完成页之间的保存态；
- * RetryIntro 是首轮有错题时的过渡屏（「把刚才错的再练一遍」），点继续后进入 Retrying。
+ * RetryIntro 是首轮有错题时的过渡屏（「订正」，把刚才做错的再做一遍），点继续后进入 Retrying。
  */
 enum class LessonPhase {
     Playing,

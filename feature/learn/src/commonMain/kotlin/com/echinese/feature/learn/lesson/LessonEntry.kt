@@ -219,6 +219,17 @@ private fun LessonFlowView(
         }
 
         LessonPhase.Done -> state.result?.let { result ->
+            // 答题纸：用首轮作答记录 + 本次实际播放的步骤；错题重做的作答不进答题纸。
+            // 续播时 data.lesson 只有剩余步骤，避免把上次已答的题误标成未作答。
+            val sheetCells = remember(result, data.lesson, runtime.catalog) {
+                answerSheetCells(data.lesson.steps, result.answers, runtime.catalog)
+            }
+            var openSheetCell by remember(state.key) { mutableStateOf<AnswerSheetCell?>(null) }
+            val sheetContent: (@Composable () -> Unit)? = if (sheetCells.isEmpty()) {
+                null
+            } else {
+                { AnswerSheetCard(cells = sheetCells, onOpen = { openSheetCell = it }) }
+            }
             Box(Modifier.fillMaxSize()) {
                 // 完成页的底：最后一题。完成页按 overlay.contentFadeMillis 从它上面淡入。
                 if (!doneSettled) {
@@ -275,10 +286,29 @@ private fun LessonFlowView(
                             lessonOrder = data.lessonOrder,
                             lessonTitle = data.lessonTitle[strings.lang],
                             nextLesson = next,
+                            answerSheet = sheetContent,
                         )
                     }
+                }
+                // 面板独立于完成页（LazyColumn）绘制，避免被列表裁掉。
+                openSheetCell?.let { cell ->
+                    AnswerSheetPanel(
+                        cell = cell,
+                        catalog = runtime.catalog,
+                        audio = audio,
+                        onDismiss = { openSheetCell = null },
+                        onGoMistakes = {
+                            openSheetCell = null
+                            nav.back()
+                            nav.go(Route.BookRoute(MISTAKES_BOOK_ID))
+                        },
+                        pinyinDisplay = settings.pinyinDisplay,
+                    )
                 }
             }
         }
     }
 }
+
+/** 书房错题本的 BookRoute id（feature:practice 的 MistakesBook 用同一个 id）。 */
+private const val MISTAKES_BOOK_ID = "mistakes"

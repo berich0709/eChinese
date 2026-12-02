@@ -9,6 +9,7 @@ import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.study.LessonProgress
 import com.echinese.core.model.syllabus.PointKind
 import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.course.SectionOutline
 import com.echinese.core.model.syllabus.pointKindOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -122,7 +123,7 @@ internal fun courseLessonState(
             kind = kind,
             summary = section?.summary ?: LocalizedText.Empty,
             itemCount = section?.itemCount ?: 0,
-            estMinutes = section?.estMinutes ?: 0,
+            estMinutes = section?.let(::sectionEstMinutes) ?: 0,
             done = kind in done,
             current = kind == current,
         )
@@ -149,6 +150,14 @@ internal fun courseLessonState(
         action = courseLessonAction(done),
     )
 }
+
+/**
+ * 环节预计分钟：内容里给了 [SectionOutline.estMinutes] 就直接用；没给时按题数估，
+ * 每题 1 分钟（mock 课程里各环节的 estMinutes 与题数同量级，估出来不会跳），没有题时为 0。
+ * 课页每个环节都据此显示「N 题 · 约 M 分钟」。
+ */
+internal fun sectionEstMinutes(section: SectionOutline): Int =
+    if (section.estMinutes > 0) section.estMinutes else section.itemCount.coerceAtLeast(0)
 
 /** 第一个没完成的环节；全部完成时为 null。顺序固定为课文 → 生词 → 语法 → 练习 → 小测。 */
 internal fun nextSectionKind(done: Set<String>): String? = SectionKind.ALL.firstOrNull { it !in done }

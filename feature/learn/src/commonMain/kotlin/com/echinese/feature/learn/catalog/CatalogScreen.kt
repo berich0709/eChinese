@@ -149,7 +149,7 @@ private fun CatalogUnitCard(
                     modifier = Modifier.weight(1f),
                     style = TextStyles.Title,
                     color = t.colors.ink,
-                    maxLines = 1,
+                    maxLines = 2,
                 )
                 Row(
                     Modifier

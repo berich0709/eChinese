@@ -8,7 +8,9 @@ import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.KnowledgeState
 import com.echinese.core.model.syllabus.Sentence
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 
 /*
@@ -16,7 +18,7 @@ import kotlinx.coroutines.flow.flow
  *
  * 数据只来自 Repositories：outline() 找单元与 guide.keySentences / guide.pointIds，
  * syllabus.pointsByIds() 把考点 id 换成词 / 语法（话题也从 topicIds 取），
- * knowledgeStates() 给出每个考点的小圈掌握度。
+ * knowledgeStates() 给出每个考点的小圈掌握度，favorites() 给出星标（可收藏）。
  * 「本单元考点」只收 word / grammar 两类：其余类别（字、话题、题型）不在本页展示。
  */
 
@@ -30,6 +32,8 @@ internal data class UnitGuideUiState(
     val topics: List<LocalizedText> = emptyList(),
     val keySentences: List<GuideSentenceUi> = emptyList(),
     val groups: List<GuidePointGroup> = emptyList(),
+    /** 已收藏的考点 id（repos.study.favorites）；考点 chip 旁的星标据此点亮。 */
+    val favoriteIds: Set<String> = emptySet(),
     /** 单元跳过测试的试卷；为空时不显示底部入口。 */
     val testOutPaperId: String? = null,
 )
@@ -93,8 +97,31 @@ internal class UnitGuideModel(
             keySentences = guide?.keySentences.orEmpty().map(::guideSentenceUi),
             testOutPaperId = unit.testOutPaperId?.takeIf { it.isNotBlank() },
         )
-        safeFlow { repos.study.knowledgeStates() }.collect { states ->
-            emit(base.copy(groups = buildGuideGroups(points, states)))
+        combine(
+            safeFlow { repos.study.knowledgeStates() },
+            safeFlow { repos.study.favorites() },
+        ) { states, favorites -> states to favorites }
+            .collect { (states, favorites) ->
+                emit(
+                    base.copy(
+                        groups = buildGuideGroups(points, states),
+                        favoriteIds = favorites,
+                    ),
+                )
+            }
+    }
+
+    /**
+     * 收藏 / 取消收藏一个考点（要点页的星标）。写失败不冒泡到界面：星标保持原状，下次订阅重试即可。
+     * 协程取消照常抛出，不吞掉。
+     */
+    suspend fun setFavorite(pointId: String, on: Boolean) {
+        try {
+            repos.study.setFavorite(pointId, on)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // 收藏写失败不影响阅读要点；界面下一帧仍显示仓库里的状态
         }
     }
 }

@@ -22,6 +22,7 @@ import com.echinese.core.model.route.Route
 import com.echinese.core.platform.fake.FakeClock
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /**
  * B-4 截图 study_home：学习 Tab 只有课程表（sop/19 第 04 节第 1 张图）。
@@ -57,6 +58,10 @@ class StudyHomeShotTest {
             waitUntil(timeoutMillis = 10_000) {
                 onAllNodesWithText(continueLabel).fetchSemanticsNodes().isNotEmpty()
             }
+            assertTrue(
+                onAllNodesWithText(strings["learn.study.unit.guide"]).fetchSemanticsNodes().isNotEmpty(),
+                "单元头右侧有「要点」入口",
+            )
             onRoot().captureRoboImage("build/outputs/roborazzi/study_home.png")
         }
     }

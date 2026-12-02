@@ -25,8 +25,8 @@ import com.echinese.core.designsystem.motion.popIn
 import com.echinese.core.designsystem.tokens.LocalTokens
 
 /**
- * 课末错题重做的过渡屏（契约 repos 09 第二节 6 / 第四节）：🔁 图标 pop、标题「把刚才错的再练一遍」、
- * 「本课有 N 道题答错了，再做一遍就完成这一课」与「继续」。
+ * 课末错题重做的过渡屏（契约 repos 09 第二节 6 / 第四节）：🔁 图标 pop、标题「订正」、
+ * 「本课有 N 道题答错了。把刚才做错的再做一遍，做对才算完成这一课」与「继续」。
  *
  * 纯界面：错题数由宿主按 [LessonFlowState.retryLesson] 传入，点继续交给宿主切到重做课时。
  * 文案走 LocalStrings，颜色 / 间距 / 字号走 LocalTokens；动效走 designsystem 的 pop 档位。
