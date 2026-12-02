@@ -15,7 +15,8 @@ API_BASE_URL 配了就走真后端：邮箱登录和注册真实可用，重开 
 - 颜色、圆角、字号只从 `LocalTokens` 取；界面文案只从 `LocalStrings` 取；不写任何硬编码颜色和中文/印尼文字符串。
 - 不新增依赖；不修改任何构建脚本；不修改 `.ds/readonly.txt` 里登记的接口文件。
 - 邮箱登录接入自有后端：docs/sop/22-邮箱登录接入.md（必读，含后端实测的请求 / 响应 / 错误格式）。后端代码不改。契约已由 Claude 加好（只读）：core/data api/Api.kt 的 AuthApi 邮箱方法（signInEmail / signUpEmail / currentSession / signOut / requestPasswordReset / deleteAccount）、AuthError、AuthException、ApiConfig；core/model account/Account.kt 的 Session.email / expiresAtMs 与 accessToken 的约定（存 Cookie 的「名=值」）；依赖 ktor-client-core / content-negotiation / kotlinx-json（commonMain）、okhttp（androidMain、jvmMain）、ktor-client-mock（commonTest）；BuildConfig.API_BASE_URL / API_ORIGIN。不新增依赖，不改构建脚本。
-- AppGraph（shell AppGraph.kt:204 现在是 MockAuthApi()）：构造参数加 apiConfig: ApiConfig = ApiConfig()；enabled 时 authApi = HttpAuthApi（AU-1，OkHttp 引擎），否则 Mock。androidApp MainActivity 用 BuildConfig.API_BASE_URL / API_ORIGIN 传入
+- 引擎：壳模块看不到 Ktor 类型（core:data 的 Ktor 是 implementation 依赖），所以在 core/data net/ 加 expect fun defaultApiEngine(): HttpClientEngine（androidMain / jvmMain 的 actual 用 OkHttp）和 fun createAuthApi(config: ApiConfig): AuthApi（用 AU-1 的 apiClient + HttpAuthApi），壳只调 createAuthApi，不碰 Ktor
+- AppGraph（shell AppGraph.kt:204 现在是 MockAuthApi()）：构造参数加 apiConfig: ApiConfig = ApiConfig()；enabled 时 authApi = createAuthApi(apiConfig)，否则 Mock。androidApp MainActivity 用 BuildConfig.API_BASE_URL / API_ORIGIN 传入
 - EmailProvider（feature/account login/providers/EmailProvider.kt，现在是 object Mock）改成 class EmailProvider(authApi: AuthApi)：表单分「登录 / 注册」两种模式（注册多一个昵称字段）；密码最少 12 位（与后端一致）；AuthException 的每种 AuthError 映射到 account.error.* 文案（三语）；「忘记密码」→ requestPasswordReset，成功提示「重置邮件已发送，请在电脑或手机浏览器打开」
 - 启动续期：shell App 启动后，若当前会话有 accessToken 且 apiConfig.enabled，调 authApi.currentSession(session)：返回新会话 → repos.account.signIn(新会话)；返回 null → signOut 并 Toast「登录已过期，请重新登录」；抛 Network → 保持不变
 - 退出登录（我的 → 设置 → 账号与安全）：先 authApi.signOut(session)（失败忽略）再本地 signOut；注销账号：弹窗输入当前密码 → deleteAccount → 成功后本地登出并提示计划删除日期；WrongCurrentPassword 提示密码不对
@@ -34,6 +35,10 @@ API_BASE_URL 配了就走真后端：邮箱登录和注册真实可用，重开 
 - 允许：`shell/src/**`
 - 允许：`androidApp/src/main/kotlin/**`
 - 允许：`androidApp/src/debug/**`
+- 允许：`core/data/src/commonMain/kotlin/com/echinese/core/data/net/**`
+- 允许：`core/data/src/androidMain/kotlin/com/echinese/core/data/net/**`
+- 允许：`core/data/src/jvmMain/kotlin/com/echinese/core/data/net/**`
+- 允许：`core/data/src/commonTest/kotlin/com/echinese/core/data/net/**`
 - 允许删除注册行：本卡是重构卡，可以删除 / 改写 `shell/.../Plugins.kt` 已有的注册行（scope S3 对本卡关闭）
 - 禁止：`**/build.gradle.kts`、`settings.gradle.kts`、`gradle/**`、`build-logic/**`、`.ds/**`、其他模块
 - 其余路径一律不动。

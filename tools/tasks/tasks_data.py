@@ -2044,7 +2044,8 @@ t(id="AU-1", ms="M18", title="网络层与 HttpAuthApi：Cookie 凭证、可信 
 t(id="AU-2", ms="M18", title="邮箱登录接线与界面：登录 / 注册 / 忘记密码、启动续期、退出与注销", module=ACC, pkg="login", pre=["AU-1"], registry_edit=True,
   goal="API_BASE_URL 配了就走真后端：邮箱登录和注册真实可用，重开 App 保持登录并续期，退出登录和注销账号调后端；没配时一切照旧（Mock）。",
   ctx=[AUTH22,
-       "AppGraph（shell AppGraph.kt:204 现在是 MockAuthApi()）：构造参数加 apiConfig: ApiConfig = ApiConfig()；enabled 时 authApi = HttpAuthApi（AU-1，OkHttp 引擎），否则 Mock。androidApp MainActivity 用 BuildConfig.API_BASE_URL / API_ORIGIN 传入",
+       "引擎：壳模块看不到 Ktor 类型（core:data 的 Ktor 是 implementation 依赖），所以在 core/data net/ 加 expect fun defaultApiEngine(): HttpClientEngine（androidMain / jvmMain 的 actual 用 OkHttp）和 fun createAuthApi(config: ApiConfig): AuthApi（用 AU-1 的 apiClient + HttpAuthApi），壳只调 createAuthApi，不碰 Ktor",
+       "AppGraph（shell AppGraph.kt:204 现在是 MockAuthApi()）：构造参数加 apiConfig: ApiConfig = ApiConfig()；enabled 时 authApi = createAuthApi(apiConfig)，否则 Mock。androidApp MainActivity 用 BuildConfig.API_BASE_URL / API_ORIGIN 传入",
        "EmailProvider（feature/account login/providers/EmailProvider.kt，现在是 object Mock）改成 class EmailProvider(authApi: AuthApi)：表单分「登录 / 注册」两种模式（注册多一个昵称字段）；密码最少 12 位（与后端一致）；AuthException 的每种 AuthError 映射到 account.error.* 文案（三语）；「忘记密码」→ requestPasswordReset，成功提示「重置邮件已发送，请在电脑或手机浏览器打开」",
        "启动续期：shell App 启动后，若当前会话有 accessToken 且 apiConfig.enabled，调 authApi.currentSession(session)：返回新会话 → repos.account.signIn(新会话)；返回 null → signOut 并 Toast「登录已过期，请重新登录」；抛 Network → 保持不变",
        "退出登录（我的 → 设置 → 账号与安全）：先 authApi.signOut(session)（失败忽略）再本地 signOut；注销账号：弹窗输入当前密码 → deleteAccount → 成功后本地登出并提示计划删除日期；WrongCurrentPassword 提示密码不对",
@@ -2052,7 +2053,7 @@ t(id="AU-2", ms="M18", title="邮箱登录接线与界面：登录 / 注册 / �
        "12-02 产品负责人：登录接入后去掉演示的默认登录。① Plugins.authProviders 只留 EmailProvider(g.authApi) 和 GoogleProvider（没配 client id 时它自己隐藏）；删 DemoAccountProvider、PhoneOtpProvider（whatsapp / sms）、OrgAccountProvider 的注册行和不再被引用的文件 / 测试（后端没有这些登录方式，以后接时再加回）② AppGraph（shell AppGraph.kt:147-154）不再默认登录原型用户 Rina（u-demo）：所有模式启动都是未登录（游客学习、需要时去登录页）；feature/profile DemoLogoutLogic.kt 等只为演示账号存在的逻辑删掉，退出登录统一走 AuthApi.signOut + 本地登出 ③ 「我的」页的演示专区（载入 3 周学习记录 / 清空）是学习数据工具，不是登录，保留",
        "Plugins.kt：authProviders(g) 里 EmailProvider 改为 EmailProvider(g.authApi)"],
   reqs=["上述接线与界面；去掉演示默认登录", "单测：EmailProvider 两种模式与错误映射（假 AuthApi）；启动续期三个分支；启动默认未登录", "截图：login_email_signin、login_email_signup_error"],
-  extra_allow=["feature/account/src/**", "feature/profile/src/**", "shell/src/**", "androidApp/src/main/kotlin/**", "androidApp/src/debug/**"],
+  extra_allow=["feature/account/src/**", "feature/profile/src/**", "shell/src/**", "androidApp/src/main/kotlin/**", "androidApp/src/debug/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/net/**", "core/data/src/androidMain/kotlin/com/echinese/core/data/net/**", "core/data/src/jvmMain/kotlin/com/echinese/core/data/net/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/net/**"],
   accept=["截图：login_email_signin、login_email_signup_error", "./ci.sh 六项 0", "额外跑全量 ./ci.sh build 与 ./ci.sh test 并贴退出码"], ui=True)
 
 for _x in T:
