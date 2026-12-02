@@ -2070,7 +2070,7 @@ t(id="Z-2", ms="M18", title="收尾 2：Mock 邮箱登录、查词加生词本�
        "5 Mock 考纲补 Word.topicIds：菜、点菜、菜单、服务员 等归饮食主题，考纲主题分组里不再落到「其他」"],
   reqs=["1–5 逐条完成，各有单测", "额外跑全量 ./ci.sh build 与 ./ci.sh test 并贴退出码"],
   extra_allow=["core/data/src/**", "core/data/mock/**", "feature/account/src/**", "feature/practice/src/**", "feature/learn/src/**", "interactions/cards/src/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/**",
-               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**", "shell/src/commonTest/**"],
+               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**", "shell/src/commonTest/**", "engine/step/src/commonMain/kotlin/com/echinese/engine/step/stem/lookup/**", "engine/step/src/commonTest/**", "engine/step/src/jvmTest/**"],
   accept=["./ci.sh 六项 0"])
 
 for _x in T:
