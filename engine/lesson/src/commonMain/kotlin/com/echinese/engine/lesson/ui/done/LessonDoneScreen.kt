@@ -11,12 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.echinese.core.designsystem.components.ai.AiCard
-import com.echinese.core.designsystem.components.ai.AiCardState
 import com.echinese.core.designsystem.components.basic.NextCard
 import com.echinese.core.designsystem.components.seal.Seal
 import com.echinese.core.designsystem.components.text.EText
@@ -24,14 +23,16 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionLevel
+import com.echinese.core.designsystem.slot.AiSlot
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.ai.AiSlots
 import com.echinese.engine.lesson.LessonState
 
 /**
  * 课时完成页（产品设计 v1，sop/19 第 04 节第 3 张图）：朱红印章「完」代替庆祝动画，
  * 课名 + 用时 · 正确率、「这节课学会了」（新考点标签 + 语法一句）、AI 小结入口、下一课卡与两个按钮。
  *
- * 纯界面：连续天数、游客状态、学到什么、下一课与 AI 回调都由宿主传入，本页不读仓库。
+ * 纯界面：连续天数、游客状态、学到什么、下一课都由宿主传入，本页不读仓库；AI 小结只放插槽。
  * 旧版的奖杯 / 星级 / XP / 学到的词 / 预计分数卡 / 错题重做卡已按新设计下线；对应参数保留只为不破坏
  * 已有调用方（复习完成页仍按 [subtitle] 显示自己的标题）。
  *
@@ -68,8 +69,6 @@ fun LessonDoneScreen(
     lessonTitle: String = "",
     /** 下一课卡的数据；为空时不显示这张卡。 */
     nextLesson: DoneNextLesson? = null,
-    /** AI 小结入口；C-3 接入插槽前为空，卡片仍以入口状态显示。 */
-    onAiSummary: (() -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
@@ -104,12 +103,13 @@ fun LessonDoneScreen(
                 item(key = "learned") { LearnedCard(learnedPoints) }
             }
             item(key = "ai") {
-                AiCard(
+                // AI 小结位（sop/19 第 08 节）：页面只放插槽，总开关 / 展开 / 取数都在 shell 的宿主里。
+                AiSlot(
+                    slot = AiSlots.SESSION_COMPLETE,
+                    payload = remember(state, minutes, accuracy, lessonOrder, lessonTitle) {
+                        doneAiPayload(state, minutes, accuracy, lessonOrder, lessonTitle)
+                    },
                     title = s["lesson.done.ai_title"],
-                    state = AiCardState.Entry(s["lesson.done.ai_entry"]),
-                    onEntry = { onAiSummary?.invoke() },
-                    onAction = {},
-                    onFeedback = {},
                 )
             }
             nextLesson?.let { next ->

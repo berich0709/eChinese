@@ -2,6 +2,7 @@ package com.echinese.interactions.cards.sentence
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,9 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,17 +43,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.ai.AiSlotSheetRequest
+import com.echinese.core.designsystem.components.ai.LocalAiSlotSheet
+import com.echinese.core.designsystem.slot.LocalAiSlotHost
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.str
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.ai.AiSlots
 import com.echinese.core.model.play.MediaRef
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.stem.lookup.LocalLookupController
 import com.echinese.engine.step.stem.text.HanziTextChar
 import com.echinese.engine.step.stem.text.PinyinMode
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** 测试用的语义标记：句子里的每个字。 */
 object SentenceTags {
@@ -77,6 +86,27 @@ internal fun SentenceCard(payload: SentencePayload, host: StepHost) {
     val pinyinMode = PinyinMode.from(host.pinyinDisplay)
     val translation = payload.translation?.get(host.explainLang)?.trim().orEmpty()
     val hintChar = payload.chars.lastOrNull { !it.isPunctuation }?.text
+    // 长按任意字 → 「解释这句」底部面板；面板由课时页根部画（插件自己画会被题干滚动裁剪）。
+    val sheet = LocalAiSlotSheet.current
+    val slotHost = LocalAiSlotHost.current
+    val explainLabel = str("sentence.explain")
+    val sentenceText = payload.chars.joinToString("") { it.text }
+    fun explainSentence() {
+        val controller = sheet ?: return
+        if (slotHost == null) return
+        controller.open(
+            AiSlotSheetRequest(
+                slot = AiSlots.TEXT_SENTENCE,
+                payload = buildJsonObject {
+                    put("sentence", sentenceText)
+                    put("pinyin", payload.chars.joinToString(" ") { it.pinyin.orEmpty() })
+                    put("translation", translation)
+                },
+                title = explainLabel,
+                caption = sentenceText,
+            ),
+        )
+    }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(t.spacing.md)) {
         ECard(
@@ -91,6 +121,8 @@ internal fun SentenceCard(payload: SentencePayload, host: StepHost) {
                     chars = payload.chars,
                     pinyinMode = pinyinMode,
                     selectedIndex = selectedIndex,
+                    explainLabel = explainLabel,
+                    onExplain = ::explainSentence,
                     onCharTap = { index, char ->
                         if (lookup != null) {
                             lookup.onCharTap(host, index, char)
@@ -143,6 +175,8 @@ private fun SentenceRow(
     chars: List<HanziTextChar>,
     pinyinMode: PinyinMode,
     selectedIndex: Int?,
+    explainLabel: String,
+    onExplain: () -> Unit,
     onCharTap: (Int, HanziTextChar) -> Unit,
 ) {
     val t = LocalTokens.current
@@ -158,6 +192,8 @@ private fun SentenceRow(
                 index = index,
                 pinyinMode = pinyinMode,
                 selected = selectedIndex == index,
+                explainLabel = explainLabel,
+                onExplain = onExplain,
                 onCharTap = onCharTap,
             )
         }
@@ -170,6 +206,8 @@ private fun SentenceChar(
     index: Int,
     pinyinMode: PinyinMode,
     selected: Boolean,
+    explainLabel: String,
+    onExplain: () -> Unit,
     onCharTap: (Int, HanziTextChar) -> Unit,
 ) {
     val t = LocalTokens.current
@@ -178,11 +216,17 @@ private fun SentenceChar(
     val shape = RoundedCornerShape(t.radii.sm)
     val lookupLabel = str("sentence.lookup")
     val highlight = if (selected) Modifier.clip(shape).background(t.colors.brandSoft) else Modifier
-    val tap = if (char.isPunctuation) {
-        Modifier
-    } else {
-        Modifier.clickable(role = Role.Button, onClickLabel = lookupLabel) { onCharTap(index, char) }
-    }
+    val source = remember { MutableInteractionSource() }
+    // 长按任意字（含标点）解释整句；短按仍然只查这个字。
+    val tap = Modifier.combinedClickable(
+        interactionSource = source,
+        indication = null,
+        role = if (char.isPunctuation) null else Role.Button,
+        onClickLabel = if (char.isPunctuation) null else lookupLabel,
+        onLongClickLabel = explainLabel,
+        onLongClick = onExplain,
+        onClick = { if (!char.isPunctuation) onCharTap(index, char) },
+    )
     Column(
         modifier = Modifier
             .widthIn(min = if (char.isPunctuation) 0.dp else 34.dp)

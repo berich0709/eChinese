@@ -93,6 +93,7 @@ import com.echinese.interactions.cards.explaincard.ExplainCardPlugin
 import com.echinese.interactions.cards.sentence.SentencePlugin
 import com.echinese.interactions.cards.sentence.SentenceStrings
 import com.echinese.interactions.cards.wordcard.WordCardPlugin
+import com.echinese.shell.ai.AiSlotStrings
 import com.echinese.shell.nav.NavStrings
 import com.echinese.shell.scan.ScanEntry
 import com.echinese.shell.scan.ScanStrings
@@ -257,6 +258,7 @@ object Plugins {
         PassageStrings,
         NavStrings,
         ScanStrings,
+        AiSlotStrings,
         LearnStrings,
         StudyStrings,
         AskTeacherStrings,

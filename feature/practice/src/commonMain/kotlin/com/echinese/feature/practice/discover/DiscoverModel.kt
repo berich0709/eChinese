@@ -46,6 +46,42 @@ internal data class DiscoverUiState(
     val scenariosLoaded: Boolean = false,
 )
 
+/** 情景的六个大类（sop/21 第 03 节，Chinesia 的分法）；category 为空或未知归「其他」。 */
+internal val ScenarioCategoryOrder = listOf("self_intro", "food", "shopping", "transport", "family", "work")
+
+/** 不属于六大类的场景都归到这里（排在最后）。 */
+internal const val SCENARIO_CATEGORY_OTHER = "other"
+
+/** 一个情景分组：大类 id + 这个大类下的情景（保持 AiService 给的顺序）。 */
+internal data class ScenarioGroupUi(val category: String, val scenarios: List<AiScenario>)
+
+/**
+ * 分组顺序：六大类按产品顺序，其他类排最后；主目的 work 时职场沟通置顶，daily 时家庭日常置顶。
+ * 纯函数，探索页与单测共用。
+ */
+internal fun scenarioGroupOrder(purpose: String): List<String> {
+    val preferred = when (purpose) {
+        Purpose.WORK -> "work"
+        Purpose.DAILY -> "family"
+        else -> null
+    }
+    return buildList {
+        if (preferred != null) add(preferred)
+        addAll(ScenarioCategoryOrder.filter { it != preferred })
+        add(SCENARIO_CATEGORY_OTHER)
+    }
+}
+
+/** 把情景列表按 [scenarioGroupOrder] 分组；空组不显示，未知 / 空 category 归「其他」。 */
+internal fun scenarioGroups(scenarios: List<AiScenario>, purpose: String): List<ScenarioGroupUi> {
+    val byCategory = scenarios.groupBy { scenario ->
+        scenario.category?.takeIf { it in ScenarioCategoryOrder } ?: SCENARIO_CATEGORY_OTHER
+    }
+    return scenarioGroupOrder(purpose).mapNotNull { category ->
+        byCategory[category]?.takeIf { it.isNotEmpty() }?.let { ScenarioGroupUi(category, it) }
+    }
+}
+
 /** HSK 级别范围（内容流的级别过滤用；与目标级别的有效范围一致）。 */
 internal const val MIN_DISCOVER_LEVEL = 1
 internal const val MAX_DISCOVER_LEVEL = 9

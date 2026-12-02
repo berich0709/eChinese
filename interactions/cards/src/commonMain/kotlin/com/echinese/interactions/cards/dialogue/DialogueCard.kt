@@ -14,7 +14,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import com.echinese.core.designsystem.components.ai.AiSlotSheetRequest
+import com.echinese.core.designsystem.components.ai.LocalAiSlotSheet
+import com.echinese.core.designsystem.slot.LocalAiSlotHost
+import com.echinese.core.designsystem.i18n.str
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.ai.AiSlots
 import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.course.Material
 import com.echinese.core.platform.api.AudioState
@@ -28,6 +33,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** 慢速档位：原型和 S1 规格的 0.6×。 */
 internal const val DialogueSlowSpeed = 0.6f
@@ -90,6 +97,29 @@ internal fun DialogueCard(payload: Material, host: StepHost) {
     val lookup = LocalLookupController.current
     val uiState = remember(payload) {
         mutableStateOf(DialogueUiState(pinyinVisible = initialPinyinVisible(host.pinyinDisplay)))
+    }
+    // 长按气泡 → 「解释这句」底部面板；面板由页面根部画（插件自己画会被题干滚动裁剪）。
+    val aiSheet = LocalAiSlotSheet.current
+    val aiSlotHost = LocalAiSlotHost.current
+    val explainLabel = str("cards.dialogue.explain")
+    fun explainLine(index: Int) {
+        val controller = aiSheet ?: return
+        if (aiSlotHost == null) return
+        val line = payload.lines.getOrNull(index) ?: return
+        val sentence = line.sentence.chars.joinToString("") { it.c }
+        controller.open(
+            AiSlotSheetRequest(
+                slot = AiSlots.TEXT_SENTENCE,
+                payload = buildJsonObject {
+                    put("sentence", sentence)
+                    put("pinyin", line.sentence.chars.joinToString(" ") { it.pinyin })
+                    put("translation", line.sentence.translation[host.explainLang].trim())
+                    put("speaker", line.speaker[host.explainLang].trim())
+                },
+                title = explainLabel,
+                caption = sentence,
+            ),
+        )
     }
     val ui = uiState.value
     val scope = rememberCoroutineScope()
@@ -192,6 +222,7 @@ internal fun DialogueCard(payload: Material, host: StepHost) {
                         lookupMeaning(lookup, host, ui, offsets, payload, index, it)
                     }.orEmpty(),
                     onPlay = { playLine(index) },
+                    onExplain = { explainLine(index) },
                     onCharTap = { charIndex ->
                         val source = line.sentence.chars.getOrNull(charIndex)
                         if (source?.pointId == null) {

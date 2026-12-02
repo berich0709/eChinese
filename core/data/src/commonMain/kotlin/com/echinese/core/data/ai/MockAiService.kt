@@ -82,8 +82,21 @@ class MockAiService(
         emitText(explainText(step, answerText, context.lang))
     }
 
+    /**
+     * AI 插槽（产品设计 v1，sop/19 第 08 节）：按配置的 capability 给预设回复，逐字流出。
+     * explain / correct 固定三栏，summary 两三句；上下文读 payload，语言读 context.lang。
+     */
+    override fun slot(slot: String, capability: String, context: AiContext, payload: JsonObject): Flow<AiChunk> = flow {
+        val failure = begin()
+        if (failure != null) {
+            emit(AiChunk.Failed(failure))
+            return@flow
+        }
+        emitText(slotReply(slot, capability, context, payload))
+    }
+
     override suspend fun scenarios(courseId: String): List<AiScenario> {
-        // 演示内容只有 HSK 1 两个单元；AiScenario 没有 courseId 字段，先统一返回。
+        // 演示内容覆盖六个情景大类（sop/21 第 03 节）；AiScenario 没有 courseId 字段，先统一返回。
         return ScenarioScripts.scenarios()
     }
 

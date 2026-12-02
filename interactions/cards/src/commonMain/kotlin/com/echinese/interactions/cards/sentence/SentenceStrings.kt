@@ -12,15 +12,18 @@ object SentenceStrings : StringTable {
         "sentence.play_audio" to "Putar kalimat",
         "sentence.lookup" to "Lihat arti karakter",
         "sentence.tap_hint" to "Coba ketuk {0}",
+        "sentence.explain" to "Jelaskan kalimat ini",
     )
     override val en = mapOf(
         "sentence.play_audio" to "Play sentence",
         "sentence.lookup" to "Look up character",
         "sentence.tap_hint" to "Try tapping {0}",
+        "sentence.explain" to "Explain this sentence",
     )
     override val zh = mapOf(
         "sentence.play_audio" to "播放句子",
         "sentence.lookup" to "查这个字",
         "sentence.tap_hint" to "试试点一下 {0}",
+        "sentence.explain" to "解释这句",
     )
 }

@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.ai.aiLongPress
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.pressable
 import com.echinese.core.designsystem.components.text.EText
@@ -71,6 +72,7 @@ internal fun DialogueBubble(
     selectedChar: SentenceChar?,
     selectedMeaning: String,
     onPlay: () -> Unit,
+    onExplain: () -> Unit,
     onCharTap: (Int) -> Unit,
     onLookupMore: (() -> Unit)?,
     onDismissLookup: () -> Unit,
@@ -84,6 +86,7 @@ internal fun DialogueBubble(
     val audio = line.sentence.audio.playable()
     val level = LocalMotion.current
     val spec = remember(level) { MotionSpec.of(level) }
+    val source = remember { MutableInteractionSource() }
     val restingBorder = if (right) t.colors.brandSoft else t.colors.line
     val border by animateColorAsState(
         targetValue = if (playing) t.colors.brand else restingBorder,
@@ -95,8 +98,19 @@ internal fun DialogueBubble(
         horizontalArrangement = if (right) Arrangement.End else Arrangement.Start,
     ) {
         ECard(
-            modifier = Modifier.width(bubbleWidth(chars.size)).testTag(DialogueTags.line(index)),
-            onClick = onPlay,
+            modifier = Modifier
+                .width(bubbleWidth(chars.size))
+                .testTag(DialogueTags.line(index))
+                .pressable(source)
+                // 长按在 Initial 阶段识别，字格自己的点按（查词 / 播放）不受影响。
+                .aiLongPress(onLongPress = onExplain)
+                .clickable(
+                    interactionSource = source,
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = str("cards.dialogue.play_sentence"),
+                    onClick = onPlay,
+                ),
             borderColor = border,
             background = if (right) t.colors.brandSoft else t.colors.card,
             radius = t.radii.lg,

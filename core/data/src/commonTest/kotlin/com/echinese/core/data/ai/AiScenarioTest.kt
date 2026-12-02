@@ -91,10 +91,14 @@ class AiScenarioTest {
     }
 
     @Test
-    fun 两个演示场景的目标都是三语() = runTest {
+    fun 六个大类各至少一个三语情景() = runTest {
         val scenarios = newService().scenarios("hsk1")
-        assertEquals(listOf("u1", "u2"), scenarios.map { it.id })
-        assertEquals(listOf("u1", "u2"), scenarios.map { it.unitId })
+        assertEquals(
+            listOf("self_intro", "food", "shopping", "transport", "family", "work"),
+            scenarios.map { it.category },
+        )
+        assertEquals(listOf("u1", "u2", "u3", "u4", "u5", "u6"), scenarios.map { it.id })
+        assertEquals(listOf("u1", "u2", "u3", "u4", "u5", "u6"), scenarios.map { it.unitId })
         scenarios.forEach { scenario ->
             assertTrue(scenario.opening.isNotBlank())
             assertEquals(3, scenario.title.values.size)
@@ -105,6 +109,12 @@ class AiScenarioTest {
         }
         assertEquals(2, scenarios[0].goals.size)
         assertEquals(3, scenarios[1].goals.size)
+    }
+
+    @Test
+    fun 情景大类只有六个取值且没有未知值() {
+        val categories = ScenarioScripts.all.map { it.scenario.category }.toSet()
+        assertEquals(setOf("self_intro", "food", "shopping", "transport", "family", "work"), categories)
     }
 
     @Test

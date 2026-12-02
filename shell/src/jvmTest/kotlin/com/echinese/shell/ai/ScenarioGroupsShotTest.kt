@@ -1,0 +1,75 @@
+package com.echinese.shell.ai
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runDesktopComposeUiTest
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.echinese.core.data.db.EchineseDb
+import com.echinese.core.data.settings.createOnboardingStore
+import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.core.designsystem.motion.MotionLevel
+import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
+import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
+import com.echinese.core.designsystem.preview.PhoneFrame
+import com.echinese.core.model.Langs
+import com.echinese.core.model.account.Session
+import com.echinese.core.model.study.Purpose
+import com.echinese.core.platform.fake.fakePlatform
+import com.echinese.shell.App
+import com.echinese.shell.AppGraph
+import com.echinese.shell.DataSourceMode
+import com.echinese.shell.Plugins
+import io.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+
+/**
+ * C-3 截图 scenario_groups：探索 → 情景对话面板按 6 大类分组（自我介绍 / 餐饮 / 购物 / 出行 / 家庭日常 / 职场沟通）。
+ * 用演示包数据（AppGraph Demo + DemoSeed）走真实 App，界面语言印尼语。
+ */
+@OptIn(ExperimentalTestApi::class)
+class ScenarioGroupsShotTest {
+    private val strings = Strings(Langs.ID, Plugins.strings)
+
+    @Test
+    fun scenarioGroups() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val graph = demoGraph()
+        setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
+        waitForIdle()
+        waitForText(strings["learn.study.today.continue"].uppercase())
+        graph.nav.switchTab("explore")
+        waitForText(strings["discover.tool.scenario"])
+        onNodeWithText(strings["discover.tool.scenario"]).performClick()
+        waitForText(strings["discover.scenario.group.self_intro"])
+        waitForIdle()
+        onRoot().captureRoboImage("build/outputs/roborazzi/scenario_groups.png")
+    }
+
+    /** 与 Z-1 截图同款演示环境：登录 + 3 周演示记录 + 完成引导 + 学完目的（考级）。 */
+    private fun demoGraph(): AppGraph {
+        System.setProperty("skiko.data.path", "build/skiko")
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        EchineseDb.Schema.create(driver)
+        val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
+        runBlocking {
+            createOnboardingStore(graph.db).complete()
+            graph.repos.account.signIn(Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")))
+            graph.repos.demo?.loadDemoHistory()
+            // DemoSeed 的目标不带学习目的：补成考级，避免启动时弹学习目的问卷。
+            graph.repos.study.goal().value?.let { goal ->
+                graph.repos.study.setGoal(goal.copy(purposes = listOf(Purpose.EXAM)))
+            }
+        }
+        return graph
+    }
+
+    private fun ComposeUiTest.waitForText(text: String) {
+        waitUntil(timeoutMillis = 5_000) {
+            onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+}

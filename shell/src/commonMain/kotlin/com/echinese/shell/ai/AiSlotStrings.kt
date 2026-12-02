@@ -1,0 +1,100 @@
+package com.echinese.shell.ai
+
+import com.echinese.core.designsystem.i18n.StringTable
+
+/**
+ * AI 插槽宿主的界面文案（产品设计 v1，sop/19 第 08 节）：插槽标题、入口文字、失败提示、
+ * AI 卡片底部的「AI 生成 · 有误请反馈」。AI 回复本身是内容，来自 AiService，不在这里。
+ *
+ * 三种语言的键必须一致，单测用 problems() 校验。
+ */
+object AiSlotStrings : StringTable {
+    override val prefix = "ai."
+    override val id = mapOf(
+        "ai.slot.step_after_answer.title" to "Penjelasan AI",
+        "ai.slot.step_after_answer.entry" to "Minta AI jelaskan soal ini",
+        "ai.slot.text_sentence.title" to "Jelaskan kalimat ini",
+        "ai.slot.text_sentence.entry" to "Minta AI jelaskan kalimat ini",
+        "ai.slot.session_complete.title" to "Ringkasan AI",
+        "ai.slot.session_complete.entry" to "Minta AI merangkum",
+        "ai.slot.notebook_item.title" to "AI jelaskan kesalahan",
+        "ai.slot.notebook_item.entry" to "Jelaskan kesalahan ini",
+        "ai.slot.step_free_response.title" to "Masukan AI",
+        "ai.slot.step_free_response.entry" to "Minta AI menilai",
+        "ai.slot.entry_detail.title" to "Contoh dari AI",
+        "ai.slot.entry_detail.entry" to "Minta contoh lain",
+        "ai.slot.desk_recommend.title" to "Saran AI",
+        "ai.slot.desk_recommend.entry" to "Kenapa ini?",
+        "ai.slot.default.title" to "AI",
+        "ai.slot.default.entry" to "Tanya AI",
+        "ai.card.disclaimer" to "Dibuat oleh AI · Laporkan jika ada kesalahan",
+        "ai.failure.offline" to "Kamu sedang offline. Sambungkan internet agar AI bisa menjawab.",
+        "ai.failure.quota" to "Kuota AI hari ini sudah habis.",
+        "ai.failure.unavailable" to "AI sedang tidak tersedia. Coba lagi nanti.",
+        "ai.action.explain" to "Jelaskan",
+        "ai.action.correct" to "Perbaiki",
+        "ai.action.similar" to "Soal serupa",
+        "ai.action.summary" to "Ringkas",
+        "ai.action.examples" to "Contoh lain",
+        "ai.action.reason" to "Alasan",
+        "ai.action.more" to "Lainnya",
+    )
+    override val en = mapOf(
+        "ai.slot.step_after_answer.title" to "AI explanation",
+        "ai.slot.step_after_answer.entry" to "Ask AI to explain this question",
+        "ai.slot.text_sentence.title" to "Explain this sentence",
+        "ai.slot.text_sentence.entry" to "Ask AI to explain this sentence",
+        "ai.slot.session_complete.title" to "AI summary",
+        "ai.slot.session_complete.entry" to "Ask AI to summarise",
+        "ai.slot.notebook_item.title" to "AI explains the mistake",
+        "ai.slot.notebook_item.entry" to "Explain this mistake",
+        "ai.slot.step_free_response.title" to "AI feedback",
+        "ai.slot.step_free_response.entry" to "Ask AI to review",
+        "ai.slot.entry_detail.title" to "Examples from AI",
+        "ai.slot.entry_detail.entry" to "Ask for more examples",
+        "ai.slot.desk_recommend.title" to "AI suggestion",
+        "ai.slot.desk_recommend.entry" to "Why this?",
+        "ai.slot.default.title" to "AI",
+        "ai.slot.default.entry" to "Ask AI",
+        "ai.card.disclaimer" to "AI-generated · Report if it's wrong",
+        "ai.failure.offline" to "You're offline. Connect to the internet so AI can answer.",
+        "ai.failure.quota" to "You've used today's AI quota.",
+        "ai.failure.unavailable" to "AI is unavailable right now. Try again later.",
+        "ai.action.explain" to "Explain",
+        "ai.action.correct" to "Correct",
+        "ai.action.similar" to "Similar question",
+        "ai.action.summary" to "Summarise",
+        "ai.action.examples" to "More examples",
+        "ai.action.reason" to "Why",
+        "ai.action.more" to "More",
+    )
+    override val zh = mapOf(
+        "ai.slot.step_after_answer.title" to "AI 讲解",
+        "ai.slot.step_after_answer.entry" to "让 AI 讲讲这道题",
+        "ai.slot.text_sentence.title" to "解释这句",
+        "ai.slot.text_sentence.entry" to "让 AI 解释这句",
+        "ai.slot.session_complete.title" to "AI 小结",
+        "ai.slot.session_complete.entry" to "让 AI 小结一下",
+        "ai.slot.notebook_item.title" to "AI 讲错题",
+        "ai.slot.notebook_item.entry" to "讲讲这道错题",
+        "ai.slot.step_free_response.title" to "AI 评分",
+        "ai.slot.step_free_response.entry" to "让 AI 看看",
+        "ai.slot.entry_detail.title" to "AI 例句",
+        "ai.slot.entry_detail.entry" to "再要几个例句",
+        "ai.slot.desk_recommend.title" to "AI 建议",
+        "ai.slot.desk_recommend.entry" to "为什么是它？",
+        "ai.slot.default.title" to "AI",
+        "ai.slot.default.entry" to "问问 AI",
+        "ai.card.disclaimer" to "AI 生成 · 有误请反馈",
+        "ai.failure.offline" to "当前离线，联网后 AI 才能回答。",
+        "ai.failure.quota" to "今天的 AI 次数用完了。",
+        "ai.failure.unavailable" to "AI 暂时不可用，请稍后再试。",
+        "ai.action.explain" to "讲解",
+        "ai.action.correct" to "纠错",
+        "ai.action.similar" to "再出一道类似的",
+        "ai.action.summary" to "小结",
+        "ai.action.examples" to "更多例句",
+        "ai.action.reason" to "推荐理由",
+        "ai.action.more" to "更多",
+    )
+}

@@ -3,7 +3,6 @@ package com.echinese.engine.lesson.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,51 +15,51 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.basic.Chip
+import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.slot.AiSlot
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
+import com.echinese.core.model.ai.AiSlots
 import com.echinese.core.model.play.StepPitfall
 import com.echinese.core.model.score.ScoreResult
-import com.echinese.engine.lesson.LocalLessonAi
 import com.echinese.engine.lesson.LessonState
-import com.echinese.engine.lesson.ui.ai.AskAiState
-import com.echinese.engine.lesson.ui.ai.askAiState
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepHost
 
 /**
  * 反馈浮层（原型 .fb）：固定在底部按钮上方，覆盖在内容上，不改变页面高度。
  * 对 / 错显示标题（按步骤序号轮换）和这道题的讲解；答错再列标准答案，答对不重复列答案。
- * 待出分用中性色，不显示对错；答对时显示 XP，右上角保持「问 AI」入口（没有 AI 服务时隐藏，离线时置灰并提示）。
+ * 待出分用中性色，不显示对错；答对时显示 XP。
+ *
+ * AI 插槽（sop/19 第 08 节）：标准讲解下方放 `step.after_answer` 插槽，开关、生成、失败都由宿主决定；
+ * 这一层只负责「报错」和「这题不懂」两个小按钮。「报错」记一条本地学习事件；
+ * 「这题不懂」把插槽 payload 的 expand 置 true，宿主跳过入口直接请求（详情见 FeedbackAi.kt）。
  */
 @Composable
 internal fun FeedbackPanel(
     state: LessonState,
     host: StepHost,
     xpGain: Int,
-    onAskAi: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tone = feedbackTone(state.result) ?: return
     val t = LocalTokens.current
     val s = LocalStrings.current
-    val ai = LocalLessonAi.current
-    val online = if (ai != null) ai.online.collectAsState().value else false
-    val ask = askAiState(available = ai != null, online = online)
     val graded = state.result as? ScoreResult.Graded
     val background = when (tone) {
         FeedbackTone.Ok -> t.colors.okBg
@@ -90,6 +89,8 @@ internal fun FeedbackPanel(
         answerTextFor(state.resolution as? Resolution.Playable, graded?.detail?.get("expected"), s)
     }
     val shape = RoundedCornerShape(topStart = t.radii.sheet, topEnd = t.radii.sheet)
+    // 「这题不懂」只影响这一个插槽：换题自动归零。
+    var explainNow by remember(state.step.id) { mutableStateOf(false) }
 
     Box(
         modifier
@@ -111,23 +112,6 @@ internal fun FeedbackPanel(
                 }
                 Spacer(Modifier.width(t.spacing.sm))
                 EText(feedbackTitle(s, tone, state.index), style = TextStyles.H2, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
-                if (tone != FeedbackTone.Pending && ask != AskAiState.Hidden) {
-                    Spacer(Modifier.width(t.spacing.sm))
-                    AskAiEntry(
-                        label = s["lesson.ask_ai"],
-                        tint = when {
-                            ask == AskAiState.NeedsInternet -> t.colors.muted
-                            tone == FeedbackTone.Bad -> t.colors.badDark
-                            else -> t.colors.brandInk
-                        },
-                        hint = if (ask == AskAiState.NeedsInternet) s["lesson.ai.offline_hint"] else null,
-                        enabled = ask == AskAiState.Enabled,
-                        onClick = {
-                            host.event("ask_ai", mapOf("stepId" to state.step.id))
-                            onAskAi()
-                        },
-                    )
-                }
             }
             val explanation = state.step.explanation?.get(host.explainLang)?.takeIf { it.isNotBlank() }
             // 答对时讲解就是这道题的整句意思，紧跟在标题下；答错时先给正确答案，讲解放在答案下方。
@@ -146,7 +130,38 @@ internal fun FeedbackPanel(
             if (tone == FeedbackTone.Bad) {
                 state.step.pitfalls.firstOrNull()?.let { PitfallBlock(it, host.explainLang) }
             }
+            if (tone != FeedbackTone.Pending) {
+                val payload = remember(state.step.id, state.response, state.result, host.explainLang, explainNow) {
+                    feedbackAiPayload(state, host, s, explainNow)
+                }
+                if (payload != null) AiSlot(AiSlots.STEP_AFTER_ANSWER, payload)
+                FeedbackActions(
+                    reportLabel = s["lesson.report_error"],
+                    explainLabel = s["lesson.dont_get_it"],
+                    onReport = { host.event(EVENT_REPORT_ERROR, mapOf("stepId" to state.step.id)) },
+                    onExplain = { explainNow = true },
+                )
+            }
         }
+    }
+}
+
+/** 反馈条底部的两个小按钮：「报错」（本地事件）和「这题不懂」（直接展开 AI 插槽）。 */
+@Composable
+private fun FeedbackActions(
+    reportLabel: String,
+    explainLabel: String,
+    onReport: () -> Unit,
+    onExplain: () -> Unit,
+) {
+    val t = LocalTokens.current
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(t.spacing.sm, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Chip(text = reportLabel, tone = ChipTone.Grey, onClick = onReport)
+        Chip(text = explainLabel, tone = ChipTone.Brand, onClick = onExplain)
     }
 }
 
@@ -197,42 +212,5 @@ private fun XpBadge(xpGain: Int) {
             colorFilter = ColorFilter.tint(t.colors.gold),
         )
         EText(LocalStrings.current.format("lesson.xp", xpGain), style = TextStyles.Title, color = t.colors.goldDark)
-    }
-}
-
-/** 浮层右上角的「问 AI」入口：打开讲解面板；离线时置灰并在下方提示需要联网。 */
-@Composable
-private fun AskAiEntry(
-    label: String,
-    tint: Color,
-    hint: String?,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val t = LocalTokens.current
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(t.radii.sm))
-            .semantics(mergeDescendants = true) { if (!enabled) disabled() }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = t.spacing.xs, vertical = t.spacing.xs),
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Image(
-                painter = rememberVectorPainter(EIcons.Spark),
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                colorFilter = ColorFilter.tint(tint),
-            )
-            EText(label, style = TextStyles.Small, color = tint, maxLines = 1)
-        }
-        if (hint != null) {
-            EText(hint, style = TextStyles.Micro, color = t.colors.muted, maxLines = 1)
-        }
     }
 }

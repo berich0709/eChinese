@@ -19,6 +19,7 @@ import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionDeviceTier
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.motion.motionLevelFor
+import com.echinese.core.designsystem.slot.LocalAiSlotHost
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.config.AppConfig
@@ -31,6 +32,7 @@ import com.echinese.feature.account.onboarding.LocalOnboardingStore
 import com.echinese.feature.account.onboarding.OnboardingGate
 import com.echinese.feature.account.onboarding.OnboardingStep
 import com.echinese.feature.profile.LocalConfigRepository
+import com.echinese.shell.ai.ShellAiSlotHost
 import com.echinese.shell.nav.NavHost
 import com.echinese.shell.nav.NavState
 import com.echinese.shell.tabs.fallbackTab
@@ -98,6 +100,10 @@ fun App(
     val gated = requireLogin && session == null && loginEntry != null
     val navSnapshot by graph.nav.state.collectAsState()
     val onboardingGate = remember(graph) { OnboardingGate(initialUserId = session?.userId) }
+    // AI 插槽宿主（sop/19 第 08 节）：页面只放 AiSlot，开关 / 取数 / 卡片都收起在这里。
+    val aiSlotHost = remember(graph) {
+        ShellAiSlotHost(graph.ai, graph.repos.config, graph.repos.settings, graph.platform.analytics)
+    }
 
     // 登录成功后回到学习 Tab；目标页由 onboardingGate 决定是否自动压栈（快速测试卷由目标页自己打开）。
     LaunchedEffect(session?.userId, requireLogin) {
@@ -157,6 +163,7 @@ fun App(
         LocalOnboardingStore provides onboarding,
         // repos「我的」页的设置面板通过环境取同一份 repos.config（Plugins 注册行不能改）。
         LocalConfigRepository provides graph.repos.config,
+        LocalAiSlotHost provides aiSlotHost,
     ) {
         ETheme(
             tokens = Skins.resolve(settings.skinId, config.skinThemes),

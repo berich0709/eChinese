@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -332,8 +333,23 @@ private fun ScenarioSheet(state: DiscoverUiState, onClose: () -> Unit, onScenari
                 color = t.colors.muted,
                 align = TextAlign.Center,
             )
-            else -> state.scenarios.forEach { scenario ->
-                ScenarioRow(scenario = scenario, onScenario = onScenario)
+            else -> {
+                // 按 6 大类分组（sop/21 第 03 节）：主目的 work / daily 时对应大类置顶。
+                val groups = remember(state.scenarios, state.purpose) {
+                    scenarioGroups(state.scenarios, state.purpose)
+                }
+                groups.forEach { group ->
+                    EText(
+                        text = s["discover.scenario.group.${group.category}"],
+                        modifier = Modifier.fillMaxWidth().padding(top = t.spacing.sm, bottom = t.spacing.xs),
+                        style = TextStyles.Label,
+                        color = t.colors.muted,
+                        maxLines = 1,
+                    )
+                    group.scenarios.forEach { scenario ->
+                        ScenarioRow(scenario = scenario, onScenario = onScenario)
+                    }
+                }
             }
         }
     }
@@ -358,18 +374,22 @@ private fun ScenarioRow(scenario: AiScenario, onScenario: (AiScenario) -> Unit) 
                     color = t.colors.ink,
                     maxLines = 2,
                 )
-                EText(
-                    text = s.format("discover.scenario.roles", scenario.aiRole[lang], scenario.userRole[lang]),
-                    style = TextStyles.Small,
-                    color = t.colors.muted,
-                    maxLines = 2,
-                )
-                EText(
-                    text = s.format("discover.scenario.goal_count", scenario.goals.size),
-                    style = TextStyles.Micro,
-                    color = t.colors.ai,
-                    maxLines = 1,
-                )
+                // 角色和目标数同一行：6 个分组的列表在手机上一屏能多看到一组。
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
+                    EText(
+                        text = s.format("discover.scenario.roles", scenario.aiRole[lang], scenario.userRole[lang]),
+                        modifier = Modifier.weight(1f),
+                        style = TextStyles.Small,
+                        color = t.colors.muted,
+                        maxLines = 1,
+                    )
+                    EText(
+                        text = s.format("discover.scenario.goal_count", scenario.goals.size),
+                        style = TextStyles.Micro,
+                        color = t.colors.ai,
+                        maxLines = 1,
+                    )
+                }
             }
             EIcon(EIcons.ChevR, t.colors.muted, size = 18.dp)
         }

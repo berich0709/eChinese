@@ -20,6 +20,7 @@ object DialogueStrings : StringTable {
         "cards.dialogue.play_sentence" to "Putar kalimat",
         "cards.dialogue.audio_missing" to "Audio tidak tersedia",
         "cards.dialogue.more" to "Selengkapnya ›",
+        "cards.dialogue.explain" to "Jelaskan kalimat ini",
     )
     override val en = mapOf(
         "cards.dialogue.pinyin_on" to "Pinyin ON",
@@ -31,6 +32,7 @@ object DialogueStrings : StringTable {
         "cards.dialogue.play_sentence" to "Play sentence",
         "cards.dialogue.audio_missing" to "Audio unavailable",
         "cards.dialogue.more" to "More ›",
+        "cards.dialogue.explain" to "Explain this sentence",
     )
     override val zh = mapOf(
         "cards.dialogue.pinyin_on" to "拼音 开",
@@ -42,5 +44,6 @@ object DialogueStrings : StringTable {
         "cards.dialogue.play_sentence" to "播放这句",
         "cards.dialogue.audio_missing" to "暂无音频",
         "cards.dialogue.more" to "更多 ›",
+        "cards.dialogue.explain" to "解释这句",
     )
 }

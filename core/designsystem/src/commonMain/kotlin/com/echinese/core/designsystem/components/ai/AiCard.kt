@@ -93,6 +93,7 @@ private val AiCardFeedbackStyle = TextStyles.Micro
  * DesignStrings，其余文案都是数据。
  *
  * 不显示时的处理由调用方决定（设置里整体关掉 AI 就不组合这个组件）；[onClose] 非空时右上角出现关闭按钮。
+ * [footnote] 是结果文本下方的一行说明（AI 插槽用「AI 生成 · 有误请反馈」），只有 [AiCardState.Result] 显示。
  */
 @Composable
 fun AiCard(
@@ -103,6 +104,7 @@ fun AiCard(
     onFeedback: (Boolean) -> Unit,
     onClose: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    footnote: String? = null,
 ) {
     val t = LocalTokens.current
     val c = t.colors
@@ -133,7 +135,7 @@ fun AiCard(
         when (state) {
             is AiCardState.Entry -> EntryBody(state.label, c.ai)
             AiCardState.Loading -> EText(LOADING_DOTS, style = AiCardBodyStyle, color = c.ai)
-            is AiCardState.Result -> ResultBody(state, onAction, onFeedback)
+            is AiCardState.Result -> ResultBody(state, onAction, onFeedback, footnote)
             is AiCardState.Failed -> EText(state.message, style = AiCardBodyStyle, color = c.muted, maxLines = 3)
         }
     }
@@ -156,10 +158,14 @@ private fun ResultBody(
     state: AiCardState.Result,
     onAction: (String) -> Unit,
     onFeedback: (Boolean) -> Unit,
+    footnote: String?,
 ) {
     val c = LocalTokens.current.colors
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ResultGap)) {
         EText(state.text, style = AiCardBodyStyle, color = c.ink2)
+        if (!footnote.isNullOrBlank()) {
+            EText(footnote, style = AiCardFeedbackStyle, color = c.muted)
+        }
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

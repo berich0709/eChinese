@@ -21,6 +21,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,10 +44,14 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.slot.AiSlot
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Tokens
 import com.echinese.core.model.ai.AiFailure
+import com.echinese.core.model.ai.AiSlots
 import com.echinese.core.model.ai.AiScenario
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * AI 对话页（docs/sop/19 第 06 节右图）：顶栏（返回 + 情景名 + HSK）+ 情景角色与目标清单 +
@@ -61,8 +69,24 @@ internal fun AiChatScreen(
     val t = LocalTokens.current
     val s = LocalStrings.current
     val listState = rememberLazyListState()
-    // 新消息 / 开始接收回复时滚到底部：低端机不做滚动动画。
-    LaunchedEffect(state.messages.size, state.sending, state.failure) {
+    val scenario = state.scenario
+    // 结束：用户点「结束」，或情景目标全部完成；结束后底部出 AI 小结，输入框收起。
+    var userEnded by remember { mutableStateOf(false) }
+    val allGoalsDone = scenario != null && scenario.goals.isNotEmpty() && state.completedGoals.size >= scenario.goals.size
+    val ended = userEnded || allGoalsDone
+    val summaryPayload = remember(scenario?.id, state.completedGoals, state.messages.size, s.lang) {
+        buildJsonObject {
+            if (scenario != null) {
+                put("scenarioId", scenario.id)
+                put("title", scenario.title[s.lang])
+                put("goals", scenario.goals.size)
+                put("done", state.completedGoals.size)
+            }
+            put("turns", state.messages.count { it.fromUser })
+        }
+    }
+    // 新消息 / 开始接收回复 / 结束小结出现时滚到底部：低端机不做滚动动画。
+    LaunchedEffect(state.messages.size, state.sending, state.failure, ended) {
         if (listState.layoutInfo.totalItemsCount > 0) {
             listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1)
         }
@@ -74,7 +98,12 @@ internal fun AiChatScreen(
             .statusBarsPadding()
             .imePadding(),
     ) {
-        ChatTopBar(state = state, onBack = onBack)
+        ChatTopBar(
+            state = state,
+            onBack = onBack,
+            showEnd = scenario != null && !ended,
+            onEnd = { userEnded = true },
+        )
         if (!state.loaded) return@Column
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -109,13 +138,33 @@ internal fun AiChatScreen(
                 item(key = "failure") { FailureCard(failure = failure) }
             }
         }
-        ChatInputBar(state = state, onDraftChange = onDraftChange, onSend = onSend)
+        if (ended && scenario != null) {
+            // 对话结束小结（sop/19 第 08 节 session.complete）：插槽的开关、生成、失败都由宿主决定。
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = t.spacing.page, vertical = t.spacing.sm),
+            ) {
+                AiSlot(
+                    slot = AiSlots.SESSION_COMPLETE,
+                    payload = summaryPayload,
+                    title = s["discover.chat.summary_title"],
+                )
+            }
+        }
+        if (!ended) ChatInputBar(state = state, onDraftChange = onDraftChange, onSend = onSend)
     }
 }
 
 /** 顶栏：返回箭头 + 标题（情景名 / AI 老师 / 问一个问题）+ HSK 标签。 */
 @Composable
-private fun ChatTopBar(state: AiChatUiState, onBack: () -> Unit) {
+private fun ChatTopBar(
+    state: AiChatUiState,
+    onBack: () -> Unit,
+    showEnd: Boolean,
+    onEnd: () -> Unit,
+) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val title = state.scenario?.title?.get(s.lang)
@@ -134,6 +183,7 @@ private fun ChatTopBar(state: AiChatUiState, onBack: () -> Unit) {
             color = t.colors.ink,
             maxLines = 1,
         )
+        if (showEnd) SmallButton(text = s["discover.chat.end"], onClick = onEnd)
         level?.let { label -> Chip(text = label, tone = ChipTone.Grey) }
     }
 }
@@ -199,149 +249,6 @@ private fun GoalRow(text: String, done: Boolean) {
     }
 }
 
-/** 一条消息：AI 靠左蓝紫底，我靠右墨绿浅底；我的句子下面挂纠正 / 绿色「很地道」。 */
-@Composable
-private fun MessageBubble(item: AiChatMessageUi) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = if (item.fromUser) Arrangement.End else Arrangement.Start,
-    ) {
-        if (!item.fromUser) {
-            AiBubble(message = item)
-        } else {
-            UserBubble(item = item)
-        }
-    }
-}
-
-@Composable
-private fun AiBubble(message: AiChatMessageUi) {
-    AiBubble(text = message.message.text)
-}
-
-@Composable
-private fun AiBubble(text: String) {
-    val t = LocalTokens.current
-    Column(
-        Modifier
-            .fillMaxWidth(BUBBLE_WIDTH_FRACTION)
-            .clip(bubbleShape(fromUser = false, tokens = t))
-            .background(t.colors.aiSoft)
-            .padding(horizontal = 11.dp, vertical = 8.dp),
-    ) {
-        EText(text = text, style = TextStyles.SerifSmall, color = t.colors.ink, maxLines = 12)
-    }
-}
-
-@Composable
-private fun UserBubble(item: AiChatMessageUi) {
-    val t = LocalTokens.current
-    Column(
-        Modifier
-            .fillMaxWidth(BUBBLE_WIDTH_FRACTION)
-            .clip(bubbleShape(fromUser = true, tokens = t))
-            .background(t.colors.brandSoft)
-            .padding(horizontal = 11.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
-    ) {
-        EText(text = item.message.text, style = TextStyles.Body, color = t.colors.ink, maxLines = 12)
-        if (item.correction != null) {
-            CorrectionNote(item.correction.corrected, item.correction.note)
-        } else if (item.checked) {
-            BubbleDivider()
-            EText(text = LocalStrings.current["discover.chat.good"], style = TextStyles.Small, color = t.colors.ok, maxLines = 1)
-        }
-    }
-}
-
-/** 纠正：朱红「✎ 改：…」+ 一句说明（说明来自 AiCorrection.note，是内容）。 */
-@Composable
-private fun CorrectionNote(corrected: String, note: String?) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    BubbleDivider()
-    EText(
-        text = s.format("discover.chat.correction", corrected),
-        style = TextStyles.Small,
-        color = t.colors.bad,
-        maxLines = 3,
-    )
-    if (!note.isNullOrBlank()) {
-        EText(text = note, style = TextStyles.Micro, color = t.colors.muted, maxLines = 3)
-    }
-}
-
-@Composable
-private fun BubbleDivider() {
-    val t = LocalTokens.current
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .drawBehind {
-                drawLine(
-                    color = t.colors.line,
-                    start = Offset(0f, size.height),
-                    end = Offset(size.width, size.height),
-                    strokeWidth = 1.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
-                )
-            },
-    )
-}
-
-/** 失败提示：离线 / 次数用完 / 服务不可用，三句话分别来自文案表。 */
-@Composable
-private fun FailureCard(failure: AiFailure) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    ECard(
-        modifier = Modifier.fillMaxWidth(),
-        radius = t.radii.md,
-        borderColor = t.colors.bad,
-        background = t.colors.badBg,
-        padding = PaddingValues(t.spacing.md),
-    ) {
-        EText(
-            text = s[failureKey(failure)],
-            style = TextStyles.Body,
-            color = t.colors.bad,
-            maxLines = 3,
-        )
-    }
-}
-
-@Composable
-private fun NoticeCard(text: String) {
-    val t = LocalTokens.current
-    ECard(
-        modifier = Modifier.fillMaxWidth(),
-        radius = t.radii.md,
-        borderColor = t.colors.line,
-        background = t.colors.card,
-        padding = PaddingValues(t.spacing.md),
-    ) {
-        EText(text = text, style = TextStyles.Body, color = t.colors.muted, maxLines = 3)
-    }
-}
-
-@Composable
-private fun ChatEmpty() {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    Box(
-        Modifier.fillMaxWidth().padding(t.spacing.xxl),
-        contentAlignment = Alignment.Center,
-    ) {
-        EText(
-            text = s["discover.chat.empty"],
-            style = TextStyles.Body,
-            color = t.colors.muted,
-            align = TextAlign.Center,
-        )
-    }
-}
-
 /** 底部输入框：单行输入 + 「发送」小按钮；发送中禁用输入（由状态控制）。 */
 @Composable
 private fun ChatInputBar(state: AiChatUiState, onDraftChange: (String) -> Unit, onSend: () -> Unit) {
@@ -368,30 +275,3 @@ private fun ChatInputBar(state: AiChatUiState, onDraftChange: (String) -> Unit, 
         }
     }
 }
-
-/** 失败原因 → 文案键。 */
-private fun failureKey(failure: AiFailure): String = when (failure) {
-    AiFailure.Offline -> "discover.chat.failure.offline"
-    AiFailure.QuotaExceeded -> "discover.chat.failure.quota"
-    AiFailure.Unavailable -> "discover.chat.failure.unavailable"
-}
-
-/** 气泡形状：AI 左上角小圆角、我的右上角小圆角（原型 4px，token 取 xs）。 */
-private fun bubbleShape(fromUser: Boolean, tokens: Tokens): RoundedCornerShape =
-    if (fromUser) {
-        RoundedCornerShape(
-            topStart = tokens.radii.md,
-            topEnd = tokens.radii.xs,
-            bottomStart = tokens.radii.md,
-            bottomEnd = tokens.radii.md,
-        )
-    } else {
-        RoundedCornerShape(
-            topStart = tokens.radii.xs,
-            topEnd = tokens.radii.md,
-            bottomStart = tokens.radii.md,
-            bottomEnd = tokens.radii.md,
-        )
-    }
-
-private const val BUBBLE_WIDTH_FRACTION = 0.82f
