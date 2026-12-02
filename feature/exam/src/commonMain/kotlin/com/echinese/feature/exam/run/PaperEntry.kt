@@ -100,7 +100,7 @@ private fun ExamPaperContent(
     nav: Navigator,
     repos: Repositories,
 ) {
-    val practice = paperRoute.mode == PAPER_MODE_PRACTICE
+    val practice = paperModeOf(paperRoute.mode) == PAPER_MODE_PRACTICE
     val session = remember(loaded, practice, exams, scope) { exams.open(loaded, practice, scope) }
     LaunchedEffect(session) {
         while (!session.state.value.finished) {
@@ -289,9 +289,6 @@ internal fun ExamLoadingSkeleton(modifier: Modifier = Modifier) {
         }
     }
 }
-
-/** 练习模式。[Route.PaperRoute.mode] 的取值；练习页不计时、可自由翻页。 */
-private const val PAPER_MODE_PRACTICE = "practice"
 
 /** 加载超过这个时间才显示骨架（与课时页一致）。 */
 private const val EXAM_SKELETON_DELAY_MS = 150L

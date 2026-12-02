@@ -55,6 +55,11 @@ private const val MASTERY_DOTS = 4
  * [wide] 为 true 时 [hanzi] 是整行的主标题（训练书的题型名 / 试卷名），不按汉字列排版；
  * 此时 [mastery] 大于 0（或 [weak]）才画四点，避免没有掌握度的试卷出现四个空点。
  * [action] 是行尾的次要动作（模考的「报告」）：点它走 [BookTemplate] 的 onRowAction，点整行仍走 onRow。
+ *
+ * [header] 为 true 时这一行是分组标题（如错题本「第 3 课」、考纲主题「饮食 · 1/2」），不响应点击、
+ * 不画笔顺 / 掌握度；[hanzi] 是标题，[meta] 是右侧计数。分组标题由 B-7 的错题本与考纲主题分组使用。
+ * [expandLabel] 不为 null 时行尾多一个可点的「展开 / 收起」胶囊（[expanded] 决定文案由调用方传入）；
+ * 展开后的内容由 [BookTemplate] 的 rowExtra 槽位画。
  */
 @Immutable
 data class BookRowUi(
@@ -62,17 +67,34 @@ data class BookRowUi(
     val hanzi: String,
     val meta: String,
     val note: String? = null,
-    /** 行尾小标签（词典里同形的字 / 词）；调用方先本地化。 */
+    /** 行尾小标签（词典里同形的字 / 词、错题本的「待复习 / 已复习」）；调用方先本地化。 */
     val tag: String? = null,
+    /** [tag] 的语义色；默认灰。 */
+    val tagTone: ChipTone = ChipTone.Grey,
     val mastery: Float = 0f,
     val weak: Boolean = false,
     val wide: Boolean = false,
     val action: String? = null,
+    /** 分组标题行（不点、不画四点）。 */
+    val header: Boolean = false,
+    /** 行尾「展开 / 收起」胶囊的文案；null 表示这一行没有展开动作。 */
+    val expandLabel: String? = null,
+    /** 这一行当前是否已展开（决定 [expandLabel] 的文案由调用方传好）。 */
+    val expanded: Boolean = false,
 )
 
-/** 一行；[onAction] 只在 [BookRowUi.action] 不为 null 时被调用。 */
+/** 一行；[onAction] 只在 [BookRowUi.action] 不为 null 时被调用，[onExpand] 只在 [BookRowUi.expandLabel] 不为 null 时被调用。 */
 @Composable
-internal fun BookRowItem(row: BookRowUi, onClick: () -> Unit, onAction: (String) -> Unit) {
+internal fun BookRowItem(
+    row: BookRowUi,
+    onClick: () -> Unit,
+    onAction: (String) -> Unit,
+    onExpand: (String) -> Unit = {},
+) {
+    if (row.header) {
+        BookSectionHeader(row)
+        return
+    }
     val t = LocalTokens.current
     Row(
         Modifier
@@ -91,7 +113,7 @@ internal fun BookRowItem(row: BookRowUi, onClick: () -> Unit, onAction: (String)
                         text = row.note,
                         style = RowNoteStyle,
                         color = if (row.weak) t.colors.bad else t.colors.muted,
-                        maxLines = 1,
+                        maxLines = 2,
                     )
                 }
             }
@@ -114,7 +136,14 @@ internal fun BookRowItem(row: BookRowUi, onClick: () -> Unit, onAction: (String)
             MasteryDots(filled = masteryDots(row.mastery), weak = row.weak)
         }
         if (row.tag != null) {
-            Chip(text = row.tag, tone = ChipTone.Grey)
+            Chip(text = row.tag, tone = row.tagTone)
+        }
+        if (row.expandLabel != null) {
+            Chip(
+                text = row.expandLabel,
+                tone = if (row.expanded) ChipTone.Brand else ChipTone.Grey,
+                onClick = { onExpand(row.id) },
+            )
         }
         if (row.action != null) {
             Chip(
@@ -123,6 +152,33 @@ internal fun BookRowItem(row: BookRowUi, onClick: () -> Unit, onAction: (String)
                 onClick = { onAction(row.id) },
             )
         }
+    }
+}
+
+/** 分组标题行（原型里章节之间的粗体小标题）：标题 + 右侧计数，上下留白代替分隔线。 */
+@Composable
+private fun BookSectionHeader(row: BookRowUi) {
+    val t = LocalTokens.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = t.spacing.md, bottom = t.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+    ) {
+        EText(
+            text = row.hanzi,
+            modifier = Modifier.weight(1f),
+            style = TextStyles.Title,
+            color = t.colors.ink,
+            maxLines = 1,
+        )
+        EText(
+            text = row.meta,
+            style = TextStyles.Small,
+            color = t.colors.muted,
+            maxLines = 1,
+        )
     }
 }
 

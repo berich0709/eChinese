@@ -20,7 +20,8 @@ import com.echinese.core.designsystem.components.basic.Chip
 import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.basic.MiniBar
-import com.echinese.core.designsystem.components.hanzi.StrokeOrderView
+import com.echinese.core.designsystem.components.hanzi.HanziWritingBoard
+import com.echinese.core.designsystem.components.hanzi.HanziWritingLabels
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalExplainLang
@@ -31,7 +32,6 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.play.MediaRef
-import com.echinese.core.model.syllabus.StrokeShape
 
 /*
  * P19 的卡片：例句（逐字拼音 + 点击播放）、释义 / 讲解 / 印尼语对比、常见搭配、构成的字 / 部件、
@@ -193,15 +193,28 @@ internal fun PointRelatedCard(title: String, points: List<RelatedPointUi>, onPoi
     }
 }
 
-/** 字的笔顺：田字格 + 逐笔播放；没有笔顺数据（strokes 为空）时整张卡不显示。 */
+/**
+ * 字的书写卡（B-7）：笔顺动画 → 描红 → 默写，三步一屏切换；没有笔顺数据（strokes 为空）时整张卡不显示。
+ * 文案在这里从 LocalStrings 取好，designsystem 的 [HanziWritingBoard] 不写死任何字符串。
+ */
 @Composable
-internal fun PointStrokeOrderCard(strokes: List<StrokeShape>) {
-    if (strokes.isEmpty()) return
+internal fun PointWritingCard(state: PointDetailUiState) {
+    if (state.strokes.isEmpty()) return
     val s = LocalStrings.current
     PointSectionCard(s["practice.points.detail.strokes"]) {
-        StrokeOrderView(
-            strokes = strokes,
-            playLabel = s["practice.points.detail.strokes_play"],
+        HanziWritingBoard(
+            hanzi = state.hanzi,
+            pinyin = state.pinyin,
+            strokes = state.strokes,
+            labels = HanziWritingLabels(
+                order = s["practice.points.detail.strokes.order"],
+                trace = s["practice.points.detail.strokes.trace"],
+                write = s["practice.points.detail.strokes.write"],
+                play = s["practice.points.detail.strokes_play"],
+                traceHint = s["practice.points.detail.strokes.trace_hint"],
+                writeHint = s["practice.points.detail.strokes.write_hint"],
+                clear = s["practice.points.detail.strokes.clear"],
+            ),
             modifier = Modifier.fillMaxWidth(),
         )
     }

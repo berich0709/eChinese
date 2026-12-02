@@ -1,19 +1,33 @@
 package com.echinese.feature.practice.studyroom
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.designsystem.components.shelf.BookFilterUi
 import com.echinese.core.designsystem.components.shelf.BookTabUi
+import com.echinese.core.designsystem.components.text.EText
+import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalExplainLang
 import com.echinese.core.designsystem.i18n.LocalStrings
+import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.slot.BookStatus
 import com.echinese.core.designsystem.slot.BookType
+import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.studyroom.BookSpec
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.syllabus.LevelProfile
+import com.echinese.core.model.syllabus.LevelProfiles
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -36,14 +50,18 @@ import kotlinx.coroutines.launch
 /** 考纲的 id（= StudyRoomConfig.DEFAULT 里的 BookSpec.id）。 */
 internal const val SYLLABUS_BOOK_ID = "syllabus"
 
-/** 页面自己的筛选状态（当前章节）。 */
-internal data class SyllabusFilters(val chapter: SyllabusChapter = SyllabusChapter.Words)
+/** 页面自己的筛选状态（当前章节 + 词汇章节的分组方式）。 */
+internal data class SyllabusFilters(
+    val chapter: SyllabusChapter = SyllabusChapter.Words,
+    val group: SyllabusGroup = SyllabusGroup.Lesson,
+)
 
-/** 考纲的整页状态（不可变）。 */
+/** 考纲的整页状态（不可变）；[rows] 在主题分组时含分组标题行。 */
 internal data class SyllabusBookState(
     val loaded: Boolean = false,
     val level: Int = 0,
     val chapter: SyllabusChapter = SyllabusChapter.Words,
+    val group: SyllabusGroup = SyllabusGroup.Lesson,
     val rows: List<BookRowData> = emptyList(),
     val progress: BookProgress = BookProgress(),
 )
@@ -78,11 +96,8 @@ internal class SyllabusBookModel(
                 loaded = true,
                 level = level,
                 chapter = filter.chapter,
-                rows = if (filter.chapter == SyllabusChapter.Qtypes) {
-                    qtypeRows(qtypes, states, strings, lang)
-                } else {
-                    syllabusRows(points, states, lessons, filter.chapter)
-                },
+                group = filter.group,
+                rows = syllabusRowsFor(points, states, lessons, filter, qtypes, strings, lang),
                 progress = bookProgress(points, states),
             )
         }
@@ -91,18 +106,26 @@ internal class SyllabusBookModel(
     }
 
     fun selectChapter(chapter: SyllabusChapter) {
+        // 切走再切回词汇章节时保留上次的分组方式；只有词汇章节显示分组筛选。
         filters.update { it.copy(chapter = chapter) }
+    }
+
+    /** 词汇章节的分组：按课 / 按主题。 */
+    fun selectGroup(group: SyllabusGroup) {
+        filters.update { it.copy(group = group) }
     }
 
     /** 「练这些」：当前章节的行 → 每行一道可判分的题；题型章节不练。 */
     suspend fun practice(): PracticeTarget? {
-        val chapter = filters.value.chapter
-        if (chapter == SyllabusChapter.Qtypes) return null
+        val filter = filters.value
+        if (filter.chapter == SyllabusChapter.Qtypes) return null
         val level = syllabusLevel(book, studyLevel(repos))
         val points = loadStudyRoomOrNull { repos.syllabus.points(level, null).first() }.orEmpty()
         val states = loadStudyRoomOrNull { repos.study.knowledgeStates().first() }.orEmpty()
-        val rows = syllabusRows(points, states, emptyMap(), chapter)
-        return practiceTargetForPoints(repos, rows.map { it.id })
+        val strings = studyRoomStrings(repos)
+        val lang = repos.settings.settings.value.uiLang
+        val rows = syllabusRowsFor(points, states, emptyMap(), filter, emptyList(), strings, lang)
+        return practiceTargetForPoints(repos, rows.filter { !it.header }.map { it.id })
     }
 }
 
@@ -132,6 +155,7 @@ class SyllabusBook(private val repos: Repositories) : BookType {
             state = state,
             nav = nav,
             onChapter = model::selectChapter,
+            onGroup = model::selectGroup,
             onPractice = {
                 scope.launch {
                     model.practice()?.let { target ->
@@ -150,8 +174,10 @@ internal fun SyllabusBookPage(
     nav: Navigator,
     onChapter: (SyllabusChapter) -> Unit,
     onPractice: () -> Unit,
+    onGroup: (SyllabusGroup) -> Unit = {},
 ) {
     val s = LocalStrings.current
+    val profile = LevelProfiles.of(state.level)
     BookTemplatePage(
         book = book,
         caption = s.format(
@@ -162,7 +188,7 @@ internal fun SyllabusBookPage(
         ),
         progress = if (state.progress.total <= 0) null else state.progress.fraction,
         rows = state.rows,
-        practiceCount = state.rows.size,
+        practiceCount = state.rows.count { !it.header },
         tabs = SyllabusChapter.CHAPTERS.map { chapter ->
             BookTabUi(
                 id = chapter.key,
@@ -170,14 +196,112 @@ internal fun SyllabusBookPage(
                 selected = chapter == state.chapter,
             )
         },
+        filters = if (state.chapter == SyllabusChapter.Words) {
+            SyllabusGroup.GROUPS.map { group ->
+                BookFilterUi(
+                    id = group.key,
+                    label = s["studyroom.syllabus.group.${group.key}"],
+                    selected = group == state.group,
+                )
+            }
+        } else {
+            emptyList()
+        },
         onBack = { nav.back() },
         onPractice = onPractice,
         onPoint = { pointId -> nav.go(Route.PointRoute(pointId)) },
         onTab = { tabId -> SyllabusChapter.CHAPTERS.firstOrNull { it.key == tabId }?.let(onChapter) },
+        onFilter = { groupId -> SyllabusGroup.GROUPS.firstOrNull { it.key == groupId }?.let(onGroup) },
         showPractice = state.chapter != SyllabusChapter.Qtypes,
         emptyText = s["studyroom.syllabus.empty"],
+        headerExtra = profile?.let { levelProfile -> { SyllabusProfileHeader(levelProfile) } },
     )
+}
+
+/**
+ * 考纲书名头下方的级别扉页（sop/21 第 02 节「级别用能力描述」）：
+ * 「约 n 词 · m 个语法点」+ 这一级能做什么（LevelProfiles 的 canDo，按讲解语言显示）。
+ */
+@Composable
+private fun SyllabusProfileHeader(profile: LevelProfile) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    val explain = LocalExplainLang.current
+    val canDo = profile.canDo[explain].trim()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = t.spacing.page, vertical = t.spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
+    ) {
+        EText(
+            text = syllabusProfileLine(profile, s),
+            style = TextStyles.Small,
+            color = t.colors.brandInk,
+            maxLines = 1,
+        )
+        if (canDo.isNotBlank()) {
+            EText(
+                text = canDo,
+                style = TextStyles.Small,
+                color = t.colors.muted,
+                maxLines = 2,
+            )
+        }
+    }
+}
+
+/** 级别扉页的第一行「约 n 词 · m 个语法点」；独立成纯函数方便单测。 */
+internal fun syllabusProfileLine(profile: LevelProfile, strings: Strings): String =
+    strings.format("studyroom.syllabus.profile", profile.words, profile.grammarPoints)
+
+/**
+ * 当前筛选下的行：题型章节用题型行；词汇章节按主题时每组前加标题行（主题名 + 已掌握 / 总数）；
+ * 其余（按课）沿用 B-2 的 [syllabusRows]。
+ */
+private fun syllabusRowsFor(
+    points: List<KnowledgePoint>,
+    states: Map<String, com.echinese.core.model.study.KnowledgeState>,
+    lessons: Map<String, BookLesson>,
+    filter: SyllabusFilters,
+    qtypes: List<KnowledgePoint.QuestionType>,
+    strings: Strings,
+    lang: String,
+): List<BookRowData> = when {
+    filter.chapter == SyllabusChapter.Qtypes -> qtypeRows(qtypes, states, strings, lang)
+    filter.chapter == SyllabusChapter.Words && filter.group == SyllabusGroup.Topic ->
+        wordTopicRows(points, states, lessons, strings, lang)
+
+    else -> syllabusRows(points, states, lessons, filter.chapter)
+}
+
+/** 词汇按主题分组：每组一行标题（主题名 + 已掌握 / 总数），再是组内词行。 */
+private fun wordTopicRows(
+    points: List<KnowledgePoint>,
+    states: Map<String, com.echinese.core.model.study.KnowledgeState>,
+    lessons: Map<String, BookLesson>,
+    strings: Strings,
+    lang: String,
+): List<BookRowData> {
+    val words = points.filterIsInstance<KnowledgePoint.Word>()
+    val topics = points.filterIsInstance<KnowledgePoint.Topic>()
+    return topicGroups(words, states, topics, lessons).flatMap { group ->
+        val title = group.topicId
+            ?.let { topicId -> topics.firstOrNull { it.id == topicId }?.title?.get(lang) }
+            ?.takeIf { it.isNotBlank() }
+            ?: strings["studyroom.syllabus.topic.other"]
+        val header = BookRowData(
+            id = "topic:${group.topicId ?: GROUP_OTHER}",
+            hanzi = title,
+            meta = strings.format("studyroom.syllabus.topic_progress", group.mastered, group.total),
+            header = true,
+        )
+        listOf(header) + group.rows
+    }
 }
 
 /** 章节的文案键（单测用）。 */
 internal fun syllabusChapterLabelKey(chapter: SyllabusChapter): String = "studyroom.syllabus.chapter.${chapter.key}"
+
+/** 词汇分组方式的文案键（单测用）。 */
+internal fun syllabusGroupLabelKey(group: SyllabusGroup): String = "studyroom.syllabus.group.${group.key}"

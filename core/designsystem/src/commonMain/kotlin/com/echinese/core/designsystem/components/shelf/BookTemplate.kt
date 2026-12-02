@@ -121,8 +121,9 @@ data class BookPageUi(
  * 行尾的次要动作 [onRowAction]（[BookRowUi.action]）、底部按钮 [onPractice]；取数和导航由板块的实现负责。
  * [backLabel] 是返回位置的名字（原型「‹ 书房」）。
  *
- * [headerExtra] 是书名头下方的通栏槽位（模考书的「预计 n / 300 ›」）；[search] 是搜索框槽位（词典）；
+ * [headerExtra] 是书名头下方的通栏槽位（模考书的「预计 n / 300 ›」、考纲的级别扉页）；[search] 是搜索框槽位（词典）；
  * [body] 不为 null 时替代默认的列表（拼音表、汉字表）；[showPractice] 为 false 时不画底部「练这些」。
+ * [onRowExpand] 是行尾「展开 / 收起」的回调；[rowExtra] 是行展开后在行下方渲染的槽位（B-7 的 AI 讲错题）。
  * 这些参数都可选，已有的书不受影响。
  */
 @Composable
@@ -140,6 +141,8 @@ fun BookTemplate(
     body: (@Composable () -> Unit)? = null,
     showPractice: Boolean = true,
     onRowAction: (String) -> Unit = {},
+    onRowExpand: (String) -> Unit = {},
+    rowExtra: (@Composable (String) -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     Column(
@@ -173,15 +176,18 @@ fun BookTemplate(
                 contentPadding = PaddingValues(bottom = t.spacing.sm),
             ) {
                 itemsIndexed(page.rows, key = { _, row -> row.id }) { index, row ->
+                    val previous = page.rows.getOrNull(index - 1)
                     Column(Modifier.fillMaxWidth()) {
-                        if (index > 0) {
+                        if (index > 0 && !row.header && previous?.header == false) {
                             Box(Modifier.fillMaxWidth().height(RowDividerHeight).background(t.colors.line))
                         }
                         BookRowItem(
                             row = row,
                             onClick = { onRow(row.id) },
                             onAction = { onRowAction(it) },
+                            onExpand = { onRowExpand(it) },
                         )
+                        if (row.expanded && rowExtra != null) rowExtra(row.id)
                     }
                 }
             }

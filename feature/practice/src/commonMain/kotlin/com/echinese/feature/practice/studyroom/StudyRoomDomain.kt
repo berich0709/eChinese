@@ -1,6 +1,7 @@
 package com.echinese.feature.practice.studyroom
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.shelf.CoverTone
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.LocalizedText
@@ -167,8 +168,17 @@ internal data class BookRowData(
     val mastery: Double = 0.0,
     val mastered: Boolean = false,
     val meta: String? = null,
-    /** 行尾小标签的文案键（词典里同形的字 / 词）；为 null 不显示。 */
+    /** 行尾小标签的文案键（词典里同形的字 / 词、错题本的待复习 / 已复习）；为 null 不显示。 */
     val tagKey: String? = null,
+    /** 行尾小标签的语义色；默认灰。 */
+    val tagTone: ChipTone = ChipTone.Grey,
+    /** 分组标题行（B-7 的错题本按课 / 按题型、考纲按主题）：[hanzi] 是标题，[meta] 是右侧计数。 */
+    val header: Boolean = false,
+    /** 行尾「展开 / 收起」胶囊；B-7 的错题本行展开后放 AI 插槽。 */
+    val expandable: Boolean = false,
+    val expanded: Boolean = false,
+    /** 宽行（训练书 / 错题本）：主标题占整行，说明文字折在下面，给行尾的标签留出宽度。 */
+    val wide: Boolean = false,
 ) {
     /** 薄弱：还没掌握且低于薄弱线（原型里实心点用朱红）。 */
     val weak: Boolean get() = !mastered && mastery < WEAK_LIMIT

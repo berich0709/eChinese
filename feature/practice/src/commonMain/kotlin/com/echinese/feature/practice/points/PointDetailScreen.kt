@@ -143,7 +143,7 @@ private fun PointBody(
         }
         if (state.char) {
             if (state.strokes.isNotEmpty()) {
-                item(key = "strokes") { PointStrokeOrderCard(state.strokes) }
+                item(key = "strokes") { PointWritingCard(state) }
             }
             if (state.readLevel != null || state.writeLevel != null) {
                 item(key = "levels") { PointCharLevelCard(state) }

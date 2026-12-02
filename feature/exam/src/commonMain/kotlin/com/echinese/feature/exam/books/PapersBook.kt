@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -39,6 +41,8 @@ import com.echinese.feature.exam.prep.formatScore
 import com.echinese.feature.exam.prep.loadOrNull
 import com.echinese.feature.exam.prep.mockRows
 import com.echinese.feature.exam.prep.showReport
+import com.echinese.feature.exam.run.PaperModeSheet
+import com.echinese.feature.exam.run.paperRoute
 import kotlinx.coroutines.flow.first
 
 /*
@@ -129,10 +133,14 @@ private fun paperRow(paper: MockPaperUi, strings: Strings): BookRowUi = BookRowU
     action = if (showReport(paper)) strings["exam.prep.mock_report"] else null,
 )
 
-/** 模考书的页面：书的统一模板 + 书名头下的预计分数入口；点行开卷，行尾「报告」看成绩。 */
+/**
+ * 模考书的页面：书的统一模板 + 书名头下的预计分数入口；点行先选模式（练习 / 正式），行尾「报告」看成绩。
+ */
 @Composable
 internal fun PapersBookPage(book: BookSpec, state: PapersBookUiState, nav: Navigator) {
     val s = LocalStrings.current
+    // 点开的试卷 id；非 null 时显示模式选择面板。
+    var pickingPaperId by remember(book.id) { mutableStateOf<String?>(null) }
     val guide: (@Composable () -> Unit)? = if (state.goalMissing) {
         { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PrepGoalGuide(Modifier, nav) } }
     } else {
@@ -143,17 +151,31 @@ internal fun PapersBookPage(book: BookSpec, state: PapersBookUiState, nav: Navig
     } else {
         null
     }
-    BookTemplate(
-        page = papersBookPage(book, state, s),
-        backLabel = s["exam.books.back"],
-        onBack = nav::back,
-        onPractice = {},
-        onRow = { paperId -> nav.go(Route.PaperRoute(paperId)) },
-        headerExtra = scoreEntry,
-        body = guide,
-        showPractice = false,
-        onRowAction = { paperId -> nav.go(Route.PaperReportRoute(paperId)) },
-    )
+    Box(Modifier.fillMaxSize()) {
+        BookTemplate(
+            page = papersBookPage(book, state, s),
+            backLabel = s["exam.books.back"],
+            onBack = nav::back,
+            onPractice = {},
+            onRow = { paperId -> pickingPaperId = paperId },
+            headerExtra = scoreEntry,
+            body = guide,
+            showPractice = false,
+            onRowAction = { paperId -> nav.go(Route.PaperReportRoute(paperId)) },
+        )
+        val pickedId = pickingPaperId
+        if (pickedId != null) {
+            val paperTitle = state.papers.firstOrNull { it.id == pickedId }?.title?.get(s.lang).orEmpty()
+            PaperModeSheet(
+                paperTitle = paperTitle,
+                onPick = { mode ->
+                    pickingPaperId = null
+                    nav.go(paperRoute(pickedId, mode))
+                },
+                onDismiss = { pickingPaperId = null },
+            )
+        }
+    }
 }
 
 /** 书名头下的「预计 142 / 300 ›」一行：整行可点，右侧一个单色箭头。 */

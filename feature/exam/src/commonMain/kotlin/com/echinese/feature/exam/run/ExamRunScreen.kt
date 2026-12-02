@@ -95,6 +95,8 @@ internal fun ExamRunScreen(
                 state = state,
                 lang = s.lang,
                 onClose = onClose,
+                onPause = { session.pause() },
+                onResume = { session.resume() },
                 onSection = { index ->
                     val target = firstPositionOfSection(paper, index)
                     if (target != null) session.go(target)
@@ -118,10 +120,12 @@ internal fun ExamRunScreen(
                         host = host,
                         catalog = catalog,
                         session = session,
+                        practice = state.practice,
                         flagged = item.id in state.flagged,
                         onToggleFlag = { session.toggleFlag(item.id) },
                     )
                 }
+                if (state.timer.paused) ExamPausedOverlay(onResume = { session.resume() })
             }
             ExamRunFooter(
                 paper = paper,
@@ -147,6 +151,8 @@ private fun ExamRunHeader(
     state: ExamState,
     lang: LangCode,
     onClose: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
     onSection: (Int) -> Unit,
 ) {
     val t = LocalTokens.current
@@ -167,6 +173,14 @@ private fun ExamRunHeader(
                     color = t.colors.ink,
                     maxLines = 1,
                 )
+                // 练习模式可暂停；正式模式不显示暂停按钮（计时不停）。
+                if (state.practice && hasCountdown(timer)) {
+                    ExamPauseChip(
+                        paused = timer.paused,
+                        onPause = onPause,
+                        onResume = onResume,
+                    )
+                }
                 if (hasCountdown(timer)) ExamTimerPill(timer.remaining)
             }
             Row(
@@ -189,25 +203,6 @@ private fun ExamRunHeader(
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.colors.line))
-    }
-}
-
-@Composable
-private fun ExamTimerPill(remainingSec: Int) {
-    val t = LocalTokens.current
-    val warn = isLastMinute(remainingSec)
-    val background = if (warn) t.colors.badBg else t.colors.examSoft
-    val content = if (warn) t.colors.badDark else t.colors.exam2
-    Row(
-        Modifier
-            .clip(RoundedCornerShape(t.radii.sm))
-            .background(background)
-            .padding(horizontal = t.spacing.md, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        EIcon(EIcons.Clock, content, size = 18.dp)
-        EText(formatCountdown(remainingSec), style = TextStyles.Title, color = content, maxLines = 1)
     }
 }
 
@@ -249,11 +244,13 @@ private fun ExamRunBody(
     host: ExamHost,
     catalog: StepCatalog,
     session: ExamSession,
+    practice: Boolean,
     flagged: Boolean,
     onToggleFlag: () -> Unit,
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
+    val explainLang = LocalExplainLang.current
     Column(
         Modifier
             .fillMaxSize()
@@ -330,6 +327,8 @@ private fun ExamRunBody(
                 onSkip = {},
             )
         }
+        // 练习模式：交卷前可以展开本题解析当提示；正式模式不渲染。
+        if (practice) ExamHintToggle(item.explanation?.get(explainLang))
     }
 }
 

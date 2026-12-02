@@ -19,7 +19,8 @@ import com.echinese.core.model.studyroom.BookSpec
 
 /**
  * 书页的公共壳：把算好的数据交给 [BookTemplate]，返回按钮的名字取自文案表。
- * [onPoint] 是点列表行的回调（去考点详情），[onTab] / [onFilter] 是章节与筛选。
+ * [onPoint] 是点列表行的回调（去考点详情），[onTab] / [onFilter] 是章节与筛选，
+ * [onExpand] / [rowExtra] 是列表行的展开动作与展开后的内容（B-7 的错题本 AI 插槽）。
  * [search] / [body] / [showPractice] 透传给模板：词典加搜索框，拼音表、汉字表用自定义主体并隐藏底栏。
  */
 @Composable
@@ -36,6 +37,9 @@ internal fun BookTemplatePage(
     filters: List<BookFilterUi> = emptyList(),
     onTab: (String) -> Unit = {},
     onFilter: (String) -> Unit = {},
+    onExpand: (String) -> Unit = {},
+    rowExtra: (@Composable (String) -> Unit)? = null,
+    headerExtra: (@Composable () -> Unit)? = null,
     search: (@Composable () -> Unit)? = null,
     body: (@Composable () -> Unit)? = null,
     showPractice: Boolean = true,
@@ -62,6 +66,9 @@ internal fun BookTemplatePage(
         search = search,
         body = body,
         showPractice = showPractice,
+        onRowExpand = onExpand,
+        rowExtra = rowExtra,
+        headerExtra = headerExtra,
     )
 }
 
@@ -102,8 +109,17 @@ internal fun bookPageUi(
                         .joinToString(META_SEPARATOR),
                     note = lessonNote(row, s),
                     tag = row.tagKey?.let { s[it] },
+                    tagTone = row.tagTone,
                     mastery = row.mastery.toFloat(),
                     weak = row.weak,
+                    header = row.header,
+                    wide = row.wide,
+                    expandLabel = when {
+                        row.expanded -> s["studyroom.book.collapse"]
+                        row.expandable -> s["studyroom.book.expand"]
+                        else -> null
+                    },
+                    expanded = row.expanded,
                 )
             },
             emptyText = emptyText ?: s["studyroom.book.empty"],

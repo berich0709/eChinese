@@ -67,16 +67,37 @@ internal fun studyRoomWord(
     pinyin: String,
     meaning: String,
     level: Int = 3,
+    topics: List<String> = emptyList(),
 ): KnowledgePoint.Word = KnowledgePoint.Word(
     id = id,
     level = level,
     hanzi = hanzi,
     pinyin = pinyin,
     meaning = studyRoomText(meaning),
+    topicIds = topics,
 )
 
 internal fun studyRoomChar(id: String, char: String, pinyin: List<String>, level: Int = 3): KnowledgePoint.Char =
     KnowledgePoint.Char(id = id, level = level, char = char, pinyin = pinyin)
+
+internal fun studyRoomTopic(id: String, idTitle: String, zhTitle: String): KnowledgePoint.Topic =
+    KnowledgePoint.Topic(id = id, level = 3, title = studyRoomText(idTitle, zh = zhTitle))
+
+internal fun studyRoomQtype(id: String, part: String, name: String, count: Int = 5): KnowledgePoint.QuestionType =
+    KnowledgePoint.QuestionType(
+        id = id,
+        level = 3,
+        part = part,
+        name = studyRoomText(name),
+        questionCount = count,
+    )
+
+/** 错题本「按题型」分组用的题型（听力 / 阅读 / 书写）。 */
+internal fun studyRoomQtypes(): List<KnowledgePoint.QuestionType> = listOf(
+    studyRoomQtype("Q-3-L1", "listening", "Mendengarkan"),
+    studyRoomQtype("Q-3-R1", "reading", "Membaca"),
+    studyRoomQtype("Q-3-W1", "writing", "Menulis"),
+)
 
 internal fun studyRoomGrammar(id: String, pattern: String, title: String): KnowledgePoint.Grammar =
     KnowledgePoint.Grammar(
@@ -94,15 +115,17 @@ internal fun studyRoomGrammar(id: String, pattern: String, title: String): Knowl
 internal fun studyRoomPoints(): List<KnowledgePoint> = listOf(
     studyRoomWord("W-1", "菜", "cài", "sayur"),
     studyRoomWord("W-2", "点菜", "diǎncài", "memesan"),
-    studyRoomWord("W-3", "辣", "là", "pedas"),
-    studyRoomWord("W-4", "便宜", "piányi", "murah"),
-    studyRoomWord("W-5", "结账", "jiézhàng", "membayar"),
+    studyRoomWord("W-3", "辣", "là", "pedas", topics = listOf("T-3-饮食")),
+    studyRoomWord("W-4", "便宜", "piányi", "murah", topics = listOf("T-3-购物")),
+    studyRoomWord("W-5", "结账", "jiézhàng", "membayar", topics = listOf("T-3-购物")),
     studyRoomWord("W-6", "菜单", "càidān", "menu", level = 2),
     studyRoomWord("W-7", "服务员", "fúwùyuán", "pelayan", level = 2),
     studyRoomWord("W-8", "多少钱", "duōshao qián", "berapa harganya", level = 1),
     studyRoomWord("W-9", "你好", "nǐ hǎo", "halo", level = 1),
     studyRoomChar("C-1", "菜", listOf("cài")),
     studyRoomGrammar("G-1", "因为……所以……", "Sebab dan akibat"),
+    studyRoomTopic("T-3-饮食", "Makan", "吃饭"),
+    studyRoomTopic("T-3-购物", "Belanja", "购物"),
 )
 
 /** 掌握状态：reps > 0 的八个词（W-9 没有作答）+ 字 + 语法；错题三个（W-2 / W-3 / G-1）。 */
@@ -142,6 +165,19 @@ internal fun studyRoomStates(): Map<String, KnowledgeState> = mapOf(
     ),
 )
 
+/**
+ * 错题本「已复习」状态：在 [studyRoomStates] 上把「菜」补成最近答错、已经掌握（mastery 0.85）。
+ * 用于 B-7 的两种状态与分组截图，不影响 B-1 的错题本基线数据。
+ */
+internal fun studyRoomReviewedStates(): Map<String, KnowledgeState> {
+    val base = studyRoomStates()
+    val reviewed = base.getValue("W-1").copy(
+        lastWrongItemId = "Q-1",
+        updatedAt = STUDYROOM_NOW - 10_000,
+    )
+    return base + ("W-1" to reviewed)
+}
+
 /** 大纲：HSK 3 两个单元五课；每课的 newPointIds 决定「第 n 课学过 / 会学」。 */
 internal fun studyRoomOutline(): CourseOutline = CourseOutline(
     id = "hsk3",
@@ -175,10 +211,11 @@ internal fun studyRoomProgress(): List<LessonProgress> = listOf(
 )
 
 /** 可判分的题：主考点 [pointId]、题 [itemId]。 */
-internal fun studyRoomItem(itemId: String, pointId: String): Item = Item(
+internal fun studyRoomItem(itemId: String, pointId: String, qtypeId: String? = null): Item = Item(
     id = itemId,
     type = "single_choice",
     primaryPointId = pointId,
+    qtypeId = qtypeId,
     scoring = ScoringSpec(rule = "single"),
 )
 
@@ -193,14 +230,39 @@ internal fun studyRoomShowItem(itemId: String, pointId: String): Item = Item(
 internal fun studyRoomLessons(): Map<String, CourseLesson> = mapOf(
     "L-3-01" to CourseLesson(
         id = "L-3-01",
-        sections = listOf(LessonSection(kind = "words", items = listOf(studyRoomShowItem("Q-show", "W-1"), studyRoomItem("Q-1", "W-1")))),
+        sections = listOf(
+            LessonSection(
+                kind = "words",
+                items = listOf(
+                    studyRoomShowItem("Q-show", "W-1"),
+                    studyRoomItem("Q-1", "W-1", qtypeId = "Q-3-L1"),
+                ),
+            ),
+        ),
     ),
-    "L-3-02" to CourseLesson(id = "L-3-02", sections = listOf(LessonSection(kind = "words", items = listOf(studyRoomItem("Q-2", "W-2"))))),
-    "L-3-03" to CourseLesson(id = "L-3-03", sections = listOf(LessonSection(kind = "words", items = listOf(studyRoomItem("Q-3", "W-3"))))),
-    "L-3-04" to CourseLesson(id = "L-3-04", sections = listOf(LessonSection(kind = "words", items = listOf(studyRoomItem("Q-4", "W-4"))))),
+    "L-3-02" to CourseLesson(
+        id = "L-3-02",
+        sections = listOf(LessonSection(kind = "words", items = listOf(studyRoomItem("Q-2", "W-2", qtypeId = "Q-3-L1")))),
+    ),
+    "L-3-03" to CourseLesson(
+        id = "L-3-03",
+        sections = listOf(LessonSection(kind = "words", items = listOf(studyRoomItem("Q-3", "W-3", qtypeId = "Q-3-R1")))),
+    ),
+    "L-3-04" to CourseLesson(
+        id = "L-3-04",
+        sections = listOf(LessonSection(kind = "words", items = listOf(studyRoomItem("Q-4", "W-4", qtypeId = "Q-3-R1")))),
+    ),
     "L-3-05" to CourseLesson(
         id = "L-3-05",
-        sections = listOf(LessonSection(kind = "grammar", items = listOf(studyRoomItem("Q-G1", "G-1"), studyRoomItem("Q-C1", "C-1")))),
+        sections = listOf(
+            LessonSection(
+                kind = "grammar",
+                items = listOf(
+                    studyRoomItem("Q-G1", "G-1", qtypeId = "Q-3-W1"),
+                    studyRoomItem("Q-C1", "C-1", qtypeId = "Q-3-W1"),
+                ),
+            ),
+        ),
     ),
 )
 
@@ -228,6 +290,7 @@ internal fun studyRoomRepositories(
     goal: Goal? = Goal(level = 3, purposes = listOf(Purpose.EXAM)),
     points: List<KnowledgePoint> = studyRoomPoints(),
     states: Map<String, KnowledgeState> = studyRoomStates(),
+    qtypes: List<KnowledgePoint.QuestionType> = emptyList(),
     favorites: Set<String> = setOf("W-1", "C-1", "G-1"),
     outline: CourseOutline? = studyRoomOutline(),
     lessons: Map<String, CourseLesson> = studyRoomLessons(),
@@ -240,7 +303,7 @@ internal fun studyRoomRepositories(
     statesError: Throwable? = null,
     score: ScoreEstimate? = null,
 ): Repositories = Repositories(
-    syllabus = FakeStudyRoomSyllabus(points),
+    syllabus = FakeStudyRoomSyllabus(points, qtypes),
     courses = FakeStudyRoomCourses(course, outline, lessons),
     study = FakeStudyRoomStudy(MutableStateFlow(goal), states, favorites, progress, score, statesError),
     speech = FakeStudyRoomSpeech,
@@ -253,7 +316,10 @@ internal fun studyRoomRepositories(
     },
 )
 
-private class FakeStudyRoomSyllabus(private val all: List<KnowledgePoint>) : SyllabusRepository {
+private class FakeStudyRoomSyllabus(
+    private val all: List<KnowledgePoint>,
+    private val qtypes: List<KnowledgePoint.QuestionType> = emptyList(),
+) : SyllabusRepository {
     override suspend fun levels(): List<SyllabusLevel> = emptyList()
 
     override fun points(level: Int, kind: String?): Flow<List<KnowledgePoint>> =
@@ -264,7 +330,8 @@ private class FakeStudyRoomSyllabus(private val all: List<KnowledgePoint>) : Syl
     override suspend fun pointsByIds(ids: List<String>): List<KnowledgePoint> =
         ids.mapNotNull { id -> all.firstOrNull { it.id == id } }
 
-    override suspend fun questionTypes(level: Int): List<KnowledgePoint.QuestionType> = emptyList()
+    override suspend fun questionTypes(level: Int): List<KnowledgePoint.QuestionType> =
+        qtypes.filter { it.level == level }
 }
 
 private class FakeStudyRoomCourses(
