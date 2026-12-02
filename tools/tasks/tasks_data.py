@@ -2037,7 +2037,7 @@ t(id="AU-1", ms="M18", title="网络层与 HttpAuthApi：Cookie 凭证、可信 
        "响应映射：sign-in / sign-up 的 user → Session(userId = user.id, displayName = user.name, email = user.email, accessToken = 「名=值」)；get-session 的 session.expiresAt（ISO 8601）→ expiresAtMs，返回 null 表示失效；deletion-request 返回 dueAt",
        "错误映射：/v1/auth/* 的 {code,message}：INVALID_EMAIL_OR_PASSWORD → InvalidCredentials；USER_ALREADY_EXISTS / USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL → EmailTaken；PASSWORD_TOO_SHORT / PASSWORD_TOO_LONG → WeakPassword；INVALID_EMAIL → InvalidEmail；其余 → Server(code)。Problem Details 的 code：invalid_current_password → WrongCurrentPassword；unauthenticated / account_disabled → Unauthenticated；HTTP 429 → TooFrequent；IO 异常 / 超时 → Network",
        "日志：不打印 Cookie、密码、邮箱全文"],
-  reqs=["net/ApiClient.kt、net/HttpAuthApi.kt（及需要的 DTO）", "MockEngine 单测：注册 / 登录成功取 Cookie、续期返回 null、带 Cookie 与 Origin、每种错误映射、网络异常"],
+  reqs=["net/ApiClient.kt、net/HttpAuthApi.kt（及需要的 DTO）", "MockEngine 单测：sign-up / sign-in 成功取 Cookie、续期返回 null、带 Cookie 与 Origin、每种错误映射、网络异常"],
   extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/net/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/net/**"],
   accept=["./ci.sh 六项 0"])
 

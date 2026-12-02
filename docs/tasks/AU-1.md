@@ -34,7 +34,7 @@
 ## 要求
 
 1. net/ApiClient.kt、net/HttpAuthApi.kt（及需要的 DTO）
-2. MockEngine 单测：注册 / 登录成功取 Cookie、续期返回 null、带 Cookie 与 Origin、每种错误映射、网络异常
+2. MockEngine 单测：sign-up / sign-in 成功取 Cookie、续期返回 null、带 Cookie 与 Origin、每种错误映射、网络异常
 
 ## 验收标准
 
