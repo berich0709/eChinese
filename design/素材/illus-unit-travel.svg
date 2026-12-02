@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+  <!-- 单元插画「出行」：远山三层晕染、高铁过桥、水波。朱红只在太阳一处 -->
+  <circle cx="246" cy="48" r="16" fill="#B3372B"/>
+  <path d="M0 104 40 70l26 18 40-40 46 42 30-20 52 34 34-24 52 30v70H0z" fill="#C9D8CE"/>
+  <path d="M0 120 56 92l40 22 54-36 48 34 40-18 82 30v56H0z" fill="#8FAE9C" opacity=".85"/>
+  <path d="M0 136c40-10 80-14 120-8s100 2 200-4v56H0z" fill="#1F5D45" opacity=".9"/>
+  <path d="M0 150h320v30H0z" fill="#E6DCC6"/>
+  <g fill="none" stroke="#1C2320" stroke-width="1.5" stroke-linecap="round" opacity=".35">
+    <path d="M24 164c8-4 16-4 24 0s16 4 24 0"/><path d="M120 170c8-4 16-4 24 0s16 4 24 0"/><path d="M226 164c8-4 16-4 24 0s16 4 24 0"/>
+  </g>
+  <path d="M12 140h296" stroke="#1C2320" stroke-width="2.5" stroke-linecap="round"/>
+  <g fill="none" stroke="#1C2320" stroke-width="1.75"><path d="M60 140v12a20 20 0 0 0 40 0v-12"/><path d="M140 140v12a20 20 0 0 0 40 0v-12"/><path d="M220 140v12a20 20 0 0 0 40 0v-12"/></g>
+  <path d="M70 136V118c0-6 4-10 10-10h128c22 0 40 12 48 28z" fill="#FCFAF5" stroke="#1C2320" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M74 122h170" stroke="#1F5D45" stroke-width="5"/>
+  <g fill="#1C2320" opacity=".8"><rect x="86" y="114" width="14" height="6" rx="1.5"/><rect x="108" y="114" width="14" height="6" rx="1.5"/><rect x="130" y="114" width="14" height="6" rx="1.5"/><rect x="152" y="114" width="14" height="6" rx="1.5"/><rect x="174" y="114" width="14" height="6" rx="1.5"/></g>
+  <path d="M212 113c12 0 22 4 28 11h-28z" fill="#1C2320" opacity=".8"/>
+  <g fill="none" stroke="#1C2320" stroke-width="1.5" stroke-linecap="round" opacity=".55"><path d="M96 46l6 4 6-4"/><path d="M114 38l5 3 5-3"/></g>
+</svg>

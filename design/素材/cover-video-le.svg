@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+  <!-- 内容封面示例（语法视频）：「大字 + 纹样 + 朱红播放钮」模板。字由模板渲染，编辑只填字、色、纹样 -->
+  <defs><pattern id="h" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M2 22V2h20v16H6V6h12v8h-8v-4h4" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="1.5"/></pattern></defs>
+  <rect width="320" height="180" fill="#2A5E49"/>
+  <rect width="320" height="180" fill="url(#h)"/>
+  <rect x="150" y="0" width="170" height="180" fill="#1C2320" opacity=".18"/>
+  <text x="236" y="146" text-anchor="middle" font-family="'Noto Serif SC','Songti SC',serif" font-weight="900" font-size="140" fill="#FBF7EE" opacity=".95">了</text>
+  <text x="24" y="44" font-family="Nunito,'PingFang SC',sans-serif" font-weight="700" font-size="13" fill="#FBF7EE" opacity=".8" letter-spacing="1">HSK 3 · TATA BAHASA</text>
+  <text x="24" y="78" font-family="'Noto Serif SC','Songti SC',serif" font-weight="600" font-size="22" fill="#FBF7EE">什么时候用</text>
+  <circle cx="44" cy="136" r="20" fill="#B3372B"/>
+  <path d="M39 126v20l16-10z" fill="#FBF7EE"/>
+</svg>

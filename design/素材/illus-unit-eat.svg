@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+  <!-- 单元插画「吃饭」：碗、筷子、茶杯、辣椒。墨线 + 平涂，朱红只用在辣椒一处 -->
+  <circle cx="236" cy="70" r="50" fill="#E6DCC6"/>
+  <ellipse cx="160" cy="160" rx="138" ry="9" fill="#C9D8CE"/>
+  <path d="M14 160 H306" stroke="#1C2320" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+  <g fill="none" stroke="#1C2320" stroke-width="2" stroke-linecap="round" opacity=".32">
+    <path d="M138 62c-6-8 6-14 0-22s6-14 0-22"/>
+    <path d="M160 54c-6-8 6-14 0-22s6-14 0-22"/>
+    <path d="M182 62c-6-8 6-14 0-22"/>
+  </g>
+  <path d="M104 100c4-15 18-23 32-19 6-12 26-16 36-6 12-6 32 0 36 14 6 2 10 7 8 11z" fill="#FCFAF5" stroke="#1C2320" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M98 100c0 36 30 58 62 58s62-22 62-58z" fill="#8FAE9C" stroke="#1C2320" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M108 118c26 10 78 10 104 0" fill="none" stroke="#1F5D45" stroke-width="2.5" stroke-linecap="round"/>
+  <g fill="#1F5D45"><rect x="128" y="128" width="6" height="6" rx="1"/><rect x="157" y="131" width="6" height="6" rx="1"/><rect x="186" y="128" width="6" height="6" rx="1"/></g>
+  <path d="M141 157h38l-4 9h-30z" fill="#8FAE9C" stroke="#1C2320" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M96 100h128" stroke="#1C2320" stroke-width="1.75" stroke-linecap="round"/>
+  <path d="M190 95 292 40" stroke="#A47C34" stroke-width="5" stroke-linecap="round"/>
+  <path d="M196 99 296 52" stroke="#A47C34" stroke-width="5" stroke-linecap="round"/>
+  <path d="M190 95 292 40M196 99 296 52" stroke="#1C2320" stroke-width="1" stroke-linecap="round" opacity=".5"/>
+  <path d="M32 116h44l-6 34c-1 7-30 7-32 0z" fill="#FCFAF5" stroke="#1C2320" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M34 124h40" stroke="#1F5D45" stroke-width="2" stroke-linecap="round"/>
+  <path d="M43 103c-4-5 4-8 0-13M57 103c-4-5 4-8 0-13" fill="none" stroke="#1C2320" stroke-width="1.5" stroke-linecap="round" opacity=".3"/>
+  <path d="M236 150c14 4 34 2 46-12 4-4 8-2 6 2-8 16-30 24-52 16z" fill="#B3372B" stroke="#1C2320" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M283 137c1-6 7-9 12-7" fill="none" stroke="#1F5D45" stroke-width="3" stroke-linecap="round"/>
+</svg>

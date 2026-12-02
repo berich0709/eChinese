@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 148" width="108" height="148">
+  <!-- 书封面示例（线装书样式）：底色 coverRed + 冰裂纹 + 右侧装订线 + 左上竖排题签 + 金色书签。实际组件：底色 / 纹样 / 题签文字都是参数 -->
+  <defs>
+    <pattern id="p" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M0 14 18 8l12 10 18-6M18 8 14 0M30 18l-4 14 22 4M26 32 10 30 0 40M10 30 6 14 0 14M48 36l-6 12M26 32l4 16" fill="none" stroke="#fff" stroke-opacity=".15" stroke-width="1.2"/></pattern>
+  </defs>
+  <rect x="0" y="0" width="108" height="148" rx="3" fill="#9A3B30"/>
+  <rect x="0" y="0" width="108" height="148" rx="3" fill="url(#p)"/>
+  <rect x="92" y="0" width="16" height="148" fill="#000" opacity=".12"/>
+  <g stroke="#FBF7EE" stroke-opacity=".55" stroke-width="1.2"><path d="M92 18h16M92 52h16M92 96h16M92 130h16"/></g>
+  <rect x="12" y="12" width="26" height="80" rx="1.5" fill="#FBF7EE"/>
+  <rect x="15" y="15" width="20" height="74" fill="none" stroke="#9A3B30" stroke-opacity=".5" stroke-width=".8"/>
+  <text x="25" y="38" text-anchor="middle" font-family="'Noto Serif SC','Songti SC',serif" font-weight="600" font-size="15" fill="#1C2320">错</text>
+  <text x="25" y="57" text-anchor="middle" font-family="'Noto Serif SC','Songti SC',serif" font-weight="600" font-size="15" fill="#1C2320">题</text>
+  <text x="25" y="76" text-anchor="middle" font-family="'Noto Serif SC','Songti SC',serif" font-weight="600" font-size="15" fill="#1C2320">本</text>
+  <path d="M72 0h10v30l-5-5-5 5z" fill="#A8823A"/>
+</svg>

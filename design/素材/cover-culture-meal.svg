@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+  <!-- 内容封面示例（文化）：赭色底 + 云纹 + 单元插画局部。插画复用 illus-unit-eat 的碗和筷子 -->
+  <defs><pattern id="y" width="40" height="24" patternUnits="userSpaceOnUse"><path d="M2 18c0-5 6-6 8-2 0-6 9-7 10 0 2-3 7-2 7 2M22 8c0-4 5-5 7-2 1-4 8-4 8 1" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.4" stroke-linecap="round"/></pattern></defs>
+  <rect width="320" height="180" fill="#94733A"/>
+  <rect width="320" height="180" fill="url(#y)"/>
+  <circle cx="236" cy="96" r="62" fill="#FBF7EE" opacity=".16"/>
+  <g transform="translate(150 20) scale(.62)">
+    <path d="M104 100c4-15 18-23 32-19 6-12 26-16 36-6 12-6 32 0 36 14 6 2 10 7 8 11z" fill="#FCFAF5" stroke="#1C2320" stroke-width="2.4"/>
+    <path d="M98 100c0 36 30 58 62 58s62-22 62-58z" fill="#8FAE9C" stroke="#1C2320" stroke-width="2.4"/>
+    <path d="M108 118c26 10 78 10 104 0" fill="none" stroke="#1F5D45" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M141 157h38l-4 9h-30z" fill="#8FAE9C" stroke="#1C2320" stroke-width="2.4"/>
+    <path d="M96 100h128" stroke="#1C2320" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M190 95 292 40M196 99 296 52" stroke="#1C2320" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <text x="24" y="44" font-family="Nunito,'PingFang SC',sans-serif" font-weight="700" font-size="13" fill="#FBF7EE" opacity=".85" letter-spacing="1">BUDAYA · 3 MENIT</text>
+  <text x="24" y="80" font-family="'Noto Serif SC','Songti SC',serif" font-weight="600" font-size="24" fill="#FBF7EE">吃饭的</text>
+  <text x="24" y="112" font-family="'Noto Serif SC','Songti SC',serif" font-weight="600" font-size="24" fill="#FBF7EE">5 个规矩</text>
+</svg>

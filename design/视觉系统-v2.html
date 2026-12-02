@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>纸墨视觉系统 v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'ECSerif';font-weight:600;src:url('../androidApp/src/main/res/font/noto_serif_sc_semibold.otf')}
+@font-face{font-family:'ECSerif';font-weight:900;src:url('../androidApp/src/main/res/font/noto_serif_sc_black.otf')}
+@font-face{font-family:'ECSans';font-weight:500;src:url('../androidApp/src/main/res/font/nunito_500.ttf')}
+@font-face{font-family:'ECSans';font-weight:600;src:url('../androidApp/src/main/res/font/nunito_600.ttf')}
+@font-face{font-family:'ECSans';font-weight:700;src:url('../androidApp/src/main/res/font/nunito_700.ttf')}
+@font-face{font-family:'ECSans';font-weight:800;src:url('../androidApp/src/main/res/font/nunito_800.ttf')}
+:root{--bg:#F3EEE4;--surface:#FCFAF5;--sunken:#ECE6D9;--line:#E3DCCD;--ink:#1C2320;--ink2:#3A413C;--muted:#66695F;--brand:#1F5D45;--brandSoft:#E3ECE5;--red:#B3372B;--redSoft:#F5E2DD;--gold:#A8823A;--goldInk:#7D5F28;--goldSoft:#F3EBD9;--ai:#4B5EA8;--aiSoft:#EAECF6;
+--serif:'ECSerif','Noto Serif SC','Songti SC',serif;--sans:'ECSans','Nunito','PingFang SC','Noto Sans SC',sans-serif;--sh1:0 1px 2px rgba(58,42,18,.08),0 4px 14px rgba(58,42,18,.07);--sh2:0 2px 4px rgba(58,42,18,.10),0 14px 30px rgba(58,42,18,.16)}
+/* 这份规范只有浅色（纸墨是浅色皮肤）；深色皮肤另出 */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:500;line-height:1.6;font-size:15px}
+.wrap{max-width:1040px;margin:0 auto;padding:48px 20px 80px}
+header .k{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+header h1{font-family:var(--serif);font-weight:600;font-size:40px;line-height:1.25;margin:6px 0 10px}
+header p{max-width:720px;color:var(--ink2)}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 8px}
+nav a{font-size:13px;font-weight:700;color:var(--ink2);text-decoration:none;background:var(--sunken);padding:5px 11px;border-radius:14px}
+section{margin-top:56px}
+h2{font-family:var(--serif);font-weight:600;font-size:26px;line-height:1.3;margin-bottom:6px}
+h2 small{font-family:var(--sans);font-size:13px;color:var(--muted);font-weight:800;letter-spacing:.06em;margin-right:10px}
+.lead{color:var(--ink2);max-width:760px;margin-bottom:20px}
+h3{font-size:15px;font-weight:800;margin:26px 0 10px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))}
+.sw{background:var(--surface);border-radius:16px;overflow:hidden}
+.sw .c{height:64px;display:flex}
+.sw .c div{flex:1;display:flex;align-items:flex-end;padding:6px 8px;font-size:10.5px;font-weight:800}
+.sw .t{padding:10px 12px 12px;font-size:12.5px;line-height:1.5}
+.sw .t b{font-size:13.5px}
+.sw .t code{font-size:11.5px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:16px;overflow:hidden;font-size:13.5px}
+th,td{text-align:left;padding:10px 14px;vertical-align:top}
+th{font-size:11.5px;letter-spacing:.06em;color:var(--muted);font-weight:800;background:var(--sunken)}
+tr+tr td{border-top:1px solid var(--line)}
+td code,p code,li code{font-size:12px;background:var(--sunken);padding:1px 5px;border-radius:5px}
+.scroll{overflow-x:auto}
+.typerow{display:flex;align-items:baseline;gap:18px;padding:12px 0;border-top:1px solid var(--line)}
+.typerow .m{width:190px;flex:none;font-size:12px;color:var(--muted);font-weight:700;line-height:1.5}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.card{background:var(--surface);border-radius:20px;padding:20px}
+.card .cap{font-size:12.5px;color:var(--muted);font-weight:600;margin-top:10px}
+.do{color:var(--brand);font-weight:800}.dont{color:var(--red);font-weight:800}
+ul{padding-left:20px}li{margin:4px 0}
+.illus{background:var(--surface);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.illus img{width:100%;height:auto;display:block}
+.pat{height:96px;border-radius:12px}
+.book{width:92px;height:128px;border-radius:3px 5px 5px 3px;position:relative;box-shadow:2px 3px 6px rgba(40,25,10,.18)}
+.book .p{position:absolute;inset:0}
+.book .sp{position:absolute;top:0;bottom:0;right:0;width:13px;background:rgba(0,0,0,.13);border-radius:0 5px 5px 0}
+.book .sp::before{content:"";position:absolute;left:0;right:0;top:16px;bottom:16px;background:repeating-linear-gradient(to bottom,rgba(251,247,238,.55) 0 1.2px,transparent 1.2px 30px)}
+.book .l{position:absolute;left:10px;top:10px;width:24px;padding:6px 0;background:#FBF7EE;font-family:var(--serif);font-weight:600;font-size:14px;line-height:17px;text-align:center;writing-mode:vertical-rl;letter-spacing:.12em;box-shadow:inset 0 0 0 2px #FBF7EE,inset 0 0 0 2.8px rgba(28,35,32,.25)}
+.book .r{position:absolute;top:-1px;right:22px;width:11px;height:30px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.shelf{display:flex;gap:18px;padding:4px 20px 0;align-items:flex-end;overflow-x:auto;scrollbar-width:none}
+.book{flex:none}
+body{overflow-x:hidden}
+.plank{height:12px;border-radius:3px;background:#CDB994;box-shadow:0 5px 0 #A88F66,0 10px 18px rgba(58,42,18,.16)}
+.layers{display:flex;gap:14px;flex-wrap:wrap}
+.layers div{width:150px;height:96px;border-radius:16px;padding:12px;font-size:12px;font-weight:700}
+.icons{display:flex;flex-wrap:wrap;gap:6px}
+.icons figure{width:88px;text-align:center;font-size:11px;color:var(--muted);font-weight:700;padding:10px 0;background:var(--surface);border-radius:12px}
+.icons svg{width:28px;height:28px;color:var(--ink2);display:block;margin:0 auto 6px}
+.icons figure.on svg{color:var(--brand);--ifill:var(--brandSoft)}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.vs{grid-template-columns:1fr}.typerow{flex-direction:column;gap:4px}.typerow .m{width:auto}header h1{font-size:32px}}
+.old{opacity:.95}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+
+<symbol id="i-learn" viewBox="0 0 24 24"><path d="M3 5.5c3-1 6-1 9 1.5 3-2.5 6-2.5 9-1.5v13c-3-1-6-1-9 1.5-3-2.5-6-2.5-9-1.5z" fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M12 7v13" stroke="currentColor" stroke-width="1.75"/></symbol>
+<symbol id="i-study" viewBox="0 0 24 24"><g fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="3.5" y="4" width="4.5" height="15" rx="1"/><rect x="9" y="6.5" width="4.5" height="12.5" rx="1"/><path d="M15 8l3.8-1 3 11.5-3.8 1z"/></g><path d="M2 21h20" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+<symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75"/><path d="M15.8 8.2 13.6 13.6 8.2 15.8 10.4 10.4z" fill="currentColor"/></symbol>
+<symbol id="i-me" viewBox="0 0 24 24"><g fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1.5-4 4.5-6 8-6s6.5 2 8 6z" stroke-linejoin="round"/></g></symbol>
+<symbol id="i-streak" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></g></symbol>
+<symbol id="i-listen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="var(--ifill,none)"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></g></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="var(--ifill,none)"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></g></symbol>
+<symbol id="i-brush" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L15 5l4 4L9 19z"/><path d="M13 7l4 4"/></g></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.5L5 19.5V16H4z" fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+<symbol id="i-ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.1" fill="currentColor"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 2.5l2.1 6.6 6.6 2.4-6.6 2.4L12 21.5l-2.1-7.6-6.6-2.4 6.6-2.4z" fill="currentColor"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3h10v18l-5-4-5 4z" fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol>
+<symbol id="i-seal" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="2" fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75"/><path d="M9 9h6v6H9z" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 12a3.3 3.3 0 0 0 1 6.5z"/><path d="M12 11v5.5M9.5 14 12 16.5 14.5 14"/></g></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-chevdown" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.8l2.1 2 2.8-.5 1 2.7 2.5 1.4-.8 2.7 1 2.6-2.3 1.6-.4 2.8-2.8.3L12 21.2l-2.1-2.1-2.8.5-1-2.7-2.5-1.4.8-2.7-1-2.6 2.3-1.6.4-2.8 2.8-.3z"/></g></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></g></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.5 2M9.5 3h5"/></g></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h12l-2.5 4 2.5 4H5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<div class="wrap">
+<header>
+  <div class="k">eChinese · 美术与交互 · 2026-12-02</div>
+  <h1>纸墨视觉系统 v2</h1>
+  <p>v1 已经定了「纸、墨、印章」的调子，但真机上看起来像线框图：所有东西装在描边卡片里、封面是纯色块、字号和间距没有阶梯。v2 不换调子，做三件事：<b>用底色和留白分层，去掉边框</b>；<b>给书和内容加纹样与插画</b>；<b>把字号、字重、间距收成固定阶梯</b>。数值全部落到 token，换肤只换 token。</p>
+  <nav><a href="#color">01 颜色</a><a href="#type">02 字体</a><a href="#space">03 间距与圆角</a><a href="#layer">04 层次</a><a href="#icon">05 图标</a><a href="#illus">06 插画</a><a href="#cover">07 封面</a><a href="#token">08 token 清单</a></nav>
+</header>
+
+<section id="color">
+  <h2><small>01</small>颜色：纸更暖一点，层次靠底色</h2>
+  <p class="lead">主色不动（墨绿、朱红、金、AI 蓝紫）。改动集中在「纸」：背景压深一档、卡片提亮一档，两者拉开差距，这样卡片不需要描边也能浮出来；新增一个「凹」色（sunken）给输入框、进度条底、芯片。灰字加深到 4.8:1 对比度。</p>
+  <h3>纸与墨（新旧对照：左半旧值、右半新值）</h3>
+  <div class="grid">
+    <div class="sw"><div class="c"><div style="background:#F4F1EA">旧 F4F1EA</div><div style="background:#F3EEE4">新 F3EEE4</div></div><div class="t"><b>bg 纸底</b> · 页面背景<br><code>暖一点、深一点，给卡片让出层次</code></div></div>
+    <div class="sw"><div class="c"><div style="background:#FBF9F4">旧 FBF9F4</div><div style="background:#FCFAF5">新 FCFAF5</div></div><div class="t"><b>card → surface 纸面</b> · 卡片、列表块<br><code>不再配描边</code></div></div>
+    <div class="sw"><div class="c"><div style="background:#ECE6D9;color:#66695F;flex:2">新增 ECE6D9</div></div><div class="t"><b>sunken 凹面</b>（新字段）· 输入框、进度条底、芯片、未开始的节点</div></div>
+    <div class="sw"><div class="c"><div style="background:#DDD6C7">旧 DDD6C7</div><div style="background:#E3DCCD">新 E3DCCD</div></div><div class="t"><b>line 细线</b> · 只用于列表分隔线<br><code>更浅，只做 1px 分隔</code></div></div>
+    <div class="sw"><div class="c"><div style="background:#1F2622;color:#fff">旧 1F2622</div><div style="background:#1C2320;color:#fff">新 1C2320</div></div><div class="t"><b>ink 墨</b> · 标题、正文 · 13.9:1</div></div>
+    <div class="sw"><div class="c"><div style="background:#6B6F68;color:#fff">旧 6B6F68</div><div style="background:#66695F;color:#fff">新 66695F</div></div><div class="t"><b>muted 灰字</b> · 说明、元信息<br><code>旧值在新纸底上 4.4:1，不达标 → 4.8:1</code></div></div>
+  </div>
+  <h3>功能色（值基本不变，用法收紧）</h3>
+  <div class="grid">
+    <div class="sw"><div class="c"><div style="background:#1F5D45;color:#fff">brand 1F5D45</div><div style="background:#E3ECE5;color:#1F5D45">brandSoft E3ECE5</div></div><div class="t"><b>墨绿</b> · 主按钮、已完成、选中、答对</div></div>
+    <div class="sw"><div class="c"><div style="background:#B3372B;color:#fff">bad B3372B</div><div style="background:#F5E2DD;color:#8E2A21">badBg F5E2DD</div></div><div class="t"><b>朱红</b> · 印章、答错、当前这一课、红笔圈。一屏最多两处</div></div>
+    <div class="sw"><div class="c"><div style="background:#A8823A;color:#fff">gold A8823A</div><div style="background:#F3EBD9;color:#7D5F28">goldSoft</div></div><div class="t"><b>金</b> · 书签、「下一课」虚线框、到期圆点。<br><code>金色做文字时用新字段 goldInk 7D5F28（5.1:1）</code></div></div>
+    <div class="sw"><div class="c"><div style="background:#4B5EA8;color:#fff">ai 4B5EA8</div><div style="background:#EAECF6;color:#3A4A88">aiSoft EAECF6</div></div><div class="t"><b>AI 蓝紫</b> · 只给 AI：AI 卡、AI 按钮、✦</div></div>
+  </div>
+  <h3>封面与插画色</h3>
+  <div class="grid">
+    <div class="sw"><div class="c"><div style="background:#9A3B30;color:#FBF7EE">coverRed 9A3B30</div><div style="background:#2A5E49;color:#FBF7EE">coverGreen 2A5E49</div></div><div class="t">旧 9E3A2F / 24614A，微调得更沉一点，和印章朱红区分开</div></div>
+    <div class="sw"><div class="c"><div style="background:#2E3B45;color:#FBF7EE">coverInk 2E3B45</div><div style="background:#8A6A2E;color:#FBF7EE">coverOchre 8A6A2E</div></div><div class="t">基本不变</div></div>
+    <div class="sw"><div class="c"><div style="background:#4F7366;color:#FBF7EE">coverCeladon 4F7366</div><div style="background:#CDB994">shelf CDB994</div></div><div class="t"><b>新增青瓷色</b>（第五种封面色）；书架板换成木色，另加 shelfEdge A88F66 做板的前沿</div></div>
+    <div class="sw"><div class="c"><div style="background:#C9D8CE">C9D8CE</div><div style="background:#8FAE9C">8FAE9C</div><div style="background:#E6DCC6">E6DCC6</div></div><div class="t"><b>插画用色</b>（新字段 illoWash / illoCeladon / illoSand）· 只在插画里出现</div></div>
+  </div>
+</section>
+
+<section id="type">
+  <h2><small>02</small>字体：两种字、七个字号、四个字重</h2>
+  <p class="lead">宋体（Noto Serif SC 半粗）负责「书」的感觉：页面标题、课名、汉字、书名、印章。界面文字用 Nunito 圆体。印尼语标题也用宋体的拉丁字形，读起来像教材的标题，而不是 App 的按钮。</p>
+  <div class="card">
+    <div class="typerow"><div class="m">display · 宋体 600<br>32 / 40 · 书页标题</div><div style="font-family:var(--serif);font-weight:600;font-size:32px;line-height:40px">生词本</div></div>
+    <div class="typerow"><div class="m">title1 · 宋体 600<br>28 / 36 · Tab 页标题</div><div style="font-family:var(--serif);font-weight:600;font-size:28px;line-height:36px">Pustaka · 书房</div></div>
+    <div class="typerow"><div class="m">title2 · 宋体 600<br>24 / 32 · 课名、大卡标题</div><div style="font-family:var(--serif);font-weight:600;font-size:24px;line-height:32px">第 5 课　点菜</div></div>
+    <div class="typerow"><div class="m">title3 · 宋体 600<br>18 / 26 · 分区标题、列表里的课名</div><div style="font-family:var(--serif);font-weight:600;font-size:18px;line-height:26px">Bisa memesan di restoran</div></div>
+    <div class="typerow"><div class="m">headline · Nunito 800<br>17 / 24 · 题干、列表主文字</div><div style="font-weight:800;font-size:17px;line-height:24px">Pilih arti yang benar</div></div>
+    <div class="typerow"><div class="m">body · Nunito 500<br>15 / 22 · 正文、讲解</div><div style="font-size:15px;line-height:22px;color:var(--ink2)">Hanya pakai kata yang sudah kamu pelajari. Salah langsung dibetulkan.</div></div>
+    <div class="typerow"><div class="m">caption · Nunito 600<br>12.5 / 17 · 元信息</div><div style="font-size:12.5px;font-weight:600;color:var(--muted)">Guru Zhang · HSK 3 · 21 rb ditonton</div></div>
+    <div class="typerow"><div class="m">overline · Nunito 800<br>11.5 / 16 · 字距 .08em · 大写</div><div style="font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--red)">PELAJARAN HARI INI · 12 MENIT</div></div>
+    <div class="typerow"><div class="m">hanzi · 宋体 600<br>60 / 72 · 题目焦点字<br>拼音 Nunito 600 16，放在上方</div><div style="text-align:center"><div style="font-weight:600;font-size:16px;color:var(--muted)">diǎn cài</div><div style="font-family:var(--serif);font-weight:600;font-size:60px;line-height:72px;letter-spacing:.06em">点菜</div></div></div>
+    <div class="typerow"><div class="m">number · Nunito 800<br>28 / 34 · 等宽数字</div><div style="font-weight:800;font-size:28px;font-variant-numeric:tabular-nums">214 · 86%</div></div>
+  </div>
+  <h3>字重规则</h3>
+  <ul>
+    <li>宋体只用 <b>600</b>；<b>900</b> 只用在印章里的字和内容封面的大字。</li>
+    <li>Nunito：<b>500</b> 正文 · <b>600</b> 说明与元信息 · <b>700</b> 列表主文字、芯片 · <b>800</b> 按钮、题干、overline、数字。不用 400 和 900。</li>
+    <li>一屏只有一个 title1 / display。分区标题统一用 title3，不再混用黑体加粗。</li>
+  </ul>
+</section>
+
+<section id="space">
+  <h2><small>03</small>间距与圆角：分区之间给足空</h2>
+  <p class="lead">现在显得挤，主要因为分区之间和卡片内边距一样大。v2 拉开三个层级：<b>元素之间 8–12</b>，<b>卡片内边距 16–20</b>，<b>分区之间 28–36</b>。</p>
+  <div class="scroll"><table>
+    <tr><th>token</th><th>值（dp）</th><th>用在哪</th><th>变化</th></tr>
+    <tr><td><code>xs / sm / md</code></td><td>4 / 8 / 12</td><td>图标和文字、芯片之间、列表项内</td><td>不变</td></tr>
+    <tr><td><code>lg / xl</code></td><td>16 / 20</td><td>卡片内边距（列表块 16，大卡 20）、页面左右边距 20</td><td>不变</td></tr>
+    <tr><td><code>xxl</code></td><td>24</td><td>卡片内部的小分区</td><td>不变</td></tr>
+    <tr><td><code>section</code></td><td>32（28–36）</td><td>页面里两个分区之间（单元与单元、书架层与层）</td><td><b>新增</b></td></tr>
+    <tr><td><code>rowMin</code></td><td>64（单行 54）</td><td>列表行最小高度（两行文字）</td><td><b>新增</b></td></tr>
+  </table></div>
+  <h3>圆角：从 9 档收到 5 档</h3>
+  <div class="scroll"><table>
+    <tr><th>token</th><th>值</th><th>用在哪</th></tr>
+    <tr><td><code>xs</code></td><td>6</td><td>小标签、答题纸格子</td></tr>
+    <tr><td><code>sm</code></td><td>12</td><td>芯片、小按钮、缩略图</td></tr>
+    <tr><td><code>md</code></td><td>14</td><td>按钮、选项、AI 卡、内容封面（16）</td></tr>
+    <tr><td><code>lg</code></td><td>20–22</td><td>大卡（今天这一课、书桌、AI 入口）、底部面板顶角</td></tr>
+    <tr><td><code>book</code></td><td>3 / 5</td><td>书封面：书脊侧 3、开口侧 5，像真书</td></tr>
+  </table></div>
+  <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">旧的 lg 16 / xl 18 / xxl 22 / card 24 / sheet 26 合并为 lg 20 和 sheet 22。主按钮底边厚度 buttonDepth 从 4 改为 3，更克制。</p>
+</section>
+
+<section id="layer">
+  <h2><small>04</small>层次：用底色和留白，不用边框</h2>
+  <p class="lead">四层。大多数界面只用到前两层，阴影只给「会被拿起来的东西」（书、主卡）。</p>
+  <div class="layers">
+    <div style="background:var(--sunken);color:var(--muted)">−1 凹面 sunken<br>输入框、进度条底、芯片</div>
+    <div style="background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)">0 纸底 bg<br>页面</div>
+    <div style="background:var(--surface)">1 纸面 surface<br>列表块、选项<br>无阴影、无描边</div>
+    <div style="background:var(--surface);box-shadow:var(--sh1)">2 抬起 lift<br>今天这一课、书桌、完成卡</div>
+    <div style="background:var(--surface);box-shadow:var(--sh2)">3 浮起 float<br>拿起的书、底部面板</div>
+  </div>
+  <div class="vs" style="margin-top:18px">
+    <div class="card"><div class="do">要这样</div><ul><li>一组设置 = 一个 surface 块 + 内部 1px 分隔线</li><li>选中 = 底色变 brandSoft + 2dp 内描边（唯一允许的「描边」）</li><li>阴影用暖色 rgba(58,42,18)，两层：近处 1–2dp，远处 4–14dp 模糊</li><li>每屏抬起的卡不超过 2 张</li></ul></div>
+    <div class="card"><div class="dont">不再这样</div><ul><li>卡片 1dp 描边 + 卡片里再套描边卡片</li><li>分区标题下面画一条黑色粗线</li><li>同一屏三种以上圆角</li><li>大面积阴影叠加、模糊（低端机掉帧）</li></ul></div>
+  </div>
+  <p style="margin-top:12px;font-size:13.5px;color:var(--muted)">Compose 实现：lift = <code>Modifier.shadow(6.dp, shape, ambientColor = shadowAmbient, spotColor = shadowSpot)</code>；float = 14.dp。只用在书和主卡上，列表不加阴影。</p>
+</section>
+
+<section id="icon">
+  <h2><small>05</small>图标：1.75 描边、圆头，选中态填浅底</h2>
+  <p class="lead">24 网格，主形状 1.75dp 描边，圆头圆角；选中态在主形状里填 brandSoft，不换成实心图标。Tab 四个图标是新画的：学习 = 翻开的书，书房 = 书架，探索 = 罗盘，我的 = 人。</p>
+  <div class="icons">
+    <figure class="on"><svg><use href="#i-learn"/></svg>learn 选中</figure><figure><svg><use href="#i-study"/></svg>study</figure><figure><svg><use href="#i-explore"/></svg>explore</figure><figure><svg><use href="#i-me"/></svg>me</figure>
+    <figure><svg><use href="#i-streak"/></svg>连续天数</figure><figure><svg><use href="#i-listen"/></svg>听</figure><figure><svg><use href="#i-mic"/></svg>说</figure><figure><svg><use href="#i-brush"/></svg>AI 课文</figure>
+    <figure><svg><use href="#i-chat"/></svg>情景对话</figure><figure><svg><use href="#i-ask"/></svg>提问 / 不懂</figure><figure><svg style="color:var(--ai)"><use href="#i-sparkle"/></svg>AI ✦</figure><figure class="on"><svg><use href="#i-bookmark"/></svg>书签</figure>
+    <figure><svg><use href="#i-seal"/></svg>印章 / 测验</figure><figure><svg><use href="#i-download"/></svg>下载</figure><figure><svg><use href="#i-timer"/></svg>时长</figure><figure><svg><use href="#i-flag"/></svg>报错</figure>
+    <figure><svg><use href="#i-check"/></svg>对</figure><figure><svg><use href="#i-close"/></svg>关闭</figure><figure><svg><use href="#i-back"/></svg>返回</figure><figure><svg><use href="#i-search"/></svg>搜索</figure>
+  </div>
+  <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">源文件：<code>design/素材/icons.svg</code>（24 个 symbol，5.7 KB）。转 ImageVector 时每个图标出 outline / selected 两个版本。</p>
+</section>
+
+<section id="illus">
+  <h2><small>06</small>插画：墨线 + 平涂 + 一点朱红</h2>
+  <p class="lead">像教材里的插图，不像游戏：1.5–2dp 墨线、最多三种平涂色（青瓷、沙、墨绿）、不用渐变和描影、每张只有一处朱红（辣椒、太阳、印）。不画人脸，不画吉祥物。全部是 SVG 路径，可以直接转 ImageVector，每张 1–2.5 KB。</p>
+  <div class="cards">
+    <div class="illus"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 180%22 width=%22320%22 height=%22180%22%3E %3Ccircle cx=%22236%22 cy=%2270%22 r=%2250%22 fill=%22%23E6DCC6%22/%3E %3Cellipse cx=%22160%22 cy=%22160%22 rx=%22138%22 ry=%229%22 fill=%22%23C9D8CE%22/%3E %3Cpath d=%22M14 160 H306%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 opacity=%22.55%22/%3E %3Cg fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%222%22 stroke-linecap=%22round%22 opacity=%22.32%22%3E %3Cpath d=%22M138 62c-6-8 6-14 0-22s6-14 0-22%22/%3E %3Cpath d=%22M160 54c-6-8 6-14 0-22s6-14 0-22%22/%3E %3Cpath d=%22M182 62c-6-8 6-14 0-22%22/%3E %3C/g%3E %3Cpath d=%22M104 100c4-15 18-23 32-19 6-12 26-16 36-6 12-6 32 0 36 14 6 2 10 7 8 11z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M98 100c0 36 30 58 62 58s62-22 62-58z%22 fill=%22%238FAE9C%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M108 118c26 10 78 10 104 0%22 fill=%22none%22 stroke=%22%231F5D45%22 stroke-width=%222.5%22 stroke-linecap=%22round%22/%3E %3Cg fill=%22%231F5D45%22%3E%3Crect x=%22128%22 y=%22128%22 width=%226%22 height=%226%22 rx=%221%22/%3E%3Crect x=%22157%22 y=%22131%22 width=%226%22 height=%226%22 rx=%221%22/%3E%3Crect x=%22186%22 y=%22128%22 width=%226%22 height=%226%22 rx=%221%22/%3E%3C/g%3E %3Cpath d=%22M141 157h38l-4 9h-30z%22 fill=%22%238FAE9C%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M96 100h128%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M190 95 292 40%22 stroke=%22%23A47C34%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M196 99 296 52%22 stroke=%22%23A47C34%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M190 95 292 40M196 99 296 52%22 stroke=%22%231C2320%22 stroke-width=%221%22 stroke-linecap=%22round%22 opacity=%22.5%22/%3E %3Cpath d=%22M32 116h44l-6 34c-1 7-30 7-32 0z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M34 124h40%22 stroke=%22%231F5D45%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M43 103c-4-5 4-8 0-13M57 103c-4-5 4-8 0-13%22 fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 opacity=%22.3%22/%3E %3Cpath d=%22M236 150c14 4 34 2 46-12 4-4 8-2 6 2-8 16-30 24-52 16z%22 fill=%22%23B3372B%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M283 137c1-6 7-9 12-7%22 fill=%22none%22 stroke=%22%231F5D45%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E %3C/svg%3E" alt="单元插画：吃饭"><div><b>单元插画 · 吃饭</b><div class="cap">学习首页「今天这一课」顶部、单元头缩略图 · 2.3 KB</div></div></div>
+    <div class="illus"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 180%22 width=%22320%22 height=%22180%22%3E %3Ccircle cx=%22246%22 cy=%2248%22 r=%2216%22 fill=%22%23B3372B%22/%3E %3Cpath d=%22M0 104 40 70l26 18 40-40 46 42 30-20 52 34 34-24 52 30v70H0z%22 fill=%22%23C9D8CE%22/%3E %3Cpath d=%22M0 120 56 92l40 22 54-36 48 34 40-18 82 30v56H0z%22 fill=%22%238FAE9C%22 opacity=%22.85%22/%3E %3Cpath d=%22M0 136c40-10 80-14 120-8s100 2 200-4v56H0z%22 fill=%22%231F5D45%22 opacity=%22.9%22/%3E %3Cpath d=%22M0 150h320v30H0z%22 fill=%22%23E6DCC6%22/%3E %3Cg fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 opacity=%22.35%22%3E %3Cpath d=%22M24 164c8-4 16-4 24 0s16 4 24 0%22/%3E%3Cpath d=%22M120 170c8-4 16-4 24 0s16 4 24 0%22/%3E%3Cpath d=%22M226 164c8-4 16-4 24 0s16 4 24 0%22/%3E %3C/g%3E %3Cpath d=%22M12 140h296%22 stroke=%22%231C2320%22 stroke-width=%222.5%22 stroke-linecap=%22round%22/%3E %3Cg fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.75%22%3E%3Cpath d=%22M60 140v12a20 20 0 0 0 40 0v-12%22/%3E%3Cpath d=%22M140 140v12a20 20 0 0 0 40 0v-12%22/%3E%3Cpath d=%22M220 140v12a20 20 0 0 0 40 0v-12%22/%3E%3C/g%3E %3Cpath d=%22M70 136V118c0-6 4-10 10-10h128c22 0 40 12 48 28z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M74 122h170%22 stroke=%22%231F5D45%22 stroke-width=%225%22/%3E %3Cg fill=%22%231C2320%22 opacity=%22.8%22%3E%3Crect x=%2286%22 y=%22114%22 width=%2214%22 height=%226%22 rx=%221.5%22/%3E%3Crect x=%22108%22 y=%22114%22 width=%2214%22 height=%226%22 rx=%221.5%22/%3E%3Crect x=%22130%22 y=%22114%22 width=%2214%22 height=%226%22 rx=%221.5%22/%3E%3Crect x=%22152%22 y=%22114%22 width=%2214%22 height=%226%22 rx=%221.5%22/%3E%3Crect x=%22174%22 y=%22114%22 width=%2214%22 height=%226%22 rx=%221.5%22/%3E%3C/g%3E %3Cpath d=%22M212 113c12 0 22 4 28 11h-28z%22 fill=%22%231C2320%22 opacity=%22.8%22/%3E %3Cg fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 opacity=%22.55%22%3E%3Cpath d=%22M96 46l6 4 6-4%22/%3E%3Cpath d=%22M114 38l5 3 5-3%22/%3E%3C/g%3E %3C/svg%3E" alt="单元插画：出行"><div><b>单元插画 · 出行</b><div class="cap">同上，远山三层用不透明度做出晕染感 · 1.8 KB</div></div></div>
+    <div class="illus"><div style="display:flex;align-items:center;gap:8%"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 160 120%22 width=%22160%22 height=%22120%22%3E %3Cellipse cx=%2282%22 cy=%22108%22 rx=%2274%22 ry=%226%22 fill=%22%23C9D8CE%22/%3E %3Crect x=%2214%22 y=%2276%22 width=%2274%22 height=%2216%22 rx=%222%22 fill=%22%232A5E49%22 stroke=%22%231C2320%22 stroke-width=%221.5%22/%3E %3Cpath d=%22M14 82h74%22 stroke=%22%23FCFAF5%22 stroke-width=%221%22 opacity=%22.5%22/%3E %3Crect x=%2220%22 y=%2260%22 width=%2262%22 height=%2216%22 rx=%222%22 fill=%22%239A3B30%22 stroke=%22%231C2320%22 stroke-width=%221.5%22/%3E %3Crect x=%2230%22 y=%2264%22 width=%2218%22 height=%228%22 rx=%221%22 fill=%22%23FCFAF5%22/%3E %3Crect x=%2210%22 y=%2292%22 width=%2282%22 height=%2214%22 rx=%222%22 fill=%22%2394733A%22 stroke=%22%231C2320%22 stroke-width=%221.5%22/%3E %3Crect x=%2298%22 y=%2286%22 width=%2250%22 height=%2220%22 rx=%226%22 fill=%22%231C2320%22/%3E %3Crect x=%22104%22 y=%2290%22 width=%2226%22 height=%2210%22 rx=%224%22 fill=%22%233A413C%22/%3E %3Cpath d=%22M60 40 138 80%22 stroke=%22%23A47C34%22 stroke-width=%224.5%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M138 80l10 6c2 1 2 4-1 4l-13-4z%22 fill=%22%231C2320%22/%3E %3Ccircle cx=%2258%22 cy=%2239%22 r=%223%22 fill=%22%231C2320%22/%3E %3C/svg%3E" alt="书桌" style="width:46%"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 140 120%22 width=%22140%22 height=%22120%22%3E %3Cpath d=%22M18 92c22-10 44-12 66-6%22 fill=%22none%22 stroke=%22%234B5EA8%22 stroke-width=%227%22 stroke-linecap=%22round%22 opacity=%22.9%22/%3E %3Cpath d=%22M84 86 122 22%22 stroke=%22%23A47C34%22 stroke-width=%226%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M122 22 126 16%22 stroke=%22%231C2320%22 stroke-width=%226%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M84 86l-6 12c-1 3 2 4 4 2l8-10z%22 fill=%22%231C2320%22/%3E %3Cg fill=%22%234B5EA8%22%3E %3Cpath d=%22M40 40l3 9 9 3-9 3-3 9-3-9-9-3 9-3z%22/%3E %3Cpath d=%22M66 18l2 6 6 2-6 2-2 6-2-6-6-2 6-2z%22 opacity=%22.7%22/%3E %3Cpath d=%22M98 64l2 5 5 2-5 2-2 5-2-5-5-2 5-2z%22 opacity=%22.55%22/%3E %3C/g%3E %3C/svg%3E" alt="AI 笔" style="width:40%"></div><div><b>书桌 · AI 老师</b><div class="cap">书房「书桌」推荐卡右侧 1.0 KB；探索 AI 入口右侧 0.8 KB（蓝紫只在 AI 处出现）</div></div></div>
+    <div class="illus"><div style="display:flex;justify-content:space-around"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 72 72%22 width=%2272%22 height=%2272%22%3E %3Ccircle cx=%2236%22 cy=%2238%22 r=%2230%22 fill=%22%23E6DCC6%22/%3E %3Cpath d=%22M20 14h26l8 8v36H20z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M46 14v8h8%22 fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M26 28h18M26 35h22M26 42h14%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 opacity=%22.45%22/%3E %3Crect x=%2238%22 y=%2244%22 width=%2212%22 height=%2212%22 rx=%222%22 fill=%22%23B3372B%22 transform=%22rotate(-8 44 50)%22/%3E %3Cpath d=%22M41 50h6M44 47v6%22 stroke=%22%23FCFAF5%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 transform=%22rotate(-8 44 50)%22/%3E %3C/svg%3E" style="width:64px"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 72 72%22 width=%2272%22 height=%2272%22%3E %3Ccircle cx=%2236%22 cy=%2238%22 r=%2230%22 fill=%22%23C9D8CE%22/%3E %3Cpath d=%22M28 30v-5c0-2 2-4 4-4h8c2 0 4 2 4 4v5%22 fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.75%22/%3E %3Crect x=%2214%22 y=%2230%22 width=%2244%22 height=%2228%22 rx=%224%22 fill=%22%232A5E49%22 stroke=%22%231C2320%22 stroke-width=%221.75%22/%3E %3Cpath d=%22M14 40h44%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 opacity=%22.5%22/%3E %3Crect x=%2232%22 y=%2237%22 width=%228%22 height=%227%22 rx=%221.5%22 fill=%22%23A47C34%22 stroke=%22%231C2320%22 stroke-width=%221.25%22/%3E %3Cpath d=%22M46 8h18c2 0 3 1 3 3v9c0 2-1 3-3 3h-9l-5 4v-4h-4c-2 0-3-1-3-3v-9c0-2 1-3 3-3z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M50 14h10M50 18h6%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 opacity=%22.5%22/%3E %3C/svg%3E" style="width:64px"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 72 72%22 width=%2272%22 height=%2272%22%3E %3Ccircle cx=%2236%22 cy=%2238%22 r=%2230%22 fill=%22%23E6DCC6%22/%3E %3Cpath d=%22M8 32c8 0 14-4 18-12h20c4 8 10 12 18 12z%22 fill=%22%231F5D45%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Crect x=%2216%22 y=%2232%22 width=%2240%22 height=%2226%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.75%22/%3E %3Crect x=%2230%22 y=%2240%22 width=%2212%22 height=%2218%22 fill=%22%2394733A%22 stroke=%22%231C2320%22 stroke-width=%221.5%22/%3E %3Cpath d=%22M22 38h6v6h-6zM44 38h6v6h-6z%22 fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.25%22/%3E %3Cpath d=%22M58 32v4%22 stroke=%22%231C2320%22 stroke-width=%221.25%22/%3E %3Cellipse cx=%2258%22 cy=%2243%22 rx=%226%22 ry=%227%22 fill=%22%23B3372B%22 stroke=%22%231C2320%22 stroke-width=%221.25%22/%3E %3Cpath d=%22M58 50v5%22 stroke=%22%23A47C34%22 stroke-width=%221.5%22 stroke-linecap=%22round%22/%3E %3C/svg%3E" style="width:64px"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 72 72%22 width=%2272%22 height=%2272%22%3E %3Ccircle cx=%2236%22 cy=%2238%22 r=%2230%22 fill=%22%23C9D8CE%22/%3E %3Ccircle cx=%2250%22 cy=%2222%22 r=%226%22 fill=%22%23B3372B%22/%3E %3Cpath d=%22M6 54 24 30l10 12 10-16 22 28z%22 fill=%22%238FAE9C%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M20 35l4-5 4 5M40 32l4-6 4 6%22 fill=%22none%22 stroke=%22%23FCFAF5%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M8 58h56%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M40 58c-4-4 4-6 0-10%22 fill=%22none%22 stroke=%22%23A47C34%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-dasharray=%222 3%22/%3E %3C/svg%3E" style="width:64px"></div><div><b>点插画 · 学习目的</b><div class="cap">首次使用问卷四个选项（考试 / 工作 / 家庭 / 旅行），72 网格 · 各 0.7–0.9 KB</div></div></div>
+  </div>
+  <h3>需要多少张</h3>
+  <p>一期每个单元一张（HSK 1–3 约 30 个单元）+ 空状态 6 张 + 目的 4 张 + 书桌 / AI 各 1 张，共约 40 张，矢量总计约 80 KB。我画的 8 张定了风格，余下建议外包，或由开发照「插画规则」从单元主题组合（碗、杯、车、山、门、灯笼等部件可以复用）。</p>
+</section>
+
+<section id="cover">
+  <h2><small>07</small>封面：书是线装书，内容是「字 + 纹 + 图」</h2>
+  <p class="lead">纯色块像占位，是因为它没有材质也没有结构。书封面加四样东西：<b>纹样</b>（白线 14–18% 不透明度平铺）、<b>右侧装订线</b>、<b>左上竖排题签</b>（米白纸条 + 宋体书名）、<b>金色书签</b>（有待办才出现）。不同的书用不同的纹样，扫一眼就能认出来。</p>
+  <div class="card" style="padding:26px 0 30px;overflow:hidden">
+    <div class="shelf">
+      <div class="book" style="background:#9A3B30"><div class="p" style="background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22 width=%2248%22 height=%2248%22%3E%3Cpath d=%22M0 14 18 8l12 10 18-6M18 8 14 0M30 18l-4 14 22 4M26 32 10 30 0 40M10 30 6 14 0 14M48 36l-6 12M26 32l4 16M6 14 18 8%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.15%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E')"></div><div class="sp"></div><div class="l">错题本</div><div class="r"></div></div>
+      <div class="book" style="background:#2A5E49"><div class="p" style="background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 28 28%22 width=%2228%22 height=%2228%22%3E%3Cpath d=%22M0 .5h28M.5 0v28%22 stroke=%22%23fff%22 stroke-opacity=%22.18%22 stroke-width=%221%22/%3E%3Cpath d=%22M0 14h28M14 0v28%22 stroke=%22%23fff%22 stroke-opacity=%22.10%22 stroke-width=%221%22 stroke-dasharray=%222 2%22/%3E%3C/svg%3E')"></div><div class="sp"></div><div class="l">生词本</div><div class="r"></div></div>
+      <div class="book" style="background:#2E3B45"><div class="p" style="background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 24%22 width=%2240%22 height=%2224%22%3E%3Cpath d=%22M2 18c0-5 6-6 8-2 0-6 9-7 10 0 2-3 7-2 7 2M22 8c0-4 5-5 7-2 1-4 8-4 8 1%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.16%22 stroke-width=%221.4%22 stroke-linecap=%22round%22/%3E%3C/svg%3E')"></div><div class="sp"></div><div class="l">收藏</div></div>
+      <div class="book" style="background:#4F7366"><div class="p" style="background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M2 22V2h20v16H6V6h12v8h-8v-4h4%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.16%22 stroke-width=%221.5%22 stroke-linecap=%22square%22/%3E%3C/svg%3E')"></div><div class="sp"></div><div class="l">考纲</div></div>
+      <div class="book" style="background:#8A6A2E"><div class="p" style="background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 width=%2232%22 height=%2232%22%3E%3Cpath d=%22M16 2 30 16 16 30 2 16zM16 9l7 7-7 7-7-7z%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.14%22 stroke-width=%221.2%22/%3E%3C/svg%3E')"></div><div class="sp"></div><div class="l">定级</div></div>
+      <div class="book" style="background:#2E3B45"><div class="p" style="background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 12%22 width=%2224%22 height=%2212%22%3E%3Cpath d=%22M0 12a6 6 0 0 1 12 0M12 12a6 6 0 0 1 12 0M-6 6a6 6 0 0 1 12 0M6 6a6 6 0 0 1 12 0M18 6a6 6 0 0 1 12 0M3 12a3 3 0 0 1 6 0M15 12a3 3 0 0 1 6 0%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.15%22 stroke-width=%221.1%22/%3E%3C/svg%3E')"></div><div class="sp"></div><div class="l">拼音表</div></div>
+    </div>
+    <div class="plank" style="margin:0 12px"></div>
+  </div>
+  <div class="scroll" style="margin-top:16px"><table>
+    <tr><th>纹样</th><th>含义</th><th>用在</th><th>体积</th></tr>
+    <tr><td>冰裂纹 bingliewen</td><td>碎片、拼回去</td><td>错题本、词典</td><td>0.4 KB</td></tr>
+    <tr><td>田字格 tianzi</td><td>书写</td><td>生词本、汉字表</td><td>0.3 KB</td></tr>
+    <tr><td>云纹 yunwen</td><td>轻松、收藏</td><td>收藏、文化内容</td><td>0.3 KB</td></tr>
+    <tr><td>回纹 huiwen</td><td>正式、规矩</td><td>考纲、模考、语法视频</td><td>0.3 KB</td></tr>
+    <tr><td>方胜纹 fangsheng</td><td>结构、进阶</td><td>题型专项、定级</td><td>0.3 KB</td></tr>
+    <tr><td>海水纹 haishui</td><td>声音、波</td><td>拼音表、听力训练</td><td>0.4 KB</td></tr>
+  </table></div>
+  <h3>内容封面（视频、阅读、文化）：模板化，编辑不用找图</h3>
+  <div class="cards">
+    <div class="illus"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 180%22 width=%22320%22 height=%22180%22%3E %3Cdefs%3E%3Cpattern id=%22h%22 width=%2224%22 height=%2224%22 patternUnits=%22userSpaceOnUse%22%3E%3Cpath d=%22M2 22V2h20v16H6V6h12v8h-8v-4h4%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.10%22 stroke-width=%221.5%22/%3E%3C/pattern%3E%3C/defs%3E %3Crect width=%22320%22 height=%22180%22 fill=%22%232A5E49%22/%3E %3Crect width=%22320%22 height=%22180%22 fill=%22url(%23h)%22/%3E %3Crect x=%22150%22 y=%220%22 width=%22170%22 height=%22180%22 fill=%22%231C2320%22 opacity=%22.18%22/%3E %3Ctext x=%22236%22 y=%22146%22 text-anchor=%22middle%22 font-family=%22'Noto Serif SC','Songti SC',serif%22 font-weight=%22900%22 font-size=%22140%22 fill=%22%23FBF7EE%22 opacity=%22.95%22%3E%E4%BA%86%3C/text%3E %3Ctext x=%2224%22 y=%2244%22 font-family=%22Nunito,'PingFang SC',sans-serif%22 font-weight=%22700%22 font-size=%2213%22 fill=%22%23FBF7EE%22 opacity=%22.8%22 letter-spacing=%221%22%3EHSK 3 %C2%B7 TATA BAHASA%3C/text%3E %3Ctext x=%2224%22 y=%2278%22 font-family=%22'Noto Serif SC','Songti SC',serif%22 font-weight=%22600%22 font-size=%2222%22 fill=%22%23FBF7EE%22%3E%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E7%94%A8%3C/text%3E %3Ccircle cx=%2244%22 cy=%22136%22 r=%2220%22 fill=%22%23B3372B%22/%3E %3Cpath d=%22M39 126v20l16-10z%22 fill=%22%23FBF7EE%22/%3E %3C/svg%3E" alt="视频封面"><div><b>语法视频 · 大字模板</b><div class="cap">封面色 + 纹样 + 一个宋体 900 大字 + 两行标题 + 朱红播放钮。编辑只填：字、标题、颜色、纹样</div></div></div>
+    <div class="illus"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 180%22 width=%22320%22 height=%22180%22%3E %3Cdefs%3E%3Cpattern id=%22y%22 width=%2240%22 height=%2224%22 patternUnits=%22userSpaceOnUse%22%3E%3Cpath d=%22M2 18c0-5 6-6 8-2 0-6 9-7 10 0 2-3 7-2 7 2M22 8c0-4 5-5 7-2 1-4 8-4 8 1%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.14%22 stroke-width=%221.4%22 stroke-linecap=%22round%22/%3E%3C/pattern%3E%3C/defs%3E %3Crect width=%22320%22 height=%22180%22 fill=%22%2394733A%22/%3E %3Crect width=%22320%22 height=%22180%22 fill=%22url(%23y)%22/%3E %3Ccircle cx=%22236%22 cy=%2296%22 r=%2262%22 fill=%22%23FBF7EE%22 opacity=%22.16%22/%3E %3Cg transform=%22translate(150 20) scale(.62)%22%3E %3Cpath d=%22M104 100c4-15 18-23 32-19 6-12 26-16 36-6 12-6 32 0 36 14 6 2 10 7 8 11z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%222.4%22/%3E %3Cpath d=%22M98 100c0 36 30 58 62 58s62-22 62-58z%22 fill=%22%238FAE9C%22 stroke=%22%231C2320%22 stroke-width=%222.4%22/%3E %3Cpath d=%22M108 118c26 10 78 10 104 0%22 fill=%22none%22 stroke=%22%231F5D45%22 stroke-width=%223.5%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M141 157h38l-4 9h-30z%22 fill=%22%238FAE9C%22 stroke=%22%231C2320%22 stroke-width=%222.4%22/%3E %3Cpath d=%22M96 100h128%22 stroke=%22%231C2320%22 stroke-width=%222.4%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M190 95 292 40M196 99 296 52%22 stroke=%22%231C2320%22 stroke-width=%227%22 stroke-linecap=%22round%22/%3E %3C/g%3E %3Ctext x=%2224%22 y=%2244%22 font-family=%22Nunito,'PingFang SC',sans-serif%22 font-weight=%22700%22 font-size=%2213%22 fill=%22%23FBF7EE%22 opacity=%22.85%22 letter-spacing=%221%22%3EBUDAYA %C2%B7 3 MENIT%3C/text%3E %3Ctext x=%2224%22 y=%2280%22 font-family=%22'Noto Serif SC','Songti SC',serif%22 font-weight=%22600%22 font-size=%2224%22 fill=%22%23FBF7EE%22%3E%E5%90%83%E9%A5%AD%E7%9A%84%3C/text%3E %3Ctext x=%2224%22 y=%22112%22 font-family=%22'Noto Serif SC','Songti SC',serif%22 font-weight=%22600%22 font-size=%2224%22 fill=%22%23FBF7EE%22%3E5 %E4%B8%AA%E8%A7%84%E7%9F%A9%3C/text%3E %3C/svg%3E" alt="文化封面"><div><b>文化 · 插画模板</b><div class="cap">封面色 + 纹样 + 单元插画局部（复用插画库）。有老师真人出镜的视频可以用照片，但照片要统一做「纸色调」处理</div></div></div>
+  </div>
+  <p style="margin-top:12px">实现：新组件 <code>BookCover(color, pattern, title, bookmark, progress)</code> 和 <code>ContentCover(kind, color, pattern, glyph?, title, illustration?)</code>。纹样用 ImageVector 平铺（<code>drawIntoCanvas</code> 画一次缓存成 ImageBitmap，或 <code>ShaderBrush(ImageShader(…, TileMode.Repeated))</code>），静态，不耗电。文字一律由组件用 Text 渲染，不放进 SVG。</p>
+</section>
+
+<section id="token">
+  <h2><small>08</small>token 清单（给开发）</h2>
+  <div class="scroll"><table>
+    <tr><th>Palette 字段</th><th>旧</th><th>新（paper）</th><th>类型</th></tr>
+    <tr><td>bg</td><td>F4F1EA</td><td>F3EEE4</td><td>改值</td></tr>
+    <tr><td>card（语义改为 surface）</td><td>FBF9F4</td><td>FCFAF5</td><td>改值</td></tr>
+    <tr><td>sunken</td><td>—</td><td>ECE6D9</td><td>新字段</td></tr>
+    <tr><td>line</td><td>DDD6C7</td><td>E3DCCD</td><td>改值</td></tr>
+    <tr><td>ink / ink2 / muted</td><td>1F2622 / 3B423D / 6B6F68</td><td>1C2320 / 3A413C / 66695F</td><td>改值</td></tr>
+    <tr><td>brandSoft / okBg</td><td>E2EBE5</td><td>E3ECE5</td><td>改值</td></tr>
+    <tr><td>goldInk</td><td>—</td><td>7D5F28</td><td>新字段</td></tr>
+    <tr><td>aiSoft / aiInk</td><td>E8EBF6 / —</td><td>EAECF6 / 3A4A88</td><td>改值 / 新字段</td></tr>
+    <tr><td>shelf / shelfEdge</td><td>CBBFA6 / —</td><td>CDB994 / A88F66</td><td>改值 / 新字段</td></tr>
+    <tr><td>coverRed / coverGreen</td><td>9E3A2F / 24614A</td><td>9A3B30 / 2A5E49</td><td>改值</td></tr>
+    <tr><td>coverCeladon</td><td>—</td><td>4F7366</td><td>新字段</td></tr>
+    <tr><td>illoWash / illoCeladon / illoSand</td><td>—</td><td>C9D8CE / 8FAE9C / E6DCC6</td><td>新字段</td></tr>
+    <tr><td>shadowAmbient / shadowSpot</td><td>—</td><td>3A2A12 @ 8% / 12%</td><td>新字段</td></tr>
+    <tr><td>scrim</td><td>800C1612</td><td>661C2320</td><td>改值</td></tr>
+  </table></div>
+  <p style="margin-top:12px;font-size:13.5px;color:var(--muted)">新字段都给默认值（同 v1 做法），旧皮肤 jade / sky / batik 不写也能用；<code>Skins.withColor</code> 要补上新字段名，服务端皮肤才能覆盖。Typography 加 display / title1–3 / headline / body / caption / overline / hanzi / number 十个样式；Radii 改为 xs 6 · sm 12 · md 14 · lg 20 · sheet 22 · book 3/5 · pill；Spacing 加 section 32、rowMin 64。</p>
+</section>
+</div>
+</body>
+</html>

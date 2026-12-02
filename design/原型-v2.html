@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eChinese 原型 v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* 本地打包字体（与 App 相同）；找不到时回退到 Google Fonts / 系统字体 */
+@font-face{font-family:'ECSerif';font-weight:600;src:url('../androidApp/src/main/res/font/noto_serif_sc_semibold.otf')}
+@font-face{font-family:'ECSerif';font-weight:900;src:url('../androidApp/src/main/res/font/noto_serif_sc_black.otf')}
+@font-face{font-family:'ECSans';font-weight:500;src:url('../androidApp/src/main/res/font/nunito_500.ttf')}
+@font-face{font-family:'ECSans';font-weight:600;src:url('../androidApp/src/main/res/font/nunito_600.ttf')}
+@font-face{font-family:'ECSans';font-weight:700;src:url('../androidApp/src/main/res/font/nunito_700.ttf')}
+@font-face{font-family:'ECSans';font-weight:800;src:url('../androidApp/src/main/res/font/nunito_800.ttf')}
+
+:root{
+  /* 纸墨 v2 token（与 视觉系统-v2.html 一致） */
+  --bg:#F3EEE4; --surface:#FCFAF5; --sunken:#ECE6D9; --line:#E3DCCD;
+  --ink:#1C2320; --ink2:#3A413C; --muted:#66695F;
+  --brand:#1F5D45; --brandDark:#174836; --brandSoft:#E3ECE5;
+  --red:#B3372B; --redDark:#8E2A21; --redSoft:#F5E2DD;
+  --gold:#A8823A; --goldInk:#7D5F28; --goldSoft:#F3EBD9;
+  --ai:#4B5EA8; --aiInk:#3A4A88; --aiSoft:#EAECF6;
+  --shelf:#CDB994; --shelfEdge:#A88F66;
+  --cRed:#9A3B30; --cGreen:#2A5E49; --cInk:#2E3B45; --cOchre:#8A6A2E; --cCeladon:#4F7366; --onCover:#FBF7EE;
+  --sh1:0 1px 2px rgba(58,42,18,.08),0 4px 14px rgba(58,42,18,.07);
+  --sh2:0 2px 4px rgba(58,42,18,.10),0 14px 30px rgba(58,42,18,.16);
+  --serif:'ECSerif','Noto Serif SC','Source Han Serif SC','Songti SC',serif;
+  --sans:'ECSans','Nunito','PingFang SC','Noto Sans SC',system-ui,sans-serif;
+  /* 曲线 */
+  --ease:cubic-bezier(.2,0,0,1); --dec:cubic-bezier(.05,.7,.1,1); --acc:cubic-bezier(.3,0,.8,.15);
+  /* 动效档位：Full 1 / Reduced .55 / Off 0；位移系数 Full 1 / 其他 0 */
+  --t:1; --d:1;
+}
+html.m-reduced{--t:.55;--d:0} html.m-off{--t:0;--d:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#E7E0D2;font-family:var(--sans);color:var(--ink);min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg.i{width:24px;height:24px;flex:none}
+.serif{font-family:var(--serif);font-weight:600}
+
+/* ---------- 外壳：说明面板 + 手机 ---------- */
+.stage{display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:32px 16px}
+.panel{width:260px;font-size:13px;line-height:1.5;color:var(--ink2);position:sticky;top:32px}
+.panel h1{font-family:var(--serif);font-size:22px;color:var(--ink);margin-bottom:4px}
+.panel .sub{color:var(--muted);margin-bottom:18px}
+.panel h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;font-weight:700}
+.seg{display:flex;background:var(--sunken);border-radius:10px;padding:3px}
+.seg button{flex:1;padding:7px 0;border-radius:8px;font-weight:700;font-size:13px;color:var(--muted);transition:background .15s,color .15s}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(58,42,18,.12)}
+.jump{display:flex;flex-direction:column;gap:2px}
+.jump button{text-align:left;padding:7px 10px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.jump button:hover{background:var(--sunken)}
+.jump button.on{background:var(--brandSoft);color:var(--brand)}
+.panel .note{margin-top:18px;padding:12px;border-radius:10px;background:var(--goldSoft);color:var(--goldInk);font-size:12.5px}
+.replay{margin-top:10px;width:100%;padding:9px;border-radius:10px;background:var(--ink);color:var(--surface);font-weight:700}
+.device{width:410px;height:864px;border-radius:54px;background:#1C2320;padding:10px;box-shadow:0 30px 60px rgba(40,30,10,.25);flex:none}
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--bg);isolation:isolate}
+@media (max-width:760px){
+  .stage{flex-direction:column-reverse;align-items:center;padding:0 0 24px;gap:16px}
+  .device{width:100%;max-width:390px;height:auto;padding:0;border-radius:0;background:none;box-shadow:none}
+  .phone{width:100%;border-radius:0}
+  .panel{position:static;width:100%;max-width:390px;padding:0 16px}
+}
+html.bare body{background:var(--bg)} html.bare .panel{display:none} html.bare .stage{padding:0;display:block}
+html.bare .device{padding:0;border-radius:0;box-shadow:none;width:390px;height:844px} html.bare .phone{border-radius:0}
+
+/* ---------- 系统栏 ---------- */
+.status{position:absolute;top:0;left:0;right:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 24px 0 28px;font-size:13px;font-weight:700;z-index:30;pointer-events:none;color:var(--ink)}
+.status .dots{display:flex;gap:5px;align-items:center}
+.status .dots i{display:block;width:16px;height:9px;border-radius:2px;background:currentColor;opacity:.85}
+.status .dots i:first-child{width:12px;border-radius:50% 50% 2px 2px;opacity:.6}
+.status.light{color:var(--onCover)}
+.gesture{position:absolute;bottom:6px;left:50%;width:120px;height:4px;margin-left:-60px;border-radius:4px;background:var(--ink);opacity:.35;z-index:31;pointer-events:none}
+
+/* ---------- 页面层 ---------- */
+.page{position:absolute;inset:0;display:none;background:var(--bg)}
+.page.on{display:block}
+.page.tabpage{bottom:76px}
+.page.over{z-index:10}
+.scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding-top:36px}
+.scroll::-webkit-scrollbar{display:none}
+.pad{padding:0 20px}
+
+/* ---------- 底部 Tab ---------- */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:76px;background:var(--surface);z-index:5;display:flex;padding:6px 8px 18px;box-shadow:0 -1px 0 rgba(58,42,18,.05),0 -8px 24px rgba(58,42,18,.05)}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:700;color:var(--muted);position:relative;z-index:1;transition:color calc(200ms*var(--t))}
+.tabbar button .ic{width:56px;height:30px;display:grid;place-items:center}
+.tabbar button.on{color:var(--brand);--ifill:var(--brandSoft)}
+.tabbar .ind{position:absolute;top:6px;left:8px;width:calc((100% - 16px)/4);height:30px;display:grid;place-items:center;transition:transform calc(260ms*var(--t)) var(--ease);pointer-events:none}
+.tabbar .ind::before{content:"";width:56px;height:30px;border-radius:15px;background:var(--brandSoft)}
+
+/* ---------- 通用元件 ---------- */
+.over-t{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.h-page{font-family:var(--serif);font-weight:600;font-size:28px;line-height:36px;letter-spacing:.01em}
+.h-sec{font-family:var(--serif);font-weight:600;font-size:18px;line-height:26px}
+.body{font-size:15px;line-height:22px;font-weight:500;color:var(--ink2)}
+.cap{font-size:12.5px;line-height:17px;font-weight:600;color:var(--muted)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;font-weight:800;font-size:16px;letter-spacing:.01em;width:100%;
+  transition:transform calc(80ms*var(--t)),box-shadow calc(80ms*var(--t)),background calc(120ms*var(--t))}
+.btn.primary{background:var(--brand);color:#fff;box-shadow:0 3px 0 var(--brandDark)}
+.btn.primary:active{transform:translateY(calc(2px*var(--d))) scale(calc(1 - .03*var(--d)));box-shadow:0 1px 0 var(--brandDark)}
+.btn.primary:disabled{background:var(--sunken);color:#A9A497;box-shadow:0 3px 0 #DCD4C4;cursor:default}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 3px 0 var(--redDark)}
+.btn.ai{background:var(--ai);color:#fff;box-shadow:0 3px 0 var(--aiInk)}
+.btn.ghost{background:transparent;color:var(--ink2);box-shadow:none;height:44px}
+.btn.small{height:38px;width:auto;padding:0 16px;font-size:14px;border-radius:12px}
+.press{transition:transform calc(80ms*var(--t)) var(--ease)}
+.press:active{transform:scale(calc(1 - .03*var(--d)))}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:var(--sunken);font-size:13px;font-weight:700;color:var(--ink2)}
+.aiCard{background:var(--aiSoft);border-radius:14px;padding:14px 16px;color:var(--ink2);font-size:14px;line-height:21px}
+.aiCard .t{display:flex;align-items:center;gap:6px;color:var(--ai);font-weight:800;font-size:13px;margin-bottom:4px}
+.aiCard .t svg{width:14px;height:14px}
+.aiCard .foot{margin-top:8px;font-size:11.5px;color:#7F86A8;font-weight:600}
+.iconbtn{width:40px;height:40px;display:grid;place-items:center;border-radius:20px;color:var(--ink2)}
+.iconbtn:active{background:var(--sunken)}
+
+/* 进场：列表逐项上浮 */
+.rise{animation:rise calc(300ms*var(--t)) var(--dec) both;animation-delay:calc(var(--i,0)*35ms*var(--t))}
+@keyframes rise{from{opacity:0;transform:translateY(calc(14px*var(--d)))}}
+
+/* ---------- 学习首页 ---------- */
+.lh{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 4px}
+.course{display:flex;align-items:center;gap:4px;font-weight:800;font-size:17px}
+.course svg{width:18px;height:18px;color:var(--muted)}
+.streak{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:var(--surface);font-weight:800;font-size:13px;color:var(--ink2)}
+.streak svg{width:16px;height:16px;color:var(--red)}
+.hero{margin:12px 20px 0;border-radius:22px;background:var(--surface);overflow:hidden;box-shadow:var(--sh1)}
+.hero .art{height:132px;background:#EFE7D6;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.hero .art img{width:300px;display:block;margin-bottom:-6px}
+.hero .in{padding:16px 20px 20px}
+.hero .over-t{color:var(--red)}
+.hero h2{font-family:var(--serif);font-weight:600;font-size:25px;line-height:34px;margin-top:4px}
+.hero .body{margin-top:2px}
+.steps{display:flex;gap:4px;margin:16px 0 18px}
+.steps i{flex:1;height:5px;border-radius:3px;background:var(--sunken);position:relative;overflow:hidden}
+.steps i.done{background:var(--brand)}
+.steps i.cur{background:linear-gradient(90deg,var(--brand) 40%,var(--sunken) 40%)}
+.unit{margin:36px 20px 0}
+.unit .uh{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.unit .uh .ut{flex:1}
+.unit .uh .over-t{margin-bottom:2px}
+.ring{width:44px;height:44px;flex:none;position:relative;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--ink2)}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.lessons{position:relative;padding-left:0}
+.lesson{display:flex;align-items:center;gap:14px;min-height:68px;position:relative}
+.lesson::before{content:"";position:absolute;left:17px;top:0;bottom:0;width:2px;background:var(--line)}
+.lesson:first-child::before{top:34px}.lesson:last-child::before{bottom:34px}
+.node{width:36px;height:36px;border-radius:18px;flex:none;display:grid;place-items:center;font-weight:800;font-size:14px;position:relative;z-index:1;background:var(--sunken);color:var(--muted)}
+.node.done{background:var(--brand);color:#fff}
+.node.done svg{width:18px;height:18px}
+.node.cur{background:var(--surface);color:var(--red);box-shadow:inset 0 0 0 2.5px var(--red)}
+.node.lock{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
+.lesson .lt{flex:1;min-width:0}
+.lesson .zh{font-family:var(--serif);font-weight:600;font-size:18px;line-height:25px}
+.lesson .meta{font-size:13px;font-weight:600;color:var(--muted)}
+.lesson.cur .meta{color:var(--red)}
+.lesson .rt{font-size:13px;font-weight:700;color:var(--muted)}
+.lesson.elective .node{background:transparent;box-shadow:none}
+.thumb{width:56px;height:36px;border-radius:8px;flex:none;position:relative;overflow:hidden}
+.lesson.elective .thumbwrap{width:36px;display:grid;place-items:center;position:relative;z-index:1}
+
+/* ---------- 上课 ---------- */
+.ltop{position:absolute;top:36px;left:0;right:0;height:56px;display:flex;align-items:center;gap:12px;padding:0 16px 0 8px;z-index:2}
+.pbar{flex:1;height:10px;border-radius:5px;background:var(--sunken);overflow:hidden;position:relative}
+.pbar .fill{position:absolute;inset:0;background:var(--brand);border-radius:5px;transform-origin:left;transform:scaleX(var(--p,.3));transition:transform calc(420ms*var(--t)) var(--ease)}
+.pbar .fill::after{content:"";position:absolute;top:2px;left:6px;right:6px;height:3px;border-radius:2px;background:rgba(255,255,255,.22)}
+.pbar .glint{position:absolute;top:0;bottom:0;width:40px;left:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);opacity:0}
+.qbody{position:absolute;top:92px;left:0;right:0;bottom:96px;padding:8px 20px 0}
+.qtype{display:inline-flex;align-items:center;gap:6px;color:var(--brand);font-weight:800;font-size:12px;letter-spacing:.08em}
+.qtype svg{width:16px;height:16px}
+.qprompt{font-weight:800;font-size:21px;line-height:28px;margin-top:6px}
+.focus{display:flex;flex-direction:column;align-items:center;padding:26px 0 26px}
+.focus .py{font-size:16px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.focus .hz{font-family:var(--serif);font-weight:600;font-size:60px;line-height:72px;letter-spacing:.06em}
+.focus .say{margin-top:10px;display:flex;gap:10px}
+.focus .say button{width:44px;height:44px;border-radius:22px;background:var(--brandSoft);color:var(--brand);display:grid;place-items:center}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{position:relative;display:flex;align-items:center;gap:14px;height:58px;padding:0 16px;border-radius:14px;background:var(--surface);font-weight:700;font-size:16px;text-align:left;box-shadow:0 1px 0 rgba(58,42,18,.06);
+  transition:background calc(120ms*var(--t)),box-shadow calc(120ms*var(--t)),color calc(120ms*var(--t))}
+.opt .k{width:28px;height:28px;border-radius:8px;background:var(--sunken);display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--muted);transition:inherit}
+.opt.sel{background:var(--brandSoft);box-shadow:inset 0 0 0 2px var(--brand)}
+.opt.sel .k{background:var(--brand);color:#fff}
+.opt.ok{background:var(--brandSoft);box-shadow:inset 0 0 0 2px var(--brand);color:var(--brand)}
+.opt.ok .k{background:var(--brand);color:#fff}
+.opt.bad{background:var(--redSoft);box-shadow:inset 0 0 0 2px var(--red);color:var(--redDark)}
+.opt.bad .k{background:var(--red);color:#fff}
+.opt .mark{position:absolute;right:14px;top:50%;margin-top:-14px;width:28px;height:28px}
+.opt .mark path{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.opt .circle{position:absolute;left:-8px;top:-8px;width:calc(100% + 16px);height:calc(100% + 16px);pointer-events:none;overflow:visible}
+.opt .circle path{fill:none;stroke:var(--red);stroke-width:2.4;stroke-linecap:round;opacity:.9}
+.lbot{position:absolute;left:0;right:0;bottom:0;padding:12px 20px 28px;background:var(--bg)}
+.sheet{position:absolute;left:0;right:0;bottom:0;padding:20px 20px 28px;border-radius:22px 22px 0 0;z-index:4;display:none}
+.sheet.show{display:block}
+.sheet.good{background:var(--brandSoft)} .sheet.bad{background:var(--redSoft)}
+.sheet .st{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.sheet .st .b{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;color:#fff}
+.sheet.good .st{color:var(--brand)} .sheet.good .st .b{background:var(--brand)}
+.sheet.bad .st{color:var(--redDark)} .sheet.bad .st .b{background:var(--red)}
+.sheet .sd{margin:8px 0 14px;font-size:15px;line-height:22px;font-weight:600;color:var(--ink2)}
+.sheet .sd b{font-family:var(--serif);font-weight:600;font-size:17px}
+.sheet .aiCard{margin:-2px 0 14px;background:rgba(255,255,255,.6)}
+.sheet .tools{display:flex;gap:8px;margin:-4px 0 14px}
+.sheet .tools button{font-size:12.5px;font-weight:700;color:var(--muted);padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.55);display:flex;gap:4px;align-items:center}
+.sheet .tools svg{width:14px;height:14px}
+.sheet .tools .aib{color:var(--ai);background:var(--aiSoft)}
+
+/* ---------- 课完成 ---------- */
+.done-wrap{padding:52px 20px 48px}
+.done-card{position:relative;background:var(--surface);border-radius:22px;padding:28px 22px 22px;box-shadow:var(--sh1)}
+.seal{position:absolute;right:18px;top:-30px;width:96px;height:96px;transform:rotate(-8deg);transform-origin:50% 60%}
+.seal img{width:100%;height:100%;display:block}
+.seal .wan{position:absolute;left:0;right:0;top:20px;text-align:center;font-family:var(--serif);font-weight:900;font-size:50px;line-height:56px;color:var(--onCover)}
+.inkring{position:absolute;right:10px;top:-38px;width:112px;height:112px;border-radius:20px;border:3px solid var(--red);opacity:0;pointer-events:none;transform:rotate(-8deg)}
+.done-card .over-t{color:var(--brand)}
+.done-card h2{font-family:var(--serif);font-weight:600;font-size:27px;line-height:36px;margin:4px 0 18px;padding-right:90px}
+.stats{display:flex;gap:0}
+.stats div{flex:1}
+.stats b{display:block;font-weight:800;font-size:28px;line-height:34px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stats span{font-size:12.5px;font-weight:700;color:var(--muted)}
+.sheetrow{display:flex;gap:6px;margin-top:18px}
+.sheetrow i{flex:1;height:30px;border-radius:7px;background:var(--brandSoft);display:grid;place-items:center;color:var(--brand)}
+.sheetrow i svg{width:15px;height:15px}
+.sheetrow i.x{background:var(--redSoft);color:var(--red)}
+.learned{margin-top:28px}
+.words{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.word{background:var(--surface);border-radius:12px;padding:6px 12px 7px;text-align:center;box-shadow:0 1px 0 rgba(58,42,18,.06)}
+.word small{display:block;font-size:11px;font-weight:700;color:var(--muted);line-height:13px}
+.word span{font-family:var(--serif);font-weight:600;font-size:19px;line-height:24px}
+.word.more{display:grid;place-items:center;color:var(--muted);font-weight:800;font-size:14px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.gram{margin-top:14px;font-size:14px;font-weight:600;color:var(--ink2)}
+.gram b{font-family:var(--serif);font-weight:600}
+.next{margin-top:18px;border:1.5px dashed var(--gold);border-radius:16px;padding:14px 16px;background:var(--goldSoft)}
+.next .over-t{color:var(--goldInk)}
+.next h4{font-family:var(--serif);font-weight:600;font-size:19px;margin-top:2px}
+.next p{font-size:13.5px;color:var(--ink2);font-weight:600;margin-top:2px}
+
+/* ---------- 书房 ---------- */
+.ph{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 0}
+.desk{margin:14px 20px 0;border-radius:22px;background:var(--surface);padding:18px 18px 18px 20px;position:relative;overflow:hidden;box-shadow:var(--sh1)}
+.desk img{position:absolute;right:-6px;top:10px;width:132px;opacity:.95}
+.desk .over-t{color:var(--goldInk)}
+.desk h3{font-family:var(--serif);font-weight:600;font-size:21px;line-height:29px;margin:4px 0 2px;padding-right:110px}
+.desk .body{font-size:14px;padding-right:110px;line-height:20px}
+.desk .row{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.ailink{display:flex;align-items:center;gap:5px;color:var(--ai);font-weight:800;font-size:13.5px}
+.ailink svg{width:14px;height:14px}
+.shelfsec{margin-top:30px}
+.shelfsec .sh{display:flex;align-items:baseline;justify-content:space-between;padding:0 20px;margin-bottom:12px}
+.shelfsec .sh .h-sec small{font-family:var(--sans);font-size:13px;font-weight:700;color:var(--muted);margin-left:8px}
+.shelfsec .sh a{font-size:13px;font-weight:800;color:var(--brand);text-decoration:none;display:flex;align-items:center}
+.shelfsec .sh a svg{width:16px;height:16px}
+.books{display:flex;gap:18px;padding:0 28px;align-items:flex-end;height:144px;position:relative;z-index:1}
+.plank{height:12px;margin:0 16px;border-radius:3px;background:var(--shelf);position:relative;box-shadow:0 5px 0 var(--shelfEdge),0 10px 18px rgba(58,42,18,.16)}
+.blabels{display:flex;gap:18px;padding:12px 28px 0}
+.blabels div{width:92px;font-size:12.5px;font-weight:700;color:var(--ink2);line-height:16px}
+.blabels small{display:block;color:var(--muted);font-weight:600;font-size:11.5px}
+.blabels .due{color:var(--goldInk)}
+.book{width:92px;height:128px;border-radius:3px 5px 5px 3px;position:relative;cursor:pointer;box-shadow:2px 3px 6px rgba(40,25,10,.18),inset -1px 0 0 rgba(255,255,255,.08);
+  transition:transform calc(140ms*var(--t)) var(--ease),box-shadow calc(140ms*var(--t))}
+.book:active{transform:scale(calc(1 - .03*var(--d)))}
+.book .pat{position:absolute;inset:0;border-radius:inherit}
+.book .spine{position:absolute;top:0;bottom:0;right:0;width:13px;background:rgba(0,0,0,.13);border-radius:0 5px 5px 0}
+.book .spine::before{content:"";position:absolute;left:0;right:0;top:16px;bottom:16px;background:repeating-linear-gradient(to bottom,rgba(251,247,238,.55) 0 1.2px,transparent 1.2px 30px)}
+.book .label{position:absolute;left:10px;top:10px;width:24px;padding:6px 0;background:var(--onCover);border-radius:1.5px;font-family:var(--serif);font-weight:600;font-size:14px;line-height:17px;color:var(--ink);text-align:center;writing-mode:vertical-rl;letter-spacing:.12em;box-shadow:inset 0 0 0 2px var(--onCover),inset 0 0 0 2.8px rgba(28,35,32,.25)}
+.book .label.wide{width:auto;writing-mode:horizontal-tb;padding:3px 6px;font-size:13px;letter-spacing:.04em;line-height:16px}
+.book .rib{position:absolute;top:-1px;right:22px;width:11px;height:30px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.book .bar{position:absolute;left:10px;right:22px;bottom:12px;height:3px;border-radius:2px;background:rgba(251,247,238,.25)}
+.book .bar i{display:block;height:100%;border-radius:2px;background:var(--onCover)}
+.book.lift{transform:translateY(calc(-8px*var(--d))) scale(calc(1 + .04*var(--d)));box-shadow:4px 14px 22px rgba(40,25,10,.28)}
+.c-red{background-color:var(--cRed)} .c-green{background-color:var(--cGreen)} .c-ink{background-color:var(--cInk)} .c-ochre{background-color:var(--cOchre)} .c-celadon{background-color:var(--cCeladon)}
+.pt-hui{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M2 22V2h20v16H6V6h12v8h-8v-4h4%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.16%22 stroke-width=%221.5%22 stroke-linecap=%22square%22/%3E%3C/svg%3E")}
+.pt-bing{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22 width=%2248%22 height=%2248%22%3E%3Cpath d=%22M0 14 18 8l12 10 18-6M18 8 14 0M30 18l-4 14 22 4M26 32 10 30 0 40M10 30 6 14 0 14M48 36l-6 12M26 32l4 16M6 14 18 8%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.15%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E")}
+.pt-yun{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 24%22 width=%2240%22 height=%2224%22%3E%3Cpath d=%22M2 18c0-5 6-6 8-2 0-6 9-7 10 0 2-3 7-2 7 2M22 8c0-4 5-5 7-2 1-4 8-4 8 1%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.16%22 stroke-width=%221.4%22 stroke-linecap=%22round%22/%3E%3C/svg%3E")}
+.pt-hai{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 12%22 width=%2224%22 height=%2212%22%3E%3Cpath d=%22M0 12a6 6 0 0 1 12 0M12 12a6 6 0 0 1 12 0M-6 6a6 6 0 0 1 12 0M6 6a6 6 0 0 1 12 0M18 6a6 6 0 0 1 12 0M3 12a3 3 0 0 1 6 0M15 12a3 3 0 0 1 6 0%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.15%22 stroke-width=%221.1%22/%3E%3C/svg%3E")}
+.pt-tian{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 28 28%22 width=%2228%22 height=%2228%22%3E%3Cpath d=%22M0 .5h28M.5 0v28%22 stroke=%22%23fff%22 stroke-opacity=%22.18%22 stroke-width=%221%22/%3E%3Cpath d=%22M0 14h28M14 0v28%22 stroke=%22%23fff%22 stroke-opacity=%22.10%22 stroke-width=%221%22 stroke-dasharray=%222 2%22/%3E%3C/svg%3E")}
+.pt-fang{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 width=%2232%22 height=%2232%22%3E%3Cpath d=%22M16 2 30 16 16 30 2 16zM16 9l7 7-7 7-7-7z%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.14%22 stroke-width=%221.2%22/%3E%3C/svg%3E")}
+.flybook{position:absolute;z-index:40;transform-origin:0 0;border-radius:4px;pointer-events:none}
+
+/* ---------- 一本书（生词本） ---------- */
+.band{position:relative;height:236px;color:var(--onCover);overflow:hidden}
+.band .pat{position:absolute;inset:0}
+.band .top{position:absolute;top:36px;left:8px;right:12px;height:52px;display:flex;align-items:center;justify-content:space-between}
+.band .top .iconbtn{color:var(--onCover)}
+.band .bt{position:absolute;left:20px;right:20px;bottom:40px}
+.band .over-t{color:rgba(251,247,238,.75)}
+.band h1{font-family:var(--serif);font-weight:600;font-size:32px;line-height:40px;margin-top:2px}
+.band .bs{display:flex;gap:18px;margin-top:8px;font-size:13px;font-weight:700;color:rgba(251,247,238,.85)}
+.band .bs b{font-size:16px;color:var(--onCover);font-weight:800;margin-right:3px}
+.sheetpg{position:absolute;top:212px;left:0;right:0;bottom:0;background:var(--bg);border-radius:22px 22px 0 0;overflow:hidden}
+.sheetpg .scroll{padding-top:0;bottom:0;padding-bottom:96px}
+.tabsu{display:flex;gap:22px;padding:18px 20px 0;position:relative;font-weight:800;font-size:15px;color:var(--muted)}
+.tabsu button{padding-bottom:10px;transition:color calc(150ms*var(--t))}
+.tabsu button.on{color:var(--ink)}
+.tabsu .u{position:absolute;bottom:0;height:3px;border-radius:2px;background:var(--red);left:0;transition:transform calc(260ms*var(--t)) var(--ease),width calc(260ms*var(--t)) var(--ease)}
+.filters{display:flex;gap:8px;padding:14px 20px 4px}
+.filters .chip.on{background:var(--ink);color:var(--surface)}
+.wlist{margin:8px 20px 0;background:var(--surface);border-radius:18px;padding:0 16px}
+.wrow{display:flex;align-items:center;gap:14px;min-height:66px;position:relative}
+.wrow+.wrow::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:var(--line)}
+.wrow .hz{font-family:var(--serif);font-weight:600;font-size:21px;width:78px;white-space:nowrap}
+.wrow .tx{flex:1;min-width:0}
+.wrow .tx b{font-size:14.5px;font-weight:700;color:var(--ink)}
+.wrow .tx div{font-size:12.5px;font-weight:600;color:var(--muted)}
+.wrow .tx .warn{color:var(--red)}
+.mast{display:flex;gap:3px}
+.mast i{width:7px;height:7px;border-radius:4px;background:var(--sunken)}
+.mast i.f{background:var(--brand)}
+.wrow .due{width:7px;height:7px;border-radius:4px;background:var(--gold);position:absolute;left:-10px;top:50%;margin-top:-3px}
+.bfoot{position:absolute;left:0;right:0;bottom:0;padding:22px 20px 28px;background:linear-gradient(to bottom,rgba(243,238,228,0),var(--bg) 22px);display:flex;gap:10px;align-items:center}
+.bfoot .aipill{flex:none;height:52px;padding:0 16px;border-radius:14px;background:var(--aiSoft);color:var(--ai);font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px}
+.bfoot .aipill svg{width:16px;height:16px}
+.bfoot .btn{flex:1}
+
+/* ---------- 探索 ---------- */
+.aihero{margin:14px 20px 0;border-radius:22px;background:var(--aiSoft);padding:20px;position:relative;overflow:hidden}
+.aihero img{position:absolute;right:-4px;top:6px;width:128px}
+.aihero .over-t{color:var(--ai);display:flex;gap:5px;align-items:center}
+.aihero .over-t svg{width:14px;height:14px}
+.aihero h3{font-family:var(--serif);font-weight:600;font-size:22px;line-height:30px;margin:6px 0 4px;padding-right:96px}
+.aihero .body{font-size:14px;line-height:20px;padding-right:80px;margin-bottom:16px}
+.tools3{display:flex;gap:10px;margin:12px 20px 0}
+.tools3 button{flex:1;background:var(--surface);border-radius:16px;padding:14px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--ink2)}
+.tools3 .ci{width:40px;height:40px;border-radius:20px;background:var(--aiSoft);color:var(--ai);display:grid;place-items:center}
+.cats{display:flex;gap:22px;padding:26px 20px 0;font-weight:800;font-size:15px;color:var(--muted);position:relative}
+.cats button{padding-bottom:10px}
+.cats button.on{color:var(--ink)}
+.cats .u{position:absolute;bottom:0;height:3px;border-radius:2px;background:var(--red);left:0;transition:transform calc(260ms*var(--t)) var(--ease),width calc(260ms*var(--t)) var(--ease)}
+.feed{padding:16px 20px 24px;display:flex;flex-direction:column;gap:24px}
+.post .cv{border-radius:16px;overflow:hidden;aspect-ratio:16/9;position:relative;box-shadow:var(--sh1)}
+.post .cv img{width:100%;height:100%;display:block;object-fit:cover}
+.post .cv .dur{position:absolute;right:10px;bottom:10px;background:rgba(28,35,32,.72);color:#fff;font-size:11.5px;font-weight:800;padding:3px 7px;border-radius:6px}
+.post h4{font-size:16.5px;font-weight:800;line-height:23px;margin-top:10px}
+.post .pm{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
+.post .add{font-size:12.5px;font-weight:800;color:var(--brand);background:var(--brandSoft);padding:5px 10px;border-radius:14px}
+.cvmade{position:absolute;inset:0;padding:18px 20px;color:var(--onCover)}
+.cvmade .over-t{color:rgba(251,247,238,.8)}
+.cvmade .big{position:absolute;right:18px;bottom:-14px;font-family:var(--serif);font-weight:900;font-size:128px;line-height:1;opacity:.95}
+.cvmade .tt{font-family:var(--serif);font-weight:600;font-size:22px;line-height:30px;margin-top:8px;max-width:58%}
+
+/* ---------- AI 对话 ---------- */
+.bar2{position:absolute;top:36px;left:0;right:0;height:56px;display:flex;align-items:center;gap:6px;padding:0 12px 0 8px;background:var(--bg);z-index:2}
+.bar2 .tt{flex:1;font-weight:800;font-size:16px}
+.bar2 .tt small{display:block;font-size:12px;color:var(--muted);font-weight:700}
+.hsk{font-size:12px;font-weight:800;color:var(--brand);background:var(--brandSoft);padding:4px 9px;border-radius:10px}
+.goals{position:absolute;top:92px;left:20px;right:20px;background:var(--surface);border-radius:14px;padding:9px 14px 11px;z-index:2;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.goals .gl{display:flex;gap:12px;margin-top:5px;white-space:nowrap}
+.goals .g{display:flex;align-items:center;gap:5px}
+.goals .g i{width:16px;height:16px;border-radius:8px;background:var(--sunken);display:grid;place-items:center}
+.goals .g.ok i{background:var(--brand);color:#fff}
+.goals .g i svg{width:11px;height:11px}
+.msgs{position:absolute;top:166px;left:0;right:0;bottom:84px;overflow-y:auto;scrollbar-width:none;padding:8px 20px 16px;display:flex;flex-direction:column;gap:12px}
+.msgs::-webkit-scrollbar{display:none}
+.m{max-width:80%;padding:10px 14px 11px;border-radius:18px;transform-origin:0 100%}
+.m.ai{background:var(--surface);border-bottom-left-radius:6px;align-self:flex-start}
+.m.me{background:var(--brand);color:#fff;border-bottom-right-radius:6px;align-self:flex-end;transform-origin:100% 100%}
+.m .hz{font-family:var(--serif);font-weight:600;font-size:18px;line-height:27px}
+.m .tr{font-size:13px;font-weight:600;color:var(--muted);margin-top:2px}
+.m.me .tr{color:rgba(255,255,255,.72)}
+.fix{align-self:flex-end;max-width:84%;background:var(--aiSoft);border-radius:14px;padding:9px 12px;font-size:13.5px;color:var(--ink2);font-weight:600;margin-top:-6px}
+.fix .t{color:var(--ai);font-weight:800;font-size:12px;display:flex;gap:4px;align-items:center}
+.fix .t svg{width:12px;height:12px}
+.fix b{font-family:var(--serif);font-weight:600;font-size:16px}
+.fix u{text-decoration:none;color:var(--red);box-shadow:inset 0 -2px 0 rgba(179,55,43,.35)}
+.good{align-self:flex-end;font-size:12px;font-weight:800;color:var(--brand);margin-top:-6px;display:flex;gap:4px;align-items:center}
+.good svg{width:13px;height:13px}
+.typing{align-self:flex-start;background:var(--surface);border-radius:18px;border-bottom-left-radius:6px;padding:14px 16px;display:flex;gap:5px}
+.typing i{width:7px;height:7px;border-radius:4px;background:var(--muted);opacity:.4;animation:dot 900ms ease-in-out 2}
+.typing i:nth-child(2){animation-delay:150ms}.typing i:nth-child(3){animation-delay:300ms}
+@keyframes dot{50%{opacity:1;transform:translateY(calc(-3px*var(--d)))}}
+.input{position:absolute;left:0;right:0;bottom:0;padding:10px 16px 26px;display:flex;gap:10px;align-items:center;background:var(--bg)}
+.input .f{flex:1;height:48px;border-radius:24px;background:var(--surface);display:flex;align-items:center;padding:0 18px;color:var(--muted);font-weight:600;font-size:14.5px}
+.input .mic{width:48px;height:48px;border-radius:24px;background:var(--brand);color:#fff;display:grid;place-items:center;box-shadow:0 3px 0 var(--brandDark)}
+
+/* ---------- 我的 ---------- */
+.mehead{display:flex;align-items:center;gap:14px;padding:16px 20px 0}
+.nameseal{width:58px;height:58px;border-radius:8px;background:var(--red);color:var(--onCover);display:grid;place-items:center;font-family:var(--serif);font-weight:900;font-size:26px;letter-spacing:-.04em;box-shadow:inset 0 0 0 3px var(--red),inset 0 0 0 4.5px rgba(251,247,238,.8);transform:rotate(-3deg)}
+.mehead .nm{flex:1}
+.mehead .nm b{font-family:var(--serif);font-weight:600;font-size:22px}
+.mehead .nm b small{font-family:var(--sans);font-size:15px;font-weight:700;color:var(--muted);margin-left:6px}
+.level{margin:18px 20px 0;background:var(--surface);border-radius:22px;padding:18px 20px 20px;box-shadow:var(--sh1)}
+.level .lv{display:flex;align-items:baseline;gap:8px}
+.level .lv b{font-family:var(--serif);font-weight:600;font-size:26px}
+.lvbar{display:flex;gap:4px;margin:12px 0 6px}
+.lvbar i{flex:1;height:8px;border-radius:4px;background:var(--sunken);overflow:hidden;position:relative}
+.lvbar i span{position:absolute;inset:0;background:var(--brand);transform-origin:left;transition:transform calc(500ms*var(--t)) var(--ease)}
+.lvlab{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--muted)}
+.level .stats{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.week{display:flex;justify-content:space-between;margin-top:16px}
+.week div{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;font-weight:800;color:var(--muted)}
+.week i{width:30px;height:30px;border-radius:8px;background:var(--sunken);display:grid;place-items:center}
+.week i.s{background:var(--red);color:var(--onCover);font-family:var(--serif);font-weight:900;font-size:13px;font-style:normal;transform:rotate(-4deg)}
+.week i.today{background:transparent;box-shadow:inset 0 0 0 2px var(--red)}
+.report{display:flex;align-items:center;justify-content:space-between;margin-top:16px;font-size:14px;font-weight:800;color:var(--brand)}
+.report svg{width:18px;height:18px}
+.group{margin:12px 20px 0;background:var(--surface);border-radius:18px;padding:0 16px}
+.grow{display:flex;align-items:center;min-height:54px;gap:12px;position:relative;font-size:15px;font-weight:700}
+.grow+.grow::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
+.grow span{flex:1}
+.grow em{font-style:normal;color:var(--muted);font-weight:600;font-size:14px}
+.grow svg{width:18px;height:18px;color:#A9A497}
+.grp-t{margin:26px 20px 0;padding-left:4px}
+
+/* ---------- 首次使用：学习目的 ---------- */
+.onbtop{position:absolute;top:36px;left:0;right:0;height:56px;display:flex;align-items:center;gap:10px;padding:0 20px 0 8px}
+.segs{flex:1;display:flex;gap:6px}
+.segs i{flex:1;height:6px;border-radius:3px;background:var(--sunken);overflow:hidden}
+.segs i span{display:block;height:100%;background:var(--brand);transform-origin:left;transform:scaleX(0);transition:transform calc(420ms*var(--t)) var(--ease)}
+.onbbody{position:absolute;top:92px;left:0;right:0;bottom:100px;padding:12px 20px 0}
+.onbbody h1{font-family:var(--serif);font-weight:600;font-size:27px;line-height:37px}
+.onbbody p{margin:8px 0 22px}
+.goal{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:10px 16px 10px 10px;border-radius:18px;background:var(--surface);margin-bottom:10px;position:relative;
+  transition:background calc(120ms*var(--t)),box-shadow calc(120ms*var(--t))}
+.goal img{width:60px;height:60px;flex:none}
+.goal>div{padding-right:34px}
+.goal b{display:block;font-size:16px;font-weight:800}
+.goal span{display:block;font-size:13.5px;line-height:19px;font-weight:600;color:var(--muted);margin-top:1px}
+.goal.on{background:var(--brandSoft);box-shadow:inset 0 0 0 2px var(--brand)}
+.goal .ord{position:absolute;right:14px;top:50%;margin-top:-14px;width:28px;height:28px;border-radius:14px;background:var(--brand);color:#fff;display:none;place-items:center;font-weight:800;font-size:14px}
+.goal.on .ord{display:grid}
+.goal .ord.first{background:var(--red)}
+.onbfoot{position:absolute;left:0;right:0;bottom:0;padding:12px 20px 28px}
+.onbfoot .cap{text-align:center;margin-bottom:10px}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+
+<symbol id="i-learn" viewBox="0 0 24 24"><path d="M3 5.5c3-1 6-1 9 1.5 3-2.5 6-2.5 9-1.5v13c-3-1-6-1-9 1.5-3-2.5-6-2.5-9-1.5z" fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M12 7v13" stroke="currentColor" stroke-width="1.75"/></symbol>
+<symbol id="i-study" viewBox="0 0 24 24"><g fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="3.5" y="4" width="4.5" height="15" rx="1"/><rect x="9" y="6.5" width="4.5" height="12.5" rx="1"/><path d="M15 8l3.8-1 3 11.5-3.8 1z"/></g><path d="M2 21h20" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+<symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75"/><path d="M15.8 8.2 13.6 13.6 8.2 15.8 10.4 10.4z" fill="currentColor"/></symbol>
+<symbol id="i-me" viewBox="0 0 24 24"><g fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1.5-4 4.5-6 8-6s6.5 2 8 6z" stroke-linejoin="round"/></g></symbol>
+<symbol id="i-streak" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></g></symbol>
+<symbol id="i-listen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="var(--ifill,none)"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></g></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="var(--ifill,none)"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></g></symbol>
+<symbol id="i-brush" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L15 5l4 4L9 19z"/><path d="M13 7l4 4"/></g></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.5L5 19.5V16H4z" fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+<symbol id="i-ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.1" fill="currentColor"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 2.5l2.1 6.6 6.6 2.4-6.6 2.4L12 21.5l-2.1-7.6-6.6-2.4 6.6-2.4z" fill="currentColor"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3h10v18l-5-4-5 4z" fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol>
+<symbol id="i-seal" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="2" fill="var(--ifill,none)" stroke="currentColor" stroke-width="1.75"/><path d="M9 9h6v6H9z" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 12a3.3 3.3 0 0 0 1 6.5z"/><path d="M12 11v5.5M9.5 14 12 16.5 14.5 14"/></g></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-chevdown" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.8l2.1 2 2.8-.5 1 2.7 2.5 1.4-.8 2.7 1 2.6-2.3 1.6-.4 2.8-2.8.3L12 21.2l-2.1-2.1-2.8.5-1-2.7-2.5-1.4.8-2.7-1-2.6 2.3-1.6.4-2.8 2.8-.3z"/></g></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></g></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.5 2M9.5 3h5"/></g></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h12l-2.5 4 2.5 4H5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<div class="stage">
+  <aside class="panel">
+    <h1>eChinese 原型 v2</h1>
+    <div class="sub">纸墨 v2 · 390×844 · 可点击</div>
+    <h3>界面语言</h3>
+    <div class="seg" id="langSeg"><button data-lang="id" class="on">Bahasa Indonesia</button><button data-lang="zh">中文</button></div>
+    <h3>动效档位</h3>
+    <div class="seg" id="motSeg"><button data-m="full" class="on">Full</button><button data-m="reduced">Reduced</button><button data-m="off">Off</button></div>
+    <h3>页面</h3>
+    <div class="jump" id="jump">
+      <button data-go="onb">首次使用 · 学习目的</button>
+      <button data-go="learn">学习 · 课程表</button>
+      <button data-go="lesson">上课中 · 一题</button>
+      <button data-go="lesson-ok">上课中 · 答对</button>
+      <button data-go="lesson-bad">上课中 · 答错</button>
+      <button data-go="done">课完成 · 印章</button>
+      <button data-go="study">书房</button>
+      <button data-go="book">书房 · 打开生词本</button>
+      <button data-go="explore">探索</button>
+      <button data-go="chat">探索 · AI 对话</button>
+      <button data-go="me">我的</button>
+    </div>
+    <button class="replay" id="replay">重播这一页的动效</button>
+    <div class="note">真机看不到动画，多半是「开发者选项 → 动画时长缩放」被设成了关闭。Compose 会跟随这个系统设置，演示前请改回 1x。</div>
+  </aside>
+
+  <div class="device"><div class="phone" id="phone">
+    <div class="status" id="status"><span>9:41</span><span class="dots"><i></i><i></i></span></div>
+
+    <!-- ================= 学习 ================= -->
+    <section class="page tabpage" id="p-learn"><div class="scroll">
+      <div class="lh">
+        <button class="course press">HSK 3 · <span data-t="course">Kelas Ujian</span><svg class="i"><use href="#i-chevdown"/></svg></button>
+        <div class="streak"><svg class="i"><use href="#i-streak"/></svg><span data-t="streak">6 hari</span></div>
+      </div>
+      <div class="hero r">
+        <div class="art"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 180%22 width=%22320%22 height=%22180%22%3E %3Ccircle cx=%22236%22 cy=%2270%22 r=%2250%22 fill=%22%23E6DCC6%22/%3E %3Cellipse cx=%22160%22 cy=%22160%22 rx=%22138%22 ry=%229%22 fill=%22%23C9D8CE%22/%3E %3Cpath d=%22M14 160 H306%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 opacity=%22.55%22/%3E %3Cg fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%222%22 stroke-linecap=%22round%22 opacity=%22.32%22%3E %3Cpath d=%22M138 62c-6-8 6-14 0-22s6-14 0-22%22/%3E %3Cpath d=%22M160 54c-6-8 6-14 0-22s6-14 0-22%22/%3E %3Cpath d=%22M182 62c-6-8 6-14 0-22%22/%3E %3C/g%3E %3Cpath d=%22M104 100c4-15 18-23 32-19 6-12 26-16 36-6 12-6 32 0 36 14 6 2 10 7 8 11z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M98 100c0 36 30 58 62 58s62-22 62-58z%22 fill=%22%238FAE9C%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M108 118c26 10 78 10 104 0%22 fill=%22none%22 stroke=%22%231F5D45%22 stroke-width=%222.5%22 stroke-linecap=%22round%22/%3E %3Cg fill=%22%231F5D45%22%3E%3Crect x=%22128%22 y=%22128%22 width=%226%22 height=%226%22 rx=%221%22/%3E%3Crect x=%22157%22 y=%22131%22 width=%226%22 height=%226%22 rx=%221%22/%3E%3Crect x=%22186%22 y=%22128%22 width=%226%22 height=%226%22 rx=%221%22/%3E%3C/g%3E %3Cpath d=%22M141 157h38l-4 9h-30z%22 fill=%22%238FAE9C%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M96 100h128%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M190 95 292 40%22 stroke=%22%23A47C34%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M196 99 296 52%22 stroke=%22%23A47C34%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M190 95 292 40M196 99 296 52%22 stroke=%22%231C2320%22 stroke-width=%221%22 stroke-linecap=%22round%22 opacity=%22.5%22/%3E %3Cpath d=%22M32 116h44l-6 34c-1 7-30 7-32 0z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M34 124h40%22 stroke=%22%231F5D45%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M43 103c-4-5 4-8 0-13M57 103c-4-5 4-8 0-13%22 fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 opacity=%22.3%22/%3E %3Cpath d=%22M236 150c14 4 34 2 46-12 4-4 8-2 6 2-8 16-30 24-52 16z%22 fill=%22%23B3372B%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M283 137c1-6 7-9 12-7%22 fill=%22none%22 stroke=%22%231F5D45%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E %3C/svg%3E" alt=""></div>
+        <div class="in">
+          <div class="over-t" data-t="todayLesson">Pelajaran hari ini · 12 menit</div>
+          <h2>第 5 课　点菜</h2>
+          <div class="body" data-t="l5sub">Baca menu, pesan makanan dengan 要 / 来</div>
+          <div class="steps"><i class="done"></i><i class="cur"></i><i></i><i></i><i></i><i></i><i></i></div>
+          <button class="btn primary" id="goLesson" data-t="continue">Lanjutkan</button>
+        </div>
+      </div>
+      <div class="unit r">
+        <div class="uh"><div class="ut"><div class="over-t" data-t="unit2">Unit 2 · 吃饭</div><div class="h-sec" data-t="unit2t">Bisa memesan di restoran</div></div>
+          <div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="#ECE6D9" stroke-width="4"/><circle cx="22" cy="22" r="19" fill="none" stroke="#1F5D45" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="59.7"/></svg>2/4</div></div>
+        <div class="lessons">
+          <div class="lesson r"><div class="node done"><svg class="i"><use href="#i-check"/></svg></div><div class="lt"><div class="zh">第 4 课　在饭店</div><div class="meta" data-t="l4meta">Selesai 28 Sep</div></div><div class="rt">92%</div></div>
+          <div class="lesson cur r"><div class="node cur">5</div><div class="lt"><div class="zh">第 5 课　点菜</div><div class="meta" data-t="l5meta">Sedang dipelajari · bagian 2 dari 7</div></div></div>
+          <div class="lesson elective r"><div class="thumbwrap"><div class="thumb c-ochre pt-yun" style="width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#FBF7EE"><svg class="i" style="width:16px;height:16px"><use href="#i-play"/></svg></div></div><div class="lt"><div class="zh">中国菜名</div><div class="meta" data-t="optmeta">Pilihan · video Guru Zhang · 6 menit</div></div></div>
+          <div class="lesson r"><div class="node">6</div><div class="lt"><div class="zh">第 6 课　付钱</div><div class="meta" data-t="l6meta">12 menit</div></div></div>
+          <div class="lesson r"><div class="node lock"><svg class="i" style="width:18px;height:18px"><use href="#i-seal"/></svg></div><div class="lt"><div class="zh" style="font-family:var(--sans);font-weight:800;font-size:16px" data-t="unittest">Tes unit</div><div class="meta" data-t="unittestm">Terbuka setelah 第 6 课</div></div></div>
+        </div>
+      </div>
+      <div class="unit r" style="margin-bottom:28px">
+        <div class="uh"><div class="ut"><div class="over-t" data-t="unit3">Unit 3 · 出行</div><div class="h-sec" data-t="unit3t">Bisa naik kereta dan bertanya arah</div></div>
+          <img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 180%22 width=%22320%22 height=%22180%22%3E %3Ccircle cx=%22246%22 cy=%2248%22 r=%2216%22 fill=%22%23B3372B%22/%3E %3Cpath d=%22M0 104 40 70l26 18 40-40 46 42 30-20 52 34 34-24 52 30v70H0z%22 fill=%22%23C9D8CE%22/%3E %3Cpath d=%22M0 120 56 92l40 22 54-36 48 34 40-18 82 30v56H0z%22 fill=%22%238FAE9C%22 opacity=%22.85%22/%3E %3Cpath d=%22M0 136c40-10 80-14 120-8s100 2 200-4v56H0z%22 fill=%22%231F5D45%22 opacity=%22.9%22/%3E %3Cpath d=%22M0 150h320v30H0z%22 fill=%22%23E6DCC6%22/%3E %3Cg fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 opacity=%22.35%22%3E %3Cpath d=%22M24 164c8-4 16-4 24 0s16 4 24 0%22/%3E%3Cpath d=%22M120 170c8-4 16-4 24 0s16 4 24 0%22/%3E%3Cpath d=%22M226 164c8-4 16-4 24 0s16 4 24 0%22/%3E %3C/g%3E %3Cpath d=%22M12 140h296%22 stroke=%22%231C2320%22 stroke-width=%222.5%22 stroke-linecap=%22round%22/%3E %3Cg fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.75%22%3E%3Cpath d=%22M60 140v12a20 20 0 0 0 40 0v-12%22/%3E%3Cpath d=%22M140 140v12a20 20 0 0 0 40 0v-12%22/%3E%3Cpath d=%22M220 140v12a20 20 0 0 0 40 0v-12%22/%3E%3C/g%3E %3Cpath d=%22M70 136V118c0-6 4-10 10-10h128c22 0 40 12 48 28z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M74 122h170%22 stroke=%22%231F5D45%22 stroke-width=%225%22/%3E %3Cg fill=%22%231C2320%22 opacity=%22.8%22%3E%3Crect x=%2286%22 y=%22114%22 width=%2214%22 height=%226%22 rx=%221.5%22/%3E%3Crect x=%22108%22 y=%22114%22 width=%2214%22 height=%226%22 rx=%221.5%22/%3E%3Crect x=%22130%22 y=%22114%22 width=%2214%22 height=%226%22 rx=%221.5%22/%3E%3Crect x=%22152%22 y=%22114%22 width=%2214%22 height=%226%22 rx=%221.5%22/%3E%3Crect x=%22174%22 y=%22114%22 width=%2214%22 height=%226%22 rx=%221.5%22/%3E%3C/g%3E %3Cpath d=%22M212 113c12 0 22 4 28 11h-28z%22 fill=%22%231C2320%22 opacity=%22.8%22/%3E %3Cg fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 opacity=%22.55%22%3E%3Cpath d=%22M96 46l6 4 6-4%22/%3E%3Cpath d=%22M114 38l5 3 5-3%22/%3E%3C/g%3E %3C/svg%3E" alt="" style="width:76px;height:44px;object-fit:cover;border-radius:10px"></div>
+        <div class="lessons">
+          <div class="lesson r"><div class="node">7</div><div class="lt"><div class="zh">第 7 课　去机场</div><div class="meta" data-t="l7meta">14 menit</div></div></div>
+          <div class="lesson r"><div class="node">8</div><div class="lt"><div class="zh">第 8 课　坐地铁</div><div class="meta" data-t="l7meta">14 menit</div></div></div>
+        </div>
+      </div>
+    </div></section>
+
+    <!-- ================= 书房 ================= -->
+    <section class="page tabpage" id="p-study"><div class="scroll">
+      <div class="ph"><div class="h-page" data-t="studyT">Pustaka</div><button class="iconbtn"><svg class="i"><use href="#i-search"/></svg></button></div>
+      <div class="desk r">
+        <img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 160 120%22 width=%22160%22 height=%22120%22%3E %3Cellipse cx=%2282%22 cy=%22108%22 rx=%2274%22 ry=%226%22 fill=%22%23C9D8CE%22/%3E %3Crect x=%2214%22 y=%2276%22 width=%2274%22 height=%2216%22 rx=%222%22 fill=%22%232A5E49%22 stroke=%22%231C2320%22 stroke-width=%221.5%22/%3E %3Cpath d=%22M14 82h74%22 stroke=%22%23FCFAF5%22 stroke-width=%221%22 opacity=%22.5%22/%3E %3Crect x=%2220%22 y=%2260%22 width=%2262%22 height=%2216%22 rx=%222%22 fill=%22%239A3B30%22 stroke=%22%231C2320%22 stroke-width=%221.5%22/%3E %3Crect x=%2230%22 y=%2264%22 width=%2218%22 height=%228%22 rx=%221%22 fill=%22%23FCFAF5%22/%3E %3Crect x=%2210%22 y=%2292%22 width=%2282%22 height=%2214%22 rx=%222%22 fill=%22%2394733A%22 stroke=%22%231C2320%22 stroke-width=%221.5%22/%3E %3Crect x=%2298%22 y=%2286%22 width=%2250%22 height=%2220%22 rx=%226%22 fill=%22%231C2320%22/%3E %3Crect x=%22104%22 y=%2290%22 width=%2226%22 height=%2210%22 rx=%224%22 fill=%22%233A413C%22/%3E %3Cpath d=%22M60 40 138 80%22 stroke=%22%23A47C34%22 stroke-width=%224.5%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M138 80l10 6c2 1 2 4-1 4l-13-4z%22 fill=%22%231C2320%22/%3E %3Ccircle cx=%2258%22 cy=%2239%22 r=%223%22 fill=%22%231C2320%22/%3E %3C/svg%3E" alt="">
+        <div class="over-t" data-t="deskO">Meja · rekomendasi</div>
+        <h3 data-t="deskT">Mendengar · pilih jawaban</h3>
+        <div class="body" data-t="deskS">Paling sering salah minggu ini · 12 soal · ±6 menit</div>
+        <div class="row"><span class="ailink"><svg class="i"><use href="#i-sparkle"/></svg><span data-t="why">Kenapa ini?</span></span><button class="btn primary small" data-t="start">Mulai</button></div>
+      </div>
+      <div class="shelfsec r">
+        <div class="sh"><div class="h-sec">积累<small data-t="shelf1">Akumulasi</small></div><a href="#" data-noop><span data-t="all">Semua</span><svg class="i"><use href="#i-chev"/></svg></a></div>
+        <div class="books">
+          <div class="book c-red" data-book="cuoti"><div class="pat pt-bing"></div><div class="spine"></div><div class="label">错题本</div><div class="rib"></div></div>
+          <div class="book c-green" data-book="shengci" id="bk-shengci"><div class="pat pt-tian"></div><div class="spine"></div><div class="label">生词本</div><div class="rib"></div><div class="bar"><i style="width:36%"></i></div></div>
+          <div class="book c-ink" data-book="fav"><div class="pat pt-yun"></div><div class="spine"></div><div class="label">收藏</div></div>
+        </div>
+        <div class="plank"></div>
+        <div class="blabels"><div><span data-t="bk1">Buku Salah</span><small class="due" data-t="bk1s">18 untuk diulang</small></div><div><span data-t="bk2">Buku Kosakata</span><small class="due" data-t="bk2s">214 kata · 12 jatuh tempo</small></div><div><span data-t="bk3">Favorit</span><small data-t="bk3s">6 catatan</small></div></div>
+      </div>
+      <div class="shelfsec r">
+        <div class="sh"><div class="h-sec">资料<small data-t="shelf2">Referensi</small></div><a href="#" data-noop><span data-t="all">Semua</span><svg class="i"><use href="#i-chev"/></svg></a></div>
+        <div class="books">
+          <div class="book c-celadon" data-book="dagang"><div class="pat pt-hui"></div><div class="spine"></div><div class="label">三级考纲</div><div class="bar"><i style="width:36%"></i></div></div>
+          <div class="book c-ochre" data-book="cidian"><div class="pat pt-fang"></div><div class="spine"></div><div class="label">词典</div></div>
+          <div class="book c-ink" data-book="pinyin"><div class="pat pt-hai"></div><div class="spine"></div><div class="label">拼音表</div></div>
+        </div>
+        <div class="plank"></div>
+        <div class="blabels"><div><span data-t="bk4">Silabus HSK 3</span><small data-t="bk4s">Dikuasai 36%</small></div><div><span data-t="bk5">Kamus</span><small data-t="bk5s">11.000 kata</small></div><div><span data-t="bk6">Tabel Pinyin</span><small data-t="bk6s">Awalan · akhiran · nada</small></div></div>
+      </div>
+      <div class="shelfsec r" style="margin-bottom:28px">
+        <div class="sh"><div class="h-sec">训练<small data-t="shelf3">Latihan</small></div><a href="#" data-noop><span data-t="all">Semua</span><svg class="i"><use href="#i-chev"/></svg></a></div>
+        <div class="books">
+          <div class="book c-ink" data-book="zx"><div class="pat pt-fang"></div><div class="spine"></div><div class="label">题型专项</div></div>
+          <div class="book c-red" data-book="mk"><div class="pat pt-hui"></div><div class="spine"></div><div class="label">模考</div></div>
+          <div class="book c-ochre" data-book="dj"><div class="pat pt-hai"></div><div class="spine"></div><div class="label">定级</div></div>
+        </div>
+        <div class="plank"></div>
+        <div class="blabels"><div><span data-t="bk7">Per jenis soal</span><small data-t="bk7s">Dengar · baca · tulis</small></div><div><span data-t="bk8">Tryout HSK 3</span><small data-t="bk8s">3 set · terbaik 186</small></div><div><span data-t="bk9">Tes penempatan</span><small data-t="bk9s">8 menit</small></div></div>
+      </div>
+    </div></section>
+
+    <!-- ================= 探索 ================= -->
+    <section class="page tabpage" id="p-explore"><div class="scroll">
+      <div class="ph"><div class="h-page" data-t="exploreT">Jelajahi</div><button class="iconbtn"><svg class="i"><use href="#i-search"/></svg></button></div>
+      <div class="aihero r">
+        <img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 140 120%22 width=%22140%22 height=%22120%22%3E %3Cpath d=%22M18 92c22-10 44-12 66-6%22 fill=%22none%22 stroke=%22%234B5EA8%22 stroke-width=%227%22 stroke-linecap=%22round%22 opacity=%22.9%22/%3E %3Cpath d=%22M84 86 122 22%22 stroke=%22%23A47C34%22 stroke-width=%226%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M122 22 126 16%22 stroke=%22%231C2320%22 stroke-width=%226%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M84 86l-6 12c-1 3 2 4 4 2l8-10z%22 fill=%22%231C2320%22/%3E %3Cg fill=%22%234B5EA8%22%3E %3Cpath d=%22M40 40l3 9 9 3-9 3-3 9-3-9-9-3 9-3z%22/%3E %3Cpath d=%22M66 18l2 6 6 2-6 2-2 6-2-6-6-2 6-2z%22 opacity=%22.7%22/%3E %3Cpath d=%22M98 64l2 5 5 2-5 2-2 5-2-5-5-2 5-2z%22 opacity=%22.55%22/%3E %3C/g%3E %3C/svg%3E" alt="">
+        <div class="over-t"><svg class="i"><use href="#i-sparkle"/></svg><span data-t="aiT">Guru AI</span></div>
+        <h3 data-t="aiH">Ngobrol pakai bahasa Mandarin?</h3>
+        <div class="body" data-t="aiS">Hanya pakai kata yang sudah kamu pelajari. Salah langsung dibetulkan.</div>
+        <button class="btn ai" id="goChat" data-t="aiBtn">Mulai ngobrol</button>
+      </div>
+      <div class="tools3 r">
+        <button class="press"><span class="ci"><svg class="i"><use href="#i-brush"/></svg></span><span data-t="tool1">Teks AI</span></button>
+        <button class="press" id="goChat2"><span class="ci"><svg class="i"><use href="#i-chat"/></svg></span><span data-t="tool2">Situasi</span></button>
+        <button class="press"><span class="ci"><svg class="i"><use href="#i-ask"/></svg></span><span data-t="tool3">Tanya</span></button>
+      </div>
+      <div class="cats" id="cats"><button class="on" data-t="cat1">Untukmu</button><button data-t="cat2">Video</button><button data-t="cat3">Bacaan</button><button data-t="cat4">Budaya</button><button data-t="cat5">Ujian</button><i class="u"></i></div>
+      <div class="feed" id="feed">
+        <div class="post r"><div class="cv"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 180%22 width=%22320%22 height=%22180%22%3E %3Cdefs%3E%3Cpattern id=%22h%22 width=%2224%22 height=%2224%22 patternUnits=%22userSpaceOnUse%22%3E%3Cpath d=%22M2 22V2h20v16H6V6h12v8h-8v-4h4%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.10%22 stroke-width=%221.5%22/%3E%3C/pattern%3E%3C/defs%3E %3Crect width=%22320%22 height=%22180%22 fill=%22%232A5E49%22/%3E %3Crect width=%22320%22 height=%22180%22 fill=%22url(%23h)%22/%3E %3Crect x=%22150%22 y=%220%22 width=%22170%22 height=%22180%22 fill=%22%231C2320%22 opacity=%22.18%22/%3E %3Ctext x=%22236%22 y=%22146%22 text-anchor=%22middle%22 font-family=%22'Noto Serif SC','Songti SC',serif%22 font-weight=%22900%22 font-size=%22140%22 fill=%22%23FBF7EE%22 opacity=%22.95%22%3E%E4%BA%86%3C/text%3E %3Ctext x=%2224%22 y=%2244%22 font-family=%22Nunito,'PingFang SC',sans-serif%22 font-weight=%22700%22 font-size=%2213%22 fill=%22%23FBF7EE%22 opacity=%22.8%22 letter-spacing=%221%22%3EHSK 3 %C2%B7 TATA BAHASA%3C/text%3E %3Ctext x=%2224%22 y=%2278%22 font-family=%22'Noto Serif SC','Songti SC',serif%22 font-weight=%22600%22 font-size=%2222%22 fill=%22%23FBF7EE%22%3E%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E7%94%A8%3C/text%3E %3Ccircle cx=%2244%22 cy=%22136%22 r=%2220%22 fill=%22%23B3372B%22/%3E %3Cpath d=%22M39 126v20l16-10z%22 fill=%22%23FBF7EE%22/%3E %3C/svg%3E" alt=""><span class="dur">6:12</span></div>
+          <h4 data-t="post1">「了」sebenarnya kapan dipakai?</h4>
+          <div class="pm"><span class="cap" data-t="post1m">Guru Zhang · HSK 3 · 21 rb ditonton</span><span class="add" data-t="addSched">+ Jadwal</span></div></div>
+        <div class="post r"><div class="cv"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 180%22 width=%22320%22 height=%22180%22%3E %3Cdefs%3E%3Cpattern id=%22y%22 width=%2240%22 height=%2224%22 patternUnits=%22userSpaceOnUse%22%3E%3Cpath d=%22M2 18c0-5 6-6 8-2 0-6 9-7 10 0 2-3 7-2 7 2M22 8c0-4 5-5 7-2 1-4 8-4 8 1%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.14%22 stroke-width=%221.4%22 stroke-linecap=%22round%22/%3E%3C/pattern%3E%3C/defs%3E %3Crect width=%22320%22 height=%22180%22 fill=%22%2394733A%22/%3E %3Crect width=%22320%22 height=%22180%22 fill=%22url(%23y)%22/%3E %3Ccircle cx=%22236%22 cy=%2296%22 r=%2262%22 fill=%22%23FBF7EE%22 opacity=%22.16%22/%3E %3Cg transform=%22translate(150 20) scale(.62)%22%3E %3Cpath d=%22M104 100c4-15 18-23 32-19 6-12 26-16 36-6 12-6 32 0 36 14 6 2 10 7 8 11z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%222.4%22/%3E %3Cpath d=%22M98 100c0 36 30 58 62 58s62-22 62-58z%22 fill=%22%238FAE9C%22 stroke=%22%231C2320%22 stroke-width=%222.4%22/%3E %3Cpath d=%22M108 118c26 10 78 10 104 0%22 fill=%22none%22 stroke=%22%231F5D45%22 stroke-width=%223.5%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M141 157h38l-4 9h-30z%22 fill=%22%238FAE9C%22 stroke=%22%231C2320%22 stroke-width=%222.4%22/%3E %3Cpath d=%22M96 100h128%22 stroke=%22%231C2320%22 stroke-width=%222.4%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M190 95 292 40M196 99 296 52%22 stroke=%22%231C2320%22 stroke-width=%227%22 stroke-linecap=%22round%22/%3E %3C/g%3E %3Ctext x=%2224%22 y=%2244%22 font-family=%22Nunito,'PingFang SC',sans-serif%22 font-weight=%22700%22 font-size=%2213%22 fill=%22%23FBF7EE%22 opacity=%22.85%22 letter-spacing=%221%22%3EBUDAYA %C2%B7 3 MENIT%3C/text%3E %3Ctext x=%2224%22 y=%2280%22 font-family=%22'Noto Serif SC','Songti SC',serif%22 font-weight=%22600%22 font-size=%2224%22 fill=%22%23FBF7EE%22%3E%E5%90%83%E9%A5%AD%E7%9A%84%3C/text%3E %3Ctext x=%2224%22 y=%22112%22 font-family=%22'Noto Serif SC','Songti SC',serif%22 font-weight=%22600%22 font-size=%2224%22 fill=%22%23FBF7EE%22%3E5 %E4%B8%AA%E8%A7%84%E7%9F%A9%3C/text%3E %3C/svg%3E" alt=""></div>
+          <h4 data-t="post2">5 aturan makan orang Tiongkok</h4>
+          <div class="pm"><span class="cap" data-t="post2m">Redaksi · cocok untuk Unit 2</span></div></div>
+        <div class="post r"><div class="cv c-celadon pt-yun"><div class="cvmade"><div class="over-t" data-t="post3o">Bacaan · 4 menit</div><div class="tt">安妮的第一顿中国饭</div><div class="big">饭</div></div></div>
+          <h4 data-t="post3">Makan pertama Annie di Tiongkok</h4>
+          <div class="pm"><span class="cap" data-t="post3m">Teks AI · hanya 2 kata baru</span></div></div>
+      </div>
+    </div></section>
+
+    <!-- ================= 我的 ================= -->
+    <section class="page tabpage" id="p-me"><div class="scroll">
+      <div class="mehead r"><div class="nameseal">丽娜</div><div class="nm"><b>丽娜<small>Rina</small></b><div class="cap" data-t="meSub">Ujian HSK (utama) · Kerja</div></div><button class="iconbtn"><svg class="i"><use href="#i-gear"/></svg></button></div>
+      <div class="level r">
+        <div class="over-t" data-t="lvO">Level saat ini</div>
+        <div class="lv"><b data-t="lvB">Setara HSK 2.6</b></div>
+        <div class="lvbar" id="lvbar"><i><span style="transform:scaleX(1)"></span></i><i><span style="transform:scaleX(1)"></span></i><i><span data-to=".6" style="transform:scaleX(.6)"></span></i><i><span style="transform:scaleX(0)"></span></i></div>
+        <div class="lvlab"><span>HSK 1</span><span>HSK 2</span><span>HSK 3</span><span>HSK 4</span></div>
+        <div class="body" style="font-size:13.5px;margin-top:8px" data-t="lvS">Bisa memesan makanan dan bertanya harga. Sedikit lagi bisa naik kereta sendiri.</div>
+        <div class="stats"><div><b data-count="6">6</b><span data-t="st1">hari beruntun</span></div><div><b data-count="96">96</b><span data-t="st2">menit minggu ini</span></div><div><b data-count="214">214</b><span data-t="st3">kata dikuasai</span></div></div>
+        <div class="week"><div><i class="s">完</i><span data-t="d1">Sen</span></div><div><i class="s">完</i><span data-t="d2">Sel</span></div><div><i class="s">完</i><span data-t="d3">Rab</span></div><div><i class="s">完</i><span data-t="d4">Kam</span></div><div><i class="s">完</i><span data-t="d5">Jum</span></div><div><i class="s">完</i><span data-t="d6">Sab</span></div><div><i class="today"></i><span data-t="d7">Min</span></div></div>
+        <div class="report"><span data-t="report">Laporan minggu ini · bagikan ke orang tua</span><svg class="i"><use href="#i-chev"/></svg></div>
+      </div>
+      <div class="grp-t over-t r" data-t="myStudy">Belajarku</div>
+      <div class="group r">
+        <div class="grow"><span data-t="g1">Tujuan belajar</span><em data-t="g1v">Ujian · Kerja</em><svg class="i"><use href="#i-chev"/></svg></div>
+        <div class="grow"><span data-t="g2">Kursus saat ini</span><em data-t="g2v">HSK 3 · Ujian</em><svg class="i"><use href="#i-chev"/></svg></div>
+        <div class="grow"><span data-t="g3">Target harian</span><em data-t="g3v">1 pelajaran · 15 mnt</em><svg class="i"><use href="#i-chev"/></svg></div>
+        <div class="grow"><span data-t="g4">Tanggal ujian</span><em data-t="g4v">20 Des</em><svg class="i"><use href="#i-chev"/></svg></div>
+      </div>
+      <div class="group r" style="margin-bottom:28px">
+        <div class="grow"><span data-t="g5">Transkrip & sertifikat</span><svg class="i"><use href="#i-chev"/></svg></div>
+        <div class="grow"><span data-t="g6">Hubungi guru</span><em>WhatsApp</em><svg class="i"><use href="#i-chev"/></svg></div>
+        <div class="grow"><span data-t="g7">Pengaturan</span><svg class="i"><use href="#i-chev"/></svg></div>
+      </div>
+    </div></section>
+
+    <nav class="tabbar" id="tabbar">
+      <i class="ind" id="tabInd"></i>
+      <button data-tab="learn" class="on"><span class="ic"><svg class="i"><use href="#i-learn"/></svg></span><span data-t="tLearn">Belajar</span></button>
+      <button data-tab="study"><span class="ic"><svg class="i"><use href="#i-study"/></svg></span><span data-t="tStudy">Pustaka</span></button>
+      <button data-tab="explore"><span class="ic"><svg class="i"><use href="#i-explore"/></svg></span><span data-t="tExplore">Jelajahi</span></button>
+      <button data-tab="me"><span class="ic"><svg class="i"><use href="#i-me"/></svg></span><span data-t="tMe">Saya</span></button>
+    </nav>
+
+    <!-- ================= 上课：一题 ================= -->
+    <section class="page over" id="p-lesson">
+      <div class="ltop"><button class="iconbtn" id="closeLesson"><svg class="i"><use href="#i-close"/></svg></button><div class="pbar"><i class="fill" id="pfill"></i><i class="glint" id="glint"></i></div><span class="cap" style="font-weight:800">5 / 8</span></div>
+      <div class="qbody" id="qbody">
+        <div class="qtype"><svg class="i"><use href="#i-learn"/></svg><span data-t="qtype">KOSAKATA</span></div>
+        <div class="qprompt" data-t="qprompt">Pilih arti yang benar</div>
+        <div class="focus"><div class="py">diǎn cài</div><div class="hz">点菜</div><div class="say"><button><svg class="i"><use href="#i-listen"/></svg></button></div></div>
+        <div class="opts" id="opts">
+          <button class="opt" data-k="A"><span class="k">A</span><span data-t="oA">membayar</span></button>
+          <button class="opt" data-k="B" data-right><span class="k">B</span><span data-t="oB">memesan makanan</span></button>
+          <button class="opt" data-k="C"><span class="k">C</span><span data-t="oC">daftar menu</span></button>
+          <button class="opt" data-k="D"><span class="k">D</span><span data-t="oD">pedas</span></button>
+        </div>
+      </div>
+      <div class="lbot"><button class="btn primary" id="check" disabled data-t="check">Periksa</button></div>
+      <div class="sheet" id="sheet">
+        <div class="st"><span class="b" id="sheetIc"></span><span id="sheetT"></span></div>
+        <div class="sd" id="sheetD"></div>
+        
+        <div class="tools" id="sheetTools" style="display:none"><button class="aib" id="aiOpen"><svg class="i"><use href="#i-sparkle"/></svg><span data-t="dunno">Saya tidak paham</span></button><button><svg class="i"><use href="#i-flag"/></svg><span data-t="report2">Laporkan</span></button></div>
+        <div class="aiCard" id="sheetAi" style="display:none"><div class="t"><svg class="i"><use href="#i-sparkle"/></svg><span data-t="aiWhy">Kenapa salah?</span></div><div data-t="aiWhyB">点菜 = 点 (memilih) + 菜 (masakan). 菜单 adalah bendanya, 点菜 adalah tindakannya.</div><div class="foot" data-t="aiFoot">Dibuat AI · laporkan jika ada kesalahan</div></div>
+        <button class="btn" id="sheetBtn"></button>
+      </div>
+    </section>
+
+    <!-- ================= 课完成 ================= -->
+    <section class="page over" id="p-done"><div class="scroll" style="padding-top:36px">
+      <div style="position:absolute;top:36px;left:8px"><button class="iconbtn" id="closeDone"><svg class="i"><use href="#i-close"/></svg></button></div>
+      <div class="done-wrap">
+        <div class="done-card" id="doneCard">
+          <div class="inkring" id="inkring"></div>
+          <div class="seal" id="seal"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22 width=%2296%22 height=%2296%22%3E %3Cpath d=%22M9 11c13-2 27-3 40-2 13 0 26 0 38 2 2 13 1 26 1 38 0 13 1 25-1 37-13 2-27 1-40 1-12 0-25 1-37-1-2-12-1-25-1-37S7 23 9 11z%22 fill=%22%23B3372B%22/%3E %3Cpath d=%22M16 17c21-1 43-1 64 0 1 21 1 42 0 63-21 1-43 1-64 0-1-21-1-42 0-63z%22 fill=%22none%22 stroke=%22%23FBF7EE%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22/%3E %3Ctext x=%2248%22 y=%2266%22 text-anchor=%22middle%22 font-family=%22'Noto Serif SC','Source Han Serif SC','Songti SC',serif%22 font-weight=%22900%22 font-size=%2250%22 fill=%22%23FBF7EE%22%3E%E5%AE%8C%3C/text%3E %3Cg fill=%22%23FBF7EE%22%3E%3Ccircle cx=%2212%22 cy=%2240%22 r=%221.6%22/%3E%3Ccircle cx=%2286%22 cy=%2270%22 r=%222%22/%3E%3Ccircle cx=%2260%22 cy=%2210.5%22 r=%221.3%22/%3E%3Ccircle cx=%2230%22 cy=%2285%22 r=%221.5%22/%3E%3Ccircle cx=%2224%22 cy=%2230%22 r=%221%22/%3E%3Ccircle cx=%2272%22 cy=%2256%22 r=%221.1%22/%3E%3Ccircle cx=%2244%22 cy=%2276%22 r=%22.9%22/%3E%3C/g%3E %3C/svg%3E" alt="完"></div>
+          <div class="over-t" data-t="doneO">Pelajaran selesai</div>
+          <h2>第 5 课　点菜</h2>
+          <div class="stats"><div><b data-count="14">14</b><span data-t="ds1">menit</span></div><div><b data-count="86" data-suf="%">86%</b><span data-t="ds2">akurasi</span></div><div><b data-count="6" data-pre="+">+6</b><span data-t="ds3">kata baru</span></div></div>
+          <div class="sheetrow" id="ansrow"><i><svg class="i"><use href="#i-check"/></svg></i><i><svg class="i"><use href="#i-check"/></svg></i><i class="x"><svg class="i"><use href="#i-close"/></svg></i><i><svg class="i"><use href="#i-check"/></svg></i><i><svg class="i"><use href="#i-check"/></svg></i><i><svg class="i"><use href="#i-check"/></svg></i><i><svg class="i"><use href="#i-check"/></svg></i><i><svg class="i"><use href="#i-check"/></svg></i></div>
+        </div>
+        <div class="learned">
+          <div class="over-t" data-t="learned">Yang kamu pelajari</div>
+          <div class="words" id="words">
+            <div class="word"><small>càidān</small><span>菜单</span></div><div class="word"><small>diǎncài</small><span>点菜</span></div><div class="word"><small>yào</small><span>要</span></div><div class="word"><small>lái</small><span>来</span></div><div class="word"><small>là</small><span>辣</span></div><div class="word"><small>yí fèn</small><span>一份</span></div><div class="word more">+3</div>
+          </div>
+          <div class="gram"><span data-t="gram">Tata bahasa:</span> <b>要 / 来 + 数量 + 菜</b></div>
+        </div>
+        <div class="aiCard" id="doneAi" style="margin-top:18px"><div class="t"><svg class="i"><use href="#i-sparkle"/></svg><span data-t="aiSum">Ringkasan AI</span></div><div data-t="aiSumB">Kamu sudah bisa memesan sendiri. Nada 辣 salah 2 kali, sudah masuk Buku Kosakata.</div></div>
+        <div class="next" id="doneNext"><div class="over-t" data-t="nextO">Berikutnya · 12 menit</div><h4>第 6 课　付钱</h4><p data-t="nextP">Tanya harga, bayar, dengar uang kembalian.</p></div>
+        <div style="margin-top:22px"><button class="btn primary" id="doneNextBtn" data-t="nextBtn">Lanjut ke pelajaran berikutnya</button><button class="btn ghost" id="doneStop" data-t="stop">Cukup untuk hari ini</button></div>
+      </div>
+    </div></section>
+
+    <!-- ================= 一本书：生词本 ================= -->
+    <section class="page over" id="p-book">
+      <div class="band c-green" id="band"><div class="pat pt-tian" id="bandPat"></div>
+        <div class="top"><button class="iconbtn" id="closeBook"><svg class="i"><use href="#i-back"/></svg></button><button class="iconbtn"><svg class="i"><use href="#i-search"/></svg></button></div>
+        <div class="bt" id="bandText"><div class="over-t" data-t="bk2">Buku Kosakata</div><h1>生词本</h1><div class="bs"><span><b>214</b><span data-t="bw">kata</span></span><span><b>12</b><span data-t="bdue">jatuh tempo</span></span><span><b>31</b><span data-t="bweak">lemah</span></span></div></div>
+      </div>
+      <div class="sheetpg" id="bookSheet">
+        <div class="scroll">
+          <div class="tabsu" id="chap"><button class="on" data-t="ch1">Semua</button><button data-t="ch2">Per pelajaran</button><button data-t="ch3">Per tema</button><i class="u"></i></div>
+          <div class="filters"><span class="chip on" data-t="f1">Jatuh tempo · 12</span><span class="chip" data-t="f2">Lemah</span><span class="chip" data-t="f3">Dikuasai</span></div>
+          <div class="wlist" id="wlist">
+            <div class="wrow"><i class="due"></i><span class="hz">辣</span><div class="tx"><b>là · <span data-t="w1">pedas</span></b><div class="warn" data-t="w1m">第 5 课 · nada sering salah</div></div><div class="mast"><i class="f"></i><i></i><i></i><i></i></div></div>
+            <div class="wrow"><i class="due"></i><span class="hz">点菜</span><div class="tx"><b>diǎncài · <span data-t="w2">memesan</span></b><div data-t="w2m">第 5 课</div></div><div class="mast"><i class="f"></i><i class="f"></i><i></i><i></i></div></div>
+            <div class="wrow"><i class="due"></i><span class="hz">菜单</span><div class="tx"><b>càidān · <span data-t="w3">menu</span></b><div data-t="w2m">第 5 课</div></div><div class="mast"><i class="f"></i><i class="f"></i><i></i><i></i></div></div>
+            <div class="wrow"><span class="hz">服务员</span><div class="tx"><b>fúwùyuán · <span data-t="w4">pelayan</span></b><div data-t="w4m">第 4 课</div></div><div class="mast"><i class="f"></i><i class="f"></i><i class="f"></i><i></i></div></div>
+            <div class="wrow"><span class="hz">便宜</span><div class="tx"><b>piányi · <span data-t="w5">murah</span></b><div data-t="w4m">第 4 课</div></div><div class="mast"><i class="f"></i><i class="f"></i><i class="f"></i><i></i></div></div>
+            <div class="wrow"><span class="hz">一份</span><div class="tx"><b>yí fèn · <span data-t="w6">satu porsi</span></b><div data-t="w2m">第 5 课</div></div><div class="mast"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></div></div>
+            <div class="wrow"><span class="hz">饭店</span><div class="tx"><b>fàndiàn · <span data-t="w7">restoran</span></b><div data-t="w4m">第 4 课</div></div><div class="mast"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></div></div>
+          </div>
+          <div style="height:24px"></div>
+        </div>
+        <div class="bfoot"><button class="aipill press"><svg class="i"><use href="#i-sparkle"/></svg><span data-t="aiWeak">Titik lemahku</span></button><button class="btn primary" data-t="practice">Latih ini · 12</button></div>
+      </div>
+    </section>
+
+    <!-- ================= AI 对话 ================= -->
+    <section class="page over" id="p-chat">
+      <div class="bar2"><button class="iconbtn" id="closeChat"><svg class="i"><use href="#i-back"/></svg></button><div class="tt"><small data-t="chatO">Situasi</small><span data-t="chatT">Memesan di restoran</span></div><span class="hsk">HSK 3</span></div>
+      <div class="goals"><div class="over-t"><span data-t="goal">Tujuan percakapan</span> · <span id="gcount">2/3</span></div><div class="gl"><span class="g ok" id="g1"><i><svg class="i"><use href="#i-check"/></svg></i><span data-t="goal1">Pesan makanan</span></span><span class="g ok"><i><svg class="i"><use href="#i-check"/></svg></i><span data-t="goal2">Tanya pedas</span></span><span class="g" id="g3"><i><svg class="i"><use href="#i-check"/></svg></i><span data-t="goal3">Pesan minum</span></span></div></div>
+      <div class="msgs" id="msgs">
+        <div class="m ai"><div class="hz">您好！您要点什么？</div><div class="tr" data-t="c1">Halo! Mau pesan apa?</div></div>
+        <div class="m me"><div class="hz">我要一个炒饭。</div></div>
+        <div class="fix"><div class="t"><svg class="i"><use href="#i-sparkle"/></svg><span data-t="fixT">Lebih tepat</span></div>我要一<u><b>份</b></u>炒饭 · <span data-t="fixB">makanan pakai 份</span></div>
+        <div class="m ai"><div class="hz">好的，一份炒饭。要辣的吗？</div><div class="tr" data-t="c2">Baik, satu nasi goreng. Mau yang pedas?</div></div>
+        <div class="m me"><div class="hz">不要太辣，谢谢。</div></div>
+        <div class="good"><svg class="i"><use href="#i-check"/></svg><span data-t="natural">Sangat alami</span></div>
+        <div class="m ai"><div class="hz">没问题。还要喝点什么吗？</div><div class="tr" data-t="c3">Siap. Mau minum apa?</div></div>
+      </div>
+      <div class="input"><div class="f" data-t="inputP">Ketik atau tahan untuk bicara</div><button class="mic press" id="micBtn"><svg class="i"><use href="#i-mic"/></svg></button></div>
+    </section>
+
+    <!-- ================= 首次使用：学习目的 ================= -->
+    <section class="page over" id="p-onb">
+      <div class="onbtop"><button class="iconbtn"><svg class="i"><use href="#i-back"/></svg></button><div class="segs" id="segs"><i><span id="seg1"></span></i><i><span></span></i><i><span></span></i></div></div>
+      <div class="onbbody">
+        <h1 data-t="onbH">Kenapa kamu belajar bahasa Mandarin?</h1>
+        <p class="body" data-t="onbP">Boleh pilih beberapa, urut dari yang paling penting. Kursus disusun dari pilihan pertama.</p>
+        <div id="goals">
+          <button class="goal r"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 72 72%22 width=%2272%22 height=%2272%22%3E %3Ccircle cx=%2236%22 cy=%2238%22 r=%2230%22 fill=%22%23E6DCC6%22/%3E %3Cpath d=%22M20 14h26l8 8v36H20z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M46 14v8h8%22 fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M26 28h18M26 35h22M26 42h14%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 opacity=%22.45%22/%3E %3Crect x=%2238%22 y=%2244%22 width=%2212%22 height=%2212%22 rx=%222%22 fill=%22%23B3372B%22 transform=%22rotate(-8 44 50)%22/%3E %3Cpath d=%22M41 50h6M44 47v6%22 stroke=%22%23FCFAF5%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 transform=%22rotate(-8 44 50)%22/%3E %3C/svg%3E" alt=""><div><b data-t="go1">Ujian HSK / kuliah di Tiongkok</b><span data-t="go1s">Belajar sesuai silabus, tryout, prediksi skor</span></div><i class="ord"></i></button>
+          <button class="goal r"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 72 72%22 width=%2272%22 height=%2272%22%3E %3Ccircle cx=%2236%22 cy=%2238%22 r=%2230%22 fill=%22%23C9D8CE%22/%3E %3Cpath d=%22M28 30v-5c0-2 2-4 4-4h8c2 0 4 2 4 4v5%22 fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.75%22/%3E %3Crect x=%2214%22 y=%2230%22 width=%2244%22 height=%2228%22 rx=%224%22 fill=%22%232A5E49%22 stroke=%22%231C2320%22 stroke-width=%221.75%22/%3E %3Cpath d=%22M14 40h44%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 opacity=%22.5%22/%3E %3Crect x=%2232%22 y=%2237%22 width=%228%22 height=%227%22 rx=%221.5%22 fill=%22%23A47C34%22 stroke=%22%231C2320%22 stroke-width=%221.25%22/%3E %3Cpath d=%22M46 8h18c2 0 3 1 3 3v9c0 2-1 3-3 3h-9l-5 4v-4h-4c-2 0-3-1-3-3v-9c0-2 1-3 3-3z%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M50 14h10M50 18h6%22 stroke=%22%231C2320%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 opacity=%22.5%22/%3E %3C/svg%3E" alt=""><div><b data-t="go2">Untuk kerja</b><span data-t="go2s">Rapat, laporan, ngobrol dengan rekan dari Tiongkok</span></div><i class="ord"></i></button>
+          <button class="goal r"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 72 72%22 width=%2272%22 height=%2272%22%3E %3Ccircle cx=%2236%22 cy=%2238%22 r=%2230%22 fill=%22%23E6DCC6%22/%3E %3Cpath d=%22M8 32c8 0 14-4 18-12h20c4 8 10 12 18 12z%22 fill=%22%231F5D45%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Crect x=%2216%22 y=%2232%22 width=%2240%22 height=%2226%22 fill=%22%23FCFAF5%22 stroke=%22%231C2320%22 stroke-width=%221.75%22/%3E %3Crect x=%2230%22 y=%2240%22 width=%2212%22 height=%2218%22 fill=%22%2394733A%22 stroke=%22%231C2320%22 stroke-width=%221.5%22/%3E %3Cpath d=%22M22 38h6v6h-6zM44 38h6v6h-6z%22 fill=%22none%22 stroke=%22%231C2320%22 stroke-width=%221.25%22/%3E %3Cpath d=%22M58 32v4%22 stroke=%22%231C2320%22 stroke-width=%221.25%22/%3E %3Cellipse cx=%2258%22 cy=%2243%22 rx=%226%22 ry=%227%22 fill=%22%23B3372B%22 stroke=%22%231C2320%22 stroke-width=%221.25%22/%3E %3Cpath d=%22M58 50v5%22 stroke=%22%23A47C34%22 stroke-width=%221.5%22 stroke-linecap=%22round%22/%3E %3C/svg%3E" alt=""><div><b data-t="go3">Keluarga berbahasa Mandarin</b><span data-t="go3s">Sudah bisa bicara, ingin bisa baca dan tulis</span></div><i class="ord"></i></button>
+          <button class="goal r"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 72 72%22 width=%2272%22 height=%2272%22%3E %3Ccircle cx=%2236%22 cy=%2238%22 r=%2230%22 fill=%22%23C9D8CE%22/%3E %3Ccircle cx=%2250%22 cy=%2222%22 r=%226%22 fill=%22%23B3372B%22/%3E %3Cpath d=%22M6 54 24 30l10 12 10-16 22 28z%22 fill=%22%238FAE9C%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M20 35l4-5 4 5M40 32l4-6 4 6%22 fill=%22none%22 stroke=%22%23FCFAF5%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M8 58h56%22 stroke=%22%231C2320%22 stroke-width=%221.75%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M40 58c-4-4 4-6 0-10%22 fill=%22none%22 stroke=%22%23A47C34%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-dasharray=%222 3%22/%3E %3C/svg%3E" alt=""><div><b data-t="go4">Hobi & jalan-jalan</b><span data-t="go4s">Mulai dari percakapan sehari-hari</span></div><i class="ord"></i></button>
+        </div>
+      </div>
+      <div class="onbfoot"><div class="cap" id="onbCap" data-t="onbCap">Pilih minimal satu</div><button class="btn primary" id="onbNext" disabled data-t="next">Lanjut</button></div>
+    </section>
+
+    <div class="gesture"></div>
+  </div></div>
+</div>
+
+<script>
+const I18N={
+ id:{},
+ zh:{course:'考试课',streak:'连续 6 天',todayLesson:'今天这一课 · 12 分钟',l5sub:'看懂菜单，会用「要 / 来」点菜',continue:'继续上课',unit2:'第 2 单元 · 吃饭',unit2t:'能在饭馆点菜',l4meta:'9 月 28 日学完',l5meta:'学到第 2 个环节，共 7 个',optmeta:'选修 · 张老师视频 · 6 分钟',l6meta:'12 分钟',unittest:'单元测验',unittestm:'学完第 6 课开放',unit3:'第 3 单元 · 出行',unit3t:'能坐车、会问路',l7meta:'14 分钟',
+ studyT:'书房',deskO:'书桌 · 为你推荐',deskT:'听力 · 听对话选答案',deskS:'这周错得最多 · 12 题 · 约 6 分钟',why:'为什么推荐这个',start:'开始',shelf1:'',shelf2:'',shelf3:'',all:'全部',bk1:'错题本',bk1s:'18 道待重做',bk2:'生词本',bk2s:'214 词 · 12 个到期',bk3:'收藏',bk3s:'6 条',bk4:'HSK 3 考纲',bk4s:'已掌握 36%',bk5:'词典',bk5s:'11000 词',bk6:'拼音表',bk6s:'声母 · 韵母 · 声调',bk7:'题型专项',bk7s:'听 · 读 · 写',bk8:'HSK 3 模考',bk8s:'3 套 · 最高 186',bk9:'定级测试',bk9s:'8 分钟',
+ exploreT:'探索',aiT:'AI 老师',aiH:'用中文聊点什么？',aiS:'只用你学过的词说话，说错了当场帮你改。',aiBtn:'开始对话',tool1:'AI 课文',tool2:'情景对话',tool3:'问一个问题',cat1:'推荐',cat2:'视频',cat3:'阅读',cat4:'文化',cat5:'考试',post1:'「了」到底什么时候用？',post1m:'张老师 · HSK 3 · 2.1 万人看过',addSched:'+ 课程表',post2:'中国人吃饭时的 5 个规矩',post2m:'编辑部 · 配套第 2 单元',post3o:'阅读 · 4 分钟',post3:'安妮的第一顿中国饭',post3m:'AI 课文 · 只有 2 个新词',
+ meSub:'考试（主）· 职场',lvO:'现在的水平',lvB:'相当于 HSK 2.6',lvS:'能点菜、问价钱；再学一点就能自己坐车。',st1:'连续天数',st2:'本周分钟',st3:'学会的词',d1:'一',d2:'二',d3:'三',d4:'四',d5:'五',d6:'六',d7:'日',report:'本周周报 · 分享给家长',myStudy:'我的学习',g1:'学习目的',g1v:'考试 · 职场',g2:'当前课程',g2v:'HSK 3 考试课',g3:'每天目标',g3v:'1 课 · 15 分钟',g4:'考试日期',g4v:'12 月 20 日',g5:'成绩单与证书',g6:'联系老师',g7:'设置',
+ tLearn:'学习',tStudy:'书房',tExplore:'探索',tMe:'我的',
+ qtype:'词汇',qprompt:'选出正确的意思',oA:'付钱',oB:'点菜（选要吃的菜）',oC:'菜单',oD:'辣',check:'检查',aiWhy:'为什么错了',aiWhyB:'点菜 = 点（选）+ 菜。菜单是东西，点菜是动作。',aiFoot:'AI 生成 · 有误请反馈',report2:'报错',dunno:'这题不懂',
+ doneO:'这一课学完了',ds1:'分钟',ds2:'正确率',ds3:'个新词',learned:'这节课学会了',gram:'语法：',aiSum:'AI 小结',aiSumB:'你已经能独立点菜了。「辣」的声调错了 2 次，已经放进生词本。',nextO:'下一课 · 12 分钟',nextP:'学会问「多少钱」、结账，听懂找零。',nextBtn:'继续下一课',stop:'今天先到这里',
+ bw:'词',bdue:'到期',bweak:'薄弱',ch1:'全部',ch2:'按课',ch3:'按主题',f1:'到期 · 12',f2:'薄弱',f3:'已掌握',w1:'辣',w1m:'第 5 课 · 声调常错',w2:'点菜',w2m:'第 5 课',w3:'菜单',w4:'服务员',w4m:'第 4 课',w5:'便宜',w6:'一份',w7:'饭店',aiWeak:'按薄弱点出题',practice:'练这些 · 12',
+ chatO:'情景对话',chatT:'在饭店点菜',goal:'对话目标',goal1:'点一个菜',goal2:'问辣不辣',goal3:'点喝的',c1:'您好！您要点什么？',fixT:'更地道的说法',fixB:'饭菜用「份」',c2:'好的，一份炒饭。要辣的吗？',natural:'很地道',c3:'没问题。还要喝点什么吗？',inputP:'打字或按住说话',
+ onbH:'你为什么学中文？',onbP:'可以选几个，按重要程度点。我们按第一个给你安排课程。',go1:'考 HSK / 去中国留学',go1s:'按考纲学，做模考，看预计分数',go2:'工作需要',go2s:'开会、汇报、和中国同事沟通',go3:'家里说中文',go3s:'会说一些，想把读写补上',go4:'兴趣、旅行',go4s:'从日常会话开始',onbCap:'至少选一个',next:'下一步',
+ good:'答对了！',goodD:'<b>点菜</b> diǎn cài · 点菜（选要吃的菜）',goodBtn:'继续',bad:'差一点',badD:'正确答案：<b>点菜</b> = 点菜（选要吃的菜）',badBtn:'知道了',onbCapN:'已选 {n} 个 · 第一个是主目标',meChat1:'还要一杯茶。',aiReply:'好的，一杯茶。还要别的吗？',aiReplyTr:'好的，一杯茶。还要别的吗？'
+ }
+};
+const ID_EXTRA={good:'Benar!',goodD:'<b>点菜</b> diǎn cài · memesan makanan',goodBtn:'Lanjut',bad:'Belum tepat',badD:'Jawaban benar: <b>点菜</b> = memesan makanan',badBtn:'Mengerti',onbCapN:'{n} dipilih · yang pertama jadi tujuan utama',meChat1:'还要一杯茶。',aiReply:'好的，一杯茶。还要别的吗？',aiReplyTr:'Baik, satu teh. Ada lagi?'};
+let lang='id';
+document.querySelectorAll('[data-t]').forEach(el=>{I18N.id[el.dataset.t]=el.innerHTML});
+Object.assign(I18N.id,ID_EXTRA);
+const T=k=>(I18N[lang][k]??I18N.id[k]??k);
+function applyLang(){document.querySelectorAll('[data-t]').forEach(el=>{const v=I18N[lang][el.dataset.t];el.innerHTML=(v===undefined?I18N.id[el.dataset.t]:v)});document.documentElement.lang=lang==='zh'?'zh':'id';updateIndicators();refreshSheet();onbCap();}
+
+/* ---------- 动效档位 ---------- */
+let level='full';
+const D=ms=>level==='off'?0:level==='reduced'?Math.round(ms*.55):ms;
+function setLevel(m){level=m;document.documentElement.classList.remove('m-full','m-reduced','m-off');document.documentElement.classList.add('m-'+m);}
+// 统一的动画入口：Reduced 去掉位移 / 缩放 / 旋转，只留透明度；Off 直接到终态
+function anim(el,frames,opt={}){
+  if(!el)return Promise.resolve();
+  if(level==='off'||(level==='reduced'&&opt.fullOnly)){return Promise.resolve();}
+  let fr=frames;
+  if(level==='reduced'&&!opt.keepTransform){fr=frames.map(f=>{const g={...f};delete g.transform;return g});if(fr.every(f=>Object.keys(f).filter(k=>!['offset','easing','composite'].includes(k)).length===0))return Promise.resolve();}
+  const a=el.animate(fr,{duration:D(opt.dur||300),delay:D(opt.delay||0),easing:opt.easing||'cubic-bezier(.2,0,0,1)',fill:opt.fill||'backwards'});
+  return a.finished.catch(()=>{});
+}
+const EASE='cubic-bezier(.2,0,0,1)',DEC='cubic-bezier(.05,.7,.1,1)',ACC='cubic-bezier(.3,0,.8,.15)',OVER='cubic-bezier(.34,1.56,.64,1)',PRESS='cubic-bezier(.5,0,.9,.4)';
+const wait=ms=>new Promise(r=>setTimeout(r,D(ms)));
+
+/* 列表进场：逐项上浮，最多错峰 7 项 */
+function stagger(root){
+  if(level==='off')return;
+  const items=[...root.querySelectorAll('.r')].filter(e=>e.offsetParent!==null);
+  items.forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{dur:300,delay:Math.min(i,7)*35+40,easing:DEC}));
+}
+/* 数字滚动 */
+function countUp(root,delay=0,dur=600){
+  root.querySelectorAll('[data-count]').forEach(el=>{
+    const to=+el.dataset.count,pre=el.dataset.pre||'',suf=el.dataset.suf||'';
+    const d=D(dur);if(!d){el.textContent=pre+to+suf;return}
+    el.textContent=pre+0+suf;const t0=performance.now()+D(delay);
+    const step=()=>{const now=performance.now();const p=Math.min(1,Math.max(0,(now-t0)/d));const e=1-Math.pow(1-p,3);el.textContent=pre+Math.round(to*e)+suf;if(p<1)setTimeout(step,16)};
+    setTimeout(step,16);
+  });
+}
+
+/* ---------- 导航 ---------- */
+const $=s=>document.querySelector(s);
+const tabs=['learn','study','explore','me'];
+let curTab='learn',overlay=null;
+const seen={};
+function setStatus(light){$('#status').classList.toggle('light',!!light)}
+function showTab(name,animate=true){
+  const prev=curTab;curTab=name;
+  document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+  updateIndicators();
+  const np=$('#p-'+name),op=$('#p-'+prev);
+  if(prev!==name&&animate&&op.classList.contains('on')){
+    anim(op,[{opacity:1},{opacity:0}],{dur:90,easing:ACC,fill:'forwards'}).then(()=>{op.classList.remove('on');op.getAnimations().forEach(a=>a.cancel())});
+    np.classList.add('on');np.querySelector('.scroll').scrollTop=0;
+    anim(np,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{dur:220,delay:70,easing:DEC});
+  }else{tabs.forEach(t=>$('#p-'+t).classList.toggle('on',t===name));}
+  if(!seen[name]&&animate){seen[name]=1;stagger(np)}
+  if(name==='me'){countUp(np,120,600);document.querySelectorAll('#lvbar span[data-to]').forEach(s=>{if(level==='off')return;s.style.transition='none';s.style.transform='scaleX(0)';s.offsetWidth;s.style.transition='';s.style.transform='scaleX('+s.dataset.to+')'})}
+}
+function updateIndicators(){
+  const i=tabs.indexOf(curTab);$('#tabInd').style.transform=`translateX(${i*100}%)`;
+  ['#cats','#chap'].forEach(sel=>{const c=$(sel);if(!c)return;const on=c.querySelector('button.on'),u=c.querySelector('.u');if(!on||!c.offsetParent)return;u.style.width=on.offsetWidth+'px';u.style.transform=`translateX(${on.offsetLeft}px)`});
+}
+// 推入二级页：新页从右 25% 滑入 + 淡入；旧层左移 8% 淡出
+function push(id){
+  const np=$('#p-'+id),base=$('#p-'+curTab);overlay=id;
+  np.classList.add('on');
+  anim(base,[{transform:'none',opacity:1},{transform:'translateX(-8%)',opacity:.0}],{dur:200,easing:ACC,fill:'forwards'});
+  anim($('#tabbar'),[{opacity:1},{opacity:0}],{dur:120,fill:'forwards'});
+  return anim(np,[{transform:'translateX(25%)',opacity:0},{transform:'none',opacity:1}],{dur:300,delay:40,easing:DEC});
+}
+function pop(){
+  const np=$('#p-'+overlay),base=$('#p-'+curTab);overlay=null;
+  anim(np,[{transform:'none',opacity:1},{transform:'translateX(25%)',opacity:0}],{dur:200,easing:ACC,fill:'forwards'}).then(()=>{np.classList.remove('on');np.getAnimations().forEach(a=>a.cancel())});
+  base.getAnimations().forEach(a=>a.cancel());$('#tabbar').getAnimations().forEach(a=>a.cancel());
+  anim(base,[{transform:'translateX(-8%)',opacity:0},{transform:'none',opacity:1}],{dur:300,delay:60,easing:DEC});
+  anim($('#tabbar'),[{opacity:0},{opacity:1}],{dur:200,delay:60});
+}
+function clearOverlays(){document.querySelectorAll('.page.over').forEach(p=>{p.classList.remove('on');p.getAnimations().forEach(a=>a.cancel())});document.querySelectorAll('.page,.tabbar').forEach(p=>p.getAnimations().forEach(a=>a.cancel()));document.querySelectorAll('.flybook').forEach(f=>f.remove());overlay=null;setStatus(false)}
+
+/* ---------- 上课 ---------- */
+let picked=null,answered=null;
+function resetLesson(){
+  picked=null;answered=null;
+  document.querySelectorAll('.opt').forEach(o=>{o.className='opt';o.querySelectorAll('.mark,.circle').forEach(m=>m.remove())});
+  $('#check').disabled=true;$('#sheet').className='sheet';$('#sheetAi').style.display='none';$('#pfill').style.setProperty('--p','.5');
+}
+function openLesson(){
+  resetLesson();const np=$('#p-lesson');np.classList.add('on');overlay='lesson';
+  anim($('#tabbar'),[{opacity:1},{opacity:0}],{dur:120,fill:'forwards'});
+  // 全屏页：从下方 12% 上滑 + 淡入
+  anim(np,[{transform:'translateY(12%)',opacity:0},{transform:'none',opacity:1}],{dur:340,easing:DEC});
+  stagger($('#qbody'));
+}
+function closeLessonTo(){
+  const p=$('#p-'+overlay);
+  anim(p,[{transform:'none',opacity:1},{transform:'translateY(12%)',opacity:0}],{dur:220,easing:ACC,fill:'forwards'}).then(()=>{p.classList.remove('on');p.getAnimations().forEach(a=>a.cancel())});
+  $('#tabbar').getAnimations().forEach(a=>a.cancel());anim($('#tabbar'),[{opacity:0},{opacity:1}],{dur:200,delay:100});
+  overlay=null;
+}
+function pick(o){
+  if(answered)return;
+  document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));o.classList.add('sel');picked=o;$('#check').disabled=false;
+  anim(o,[{transform:'scale(1)'},{transform:'scale(1.03)',offset:.4},{transform:'scale(1)'}],{dur:160,fullOnly:true});
+}
+const SVGNS='http://www.w3.org/2000/svg';
+function drawMark(o,ok){
+  const s=document.createElementNS(SVGNS,'svg');s.setAttribute('viewBox','0 0 28 28');s.classList.add('mark');
+  const p=document.createElementNS(SVGNS,'path');p.setAttribute('d',ok?'M6 14.5l5 5L22 8.5':'M8 8l12 12M20 8 8 20');p.style.stroke=ok?'var(--brand)':'var(--red)';
+  s.appendChild(p);o.appendChild(s);const L=p.getTotalLength();p.style.strokeDasharray=L;
+  p.style.strokeDashoffset=0;anim(p,[{strokeDashoffset:L},{strokeDashoffset:0}],{dur:260,delay:60,easing:EASE,keepTransform:true});
+}
+function drawCircle(o){
+  // 朱批：老师的红笔圈出正确答案
+  const w=o.offsetWidth+16,h=o.offsetHeight+16;
+  const s=document.createElementNS(SVGNS,'svg');s.classList.add('circle');s.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  const p=document.createElementNS(SVGNS,'path');
+  p.setAttribute('d',`M${w*.62} ${5} C ${w*.95} ${3}, ${w-3} ${h*.3}, ${w-4} ${h*.55} C ${w-6} ${h-4}, ${w*.3} ${h-2}, ${10} ${h*.68} C ${2} ${h*.4}, ${w*.12} ${6}, ${w*.5} ${4} L ${w*.7} ${8}`);
+  s.appendChild(p);o.appendChild(s);const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=0;
+  anim(p,[{strokeDashoffset:L},{strokeDashoffset:0}],{dur:420,delay:180,easing:'cubic-bezier(.4,0,.2,1)',keepTransform:true});
+}
+function refreshSheet(){
+  const sh=$('#sheet');if(!answered)return;const ok=answered==='ok';
+  $('#sheetIc').innerHTML=`<svg class="i" style="width:20px;height:20px"><use href="#i-${ok?'check':'close'}"/></svg>`;
+  $('#sheetT').textContent=T(ok?'good':'bad');$('#sheetD').innerHTML=T(ok?'goodD':'badD');
+  $('#sheetBtn').textContent=T(ok?'goodBtn':'badBtn');$('#sheetBtn').className='btn '+(ok?'primary':'red');
+  $('#sheetTools').style.display=ok?'none':'flex';if(ok)$('#sheetAi').style.display='none';
+}
+function check(forceKey){
+  if(answered)return;
+  if(forceKey){pick(document.querySelector(`.opt[data-k="${forceKey}"]`))}
+  const o=picked;if(!o)return;const ok=o.hasAttribute('data-right');answered=ok?'ok':'bad';
+  o.classList.remove('sel');o.classList.add(ok?'ok':'bad');drawMark(o,ok);
+  if(ok){anim(o,[{transform:'scale(1)'},{transform:'scale(1.03)',offset:.4},{transform:'scale(1)'}],{dur:200,fullOnly:true});
+    $('#pfill').style.setProperty('--p','.62');
+    if(level==='full')anim($('#glint'),[{opacity:0,transform:'translateX(0)'},{opacity:1,offset:.2},{opacity:0,transform:'translateX(200px)'}],{dur:450,delay:380});
+  }else{
+    anim(o,[{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(5px)'},{transform:'translateX(-4px)'},{transform:'translateX(3px)'},{transform:'translateX(0)'}],{dur:level==='reduced'?120:300,easing:'linear',keepTransform:level!=='off'});
+    drawCircle(document.querySelector('.opt[data-right]'));
+  }
+  const sh=$('#sheet');sh.className='sheet show '+(ok?'good':'bad');refreshSheet();
+  anim(sh,[{transform:'translateY(105%)'},{transform:'none'}],{dur:260,delay:ok?80:220,easing:DEC,keepTransform:level==='reduced'?false:true});
+  if(level==='reduced')anim(sh,[{opacity:0},{opacity:1}],{dur:220,delay:ok?80:220});
+}
+function toDone(){
+  $('#pfill').style.setProperty('--p','1');
+  const lp=$('#p-lesson'),dp=$('#p-done');
+  setTimeout(()=>{
+    dp.classList.add('on');dp.querySelector('.scroll').scrollTop=0;overlay='done';
+    anim(dp,[{opacity:0},{opacity:1}],{dur:220,easing:EASE}).then(()=>lp.classList.remove('on'));
+    playDone();
+  },D(260));
+}
+function playDone(){
+  const seal=$('#seal'),card=$('#doneCard');
+  // 1 印章落下：从 1.9 倍、-18° 加速压下（press 曲线），撞到 0.92 后回弹到 1
+  if(level==='full'){
+    seal.animate([{opacity:0,transform:'scale(1.9) rotate(-18deg)',easing:PRESS},{opacity:1,transform:'scale(.92) rotate(-8deg)',offset:.45,easing:EASE},{transform:'scale(1.03) rotate(-8deg)',offset:.68},{opacity:1,transform:'scale(1) rotate(-8deg)'}],{duration:440,delay:240,fill:'backwards'});
+    // 2 撞击瞬间：墨晕外扩 + 纸面下沉 2px
+    $('#inkring').animate([{opacity:.45,transform:'rotate(-8deg) scale(.9)'},{opacity:0,transform:'rotate(-8deg) scale(1.35)'}],{duration:380,delay:440,easing:DEC});
+    card.animate([{transform:'none'},{transform:'translateY(2px)',offset:.35},{transform:'none'}],{duration:160,delay:440,easing:EASE});
+  }else anim(seal,[{opacity:0},{opacity:1}],{dur:200,delay:120});
+  // 3 数字滚动、答题纸逐格、学会的词逐个、AI 卡和下一课
+  countUp(card,520,600);
+  [...$('#ansrow').children].forEach((c,i)=>anim(c,[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{dur:220,delay:560+i*40,easing:OVER}));
+  [...$('#words').children].forEach((c,i)=>anim(c,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{dur:260,delay:760+i*40,easing:DEC}));
+  anim($('#doneAi'),[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{dur:280,delay:1020,easing:DEC});
+  anim($('#doneNext'),[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{dur:280,delay:1080,easing:DEC});
+}
+
+/* ---------- 书房：打开一本书 ---------- */
+function openBook(bk){
+  const ph=$('#phone').getBoundingClientRect(),r=bk.getBoundingClientRect();
+  const page=$('#p-book');overlay='book';
+  const x=r.left-ph.left,y=r.top-ph.top,w=r.width,h=r.height,W=ph.width,H=236;
+  if(level!=='full'){
+    page.classList.add('on');
+    anim(page,[{opacity:0},{opacity:1}],{dur:200});
+    $('#tabbar').style.opacity=0;setStatus(true);stagger(page);updateIndicators();return;
+  }
+  // 1 抬起：上移 8、放大 1.04、阴影加深（140ms）
+  bk.classList.add('lift');
+  setTimeout(()=>{
+    // 2 封面飞成书页顶部色带：只做位移 + 缩放（纯色层，纹样先淡出、落地后再淡入，避免拉伸）
+    const fly=document.createElement('div');fly.className='flybook '+[...bk.classList].find(c=>c.startsWith('c-'));
+    fly.style.cssText=`left:${x}px;top:${y-8}px;width:${w}px;height:${h}px`;
+    const lab=bk.querySelector('.label').cloneNode(true);lab.style.position='absolute';fly.appendChild(lab);
+    $('#phone').appendChild(fly);bk.style.visibility='hidden';
+    lab.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'});
+    $('#tabbar').animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'});
+    $('#p-'+curTab).animate([{opacity:1},{opacity:.0}],{duration:260,delay:120,fill:'forwards'});
+    fly.animate([{transform:'none',borderRadius:'4px'},{transform:`translate(${-x}px,${-(y-8)}px) scale(${W/w},${H/h})`,borderRadius:'0px'}],{duration:380,easing:EASE,fill:'forwards'}).finished.then(()=>{
+      page.classList.add('on');setStatus(true);updateIndicators();
+      $('#bandPat').animate([{opacity:0},{opacity:1}],{duration:160});
+      fly.remove();
+    });
+    // 3 书页从下方升起，内容逐项进场
+    setTimeout(()=>{
+      $('#bandText').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:260,easing:DEC,fill:'backwards'});
+      $('#bookSheet').animate([{transform:'translateY(48px)',opacity:0},{transform:'none',opacity:1}],{duration:320,delay:40,easing:DEC,fill:'backwards'});
+      [...$('#wlist').children].forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:280,delay:120+Math.min(i,6)*35,easing:DEC,fill:'backwards'}));
+    },380);
+  },140);
+}
+function closeBook(){
+  const page=$('#p-book'),bk=document.querySelector('.book[style*="hidden"]')||$('#bk-shengci');
+  const base=$('#p-'+curTab);
+  if(level!=='full'){anim(page,[{opacity:1},{opacity:0}],{dur:160,fill:'forwards'}).then(()=>{page.classList.remove('on');page.getAnimations().forEach(a=>a.cancel())});$('#tabbar').style.opacity='';setStatus(false);overlay=null;return}
+  const ph=$('#phone').getBoundingClientRect();
+  base.getAnimations().forEach(a=>a.cancel());
+  const r=bk.getBoundingClientRect(),x=r.left-ph.left,y=r.top-ph.top,w=r.width,h=r.height,W=ph.width,H=236;
+  const fly=document.createElement('div');fly.className='flybook '+[...bk.classList].find(c=>c.startsWith('c-'));
+  fly.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;$('#phone').appendChild(fly);
+  page.animate([{opacity:1},{opacity:0}],{duration:140,fill:'forwards'}).finished.then(()=>{page.classList.remove('on');page.getAnimations().forEach(a=>a.cancel())});
+  setStatus(false);
+  base.animate([{opacity:0},{opacity:1}],{duration:260,delay:80,easing:EASE});
+  $('#tabbar').getAnimations().forEach(a=>a.cancel());$('#tabbar').animate([{opacity:0},{opacity:1}],{duration:200,delay:120});
+  fly.animate([{transform:`translate(${-x}px,${-y}px) scale(${W/w},${H/h})`},{transform:'none'}],{duration:320,easing:EASE,fill:'forwards'}).finished.then(()=>{fly.remove();bk.style.visibility='';bk.classList.remove('lift')});
+  overlay=null;
+}
+
+/* ---------- AI 对话 ---------- */
+function bubbleIn(el,me){anim(el,[{opacity:0,transform:'scale(.9) translateY(8px)'},{opacity:1,transform:'none'}],{dur:240,easing:DEC})}
+let chatSent=false;
+function sendChat(){
+  if(chatSent)return;chatSent=true;const box=$('#msgs');
+  const m=document.createElement('div');m.className='m me';m.innerHTML=`<div class="hz">${T('meChat1')}</div>`;box.appendChild(m);bubbleIn(m,true);box.scrollTop=1e5;
+  setTimeout(()=>{$('#g3').classList.add('ok');$('#gcount').textContent='3/3';anim($('#g3 i'),[{transform:'scale(.4)'},{transform:'scale(1)'}],{dur:260,easing:OVER})},D(300));
+  const ty=document.createElement('div');ty.className='typing';ty.innerHTML='<i></i><i></i><i></i>';
+  setTimeout(()=>{box.appendChild(ty);box.scrollTop=1e5},D(400));
+  setTimeout(()=>{ty.remove();const a=document.createElement('div');a.className='m ai';a.innerHTML=`<div class="hz">${I18N.id.aiReply}</div><div class="tr">${T('aiReplyTr')}</div>`;box.appendChild(a);bubbleIn(a);box.scrollTop=1e5},D(1300));
+}
+
+/* ---------- 首次使用 ---------- */
+let order=[];
+function onbCap(){const c=$('#onbCap');if(!c)return;c.textContent=order.length?T('onbCapN').replace('{n}',order.length):T('onbCap')}
+function toggleGoal(g){
+  const i=order.indexOf(g);if(i>=0)order.splice(i,1);else if(order.length<3)order.push(g);
+  document.querySelectorAll('.goal').forEach(x=>{const k=order.indexOf(x);x.classList.toggle('on',k>=0);const o=x.querySelector('.ord');o.textContent=k>=0?k+1:'';o.classList.toggle('first',k===0)});
+  if(i<0&&order.includes(g))anim(g.querySelector('.ord'),[{transform:'scale(0)'},{transform:'scale(1.15)',offset:.6},{transform:'scale(1)'}],{dur:260,easing:EASE,fullOnly:true});
+  $('#onbNext').disabled=!order.length;onbCap();
+}
+
+/* ---------- 跳转 ---------- */
+let curScreen='learn';
+function go(s,fromPanel=true){
+  curScreen=s;document.querySelectorAll('#jump button').forEach(b=>b.classList.toggle('on',b.dataset.go===s));
+  clearOverlays();$('#tabbar').style.opacity='';document.querySelectorAll('.book').forEach(b=>{b.style.visibility='';b.classList.remove('lift')});
+  const tabOf={learn:'learn',lesson:'learn','lesson-ok':'learn','lesson-bad':'learn',done:'learn',study:'study',book:'study',explore:'explore',chat:'explore',me:'me',onb:'learn'}[s];
+  Object.keys(seen).forEach(k=>delete seen[k]);
+  showTab(tabOf,false);if(['learn','study','explore','me'].includes(s)){seen[s]=1;stagger($('#p-'+s));if(s==='me')showTab('me',false)}
+  if(s==='me'){countUp($('#p-me'),120,600)}
+  if(s==='lesson')openLesson();
+  if(s==='lesson-ok'){openLesson();setTimeout(()=>check('B'),D(500))}
+  if(s==='lesson-bad'){openLesson();setTimeout(()=>check('C'),D(500))}
+  if(s==='done'){const dp=$('#p-done');dp.classList.add('on');overlay='done';$('#tabbar').style.opacity=0;playDone()}
+  if(s==='book'){setTimeout(()=>openBook($('#bk-shengci')),D(300))}
+  if(s==='chat'){chatSent=false;resetChat();push('chat');stagger($('#msgs'))}
+  if(s==='onb'){order=[];document.querySelectorAll('.goal').forEach(x=>x.classList.remove('on'));$('#onbNext').disabled=true;onbCap();const p=$('#p-onb');p.classList.add('on');overlay='onb';$('#tabbar').style.opacity=0;
+    $('#seg1').style.transition='none';$('#seg1').style.transform='scaleX(0)';$('#seg1').offsetWidth;$('#seg1').style.transition='';$('#seg1').style.transform='scaleX(1)';stagger(p)}
+  updateIndicators();
+}
+let chatHTML=null;function resetChat(){if(chatHTML===null)chatHTML=$('#msgs').innerHTML;else{$('#msgs').innerHTML=chatHTML;applyLang()}$('#g3').classList.remove('ok');$('#gcount').textContent='2/3'}
+
+/* ---------- 事件 ---------- */
+document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>{if(b.dataset.tab!==curTab){showTab(b.dataset.tab);curScreen=b.dataset.tab;document.querySelectorAll('#jump button').forEach(x=>x.classList.toggle('on',x.dataset.go===curScreen))}});
+$('#goLesson').onclick=()=>{curScreen='lesson';openLesson()};
+document.querySelectorAll('.opt').forEach(o=>o.onclick=()=>pick(o));
+$('#check').onclick=()=>check();
+$('#sheetBtn').onclick=()=>toDone();
+$('#closeLesson').onclick=closeLessonTo;
+$('#closeDone').onclick=closeLessonTo;$('#doneStop').onclick=closeLessonTo;$('#doneNextBtn').onclick=()=>{$('#p-done').classList.remove('on');openLesson()};
+document.querySelectorAll('.book').forEach(b=>b.onclick=()=>{if(b.dataset.book==='shengci'||true)openBook(b)});
+$('#closeBook').onclick=closeBook;
+$('#aiOpen').onclick=()=>{const c=$('#sheetAi');if(c.style.display==='block')return;c.style.display='block';anim(c,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{dur:240,easing:DEC})};
+$('#goChat').onclick=$('#goChat2').onclick=()=>{chatSent=false;resetChat();push('chat');stagger($('#msgs'))};
+$('#closeChat').onclick=pop;$('#micBtn').onclick=sendChat;
+document.querySelectorAll('.goal').forEach(g=>g.onclick=()=>toggleGoal(g));
+$('#onbNext').onclick=()=>{const p=$('#p-onb');anim(p,[{opacity:1},{opacity:0}],{dur:240,fill:'forwards'}).then(()=>{p.classList.remove('on');p.getAnimations().forEach(a=>a.cancel());overlay=null});$('#tabbar').style.opacity='';anim($('#tabbar'),[{opacity:0},{opacity:1}],{dur:200,delay:120});seen.learn=1;stagger($('#p-learn'))};
+document.querySelectorAll('#cats button,#chap button').forEach(b=>b.onclick=()=>{b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));updateIndicators();
+  if(b.parentNode.id==='cats')stagger($('#feed'));else[...$('#wlist').children].forEach((c,i)=>anim(c,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{dur:260,delay:Math.min(i,6)*35,easing:DEC}))});
+document.querySelectorAll('[data-noop]').forEach(a=>a.onclick=e=>e.preventDefault());
+document.querySelectorAll('#jump button').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('#replay').onclick=()=>go(curScreen);
+document.querySelectorAll('#langSeg button').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;document.querySelectorAll('#langSeg button').forEach(x=>x.classList.toggle('on',x===b));applyLang()});
+document.querySelectorAll('#motSeg button').forEach(b=>b.onclick=()=>{setLevel(b.dataset.m);document.querySelectorAll('#motSeg button').forEach(x=>x.classList.toggle('on',x===b))});
+
+/* ---------- 启动：支持 #s=页面&lang=zh&m=reduced&bare=1（截图自检用） ---------- */
+const q=new URLSearchParams(location.hash.slice(1));
+/* 截图自检用：无头 Chrome 的虚拟时间不推进动画时间轴，这里用定时器手动推进所有动画 */
+if(q.get('drive')){setInterval(()=>{for(const a of document.getAnimations()){const end=a.effect.getComputedTiming().endTime;const ct=(a.currentTime??0)+16;if(ct>=end)a.finish();else{a.pause();a.currentTime=ct}}},16)}
+if(q.get('bare'))document.documentElement.classList.add('bare');
+if(q.get('m')){setLevel(q.get('m'));document.querySelectorAll('#motSeg button').forEach(x=>x.classList.toggle('on',x.dataset.m===q.get('m')))}else setLevel('full');
+if(q.get('lang')){lang=q.get('lang');document.querySelectorAll('#langSeg button').forEach(x=>x.classList.toggle('on',x.dataset.lang===lang))}
+applyLang();
+go(q.get('s')||'learn');
+if(q.get('pick')){/* 首次使用截图：预选 */q.get('pick').split(',').forEach(n=>toggleGoal(document.querySelectorAll('.goal')[+n]))}
+document.fonts&&document.fonts.ready.then(updateIndicators);
+</script>
+</body>
+</html>

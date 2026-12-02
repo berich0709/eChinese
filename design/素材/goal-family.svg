@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <!-- 学习目的「家里说中文」：飞檐屋顶 + 灯笼 -->
+  <circle cx="36" cy="38" r="30" fill="#E6DCC6"/>
+  <path d="M8 32c8 0 14-4 18-12h20c4 8 10 12 18 12z" fill="#1F5D45" stroke="#1C2320" stroke-width="1.75" stroke-linejoin="round"/>
+  <rect x="16" y="32" width="40" height="26" fill="#FCFAF5" stroke="#1C2320" stroke-width="1.75"/>
+  <rect x="30" y="40" width="12" height="18" fill="#94733A" stroke="#1C2320" stroke-width="1.5"/>
+  <path d="M22 38h6v6h-6zM44 38h6v6h-6z" fill="none" stroke="#1C2320" stroke-width="1.25"/>
+  <path d="M58 32v4" stroke="#1C2320" stroke-width="1.25"/>
+  <ellipse cx="58" cy="43" rx="6" ry="7" fill="#B3372B" stroke="#1C2320" stroke-width="1.25"/>
+  <path d="M58 50v5" stroke="#A47C34" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
