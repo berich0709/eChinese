@@ -29,7 +29,7 @@ import kotlinx.serialization.json.put
  * - skip：correct = null，response = {"skipped": 类别}，不计入正确率；
  * - view：展示类步骤看完，correct = null、response = null；
  * - complete：不是作答，只用来结算环节进度（见 [completeSections]），不写 Attempt；
- * - add_word：加入生词本 → 收藏该步的考点（[LearningEvent.knowledge] 第一个），不写作答；
+ * - add_word：加入生词本 → 收藏被查字的考点（事件 extra 的 pointId；旧事件回退到 [LearningEvent.knowledge] 第一个），不写作答；
  * - 其余 kind（lookup、appeal、exam_submit…）只丢弃，后端联调时再定上报。
  *
  * 只有 context.id 能按 [PlayIds] 解析出播放目标时才转换；旧课时 / 考试等不受影响。
@@ -50,9 +50,10 @@ class AttemptRecorder(
     override suspend fun record(event: LearningEvent) {
         // 查词 / 加入生词本等非作答事件：目前只有「加入生词本」有本地落点（收藏考点），其余丢弃。
         if (event.kind == KIND_ADD_WORD) {
-            event.knowledge.firstOrNull()?.takeIf { it.isNotBlank() }?.let { pointId ->
-                study.setFavorite(pointId, true)
-            }
+            // 查词面板把被查字的考纲考点放在 extra.pointId；旧事件没有时退回步骤的第一个考点。
+            val pointId = extra(event, KEY_POINT_ID)?.takeIf { it.isNotBlank() }
+                ?: event.knowledge.firstOrNull()?.takeIf { it.isNotBlank() }
+            if (pointId != null) study.setFavorite(pointId, true)
             return
         }
 
@@ -215,6 +216,7 @@ class AttemptRecorder(
         const val KEY_TAG = "tag"
         const val KEY_CATEGORY = "category"
         const val KEY_SKIPPED = "skipped"
+        const val KEY_POINT_ID = "pointId"
 
         const val PLACEMENT_PREFIX = "placement:"
     }

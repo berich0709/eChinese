@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +47,7 @@ import kotlinx.coroutines.launch
  * 这样 FlowRow 换行后的阅读顺序与原文一致，也不会把英文拆成一个个字母。
  *
  * 数据只通过 [DictionaryRepository]（repos.lookup）取；查不到时面板显示「未找到」，不崩。
+ * 加入生词本通过 [onFavorite] 直接写学习仓库（没有 StepHost，不走学习事件）。
  */
 
 /** 测试定位用的语义标记：第 [index] 个汉字（按原文的字符下标）。 */
@@ -64,6 +66,7 @@ internal data class LookupWord(val index: Int, val char: String)
 internal class LongPressLookupState(
     private val scope: CoroutineScope,
     private val lookup: DictionaryRepository,
+    private val onFavorite: suspend (String) -> Unit = {},
 ) {
     var selected by mutableStateOf<LookupWord?>(null)
         private set
@@ -78,10 +81,12 @@ internal class LongPressLookupState(
         private set
 
     private var job: Job? = null
+    private var favoriteJob: Job? = null
 
     fun onLongPress(index: Int, char: String) {
         if (char.isEmpty() || char.length != 1 || !isHanzi(char[0])) return
         job?.cancel()
+        favoriteJob?.cancel()
         selected = LookupWord(index, char)
         entry = null
         loading = true
@@ -104,23 +109,45 @@ internal class LongPressLookupState(
     fun dismiss() {
         job?.cancel()
         job = null
+        favoriteJob?.cancel()
+        favoriteJob = null
         selected = null
         entry = null
         loading = false
         added = false
     }
 
-    /** 「加入生词本」当前只在面板上做乐观状态；持久化要等契约给到考点 id（见交付说明）。 */
+    /** 加入生词本：直接收藏词条的考纲考点；没有考点 id（考纲外的字）时面板不显示按钮。 */
     fun markAdded() {
-        if (entry != null) added = true
+        val pointId = entry?.pointId?.takeIf { it.isNotBlank() } ?: return
+        if (added) return
+        favoriteJob?.cancel()
+        favoriteJob = scope.launch {
+            val saved = try {
+                onFavorite(pointId)
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+            if (saved && entry?.pointId == pointId) added = true
+        }
     }
 }
 
 /** 页面级 remember：同一个页面里的所有正文共用一个查词状态。 */
 @Composable
-internal fun rememberLongPressLookup(lookup: DictionaryRepository): LongPressLookupState {
+internal fun rememberLongPressLookup(
+    lookup: DictionaryRepository,
+    onFavorite: suspend (String) -> Unit = {},
+): LongPressLookupState {
     val scope = rememberCoroutineScope()
-    return remember(scope, lookup) { LongPressLookupState(scope, lookup) }
+    // 回调可能随重组变化（Entry 里是 lambda）；用最新的一份，避免因此重建状态。
+    val latestFavorite = rememberUpdatedState(onFavorite)
+    return remember(scope, lookup) {
+        LongPressLookupState(scope, lookup) { pointId -> latestFavorite.value(pointId) }
+    }
 }
 
 /**

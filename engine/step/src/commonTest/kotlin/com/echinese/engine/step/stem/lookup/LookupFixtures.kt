@@ -52,6 +52,7 @@ object LookupFixtures {
             DictWord("茶馆", "cháguǎn", LocalizedText.of(Langs.ID to "kedai teh", Langs.EN to "teahouse")),
             DictWord("红茶", "hóngchá", LocalizedText.of(Langs.ID to "teh hitam", Langs.EN to "black tea")),
         ),
+        pointId = "C-茶",
     )
 }
 

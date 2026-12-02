@@ -209,6 +209,8 @@ internal fun bookRow(
             id = point.id,
             hanzi = point.char,
             pinyin = point.pinyin.filter { it.isNotBlank() }.joinToString(PINYIN_SEPARATOR),
+            // Z-2：词典 / 考纲里的「字」一行也要释义（KnowledgePoint.Char.meaning 三语）。
+            meaning = point.meaning,
             lessonOrder = lesson?.order,
             lessonLearned = lesson?.learned == true,
             mastery = mastery,

@@ -72,4 +72,15 @@ class LookupControllerTest {
         controller.markAdded()
         assertTrue(controller.state.added)
     }
+
+    @Test
+    fun 考纲外的字没有考点id不能加入生词本() {
+        val host = LookupTestHost(entry = LookupFixtures.tea.copy(pointId = null))
+        val controller = controller()
+        controller.onCharTap(host, 10, LookupFixtures.chars[10])
+
+        controller.markAdded()
+
+        assertFalse(controller.state.added)
+    }
 }

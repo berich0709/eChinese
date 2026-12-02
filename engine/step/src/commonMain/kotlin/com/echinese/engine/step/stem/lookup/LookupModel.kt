@@ -15,6 +15,8 @@ data class LookupPanelData(
     val meaning: String,
     val words: List<LookupWordUi> = emptyList(),
     val audio: MediaRef? = null,
+    /** 词条对应的考纲考点；为空时面板不显示「加入生词本」。 */
+    val pointId: String? = null,
 )
 
 /** 面板「组词」里的一行。 */
@@ -63,6 +65,7 @@ fun DictEntry.toLookupPanel(explainLang: LangCode, fallbackPinyin: String? = nul
         meaning = meaning[explainLang].trim().ifEmpty { char },
         words = words.mapNotNull { it.toLookupWord(explainLang) },
         audio = audio,
+        pointId = pointId?.takeIf { it.isNotBlank() },
     )
 
 private fun DictWord.toLookupWord(explainLang: LangCode): LookupWordUi? {

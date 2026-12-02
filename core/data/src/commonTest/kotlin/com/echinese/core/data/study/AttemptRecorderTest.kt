@@ -179,6 +179,28 @@ class AttemptRecorderTest {
     }
 
     @Test
+    fun add_word优先收藏事件里被查字的考点id() = runTest {
+        val store = MemoryStudyStore()
+        val repo = study(store = store)
+        val recorder = AttemptRecorder(repo, FakeClock(t))
+
+        // 步骤本身可能挂着别的考点；查词面板把被查字的 pointId 放在 extra 里。
+        recorder.record(
+            event(
+                id = "w2",
+                kind = "add_word",
+                playId = PlayIds.lesson("L-3-04"),
+                atMs = t,
+                knowledge = listOf("W-步骤考点"),
+                extra = mapOf("pointId" to "W-茶"),
+            ),
+        )
+
+        assertEquals(setOf("W-茶"), repo.favorites().first())
+        assertTrue(store.all().isEmpty(), "非作答事件不写 Attempt")
+    }
+
+    @Test
     fun 今天播放完成时记新内容段的环节完成() = runTest {
         val clock = FakeClock(t)
         val repo = study(clock = clock)

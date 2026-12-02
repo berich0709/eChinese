@@ -43,6 +43,7 @@ class SyllabusLookupTest {
         assertEquals("茶", entry.char)
         assertEquals("chá / zhā", entry.pinyin)
         assertEquals("teh", entry.meaning[Langs.ID])
+        assertEquals("C-茶", entry.pointId)
         // B-24：单字词「茶」只用于释义，不出现在组词里。
         assertEquals(listOf("喝茶", "茶馆"), entry.words.map { it.hanzi })
         assertEquals("kedai teh", entry.words.last().meaning[Langs.ID])
@@ -81,6 +82,7 @@ class SyllabusLookupTest {
         assertEquals("", entry.pinyin)
         assertEquals("teh", entry.meaning[Langs.ID])
         assertTrue(entry.words.isEmpty())
+        assertEquals("W-茶", entry.pointId, "没有字考点时用同形单字词作为生词本落点")
     }
 
     @Test
@@ -97,6 +99,26 @@ class SyllabusLookupTest {
         assertEquals("", entry.pinyin)
         assertEquals("kedai teh", entry.meaning[Langs.ID])
         assertEquals(listOf("喝茶", "茶馆"), entry.words.map { it.hanzi })
+        assertNull(entry.pointId, "只有多字词时没有同形考点，查词面板不显示加入生词本")
+    }
+
+    @Test
+    fun 字义优先取字考点_空字义才退回单字词() = runTest {
+        val charWithMeaning = char.copy(
+            meaning = LocalizedText.of(Langs.ID to "teh daun", Langs.EN to "tea", Langs.ZH to "茶"),
+        )
+        val lookup = SyllabusLookup(
+            testSyllabus(
+                levels = listOf(testLevel(level = 1), testLevel(level = 2)),
+                points = listOf(charWithMeaning, tea),
+            ),
+        )
+
+        val entry = lookup.lookup("茶")!!
+
+        assertEquals("teh daun", entry.meaning[Langs.ID])
+        assertEquals("tea", entry.meaning[Langs.EN])
+        assertEquals("C-茶", entry.pointId)
     }
 
     @Test

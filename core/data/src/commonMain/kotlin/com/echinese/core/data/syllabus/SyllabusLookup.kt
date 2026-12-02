@@ -15,8 +15,9 @@ import kotlinx.coroutines.sync.withLock
 /*
  * 点字查词：从考纲考点直接生成词条（重构 W-05，不再用旧词典数据）。
  *
- * - 字：同名的 KnowledgePoint.Char 提供拼音；字考点自身没有释义，用「以该字开头的最短词」的释义；
+ * - 字：同名的 KnowledgePoint.Char 提供拼音与字义（Z-1 / Z-2）；没有字考点时，用「以该字开头的最短词」的释义；
  * - 组词：包含该字、且不是该字本身的 Word 考点（B-24），最多 [MAX_WORDS] 个，按级别、词长排序；
+ * - pointId：同形的字考点优先，其次同形的单字词考点（查词面板「加入生词本」落库用）；都没有时为 null；
  * - 字和组词都没有时返回 null（查词面板显示「没找到」）。
  *
  * 考点按级别取一次后缓存在内存里：查词面板在课时里反复点同一个字，不重复请求。
@@ -41,22 +42,28 @@ class SyllabusLookup(private val syllabus: SyllabusRepository) : DictionaryRepos
         val candidates = loaded.words
             .filter { char in it.hanzi }
             .sortedWith(WORD_ORDER)
+        // 同形的单字词：没有字考点时作为 pointId 的落点（按级别、词长、id 取第一个）。
+        val exactWord = candidates.firstOrNull { it.hanzi == char }
         // B-24：组词不列查询字本身；该字的单字词只用于兜底释义，不作为组词。
         val words = candidates
             .filter { it.hanzi != char }
             .take(MAX_WORDS)
         // 字、组词都没有：面板显示「没找到」。
         if (charPoint == null && candidates.isEmpty()) return null
-        val meaning = candidates
-            .filter { it.hanzi.startsWith(char) }
-            .minWithOrNull(WORD_ORDER)
-            ?.meaning
+        // Z-2：字义优先取字考点；旧数据 / 没有字考点时退回「以该字开头的最短词」。
+        val meaning = charPoint?.meaning?.takeIf { it.values.isNotEmpty() }
+            ?: candidates
+                .filter { it.hanzi.startsWith(char) }
+                .minWithOrNull(WORD_ORDER)
+                ?.meaning
             ?: LocalizedText.Empty
         return DictEntry(
             char = char,
             pinyin = charPoint?.pinyin?.joinToString(PINYIN_SEPARATOR).orEmpty(),
             meaning = meaning,
             words = words.map { word -> DictWord(word.hanzi, word.pinyin, word.meaning) },
+            // Z-2：同形的字考点优先；没有字考点时用考纲里的单字词，保证「加入生词本」有落点。
+            pointId = charPoint?.id ?: exactWord?.id,
         )
     }
 

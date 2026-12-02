@@ -1,5 +1,6 @@
 package com.echinese.feature.practice.studyroom
 
+import com.echinese.core.data.content.MockContentApi
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.Langs
 import com.echinese.core.model.studyroom.StudyRoomConfig
@@ -64,6 +65,23 @@ class SyllabusTopicsTest {
         val groups = topicGroups(words.filter { it.level == 3 } + outside, states, topics, lessons)
         val other = groups.single { it.topicId == null }
         assertEquals(listOf("W-1", "W-2", "W-98"), other.rows.map { it.id })
+    }
+
+    /** Z-2：演示考纲里的饮食词都挂了饮食主题，按主题分组时不会落到「其他」。 */
+    @Test
+    fun 演示考纲的饮食词都归饮食主题() = runBlocking {
+        val points = MockContentApi()
+            .points(level = null, kind = null, updatedSince = null, cursor = null, limit = 500)
+            .items
+        val foodHanzi = setOf("菜", "点菜", "菜单", "服务员", "米饭", "面条", "杯", "碗", "茶", "水", "咖啡", "好吃", "辣")
+        val words = points.filterIsInstance<KnowledgePoint.Word>().filter { it.hanzi in foodHanzi }
+        val topics = points.filterIsInstance<KnowledgePoint.Topic>()
+
+        val groups = topicGroups(words, emptyMap(), topics, emptyMap())
+
+        assertEquals(foodHanzi, words.map { it.hanzi }.toSet())
+        assertEquals(listOf("T-3-饮食"), groups.map { it.topicId })
+        assertEquals(words.map { it.id }.toSet(), groups.single().rows.map { it.id }.toSet())
     }
 
     @Test

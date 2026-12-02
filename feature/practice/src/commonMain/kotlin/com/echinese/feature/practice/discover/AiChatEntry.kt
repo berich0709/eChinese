@@ -45,6 +45,7 @@ class AiChatEntry(
             onDraftChange = model::onDraftChange,
             onSend = { scope.launch { model.send() } },
             dictionary = repos.lookup,
+            onFavorite = { pointId -> repos.study.setFavorite(pointId, true) },
         )
     }
 }

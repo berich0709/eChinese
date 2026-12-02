@@ -6,6 +6,7 @@ import com.echinese.core.data.net.HttpAuthApi
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.feature.account.login.providers.EmailProvider
 import com.echinese.feature.account.login.providers.GoogleProvider
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,6 +32,18 @@ class AuthWiringTest {
         )
 
         assertIs<HttpAuthApi>(graph.authApi)
+    }
+
+    @Test
+    fun `演示包邮箱登录可用`() = runTest {
+        // 演示包 / 没配 API_BASE_URL：AppGraph 注入 MockAuthApi，邮箱注册与登录走本机内存账号。
+        val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo)
+
+        val signedUp = graph.authApi.signUpEmail("rina@example.com", "secret-password-12", "Rina")
+        val signedIn = graph.authApi.signInEmail("rina@example.com", "secret-password-12")
+
+        assertEquals("rina@example.com", signedUp.email)
+        assertEquals(signedUp.userId, signedIn.userId)
     }
 
     @Test

@@ -132,8 +132,8 @@ class GoalPlanEntry(
                         // 保存失败也继续：定级结果与推荐课程在结果页仍可重试写回目标。
                         loadOrNull { repos.study.setGoal(goal) }
                         when {
-                            // 零基础跳过定级，直接进结果页（推荐先看拼音表再上第一课）。
-                            zeroBasis -> nav.go(Route.PlanResultRoute)
+                            // 零基础跳过定级，直接进独立的结果页（推荐先看拼音表再上第一课）。
+                            zeroBasis -> nav.go(Route.ZeroStartRoute)
                             goalRoute.onboarding -> nav.go(Route.QuickCheckRoute())
                             else -> nav.back()
                         }

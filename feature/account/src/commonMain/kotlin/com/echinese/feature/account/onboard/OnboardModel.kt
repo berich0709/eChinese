@@ -8,7 +8,6 @@ import com.echinese.core.model.course.CourseUnit
 import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.course.PaperSummary
 import com.echinese.core.model.course.PlayIds
-import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.syllabus.LevelProfiles
 import kotlinx.coroutines.CancellationException
@@ -71,22 +70,15 @@ private fun primaryPurpose(repos: Repositories): String =
     repos.study.goal().value?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
 
 /**
- * 结果页：最近一次定级结果 + 按主目的挑出的推荐课程与起点课（考纲与课程大纲）。
+ * 定级结果页（[Route.PlanResultRoute]）：最近一次定级结果 + 按主目的挑出的推荐课程与起点课（考纲与课程大纲）。
  * 本周计划单独重新取一次：改过每天分钟后定级结果里存的是旧计划，刷新要用当前目标重算。
- * 没做过定级测试时返回 loaded = true、hasResult = false 的空状态，页面显示引导文案。
+ * 没做过定级测试时返回 loaded = true、hasResult = false 的空状态，页面显示引导文案；
+ * 「完全零基础」不再用「无定级且 level = 1」推断，走独立的 [Route.ZeroStartRoute]（[loadZeroStartState]）。
  */
 internal suspend fun loadPlacementResultState(repos: Repositories): PlacementResultUiState {
     val placement = loadOrNull { repos.study.lastPlacement() }
+    if (placement == null) return PlacementResultUiState(loaded = true)
     val goal = repos.study.goal().value
-    if (placement == null) {
-        // 没有定级结果：只有「完全零基础」分流会走到结果页（跳过定级、级别写 1），
-        // 其他情况（直接打开结果页）仍显示空状态。
-        return if (goal?.level == SKIPPED_PLACEMENT_LEVEL) {
-            loadZeroBasisResultState(repos, goal)
-        } else {
-            PlacementResultUiState(loaded = true)
-        }
-    }
     val purpose = goal?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
     val course = loadOrNull { repos.courses.courseForLevel(placement.estimate.level, purpose) }
     val outline = course?.let { loadOrNull { repos.courses.outline(it.id) } }
@@ -104,11 +96,13 @@ internal suspend fun loadPlacementResultState(repos: Repositories): PlacementRes
 }
 
 /**
- * 「完全零基础」结果页：没有定级结果，按 HSK 1 推荐课程与第一课，并让结果页引导先看拼音表。
- * 课程 / 大纲取不到时仍返回 loaded，页面按「开始学习」降级，不崩。
+ * 「完全零基础」结果页（[Route.ZeroStartRoute]）：不考定级，按 HSK 1 推荐课程与第一课，并引导先看拼音表。
+ * 目标缺失（深链直接打开）时按考级目的与默认级别处理；课程 / 大纲取不到时仍返回 loaded，
+ * 页面按「开始学习」降级，不崩。
  */
-private suspend fun loadZeroBasisResultState(repos: Repositories, goal: Goal): PlacementResultUiState {
-    val purpose = Purpose.primary(goal.purposes)
+internal suspend fun loadZeroStartState(repos: Repositories): PlacementResultUiState {
+    val goal = repos.study.goal().value
+    val purpose = goal?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
     val course = loadOrNull { repos.courses.courseForLevel(SKIPPED_PLACEMENT_LEVEL, purpose) }
     val outline = course?.let { loadOrNull { repos.courses.outline(it.id) } }
     val found = outline?.let(::firstLesson)
@@ -124,7 +118,7 @@ private suspend fun loadZeroBasisResultState(repos: Repositories, goal: Goal): P
         startUnitTitle = found?.first?.title ?: LocalizedText.Empty,
         startLessonTitle = found?.second?.title ?: LocalizedText.Empty,
         plan = weekPlanUi(plan),
-        dailyMinutes = goal.dailyMinutes,
+        dailyMinutes = goal?.dailyMinutes,
     )
 }
 

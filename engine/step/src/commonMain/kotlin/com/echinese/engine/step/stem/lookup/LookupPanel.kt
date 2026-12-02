@@ -36,9 +36,10 @@ import com.echinese.core.model.play.DictEntry
 import com.echinese.core.model.play.MediaRef
 import com.echinese.engine.step.api.StepHost
 
-/** 测试用的语义标记：面板本体、逐字格子。 */
+/** 测试用的语义标记：面板本体、逐字格子、加入生词本按钮。 */
 object LookupTags {
     const val Panel = "lookup.panel"
+    const val AddWord = "lookup.add_word"
 
     fun char(index: Int): String = "lookup.char.$index"
 }
@@ -114,11 +115,12 @@ fun LookupPanel(
                     data.words.forEach { word -> LookupWordRow(word) }
                 }
             }
-            if (data != null) {
+            if (data != null && data.pointId != null) {
                 Spacer(Modifier.height(t.spacing.md))
                 LineButton(
                     text = str(if (added) "lookup.added" else "lookup.add"),
                     onClick = { if (!added) onAddWord() },
+                    modifier = Modifier.testTag(LookupTags.AddWord),
                     leadingIcon = EIcons.Cards,
                 )
             }
@@ -193,13 +195,15 @@ fun LookupPanelHost(
         onDismiss = controller::dismiss,
         onPlayAudio = { ref -> host.audio.play(ref) },
         onAddWord = {
-            controller.markAdded()
             val entry = state.entry
-            if (entry != null) {
+            val pointId = entry?.pointId
+            if (entry != null && pointId != null) {
+                controller.markAdded()
                 if (onAddWord != null) {
                     onAddWord.invoke(entry)
                 } else {
-                    host.event("add_word", mapOf("char" to entry.char))
+                    // 事件带上被查字的考点 id：AttemptRecorder 按它写收藏（步骤本身的 knowledge 不是这个词）。
+                    host.event("add_word", mapOf("char" to entry.char, "pointId" to pointId))
                 }
             }
         },

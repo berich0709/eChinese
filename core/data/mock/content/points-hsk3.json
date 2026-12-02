@@ -2177,6 +2177,9 @@
     "charIds": [
       "C-菜",
       "C-单"
+    ],
+    "topicIds": [
+      "T-3-饮食"
     ]
   },
   {
@@ -2295,6 +2298,9 @@
     ],
     "charIds": [
       "C-饭"
+    ],
+    "topicIds": [
+      "T-3-饮食"
     ]
   },
   {
@@ -2410,6 +2416,9 @@
     ],
     "charIds": [
       "C-面"
+    ],
+    "topicIds": [
+      "T-3-饮食"
     ]
   },
   {
@@ -2531,6 +2540,9 @@
     ],
     "charIds": [
       "C-杯"
+    ],
+    "topicIds": [
+      "T-3-饮食"
     ]
   },
   {
@@ -2645,7 +2657,10 @@
       "一碗米饭",
       "两碗面条"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-饮食"
+    ]
   },
   {
     "kind": "word",
@@ -2782,6 +2797,9 @@
     ],
     "charIds": [
       "C-员"
+    ],
+    "topicIds": [
+      "T-3-饮食"
     ]
   },
   {
@@ -3241,6 +3259,9 @@
     ],
     "charIds": [
       "C-菜"
+    ],
+    "topicIds": [
+      "T-3-饮食"
     ]
   },
   {
@@ -3366,6 +3387,9 @@
     "charIds": [
       "C-好",
       "C-吃"
+    ],
+    "topicIds": [
+      "T-3-饮食"
     ]
   },
   {
@@ -3607,6 +3631,9 @@
     "charIds": [
       "C-点",
       "C-菜"
+    ],
+    "topicIds": [
+      "T-3-饮食"
     ]
   },
   {
@@ -3727,6 +3754,9 @@
     ],
     "charIds": [
       "C-茶"
+    ],
+    "topicIds": [
+      "T-3-饮食"
     ]
   },
   {
@@ -3831,7 +3861,10 @@
       "一杯水",
       "喝水"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-饮食"
+    ]
   },
   {
     "kind": "word",
@@ -3943,7 +3976,10 @@
       "一杯咖啡",
       "喝咖啡"
     ],
-    "charIds": []
+    "charIds": [],
+    "topicIds": [
+      "T-3-饮食"
+    ]
   },
   {
     "kind": "word",
@@ -6929,7 +6965,12 @@
     ],
     "readLevel": 1,
     "writeLevel": 1,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "kamu",
+      "en": "you",
+      "zh": "第二人称代词；指对方"
+    }
   },
   {
     "kind": "char",
@@ -6942,7 +6983,12 @@
     ],
     "readLevel": 1,
     "writeLevel": 1,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "baik",
+      "en": "good",
+      "zh": "优点多；表示赞同或问候"
+    }
   },
   {
     "kind": "char",
@@ -7059,7 +7105,12 @@
         ]
       }
     ],
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "memanggil",
+      "en": "to call",
+      "zh": "呼喊；名字是"
+    }
   },
   {
     "kind": "char",
@@ -7072,7 +7123,12 @@
     ],
     "readLevel": 1,
     "writeLevel": 2,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "negara",
+      "en": "country",
+      "zh": "国家"
+    }
   },
   {
     "kind": "char",
@@ -7085,7 +7141,12 @@
     ],
     "readLevel": 2,
     "writeLevel": 2,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "bahasa",
+      "en": "language",
+      "zh": "语言"
+    }
   },
   {
     "kind": "char",
@@ -7162,7 +7223,12 @@
         ]
       }
     ],
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "mulut",
+      "en": "mouth",
+      "zh": "嘴；出入口"
+    }
   },
   {
     "kind": "char",
@@ -7175,7 +7241,12 @@
     ],
     "readLevel": 2,
     "writeLevel": 3,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "minum",
+      "en": "to drink",
+      "zh": "把液体咽下去"
+    }
   },
   {
     "kind": "char",
@@ -7318,7 +7389,12 @@
         ]
       }
     ],
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "makan",
+      "en": "to eat",
+      "zh": "把食物放进嘴里咽下"
+    }
   },
   {
     "kind": "char",
@@ -7495,7 +7571,12 @@
         ]
       }
     ],
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "teh",
+      "en": "tea",
+      "zh": "用茶叶泡的饮料"
+    }
   },
   {
     "kind": "char",
@@ -7654,7 +7735,12 @@
         ]
       }
     ],
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "gelas",
+      "en": "cup",
+      "zh": "盛饮料的容器；量词"
+    }
   },
   {
     "kind": "char",
@@ -7667,7 +7753,12 @@
     ],
     "readLevel": 1,
     "writeLevel": 2,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "nasi",
+      "en": "rice; meal",
+      "zh": "煮熟的米；一顿饭"
+    }
   },
   {
     "kind": "char",
@@ -7680,7 +7771,12 @@
     ],
     "readLevel": 2,
     "writeLevel": 2,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "masakan",
+      "en": "dish; vegetable",
+      "zh": "做好的食物；蔬菜"
+    }
   },
   {
     "kind": "char",
@@ -7693,7 +7789,12 @@
     ],
     "readLevel": 2,
     "writeLevel": 3,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "daftar",
+      "en": "list",
+      "zh": "记录事物的纸；单独"
+    }
   },
   {
     "kind": "char",
@@ -7706,7 +7807,12 @@
     ],
     "readLevel": 2,
     "writeLevel": 3,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "permukaan",
+      "en": "surface; face; noodles",
+      "zh": "表面；脸；面条"
+    }
   },
   {
     "kind": "char",
@@ -7719,7 +7825,12 @@
     ],
     "readLevel": 2,
     "writeLevel": 2,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "titik",
+      "en": "point; to order",
+      "zh": "小点；点选；点菜"
+    }
   },
   {
     "kind": "char",
@@ -7934,7 +8045,12 @@
         ]
       }
     ],
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "uang",
+      "en": "money",
+      "zh": "货币"
+    }
   },
   {
     "kind": "char",
@@ -7947,7 +8063,12 @@
     ],
     "readLevel": 3,
     "writeLevel": 3,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "bersama",
+      "en": "together; total",
+      "zh": "一起；总计"
+    }
   },
   {
     "kind": "char",
@@ -7960,7 +8081,12 @@
     ],
     "readLevel": 3,
     "writeLevel": 3,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "anggota",
+      "en": "member; staff",
+      "zh": "团体里的人；人员"
+    }
   },
   {
     "kind": "char",
@@ -7973,7 +8099,12 @@
     ],
     "readLevel": 2,
     "writeLevel": 3,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "mesin",
+      "en": "machine",
+      "zh": "机器"
+    }
   },
   {
     "kind": "char",
@@ -7986,7 +8117,12 @@
     ],
     "readLevel": 1,
     "writeLevel": 2,
-    "componentIds": []
+    "componentIds": [],
+    "meaning": {
+      "id": "kendaraan",
+      "en": "vehicle",
+      "zh": "有轮子的交通工具"
+    }
   },
   {
     "kind": "grammar",

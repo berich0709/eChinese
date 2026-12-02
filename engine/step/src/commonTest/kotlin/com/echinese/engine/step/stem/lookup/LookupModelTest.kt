@@ -19,6 +19,13 @@ class LookupModelTest {
         assertEquals("tea", panel.meaning)
         assertEquals(listOf("喝茶", "茶馆", "红茶"), panel.words.map { it.hanzi })
         assertEquals(listOf("drink tea", "teahouse", "black tea"), panel.words.map { it.meaning })
+        assertEquals("C-茶", panel.pointId)
+    }
+
+    @Test
+    fun 考纲外的字没有考点id_面板据此隐藏加入生词本() {
+        val panel = LookupFixtures.tea.copy(pointId = null).toLookupPanel(Langs.ID)
+        assertNull(panel.pointId)
     }
 
     @Test

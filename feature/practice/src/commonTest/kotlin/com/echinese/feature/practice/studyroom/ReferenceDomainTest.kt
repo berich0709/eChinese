@@ -2,6 +2,7 @@ package com.echinese.feature.practice.studyroom
 
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.Langs
+import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.studyroom.BookSpec
 import com.echinese.core.model.studyroom.ShelfKind
 import com.echinese.core.model.syllabus.KnowledgePoint
@@ -125,6 +126,24 @@ class ReferenceDomainTest {
         assertEquals(2, syllabusLevel(book, fallbackLevel = 3))
         val noLevel = book.copy(params = JsonObject(emptyMap()))
         assertEquals(3, syllabusLevel(noLevel, fallbackLevel = 3))
+    }
+
+    @Test
+    fun 词典里的字行带三语字义() {
+        val meaning = LocalizedText.of(Langs.ID to "teh", Langs.EN to "tea", Langs.ZH to "茶")
+        val char = KnowledgePoint.Char(
+            id = "C-2",
+            level = 3,
+            char = "茶",
+            pinyin = listOf("chá"),
+            meaning = meaning,
+        )
+
+        val row = bookRow(char, state = null, lessons = emptyMap())!!
+
+        assertEquals(meaning, row.meaning)
+        assertEquals("teh", row.meaning[Langs.ID])
+        assertEquals("tea", row.meaning[Langs.EN])
     }
 
     @Test

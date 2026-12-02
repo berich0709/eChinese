@@ -68,12 +68,13 @@ internal fun AiChatScreen(
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
     dictionary: DictionaryRepository = NoLookup,
+    onFavorite: suspend (String) -> Unit = {},
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val listState = rememberLazyListState()
     val scenario = state.scenario
-    val lookup = rememberLongPressLookup(dictionary)
+    val lookup = rememberLongPressLookup(dictionary, onFavorite)
     // 结束：用户点「结束」，或情景目标全部完成；结束后底部出 AI 小结，输入框收起。
     var userEnded by remember { mutableStateOf(false) }
     val allGoalsDone = scenario != null && scenario.goals.isNotEmpty() && state.completedGoals.size >= scenario.goals.size

@@ -201,7 +201,7 @@ class OnboardLogicTest {
     @Test
     fun 零基础结果页按HSK1推荐第一课并带上拼音表() = runBlocking {
         val courses = RouteRecordingCourses(courseId = "hsk1")
-        val state = loadPlacementResultState(
+        val state = loadZeroStartState(
             Repositories(
                 syllabus = LogicUnusedSyllabus(),
                 courses = courses,
@@ -220,6 +220,25 @@ class OnboardLogicTest {
         assertEquals(15, state.dailyMinutes)
         assertEquals(listOf(1 to Purpose.WORK), courses.requests)
         assertTrue(state.hasStartLesson)
+    }
+
+    @Test
+    fun 无定级且级别为一时定级结果页不再推断零基础() = runBlocking {
+        val state = loadPlacementResultState(
+            Repositories(
+                syllabus = LogicUnusedSyllabus(),
+                courses = RouteRecordingCourses(courseId = "hsk1"),
+                study = GoalPlacementStudy(
+                    goal = Goal(level = 1, purposes = listOf(Purpose.WORK), dailyMinutes = 15),
+                    placement = null,
+                ),
+                speech = MockSpeechRepository(),
+            ),
+        )
+
+        assertTrue(state.loaded)
+        assertFalse(state.zeroBasis, "零基础走独立的 ZeroStartRoute，不再按「无定级且 level = 1」推断")
+        assertFalse(state.hasResult)
     }
 
     // ── 定级结果写回目标 ──

@@ -27,6 +27,11 @@ class ExploreItemEntry(private val repos: Repositories) : ScreenEntry {
         val state by produceState(initialValue = ExploreItemUiState(), itemRoute.itemId, model) {
             value = model.load(itemRoute.itemId)
         }
-        ExploreItemScreen(state = state, onBack = { nav.back() }, dictionary = repos.lookup)
+        ExploreItemScreen(
+            state = state,
+            onBack = { nav.back() },
+            dictionary = repos.lookup,
+            onFavorite = { pointId -> repos.study.setFavorite(pointId, true) },
+        )
     }
 }

@@ -73,6 +73,7 @@ class AiTextEntry(
             onNextQuestion = model::nextQuestion,
             onBackToReading = model::backToReading,
             dictionary = repos.lookup,
+            onFavorite = { pointId -> repos.study.setFavorite(pointId, true) },
         )
     }
 }

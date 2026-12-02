@@ -79,9 +79,9 @@ class LookupController(private val scope: CoroutineScope) {
         state = LookupUiState()
     }
 
-    /** 加入生词本目前没有仓库接口，先做乐观状态；持久化由宿主回调决定。 */
+    /** 加入生词本：只有查到考纲考点（[DictEntry.pointId] 非空）时才允许；持久化由宿主的 add_word 事件完成。 */
     fun markAdded() {
-        if (state.entry != null && state.selection != null) state = state.copy(added = true)
+        if (state.entry?.pointId != null && state.selection != null) state = state.copy(added = true)
     }
 
     /** 面板布局完成后回写高度，避免题干留白与面板实际高度不一致。 */

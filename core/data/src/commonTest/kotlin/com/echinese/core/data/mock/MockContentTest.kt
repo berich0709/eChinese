@@ -1,6 +1,7 @@
 package com.echinese.core.data.mock
 
 import com.echinese.core.model.EJson
+import com.echinese.core.model.Langs
 import com.echinese.core.model.ParseIssues
 import com.echinese.core.model.course.CourseLesson
 import com.echinese.core.model.course.CourseOutline
@@ -73,6 +74,30 @@ class MockContentTest {
         assertEquals(13, hsk3Words.size)
         assertTrue(hsk3Words.all { it.topicIds.isNotEmpty() }, "HSK 3 的词都应挂主题")
         assertEquals(emptyList(), hsk3Words.flatMap { it.topicIds }.filter { it !in topicIds }.distinct())
+    }
+
+    /** Z-2：词典「字」一行要有三语字义（KnowledgePoint.Char.meaning）。 */
+    @Test
+    fun 每个汉字考点都有三语字义() {
+        val chars = points.filterIsInstance<KnowledgePoint.Char>()
+        assertTrue(chars.isNotEmpty())
+        chars.forEach { char ->
+            listOf(Langs.ID, Langs.EN, Langs.ZH).forEach { lang ->
+                assertTrue(char.meaning[lang].isNotBlank(), "${char.id} 缺 $lang 字义")
+            }
+        }
+    }
+
+    /** B-7 C1 / Z-2：饮食词都挂饮食主题，考纲按主题分组时不再落到「其他」。 */
+    @Test
+    fun 饮食词都挂饮食主题() {
+        val foodHanzi = setOf("菜", "点菜", "菜单", "服务员", "米饭", "面条", "杯", "碗", "茶", "水", "咖啡", "好吃", "辣")
+        val foodWords = points.filterIsInstance<KnowledgePoint.Word>().filter { it.hanzi in foodHanzi }
+
+        assertEquals(foodHanzi, foodWords.map { it.hanzi }.toSet())
+        foodWords.forEach { word ->
+            assertTrue("T-3-饮食" in word.topicIds, "${word.id} 没有挂饮食主题")
+        }
     }
 
     @Test

@@ -50,11 +50,12 @@ internal fun ExploreItemScreen(
     state: ExploreItemUiState,
     onBack: () -> Unit,
     dictionary: DictionaryRepository = NoLookup,
+    onFavorite: suspend (String) -> Unit = {},
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val item = state.item
-    val lookup = rememberLongPressLookup(dictionary)
+    val lookup = rememberLongPressLookup(dictionary, onFavorite)
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
         Row(

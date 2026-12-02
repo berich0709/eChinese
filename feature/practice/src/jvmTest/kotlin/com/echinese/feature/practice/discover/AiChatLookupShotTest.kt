@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import com.echinese.core.data.api.DictionaryRepository
@@ -58,6 +59,7 @@ class AiChatLookupShotTest {
                             ),
                         ),
                     ),
+                    pointId = "W-菜",
                 )
             } else {
                 null
@@ -82,6 +84,7 @@ class AiChatLookupShotTest {
 
     @Test
     fun aiChatLookup() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        var favorited: String? = null
         setContent {
             PhoneFrame {
                 ETheme(strings = strings, motion = MotionLevel.Off) {
@@ -91,6 +94,7 @@ class AiChatLookupShotTest {
                         onDraftChange = {},
                         onSend = {},
                         dictionary = dictionary,
+                        onFavorite = { pointId -> favorited = pointId },
                     )
                 }
             }
@@ -106,5 +110,9 @@ class AiChatLookupShotTest {
         onNodeWithText("cài").assertExists()
         onNodeWithText("sayur; hidangan").assertExists()
         onRoot().captureRoboImage("build/outputs/roborazzi/ai_chat_lookup.png")
+
+        // 长按面板「加入生词本」直接写学习仓库（不经过 StepHost 事件）。
+        onNodeWithTag(LookupTags.AddWord).performClick()
+        waitUntil(timeoutMillis = 5_000) { favorited == "W-菜" }
     }
 }

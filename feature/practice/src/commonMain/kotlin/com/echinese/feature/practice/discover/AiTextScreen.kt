@@ -59,9 +59,10 @@ internal fun AiTextScreen(
     onNextQuestion: () -> Unit,
     onBackToReading: () -> Unit,
     dictionary: DictionaryRepository = NoLookup,
+    onFavorite: suspend (String) -> Unit = {},
 ) {
     val t = LocalTokens.current
-    val lookup = rememberLongPressLookup(dictionary)
+    val lookup = rememberLongPressLookup(dictionary, onFavorite)
     Box(Modifier.fillMaxSize()) {
     Column(
         Modifier

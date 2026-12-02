@@ -18,6 +18,7 @@ import com.echinese.feature.account.onboard.OnboardStrings
 import com.echinese.feature.account.onboard.PlacementBook
 import com.echinese.feature.account.onboard.PlacementIntroEntry
 import com.echinese.feature.account.onboard.PlacementResultEntry
+import com.echinese.feature.account.onboard.ZeroStartEntry
 import com.echinese.feature.account.onboarding.OnboardingStrings
 import com.echinese.feature.account.onboarding.WelcomeEntry
 import com.echinese.feature.commerce.CommerceStrings
@@ -213,6 +214,8 @@ object Plugins {
         GoalPlanEntry(g.repos, g.platform.clock),
         PlacementIntroEntry(g.repos),
         PlacementResultEntry(g.repos),
+        // 零基础结果页：PlanResultRoute 只给定级结果用（Z-2）。
+        ZeroStartEntry(g.repos),
         CatalogEntry(g.repos),
         CourseLessonEntry(g.repos),
         UnitGuideEntry(g.repos, g.platform.audio),
