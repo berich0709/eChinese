@@ -9,10 +9,18 @@ data class Session(
     val userId: String,
     val guest: Boolean = false,
     val displayName: String? = null,
+    /**
+     * 访问凭证。接自有后端（sop/22）时是会话 Cookie 的「名=值」（例如 `learn.session_token=xxx.sig`），原样放进 Cookie 头；
+     * Mock / 演示时是任意字符串。不要写进日志。
+     */
     val accessToken: String? = null,
     val refreshToken: String? = null,
     /** 所属机构与班级（为空表示个人用户）。 */
     val orgIds: List<String> = emptyList(),
+    /** 登录邮箱（邮箱登录时有）。 */
+    val email: String? = null,
+    /** 会话过期时间（毫秒）；null 表示未知。到期前由 AuthApi.currentSession 续期。 */
+    val expiresAtMs: Long? = null,
 )
 
 /** 学习目标（目标设置页）。 */

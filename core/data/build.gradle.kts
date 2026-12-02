@@ -13,6 +13,19 @@ kotlin {
             implementation(libs.sqldelight.coroutines)
             // 学习统计按设备时区算「今天」与连续天数
             implementation(libs.kotlinx.datetime)
+            // 网络层（net/，sop/22）：引擎由各平台提供
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
+        }
+        androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+        }
+        jvmMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+        }
+        commonTest.dependencies {
+            implementation(libs.ktor.client.mock)
         }
         jvmTest.dependencies {
             implementation(libs.sqldelight.sqlite.driver)

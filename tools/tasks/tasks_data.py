@@ -2022,6 +2022,37 @@ t(id="B-8", ms="M17", title="足迹与口语：相当于 HSK x 的能力描述�
   extra_allow=["feature/profile/src/**", "interactions/speaking/src/**", "feature/practice/src/**", "feature/account/src/**", "shell/src/jvmTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt"],
   accept=["截图：me_level、speech_marks、ai_chat_lookup、onboard_zero", "./ci.sh 六项 0", "额外跑全量 ./ci.sh test 并贴退出码"], ui=True)
 
+
+AUTH22 = ("邮箱登录接入自有后端：docs/sop/22-邮箱登录接入.md（必读，含后端实测的请求 / 响应 / 错误格式）。后端代码不改。"
+          "契约已由 Claude 加好（只读）：core/data api/Api.kt 的 AuthApi 邮箱方法（signInEmail / signUpEmail / currentSession / signOut / requestPasswordReset / deleteAccount）、AuthError、AuthException、ApiConfig；"
+          "core/model account/Account.kt 的 Session.email / expiresAtMs 与 accessToken 的约定（存 Cookie 的「名=值」）；依赖 ktor-client-core / content-negotiation / kotlinx-json（commonMain）、okhttp（androidMain、jvmMain）、ktor-client-mock（commonTest）；"
+          "BuildConfig.API_BASE_URL / API_ORIGIN。不新增依赖，不改构建脚本。")
+t(id="AU-1", ms="M18", title="网络层与 HttpAuthApi：Cookie 凭证、可信 Origin、错误映射", module=DATA, pkg="net", pre=["Z-1"],
+  goal="在 core:data 新建 net/ 包：一个 HttpClient 工厂 + HttpAuthApi（实现 AuthApi 的邮箱方法），按 sop/22 的后端实测行为收发。",
+  ctx=[AUTH22,
+       "HttpClient：Ktor + ContentNegotiation(json，ignoreUnknownKeys)；默认 15 秒超时；引擎由调用方传入（生产 OkHttp、单测 MockEngine），工厂签名例：fun apiClient(config: ApiConfig, engine: HttpClientEngine): HttpClient",
+       "Cookie：登录 / 注册响应里取 Set-Cookie 中名字为 learn.session_token 或 __Secure-learn.session_token 的那一项，存成「名=值」放进 Session.accessToken；之后带凭证的请求加 Cookie 头。不要用 Ktor 的 HttpCookies 插件的内存存储（进程重启会丢）",
+       "Origin：所有非 GET 请求加 Origin: config.origin（为空就不加）",
+       "响应映射：sign-in / sign-up 的 user → Session(userId = user.id, displayName = user.name, email = user.email, accessToken = 「名=值」)；get-session 的 session.expiresAt（ISO 8601）→ expiresAtMs，返回 null 表示失效；deletion-request 返回 dueAt",
+       "错误映射：/v1/auth/* 的 {code,message}：INVALID_EMAIL_OR_PASSWORD → InvalidCredentials；USER_ALREADY_EXISTS / USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL → EmailTaken；PASSWORD_TOO_SHORT / PASSWORD_TOO_LONG → WeakPassword；INVALID_EMAIL → InvalidEmail；其余 → Server(code)。Problem Details 的 code：invalid_current_password → WrongCurrentPassword；unauthenticated / account_disabled → Unauthenticated；HTTP 429 → TooFrequent；IO 异常 / 超时 → Network",
+       "日志：不打印 Cookie、密码、邮箱全文"],
+  reqs=["net/ApiClient.kt、net/HttpAuthApi.kt（及需要的 DTO）", "MockEngine 单测：注册 / 登录成功取 Cookie、续期返回 null、带 Cookie 与 Origin、每种错误映射、网络异常"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/net/**", "core/data/src/commonTest/kotlin/com/echinese/core/data/net/**"],
+  accept=["./ci.sh 六项 0"])
+
+t(id="AU-2", ms="M18", title="邮箱登录接线与界面：登录 / 注册 / 忘记密码、启动续期、退出与注销", module=ACC, pkg="login", pre=["AU-1"], registry_edit=True,
+  goal="API_BASE_URL 配了就走真后端：邮箱登录和注册真实可用，重开 App 保持登录并续期，退出登录和注销账号调后端；没配时一切照旧（Mock）。",
+  ctx=[AUTH22,
+       "AppGraph（shell AppGraph.kt:204 现在是 MockAuthApi()）：构造参数加 apiConfig: ApiConfig = ApiConfig()；enabled 时 authApi = HttpAuthApi（AU-1，OkHttp 引擎），否则 Mock。androidApp MainActivity 用 BuildConfig.API_BASE_URL / API_ORIGIN 传入",
+       "EmailProvider（feature/account login/providers/EmailProvider.kt，现在是 object Mock）改成 class EmailProvider(authApi: AuthApi)：表单分「登录 / 注册」两种模式（注册多一个昵称字段）；密码最少 12 位（与后端一致）；AuthException 的每种 AuthError 映射到 account.error.* 文案（三语）；「忘记密码」→ requestPasswordReset，成功提示「重置邮件已发送，请在电脑或手机浏览器打开」",
+       "启动续期：shell App 启动后，若当前会话有 accessToken 且 apiConfig.enabled，调 authApi.currentSession(session)：返回新会话 → repos.account.signIn(新会话)；返回 null → signOut 并 Toast「登录已过期，请重新登录」；抛 Network → 保持不变",
+       "退出登录（我的 → 设置 → 账号与安全）：先 authApi.signOut(session)（失败忽略）再本地 signOut；注销账号：弹窗输入当前密码 → deleteAccount → 成功后本地登出并提示计划删除日期；WrongCurrentPassword 提示密码不对",
+       "Android 调试包允许明文 http 访问联调地址：androidApp/src/debug/res/xml/network_security_config.xml（cleartextTrafficPermitted=true）+ debug manifest 引用；release 不放开",
+       "Plugins.kt：authProviders(g) 里 EmailProvider 改为 EmailProvider(g.authApi)"],
+  reqs=["上述接线与界面", "单测：EmailProvider 两种模式与错误映射（假 AuthApi）；启动续期三个分支", "截图：login_email_signin、login_email_signup_error"],
+  extra_allow=["feature/account/src/**", "feature/profile/src/**", "shell/src/**", "androidApp/src/main/kotlin/**", "androidApp/src/debug/**"],
+  accept=["截图：login_email_signin、login_email_signup_error", "./ci.sh 六项 0", "额外跑全量 ./ci.sh build 与 ./ci.sh test 并贴退出码"], ui=True)
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):

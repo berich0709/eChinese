@@ -42,6 +42,55 @@ interface AuthApi {
     suspend fun exchangeExternal(provider: String, idToken: String): Session
     /** PUT /me/push-token：登记本设备推送 token（[platform] = android / ios）；登出或 token 变化时重新登记。 */
     suspend fun registerPushToken(token: String, platform: String)
+
+    // ---- 邮箱账号（sop/22：后端 better-auth，/v1/auth/*、/v1/me/*）。失败一律抛 [AuthException]。----
+
+    /** POST /v1/auth/sign-in/email。 */
+    suspend fun signInEmail(email: String, password: String): Session = throw AuthException(AuthError.Unsupported)
+    /** POST /v1/auth/sign-up/email（注册即登录；密码 12–128 位，由后端校验）。 */
+    suspend fun signUpEmail(email: String, password: String, name: String): Session = throw AuthException(AuthError.Unsupported)
+    /**
+     * GET /v1/auth/get-session：用 [session] 的凭证确认会话仍有效并续期（后端只有这里续期，App 每次启动调一次）。
+     * 返回最新会话（过期时间已延长）；凭证已失效返回 null。网络错误抛 [AuthException]（调用方保留本地会话）。
+     */
+    suspend fun currentSession(session: Session): Session? = session
+    /** POST /v1/auth/sign-out（失败不阻塞本地登出）。 */
+    suspend fun signOut(session: Session) {}
+    /** POST /v1/auth/request-password-reset：后端发重置邮件（链接是网页）。 */
+    suspend fun requestPasswordReset(email: String): Unit = throw AuthException(AuthError.Unsupported)
+    /** POST /v1/me/deletion-request：注销账号（需要当前密码）；成功后会话全部失效，返回计划删除时间（ISO 8601）。 */
+    suspend fun deleteAccount(session: Session, currentPassword: String): String = throw AuthException(AuthError.Unsupported)
+}
+
+/** 账号接口的错误类型；界面只认这里，文案在各模块 Strings。 */
+enum class AuthError {
+    /** 邮箱或密码错误（账号被禁用时后端也返回这个）。 */
+    InvalidCredentials,
+    /** 邮箱已注册。 */
+    EmailTaken,
+    /** 密码不符合要求（太短 / 太长）。 */
+    WeakPassword,
+    /** 邮箱格式不对。 */
+    InvalidEmail,
+    /** 当前密码不对（注销、改密）。 */
+    WrongCurrentPassword,
+    /** 会话失效，需要重新登录。 */
+    Unauthenticated,
+    /** 太频繁。 */
+    TooFrequent,
+    /** 网络不通 / 超时。 */
+    Network,
+    /** 当前实现不支持（Mock 或后端还没有）。 */
+    Unsupported,
+    /** 其它服务端错误（[AuthException.code] 带后端原始错误码）。 */
+    Server,
+}
+
+class AuthException(val error: AuthError, val code: String? = null, message: String? = null) : Exception(message ?: error.name)
+
+/** 自有后端的地址（sop/22）。[baseUrl] 为空表示不接后端（Mock）；[origin] 是后端可信来源之一，所有写请求带上。 */
+data class ApiConfig(val baseUrl: String = "", val origin: String = "") {
+    val enabled: Boolean get() = baseUrl.isNotBlank()
 }
 
 /** 配置与文案（需求池 13 / 14）。 */
