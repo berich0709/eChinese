@@ -2086,6 +2086,19 @@ t(id="AU-3", ms="M18", title="调试包连预发服务器：信任自签名证�
   extra_allow=["androidApp/src/debug/**", "docs/sop/22-邮箱登录接入.md"],
   accept=["./ci.sh 六项 0", "./ci.sh build 含 Android debug 与 release"])
 
+
+t(id="Z-3", ms="M18", title="去掉「我的」页演示专区（载入 3 周学习记录 / 清空记录）", module=PRF, pkg="me", pre=["AU-3"], registry_edit=True,
+  goal="12-04 产品负责人：邮箱注册已接通预发服务器，演示专区不再需要。「我的」页底部的演示专区整块去掉，相关代码和测试一起删。",
+  ctx=[PDDOC,
+       "现状：feature/profile me/DemoSection.kt（演示专区界面）、MeScreen.kt 里的 demo 参数与 onLoadDemo / onClearDemo、commonTest 的 DemoSectionTest.kt、MeTestFixtures.kt 与 jvmTest MeShotTest.kt 里的演示相关部分；shell AppGraph.kt 里 DataSourceMode.Demo 时构造的 DemoSeed（core/data study/DemoSeed.kt）",
+       "删：DemoSection.kt、DemoSectionTest.kt、MeScreen / MeTab 的 demo 参数与相关状态、对应文案键（三语一起删）；AppGraph 不再构造 DemoSeed，repos.demo 保持 null；DemoSeed.kt 没有别处引用就删掉（含它的测试）",
+       "不动：契约 Repositories.demo / DemoDataTools（只读，保留默认 null，Claude 以后统一清理）；其它演示用的 Mock 课程数据保留（不配 API_BASE_URL 时 App 仍用 Mock 内容）",
+       "Plugins.kt 里 MeTab 的注册行按新参数改"],
+  reqs=["删除演示专区及其代码、文案、测试", "截图：me_home（底部没有演示专区）"],
+  extra_allow=["feature/profile/src/**", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonTest/**", "shell/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/study/DemoSeed.kt", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
+  accept=["截图：me_home", "./ci.sh 六项 0", "额外跑全量 ./ci.sh test 并贴退出码"], ui=True)
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
