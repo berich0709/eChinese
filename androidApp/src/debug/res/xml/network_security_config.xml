@@ -2,4 +2,13 @@
 <network-security-config>
     <!-- 调试包允许 http 联调（本机 / 局域网后端）；release 不含此文件，仍只允许 https。 -->
     <base-config cleartextTrafficPermitted="true" />
+
+    <!-- 预发服务器 14.103.84.225 用自签名证书（CN 与 SAN 都是 IP）：只在 debug 包里信任它的公钥证书。 -->
+    <domain-config>
+        <domain includeSubdomains="false">14.103.84.225</domain>
+        <trust-anchors>
+            <certificates src="@raw/staging_ca" />
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>
