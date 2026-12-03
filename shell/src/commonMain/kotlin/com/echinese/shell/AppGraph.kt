@@ -8,7 +8,6 @@ import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.api.AuthApi
 import com.echinese.core.data.api.ConfigApi
 import com.echinese.core.data.api.ConfigRepository
-import com.echinese.core.data.api.DemoDataTools
 import com.echinese.core.data.api.EntitlementRepository
 import com.echinese.core.data.api.LessonResumeStore
 import com.echinese.core.data.api.Repositories
@@ -35,7 +34,6 @@ import com.echinese.core.data.settings.firstRunSettings
 import com.echinese.core.data.study.AttemptRecorder
 import com.echinese.core.data.study.ContentPlayRepository
 import com.echinese.core.data.study.DbStudyStore
-import com.echinese.core.data.study.DemoSeed
 import com.echinese.core.data.study.LocalStudyRepository
 import com.echinese.core.data.study.MemoryStudyStore
 import com.echinese.core.data.study.PaperHistory
@@ -75,7 +73,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** 数据来源：真实后端、单测用 Mock（协议示例）、真机演示（演示内容 + 演示数据工具）。 */
+/** 数据来源：真实后端、单测用 Mock（协议示例）、真机演示（演示内容与演示目标）。 */
 enum class DataSourceMode { Real, Mock, Demo }
 
 /**
@@ -108,7 +106,7 @@ class AppGraph(
     private val content = MockContentApi()
     private val syllabus = CachedSyllabusRepository(content, db)
     private val courses = CachedCourseRepository(content, db)
-    /** 学习记录存储：演示数据工具与学习仓库共用同一个实例（DemoSeed 直接写库，仓库通过 observe 刷新）。 */
+    /** 学习记录存储：学习仓库本机优先读写（有数据库时持久化）。 */
     private val store: StudyStore = db?.let(::DbStudyStore) ?: MemoryStudyStore()
     /**
      * 服务端配置与界面文案（Y-01）：先读本机缓存（kv 表），再拉远端并写回。
@@ -128,12 +126,6 @@ class AppGraph(
     /** Q-06 ④：备考页的模考行要看到本机交卷成绩（PaperHistory），不只内容里的 lastResult。 */
     private val coursesWithResults = PaperResultOverlay(courses, study)
     private val speech = MockSpeechRepository()
-    /** Q-02：演示包才提供「载入 3 周 / 清空」工具，Mock / Real 为 null（界面不显示演示专区）。 */
-    private val demoData: DemoDataTools? = if (mode == DataSourceMode.Demo) {
-        DemoSeed(store, courses, syllabus, platform.clock)
-    } else {
-        null
-    }
     /** 播放：内容模型 → 播放协议。不认识的播放 id 返回 null。 */
     private val contentPlay = ContentPlayRepository(coursesWithResults, syllabus, study, platform.clock)
     /** 学习事件出口：引擎事件直接写成学习记录（add_word → 收藏）。 */
@@ -188,7 +180,6 @@ class AppGraph(
         courses = coursesWithResults,
         study = study,
         speech = speech,
-        demo = demoData,
         play = contentPlay,
         events = events,
         lookup = lookup,

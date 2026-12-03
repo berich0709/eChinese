@@ -105,7 +105,7 @@ class MeLogoutShotTest {
         content: ComposeUiTest.() -> Unit,
     ) {
         System.setProperty("skiko.data.path", "build/skiko")
-        val repos = meRepositories(demo = FakeDemoTools()).copy(
+        val repos = meRepositories().copy(
             account = account,
             settings = mockSettings(),
             config = MockConfigRepository(),

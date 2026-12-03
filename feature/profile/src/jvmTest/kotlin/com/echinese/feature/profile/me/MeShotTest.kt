@@ -3,7 +3,6 @@ package com.echinese.feature.profile.me
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,15 +33,12 @@ import com.echinese.core.platform.fake.FakeClock
 import com.echinese.feature.profile.ProfileStrings
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /**
  * 截图：
  * - me_home：我的页（Rina、考试 · 职场 · 相当于 HSK 3、足迹 6 天 / 80 分钟 / 214 词、14 天日历、周报）。
  * - settings：设置页 7 组（学习 / AI / 提醒 / 离线与存储 / 外观 / 账号与安全 / 关于与帮助）。
  * - weekly_share_card / weekly_report：周报与分享卡（沿用 Y-03）。
- * - me_demo_section：Q-02 演示专区。
- * 另外覆盖：demo 为 null 时不显示演示专区、执行中按钮显示加载态。
  */
 @OptIn(ExperimentalTestApi::class)
 class MeShotTest {
@@ -83,58 +79,6 @@ class MeShotTest {
     }
 
     @Test
-    fun meDemoSection() {
-        shot(name = "me_demo_section", expected = "Muat riwayat belajar 3 minggu") {
-            DemoSection(
-                demo = FakeDemoTools(),
-                busy = null,
-                onLoad = {},
-                onClear = {},
-                modifier = Modifier.padding(
-                    horizontal = LocalTokens.current.spacing.page,
-                    vertical = LocalTokens.current.spacing.md,
-                ),
-            )
-        }
-    }
-
-    /** Q-02 验收：演示包为 null（正式包）时整块不渲染，页面上找不到专区标题与操作。 */
-    @Test
-    fun `demo 为 null 时不显示演示专区`() {
-        val strings = demoTestStrings()
-        runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-            setContent {
-                PhoneFrame {
-                    ETheme(strings = strings) {
-                        DemoSection(demo = null, busy = null, onLoad = {}, onClear = {})
-                    }
-                }
-            }
-            waitForIdle()
-            assertEquals(0, onAllNodesWithText(strings["profile.me.demo.title"]).fetchSemanticsNodes().size)
-            assertEquals(0, onAllNodesWithText(strings["profile.me.demo.load"]).fetchSemanticsNodes().size)
-        }
-    }
-
-    /** 执行中：该行按钮文案换成加载态，原操作文案不再出现（点击也被忽略）。 */
-    @Test
-    fun `执行中按钮显示加载态`() {
-        val strings = demoTestStrings()
-        runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-            setContent {
-                PhoneFrame {
-                    ETheme(strings = strings) {
-                        DemoSection(demo = FakeDemoTools(), busy = DemoAction.Load, onLoad = {}, onClear = {})
-                    }
-                }
-            }
-            waitForIdle()
-            assertEquals(1, onAllNodesWithText(strings["profile.me.demo.loading"]).fetchSemanticsNodes().size)
-            assertEquals(0, onAllNodesWithText(strings["profile.me.demo.load_action"]).fetchSemanticsNodes().size)
-        }
-    }
-
-    @Test
     fun weeklyShareCard() {
         shot(name = "weekly_share_card", expected = "eChinese") {
             val strings = LocalStrings.current
@@ -159,11 +103,6 @@ class MeShotTest {
         Langs.ID,
         listOf(MeStrings, SettingsStrings, ProfileStrings, DesignStrings),
     )
-
-    private fun demoTestStrings(): Strings {
-        System.setProperty("skiko.data.path", "build/skiko")
-        return Strings(Langs.ID, listOf(MeStrings, SettingsStrings, ProfileStrings, DesignStrings))
-    }
 
     /** 直接渲染页面（MeTab / SettingsEntry 已注册，但截图只画单页）。 */
     private fun shot(name: String, expected: String, content: @Composable () -> Unit) {

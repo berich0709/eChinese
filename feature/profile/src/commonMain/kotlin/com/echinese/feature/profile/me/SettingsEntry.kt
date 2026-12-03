@@ -17,7 +17,7 @@ import kotlin.reflect.KClass
 /**
  * 设置页（[Route.SettingsRoute]，产品设计 v1，docs/sop/19 第 07 节）。
  *
- * 只依赖唯一容器 [Repositories] 的单个字段（settings / account / config / study / demo）与平台链接；
+ * 只依赖唯一容器 [Repositories] 的单个字段（settings / account / config / study）与平台链接；
  * 页面状态由 [SettingsModel] 与仓库 Flow 组合，事件全部走 [SettingsScreen] 的回调。
  * 「离线与存储」跳到 [Route.StorageRoute]：本卡不注册该页面，宿主会显示「暂不支持」（E-1 再做）。
  */

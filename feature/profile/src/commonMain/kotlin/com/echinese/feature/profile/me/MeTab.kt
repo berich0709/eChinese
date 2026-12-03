@@ -61,7 +61,6 @@ class MeTab(
         MeScreen(
             state = state,
             nav = nav,
-            demo = repos.demo,
             onPurpose = { purposes -> scope.launch { model.savePurposes(purposes) } },
             links = links,
         )

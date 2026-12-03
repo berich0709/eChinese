@@ -23,13 +23,14 @@ import com.echinese.shell.App
 import com.echinese.shell.AppGraph
 import com.echinese.shell.DataSourceMode
 import com.echinese.shell.Plugins
+import com.echinese.shell.seedDemoStudyHistory
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
 /**
  * C-3 截图 scenario_groups：探索 → 情景对话面板按 6 大类分组（自我介绍 / 餐饮 / 购物 / 出行 / 家庭日常 / 职场沟通）。
- * 用演示包数据（AppGraph Demo + DemoSeed）走真实 App，界面语言印尼语。
+ * 用演示包模式（AppGraph Demo）与截图测试自行载入的 3 周学习记录走真实 App，界面语言印尼语。
  */
 @OptIn(ExperimentalTestApi::class)
 class ScenarioGroupsShotTest {
@@ -54,11 +55,12 @@ class ScenarioGroupsShotTest {
         System.setProperty("skiko.data.path", "build/skiko")
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         EchineseDb.Schema.create(driver)
-        val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
+        val platform = fakePlatform()
+        runBlocking { seedDemoStudyHistory(driver, platform) }
+        val graph = AppGraph(platform, mode = DataSourceMode.Demo, driver = driver)
         runBlocking {
             createOnboardingStore(graph.db).complete()
             graph.repos.account.signIn(Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")))
-            graph.repos.demo?.loadDemoHistory()
             // DemoSeed 的目标不带学习目的：补成考级，避免启动时弹学习目的问卷。
             graph.repos.study.goal().value?.let { goal ->
                 graph.repos.study.setGoal(goal.copy(purposes = listOf(Purpose.EXAM)))

@@ -29,6 +29,7 @@ class AppGraphDefaultsTest {
         val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo)
 
         assertNull(graph.repos.account.session.value)
+        assertNull(graph.repos.demo, "Z-3：演示模式不再内置演示数据工具")
         assertEquals("HSK 1", graph.repos.account.goal.value?.targetLevel)
         assertEquals("hsk1", graph.repos.settings.settings.value.currentCourseId)
         assertEquals(listOf("dev-all"), graph.repos.entitlements.entitlements.value.map { it.id })

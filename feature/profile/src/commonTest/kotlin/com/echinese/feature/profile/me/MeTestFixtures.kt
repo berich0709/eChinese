@@ -1,7 +1,6 @@
 package com.echinese.feature.profile.me
 
 import com.echinese.core.data.api.CourseRepository
-import com.echinese.core.data.api.DemoDataTools
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.api.StudyRepository
@@ -137,7 +136,6 @@ internal fun meRepositories(
     report: WeeklyReport = testWeeklyReport(),
     favorites: Set<String> = (1..15).map { "W-$it" }.toSet(),
     week: String = TEST_WEEK,
-    demo: DemoDataTools? = null,
     courses: CourseRepository = TestCourses,
     states: Map<String, KnowledgeState> = testKnowledgeStates(),
     syllabus: SyllabusRepository = EmptySyllabusRepository,
@@ -146,22 +144,7 @@ internal fun meRepositories(
     courses = courses,
     study = FakeStudyRepository(goal, history, summaries, report, favorites, week, states),
     speech = EmptySpeechRepository,
-    demo = demo,
 )
-
-/** 演示数据工具的假实现：只记录调用次数，不写任何数据。 */
-internal class FakeDemoTools : DemoDataTools {
-    var loadCalls = 0
-    var clearCalls = 0
-
-    override suspend fun loadDemoHistory() {
-        loadCalls += 1
-    }
-
-    override suspend fun clearAll() {
-        clearCalls += 1
-    }
-}
 
 /** 只有一门 HSK 3 考试课的假课程仓库；当前课程 / 我的学习行用。 */
 internal object TestCourses : CourseRepository {
