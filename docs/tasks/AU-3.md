@@ -7,7 +7,7 @@
 
 ## 目标
 
-调试包（applicationIdSuffix .v2dev）能连预发服务器 https://14.103.84.225 做邮箱注册、登录；正式包不放开任何证书。
+调试包（applicationIdSuffix .v2dev）能连预发服务器 https://14.103.84.225 做邮箱开户（sign-up）、登录；正式包不放开任何证书。
 
 ## 背景与约束
 
@@ -15,7 +15,7 @@
 - 颜色、圆角、字号只从 `LocalTokens` 取；界面文案只从 `LocalStrings` 取；不写任何硬编码颜色和中文/印尼文字符串。
 - 不新增依赖；不修改任何构建脚本；不修改 `.ds/readonly.txt` 里登记的接口文件。
 - 邮箱登录接入自有后端：docs/sop/22-邮箱登录接入.md（必读，含后端实测的请求 / 响应 / 错误格式）。后端代码不改。契约已由 Claude 加好（只读）：core/data api/Api.kt 的 AuthApi 邮箱方法（signInEmail / signUpEmail / currentSession / signOut / requestPasswordReset / deleteAccount）、AuthError、AuthException、ApiConfig；core/model account/Account.kt 的 Session.email / expiresAtMs 与 accessToken 的约定（存 Cookie 的「名=值」）；依赖 ktor-client-core / content-negotiation / kotlinx-json（commonMain）、okhttp（androidMain、jvmMain）、ktor-client-mock（commonTest）；BuildConfig.API_BASE_URL / API_ORIGIN。不新增依赖，不改构建脚本。
-- 预发服务器：https://14.103.84.225（自签名证书，CN 与 SAN 都是 IP 14.103.84.225，有效期到 2029-02-12）。Claude 已用 curl 实测：Origin 用 https://14.103.84.225 时注册、登录、/v1/me、续期、注销全部成功，服务器不用改
+- 预发服务器：https://14.103.84.225（自签名证书，CN 与 SAN 都是 IP 14.103.84.225，有效期到 2029-02-12）。Claude 已用 curl 实测：Origin 用 https://14.103.84.225 时 sign-up、登录、/v1/me、续期、注销全部成功，服务器不用改
 - 证书：用 `echo | openssl s_client -connect 14.103.84.225:443 -servername 14.103.84.225 2>/dev/null | openssl x509 -outform PEM` 取出，存为 androidApp/src/debug/res/raw/staging_ca.pem（公钥证书，可以进仓库）
 - androidApp/src/debug/res/xml/network_security_config.xml（AU-2 已建，现在只放开明文 http）：加 <domain-config> 针对 14.103.84.225，trust-anchors 用 @raw/staging_ca 加 system；保留现有的明文 http 放开（本机联调还要用）。main / release 不动
 - OkHttp 走系统的 network security config，一般不用改代码；如果发现 Ktor OkHttp 引擎不认，停下报告

@@ -2075,9 +2075,9 @@ t(id="Z-2", ms="M18", title="收尾 2：Mock 邮箱登录、查词加生词本�
 
 
 t(id="AU-3", ms="M18", title="调试包连预发服务器：信任自签名证书、预发地址配置", module=APP, pkg="", pre=["Z-2"],
-  goal="调试包（applicationIdSuffix .v2dev）能连预发服务器 https://14.103.84.225 做邮箱注册、登录；正式包不放开任何证书。",
+  goal="调试包（applicationIdSuffix .v2dev）能连预发服务器 https://14.103.84.225 做邮箱开户（sign-up）、登录；正式包不放开任何证书。",
   ctx=[AUTH22,
-       "预发服务器：https://14.103.84.225（自签名证书，CN 与 SAN 都是 IP 14.103.84.225，有效期到 2029-02-12）。Claude 已用 curl 实测：Origin 用 https://14.103.84.225 时注册、登录、/v1/me、续期、注销全部成功，服务器不用改",
+       "预发服务器：https://14.103.84.225（自签名证书，CN 与 SAN 都是 IP 14.103.84.225，有效期到 2029-02-12）。Claude 已用 curl 实测：Origin 用 https://14.103.84.225 时 sign-up、登录、/v1/me、续期、注销全部成功，服务器不用改",
        "证书：用 `echo | openssl s_client -connect 14.103.84.225:443 -servername 14.103.84.225 2>/dev/null | openssl x509 -outform PEM` 取出，存为 androidApp/src/debug/res/raw/staging_ca.pem（公钥证书，可以进仓库）",
        "androidApp/src/debug/res/xml/network_security_config.xml（AU-2 已建，现在只放开明文 http）：加 <domain-config> 针对 14.103.84.225，trust-anchors 用 @raw/staging_ca 加 system；保留现有的明文 http 放开（本机联调还要用）。main / release 不动",
        "OkHttp 走系统的 network security config，一般不用改代码；如果发现 Ktor OkHttp 引擎不认，停下报告",

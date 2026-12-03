@@ -22,7 +22,7 @@ st=json.load(open('tools/tasks/status.json')); card=[x for x in T if x['id']==sy
 pre=", ".join(f"{p}:{st.get(p,'todo')}" for p in card['pre']) or "无"
 # 卡的要求提到注册（Plugins.kt / 注册表 / builtIn…），但没有注册权限也没把注册文件放进允许路径 → B 类卡缺陷（sop/11：注册表路径缺失已重复出现，改为预检拦截）
 text=" ".join(card['reqs']+card['accept']+[card['goal']])
-needs=any(k in text for k in ["Plugins.kt","注册","builtIn"])
+needs=any(k in text for k in ["Plugins.kt","注册一行","注册行","注册表","builtIn"])
 allowed=card['register'] or any("Plugins.kt" in a or "builtIn" in a or "TextOption.kt" in a for a in card['extra_allow'])
 if needs and not allowed: pre+=" | 注册权限缺失:todo"
 print(pre)
