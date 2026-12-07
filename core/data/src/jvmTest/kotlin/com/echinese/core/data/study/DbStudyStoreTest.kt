@@ -1,23 +1,22 @@
 package com.echinese.core.data.study
 
 import com.echinese.core.data.db.withDatabase
+import com.echinese.core.model.account.LocalOwner
 import com.echinese.core.model.study.AttemptSource
 import com.echinese.core.model.course.SectionKind
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * V-03：StudyStore 的数据库实现（内存 SQLite 驱动）。
- * 验证 attempt 表的列映射、待上传队列、同步标记，以及 LocalStudyRepository 在真实库上的读写。
+ * 验证 attempt 表的列映射、待上传队列、同步标记、学习数据按 owner 隔离，
+ * 以及 LocalStudyRepository 在真实库上的读写。
  */
 class DbStudyStoreTest {
 
@@ -79,28 +78,61 @@ class DbStudyStoreTest {
         assertEquals("3", store.get("resume:L-3-01"))
     }
 
+    /** AU-4：A 的作答 / 目标 / 上传队列，B 看不到；切回 A 还在；清空 A 不删 B。 */
     @Test
-    fun 演示数据在数据库上载入并可清空() = runTest {
-        withDatabase { db ->
-            val store = DbStudyStore(db)
-            val (courses, syllabus) = demoContent()
-            val clock = newDemoClock()
-            val repo = LocalStudyRepository(store, courses, syllabus, clock, demoZone)
-            val seed = DemoSeed(store, courses, syllabus, clock, demoZone)
+    fun 作答与学习kv按账号分开() = withDatabase { db ->
+        var owner = "u-a"
+        val store = DbStudyStore(db, owner = { owner })
+        store.put(attempt("a", listOf("W-1"), t, true))
+        store.put(KEY_GOAL, "goal-a")
+        assertEquals(listOf("a"), store.all().map { it.id })
+        assertEquals("goal-a", store.get(KEY_GOAL))
+        // 非游客的学习键落库时带 u/<owner>/ 前缀；attempt 行的 owner 也写账号。
+        assertEquals("goal-a", db.kvQueries.get("u/u-a/study.goal").executeAsOneOrNull())
+        assertEquals("u-a", db.attemptQueries.all("u-a").executeAsList().single().owner)
 
-            seed.loadDemoHistory()
-            assertNotNull(repo.goal().value)
-            assertEquals(5, repo.favorites().first().size)
-            assertEquals(17, store.all().groupBy { localDateOf(it.atMs, demoZone) }.size)
-            assertEquals(21, (0..20).count { daysAgo ->
-                loadScoreSnapshot(store, demoToday.minus(daysAgo, DateTimeUnit.DAY).toString()) != null
-            })
+        owner = "u-b"
+        store.notifyChanged()
+        assertTrue(store.all().isEmpty())
+        assertTrue(store.pending(10).isEmpty())
+        assertNull(store.get(KEY_GOAL))
+        store.put(attempt("b", listOf("W-2"), t + 1, false))
+        store.put(KEY_GOAL, "goal-b")
+        store.markSynced(listOf("b"))
+        assertTrue(store.pending(10).isEmpty(), "B 的作答按 B 自己的队列标记")
 
-            seed.clearAll()
-            assertTrue(store.all().isEmpty())
-            assertNull(loadGoal(store))
-            assertNull(repo.goal().value)
-        }
+        owner = "u-a"
+        store.notifyChanged()
+        assertEquals(listOf("a"), store.all().map { it.id })
+        assertEquals("goal-a", store.get(KEY_GOAL))
+        assertEquals(listOf("a"), store.pending(10).map { it.id }, "A 的待上传队列不受 B 的标记影响")
+        assertEquals("goal-b", db.kvQueries.get("u/u-b/study.goal").executeAsOneOrNull())
+
+        store.clear()
+        assertTrue(store.all().isEmpty())
+        assertNull(store.get(KEY_GOAL))
+        assertEquals("goal-b", db.kvQueries.get("u/u-b/study.goal").executeAsOneOrNull(), "清空 A 不删 B")
+        assertEquals(1, db.attemptQueries.count("u-b").executeAsOne())
+    }
+
+    /** 游客（未登录 / guest 会话）的数据归 guest，登录账号看不到，退出后仍归游客。 */
+    @Test
+    fun 游客数据不受账号影响() = withDatabase { db ->
+        var owner = LocalOwner.GUEST
+        val store = DbStudyStore(db, owner = { owner })
+        store.put(attempt("g", listOf("W-9"), t, true))
+        store.put(KEY_GOAL, "goal-guest")
+        assertEquals("goal-guest", db.kvQueries.get("study.goal").executeAsOneOrNull(), "游客沿用不带前缀的老键")
+
+        owner = "u-a"
+        store.notifyChanged()
+        assertTrue(store.all().isEmpty())
+        assertNull(store.get(KEY_GOAL))
+
+        owner = LocalOwner.GUEST
+        store.notifyChanged()
+        assertEquals(listOf("g"), store.all().map { it.id })
+        assertEquals("goal-guest", store.get(KEY_GOAL))
     }
 
     @Test

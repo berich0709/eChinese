@@ -233,7 +233,7 @@ object Plugins {
         AiTextEntry(g.ai, g.repos, g.platform.audio),
         ExploreItemEntry(g.repos),
         // 设置页（我的 → 设置）：7 组；离线与存储跳 StorageRoute（E-1 注册页面）。
-        SettingsEntry(g.repos, g.authApi, g.platform.links, g.platform.device.appVersionCode),
+        SettingsEntry(g.repos, g.authApi, g.platform.links, g.platform.device.appVersionCode, g.onboarding),
     )
 
     val strings: List<StringTable> = listOf(

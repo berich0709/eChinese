@@ -1,5 +1,6 @@
 -- 契约 v2 作答（docs/api/openapi.yaml Attempt）：原始事件，只增不改；同时是上传队列（synced = 0 待上传）。
 -- json 是整条 Attempt 的 JSON；pointIds 是逗号分隔的考点快照（主考点在前），用于按考点汇总。
+-- owner 是本机学习数据的归属（LocalOwner）：guest 为游客，其余是登录账号的 userId。
 CREATE TABLE attempt (
     id TEXT NOT NULL PRIMARY KEY,
     atMs INTEGER NOT NULL,
@@ -8,30 +9,32 @@ CREATE TABLE attempt (
     source TEXT NOT NULL,
     correct INTEGER,
     json TEXT NOT NULL,
-    synced INTEGER NOT NULL DEFAULT 0
+    synced INTEGER NOT NULL DEFAULT 0,
+    owner TEXT NOT NULL DEFAULT 'guest'
 );
 
 CREATE INDEX attempt_pending ON attempt(synced, atMs);
 CREATE INDEX attempt_item ON attempt(itemId);
+CREATE INDEX attempt_owner ON attempt(owner, atMs);
 
 put:
-INSERT OR IGNORE INTO attempt(id, atMs, itemId, pointIds, source, correct, json, synced)
-VALUES (?, ?, ?, ?, ?, ?, ?, 0);
+INSERT OR IGNORE INTO attempt(id, atMs, itemId, pointIds, source, correct, json, synced, owner)
+VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?);
 
 pending:
-SELECT * FROM attempt WHERE synced = 0 ORDER BY atMs ASC LIMIT ?;
+SELECT * FROM attempt WHERE owner = ? AND synced = 0 ORDER BY atMs ASC LIMIT ?;
 
 markSynced:
-UPDATE attempt SET synced = 1 WHERE id IN ?;
+UPDATE attempt SET synced = 1 WHERE owner = ? AND id IN ?;
 
 all:
-SELECT * FROM attempt ORDER BY atMs ASC;
+SELECT * FROM attempt WHERE owner = ? ORDER BY atMs ASC;
 
 since:
-SELECT * FROM attempt WHERE atMs >= ? ORDER BY atMs ASC;
+SELECT * FROM attempt WHERE owner = ? AND atMs >= ? ORDER BY atMs ASC;
 
 count:
-SELECT COUNT(*) FROM attempt;
+SELECT COUNT(*) FROM attempt WHERE owner = ?;
 
 deleteAll:
-DELETE FROM attempt;
+DELETE FROM attempt WHERE owner = ?;

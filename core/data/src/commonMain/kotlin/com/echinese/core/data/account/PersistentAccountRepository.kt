@@ -2,8 +2,10 @@ package com.echinese.core.data.account
 
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.db.EchineseDb
+import com.echinese.core.data.study.ownerScopedKey
 import com.echinese.core.model.EJson
 import com.echinese.core.model.account.LearningGoal
+import com.echinese.core.model.account.LocalOwner
 import com.echinese.core.model.account.Session
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,16 +16,22 @@ import kotlinx.coroutines.launch
 
 /**
  * 登录状态与学习目标的本地持久化：包一层 [delegate]（Mock 或以后的真实账号仓库），
- * 会话和目标以 JSON 存在 kv 表（键 session / goal），重启 App 后仍是登录状态；退出登录清除。
+ * 会话以 JSON 存在 kv 表（键 session，整机一份），重启 App 后仍是登录状态；退出登录清除。
  * delegate 自己改了会话（例如加入班级后带上机构）也会同步写库。
+ *
+ * 会话是整机一份（同一时刻只有一个登录账号）；目标跟着本机学习数据的归属走：
+ * 游客用不带前缀的 `goal`，登录账号用 `u/<owner>/goal`，换账号时切到新账号自己的目标。
+ * 归属变化后同步调用 [onOwnerChanged]，让按 owner 读写的研究仓库立即刷新（不必等下一次写入）。
  */
 class PersistentAccountRepository(
     private val db: EchineseDb,
     private val delegate: AccountRepository,
     scope: CoroutineScope,
+    /** 本机学习数据归属（[LocalOwner]）变化后的同步回调。 */
+    private val onOwnerChanged: () -> Unit = {},
 ) : AccountRepository {
     private val _session = MutableStateFlow(read(KEY_SESSION, Session.serializer()) ?: delegate.session.value)
-    private val _goal = MutableStateFlow(read(KEY_GOAL, LearningGoal.serializer()) ?: delegate.goal.value)
+    private val _goal = MutableStateFlow(readGoal() ?: delegate.goal.value)
     override val session: StateFlow<Session?> = _session.asStateFlow()
     override val goal: StateFlow<LearningGoal?> = _goal.asStateFlow()
 
@@ -49,14 +57,22 @@ class PersistentAccountRepository(
     override suspend fun saveGoal(goal: LearningGoal) {
         delegate.saveGoal(goal)
         _goal.value = goal
-        db.kvQueries.put(KEY_GOAL, EJson.encodeToString(LearningGoal.serializer(), goal))
+        db.kvQueries.put(goalKey(), EJson.encodeToString(LearningGoal.serializer(), goal))
     }
 
     private fun setSession(session: Session?) {
         _session.value = session
         if (session == null) db.kvQueries.remove(KEY_SESSION)
         else db.kvQueries.put(KEY_SESSION, EJson.encodeToString(Session.serializer(), session))
+        // 切到新账号的目标缓存：读这个 owner 自己保存的目标，没有时退回 delegate（服务端 / Mock 默认）。
+        _goal.value = readGoal() ?: delegate.goal.value
+        onOwnerChanged()
     }
+
+    private fun readGoal(): LearningGoal? = read(goalKey(), LearningGoal.serializer())
+
+    /** 目标的 kv 键按当前会话的 [LocalOwner] 区分；游客沿用老键 `goal`。 */
+    private fun goalKey(): String = ownerScopedKey(LocalOwner.of(_session.value), KEY_GOAL)
 
     private fun <T> read(key: String, serializer: kotlinx.serialization.KSerializer<T>): T? {
         val raw = db.kvQueries.get(key).executeAsOneOrNull() ?: return null

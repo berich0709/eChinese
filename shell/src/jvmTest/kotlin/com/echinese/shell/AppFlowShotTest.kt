@@ -14,7 +14,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.echinese.core.data.db.EchineseDb
-import com.echinese.core.data.settings.createOnboardingStore
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
@@ -82,7 +81,7 @@ class AppFlowShotTest {
         EchineseDb.Schema.create(driver)
         val first = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
         runBlocking {
-            createOnboardingStore(first.db).complete()
+            first.onboarding.complete()
             first.repos.account.signIn(Session("u-demo", displayName = "Rina (demo)", orgIds = listOf("org-jaya")))
             first.repos.study.setGoal(
                 Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM), dailyMinutes = 10),
@@ -166,6 +165,52 @@ class AppFlowShotTest {
             assertTrue(onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty(), "中文 Tab 文案：$label")
         }
         onRoot().captureRoboImage("build/outputs/roborazzi/app_me_zh.png")
+    }
+
+    /**
+     * AU-4：登录 / 开户后，这个账号在本机没有目标（study.goal）就走首次流程（学习目的 → 目标 → 定级）。
+     * 这里锁住「没有目标 → 目标页」这一分支；有目标直接进学习页由 [secondLaunchGoesStraightToLearn] 覆盖。
+     */
+    @Test
+    fun newAccountWithoutGoalStartsFirstRun() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        EchineseDb.Schema.create(driver)
+        val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
+        runBlocking {
+            graph.onboarding.complete()
+            graph.repos.account.signIn(Session("u-new", displayName = "Akun Baru"))
+        }
+        setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
+        waitForIdle()
+
+        waitUntil(timeoutMillis = 5_000) { graph.nav.snapshot.top is Route.GoalRoute }
+        waitForText(strings["account.onboard.purpose.title"])
+        onRoot().captureRoboImage("build/outputs/roborazzi/au4_new_account_first_run.png")
+    }
+
+    /** AU-4：退出登录清掉 onboarding/done，App 根界面回到欢迎（你好）页。 */
+    @Test
+    fun signOutReturnsToWelcome() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        EchineseDb.Schema.create(driver)
+        val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
+        runBlocking {
+            graph.onboarding.complete()
+            graph.repos.account.signIn(Session("u-demo", displayName = "Rina"))
+            graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM)))
+        }
+        setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
+        waitForIdle()
+        waitForText(strings["learn.study.today.continue"].uppercase())
+
+        // 设置页「退出登录」：先本地登出，再清欢迎标记（SettingsEntry.onSignOut 的两步）。
+        runBlocking {
+            graph.repos.account.signOut()
+            graph.onboarding.reset()
+        }
+        waitForIdle()
+        waitForText(strings["onboarding.start"].uppercase())
+        onRoot().captureRoboImage("build/outputs/roborazzi/au4_sign_out_welcome.png")
     }
 
     /** 切 Tab 后等到该页的内容出现，避免截到空白页。 */

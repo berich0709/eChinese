@@ -18,6 +18,7 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import com.echinese.core.data.mock.MockAccountRepository
 import com.echinese.core.data.mock.MockAuthApi
 import com.echinese.core.data.mock.MockConfigRepository
+import com.echinese.core.data.settings.MemoryOnboardingStore
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionLevel
@@ -36,12 +37,13 @@ import com.echinese.feature.profile.ProfileStrings
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /**
  * AU-2 退出登录（设置页「账号与安全」）：
  * - settings_logout_row：设置页滚动到账号组的「退出登录」行。
  * - settings_logout_confirm：确认退出面板。
- * 另外覆盖：没有会话时入口不渲染；确认后本地登出并清掉各 Tab 的返回栈。
+ * 另外覆盖：没有会话时入口不渲染；确认后本地登出、清掉各 Tab 的返回栈，并清掉欢迎页标记（AU-4）。
  */
 @OptIn(ExperimentalTestApi::class)
 class MeLogoutShotTest {
@@ -80,12 +82,13 @@ class MeLogoutShotTest {
         }
     }
 
-    /** 确认退出：本地会话清空，然后清掉各 Tab 的返回栈回学习页。 */
+    /** 确认退出：本地会话清空、欢迎页标记清除，然后清掉各 Tab 的返回栈（App 会回到欢迎页）。 */
     @Test
-    fun 确认退出后清栈() {
+    fun 确认退出后清栈并回到欢迎页() {
         val account = MockAccountRepository(FakeClock(TEST_NOW_MS), Session("u-1", displayName = "Rina"))
         val nav = RecordingNavigator()
-        showSettings(account = account, nav = nav) {
+        val onboarding = MemoryOnboardingStore(initial = true)
+        showSettings(account = account, nav = nav, onboarding = onboarding) {
             onNode(hasScrollAction()).performScrollToNode(hasText(strings["profile.logout"]))
             onNodeWithText(strings["profile.logout"]).performClick()
             waitUntil(timeoutMillis = 5_000) {
@@ -95,6 +98,7 @@ class MeLogoutShotTest {
             waitUntil(timeoutMillis = 5_000) { nav.replaceAlls.isNotEmpty() }
             assertEquals(listOf(LEARN_TAB), nav.replaceAlls)
             assertEquals(null, account.session.value)
+            assertFalse(onboarding.done.value, "退出后清掉 onboarding/done，App 回到欢迎页")
         }
     }
 
@@ -102,6 +106,7 @@ class MeLogoutShotTest {
     private fun showSettings(
         account: MockAccountRepository = mockAccount(FakeClock(TEST_NOW_MS)),
         nav: RecordingNavigator = RecordingNavigator(),
+        onboarding: MemoryOnboardingStore? = null,
         content: ComposeUiTest.() -> Unit,
     ) {
         System.setProperty("skiko.data.path", "build/skiko")
@@ -116,7 +121,7 @@ class MeLogoutShotTest {
                     ETheme(strings = strings, motion = MotionLevel.Off) {
                         Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg)) {
                             val entry = remember(repos) {
-                                SettingsEntry(repos, MockAuthApi(), NoopLinks, versionCode = 6)
+                                SettingsEntry(repos, MockAuthApi(), NoopLinks, versionCode = 6, onboarding = onboarding)
                             }
                             entry.Content(Route.SettingsRoute, nav)
                         }

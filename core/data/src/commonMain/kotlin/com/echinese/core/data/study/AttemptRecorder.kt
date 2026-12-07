@@ -7,6 +7,7 @@ import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.model.study.Attempt
 import com.echinese.core.model.study.AttemptContext
 import com.echinese.core.model.study.AttemptSource
+import com.echinese.core.model.account.LocalOwner
 import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.study.TodayKind
 import com.echinese.core.platform.api.Clock
@@ -39,6 +40,8 @@ import kotlinx.serialization.json.put
 class AttemptRecorder(
     private val study: StudyRepository,
     private val clock: Clock = defaultStudyClock(),
+    /** 本机学习数据归属；换账号 / 退出后，上一个 owner 的播放统计不能再算到新 owner 头上。 */
+    private val owner: () -> String = { LocalOwner.GUEST },
 ) : LearningEvents {
 
     /** 串行化播放内的环节统计与作答写入；播放器可能从多个协程 record。 */
@@ -46,6 +49,9 @@ class AttemptRecorder(
 
     /** 本次播放（context.id = PlayIds）里各环节的首轮正确率统计。complete 后清掉。 */
     private val plays = mutableMapOf<String, PlayTally>()
+
+    /** [plays] 属于哪个 owner；owner 变了先清空。 */
+    private var playsOwner: String = owner()
 
     override suspend fun record(event: LearningEvent) {
         // 查词 / 加入生词本等非作答事件：目前只有「加入生词本」有本地落点（收藏考点），其余丢弃。
@@ -58,6 +64,7 @@ class AttemptRecorder(
         }
 
         lock.withLock {
+            discardingStalePlays()
             val target = PlayIds.parse(event.context.id) ?: return@withLock
             if (event.kind == KIND_COMPLETE) {
                 when (target) {
@@ -189,6 +196,14 @@ class AttemptRecorder(
             val rate = if (stat.answered > 0) stat.correct.toDouble() / stat.answered else null
             study.completeSection(lessonId, section, rate)
         }
+    }
+
+    /** 换账号 / 退出后清掉上一个 owner 的环节统计（只在 record 的锁内调用）。 */
+    private fun discardingStalePlays() {
+        val current = owner()
+        if (current == playsOwner) return
+        plays.clear()
+        playsOwner = current
     }
 
     private fun extra(event: LearningEvent, key: String): String? =

@@ -11,15 +11,19 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * 只记「欢迎页已经离开」这一件事：界面语言、登录、目标、快速测试的下一步都由各自的数据决定，
  * 不重复记录。第一次启动没有这个键，引导结束后写入；之后启动直接进入学习页。
+ * 退出登录后 [reset] 清掉标记，App 回到欢迎页。
  */
 interface OnboardingStore {
     val done: StateFlow<Boolean>
 
     /** 写 onboarding/done；重复调用没有副作用。 */
     suspend fun complete()
+
+    /** 清掉 onboarding/done（退出登录回欢迎页）；重复调用没有副作用。 */
+    suspend fun reset()
 }
 
-/** 有数据库时持久化 onboarding/done；同一个实例写入后 [done] 立即变 true。 */
+/** 有数据库时持久化 onboarding/done；同一个实例写入或清除后 [done] 立即跟着变。 */
 class DbOnboardingStore(private val db: EchineseDb) : OnboardingStore {
     private val query = db.kvQueries.get(KEY)
     private val _done = MutableStateFlow(isDone())
@@ -40,6 +44,11 @@ class DbOnboardingStore(private val db: EchineseDb) : OnboardingStore {
         _done.value = true
     }
 
+    override suspend fun reset() {
+        db.kvQueries.remove(KEY)
+        _done.value = false
+    }
+
     private fun isDone(): Boolean = query.executeAsOneOrNull() == DONE_VALUE
 
     private companion object {
@@ -55,6 +64,10 @@ class MemoryOnboardingStore(initial: Boolean = false) : OnboardingStore {
 
     override suspend fun complete() {
         _done.value = true
+    }
+
+    override suspend fun reset() {
+        _done.value = false
     }
 }
 

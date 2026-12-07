@@ -30,6 +30,8 @@ import com.echinese.core.data.mock.MockSpeechRepository
 import com.echinese.core.data.net.createAuthApi
 import com.echinese.core.data.settings.DbResumeStore
 import com.echinese.core.data.settings.DbSettingsRepository
+import com.echinese.core.data.settings.OnboardingStore
+import com.echinese.core.data.settings.createOnboardingStore
 import com.echinese.core.data.settings.firstRunSettings
 import com.echinese.core.data.study.AttemptRecorder
 import com.echinese.core.data.study.ContentPlayRepository
@@ -42,6 +44,7 @@ import com.echinese.core.data.study.ReviewItemSource
 import com.echinese.core.data.study.StudyStore
 import com.echinese.core.data.syllabus.SyllabusLookup
 import com.echinese.core.model.account.LearningGoal
+import com.echinese.core.model.account.LocalOwner
 import com.echinese.core.model.account.UserSettings
 import com.echinese.core.model.commerce.ALL_SCOPE
 import com.echinese.core.model.commerce.Entitlement
@@ -100,14 +103,34 @@ class AppGraph(
     val welcomeEnabled: Boolean = mode != DataSourceMode.Mock
 
     /*
+     * 账号（先于学习记录创建）：会话决定本机学习数据的归属（LocalOwner）。
+     * 所有模式启动都未登录（2026-12-02 产品负责人）：演示包不再默认登录原型用户 Rina；
+     * 演示包只额外给一个 HSK 1 演示目标，登录态一律来自持久化会话或登录页。
+     * 有数据库时会话与目标写 kv 表；目标也按 owner 分开。
+     */
+    private val defaultAccount: MockAccountRepository = MockAccountRepository(platform.clock, null).apply {
+        if (mode == DataSourceMode.Demo) {
+            goal.value = LearningGoal(purpose = "exam", targetLevel = "HSK 1", examDateMs = DEMO_EXAM_MS)
+        }
+    }
+    /** 首次启动的当前课程：演示包 HSK 1，其余 HSK 2（沿用旧 Mock 默认值）。 */
+    private val firstRunCourseId: String = if (mode == DataSourceMode.Demo) "hsk1" else "hsk2"
+    private val accountRepository: AccountRepository = db?.let {
+        PersistentAccountRepository(it, defaultAccount, appScope, onOwnerChanged = ::onOwnerMayHaveChanged)
+    } ?: defaultAccount
+    /** 会话变了就让按 owner 读写的研究仓库立即刷新（不等下一次写入）。 */
+    private var ownerWiringReady = false
+
+    /*
      * 内容与学习记录（唯一实现）：内容用演示接口 + 本地缓存，学习记录本机优先。
      * Real 模式暂时与 Mock 共用同一份演示内容，后端联调时只换实现。
      */
     private val content = MockContentApi()
     private val syllabus = CachedSyllabusRepository(content, db)
     private val courses = CachedCourseRepository(content, db)
-    /** 学习记录存储：学习仓库本机优先读写（有数据库时持久化）。 */
-    private val store: StudyStore = db?.let(::DbStudyStore) ?: MemoryStudyStore()
+    /** 学习记录存储：学习仓库本机优先读写（有数据库时持久化）；读写都带当前 owner。 */
+    private val store: StudyStore =
+        db?.let { DbStudyStore(it, ::localOwner) } ?: MemoryStudyStore(owner = ::localOwner)
     /**
      * 服务端配置与界面文案（Y-01）：先读本机缓存（kv 表），再拉远端并写回。
      * ui.strings.<lang> 与 app.config 都不在 StudyStore.clear() 清空的学习记录范围内，清进度不丢语言。
@@ -129,7 +152,7 @@ class AppGraph(
     /** 播放：内容模型 → 播放协议。不认识的播放 id 返回 null。 */
     private val contentPlay = ContentPlayRepository(coursesWithResults, syllabus, study, platform.clock)
     /** 学习事件出口：引擎事件直接写成学习记录（add_word → 收藏）。 */
-    private val events = AttemptRecorder(study, platform.clock)
+    private val events = AttemptRecorder(study, platform.clock, ::localOwner)
     /** 点字查词：查考纲考点。 */
     private val lookup = SyllabusLookup(syllabus)
     /** 复习取题：到期考点 / 最近错题（与播放同源，页面不再算题）。 */
@@ -138,20 +161,8 @@ class AppGraph(
     val paperHistory: PaperHistory = study
 
     /*
-     * 账号 / 设置 / 权益：有数据库时持久化（会话、目标、设置写 kv 表），否则用内存 Mock。
-     * 所有模式启动都未登录（2026-12-02 产品负责人）：演示包不再默认登录原型用户 Rina；
-     * 演示包只额外给一个 HSK 1 演示目标，登录态一律来自持久化会话或登录页。
+     * 设置 / 权益：整机共用，不分账号（语言、皮肤、提醒等换账号不重置）。
      */
-    private val defaultAccount: MockAccountRepository = MockAccountRepository(platform.clock, null).apply {
-        if (mode == DataSourceMode.Demo) {
-            goal.value = LearningGoal(purpose = "exam", targetLevel = "HSK 1", examDateMs = DEMO_EXAM_MS)
-        }
-    }
-    /** 首次启动的当前课程：演示包 HSK 1，其余 HSK 2（沿用旧 Mock 默认值）。 */
-    private val firstRunCourseId: String = if (mode == DataSourceMode.Demo) "hsk1" else "hsk2"
-    private val accountRepository: AccountRepository = db?.let {
-        PersistentAccountRepository(it, defaultAccount, appScope)
-    } ?: defaultAccount
     private val settingsRepository: SettingsRepository = db?.let {
         DbSettingsRepository(
             it,
@@ -173,6 +184,9 @@ class AppGraph(
         } else {
             MockEntitlementRepository()
         }
+
+    /** 欢迎页是否已经离开（onboarding/done）：退出登录时清除，App 回到欢迎页。 */
+    val onboarding: OnboardingStore = createOnboardingStore(db)
 
     /** 唯一的仓库容器：页面与引擎只用它。 */
     val repos: Repositories = Repositories(
@@ -197,7 +211,7 @@ class AppGraph(
     val authApi: AuthApi = if (apiConfig.enabled) createAuthApi(apiConfig) else MockAuthApi()
 
     /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
-    val resume: LessonResumeStore = db?.let(::DbResumeStore) ?: MockResumeStore()
+    val resume: LessonResumeStore = db?.let { DbResumeStore(it, ::localOwner) } ?: MockResumeStore()
     val catalog = StepCatalog(Plugins.steps, Plugins.stems, Plugins.options)
     val scoring = ScoringEngine(builtInRules())
     /** 待出分服务：后端就绪前用 Mock（2 秒后给出 70–95 分与逐字标注；老师批改不回填）。 */
@@ -229,6 +243,12 @@ class AppGraph(
     val sessionExpired: StateFlow<Boolean> = _sessionExpired.asStateFlow()
 
     init {
+        // 会话（学习数据归属）变化：显式登入 / 登出由 PersistentAccountRepository 同步回调，
+        // 后端续期等外部会话变化走这里（回调与这里的重复通知只多一次内存重读）。
+        ownerWiringReady = true
+        appScope.launch {
+            accountRepository.session.collect { onOwnerMayHaveChanged() }
+        }
         // 启动续期（sop/22）：只对已登录且带 Cookie 凭证的真实后端会话发一次请求；
         // 网络失败保留本地会话，后端明确失效才登出并提示（见 SessionRenewal.kt）。
         appScope.launch {
@@ -268,6 +288,22 @@ class AppGraph(
     /** 收起「登录已过期」提示（Toast 到时或用户关闭）。 */
     fun dismissSessionExpired() {
         _sessionExpired.value = false
+    }
+
+    /** 当前会话对应的本机学习数据归属：游客 / 未登录 = guest，登录账号 = userId。 */
+    private fun localOwner(): String = LocalOwner.of(accountRepository.session.value)
+
+    /**
+     * 会话可能变了：让按 owner 读写的研究仓库重新读当前 owner 的目标 / 收藏 / 环节记录 / 作答派生流。
+     *
+     * 不做「owner 没变就跳过」的去重：同一次登录可能同时从 [PersistentAccountRepository.signIn]
+     * 和它的 delegate 会话流两个协程更新会话；去重会让先到的回调把通知吃掉、后到的回调直接返回，
+     * 调用方 `signIn` 返回时缓存还没刷新（AU-4 整机截图测试曾因此偶发读到空目标）。
+     * 重复通知只多一次内存重读，代价远小于漏刷新。
+     */
+    private fun onOwnerMayHaveChanged() {
+        if (!ownerWiringReady) return
+        store.notifyChanged()
     }
 
     private suspend fun registerPushToken(token: String?) {

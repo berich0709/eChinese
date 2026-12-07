@@ -38,7 +38,7 @@ class PersistenceTest {
         val second = AppGraph(fakePlatform(), driver = driver)
         assertEquals("zh", second.repos.settings.settings.value.uiLang)
         assertEquals("sky", second.repos.settings.settings.value.skinId)
-        val attempt = assertNotNull(second.db?.attemptQueries?.all()?.executeAsList()?.singleOrNull(), "作答已落库")
+        val attempt = assertNotNull(second.db?.attemptQueries?.all("guest")?.executeAsList()?.singleOrNull(), "作答已落库")
         assertEquals("ev-1", attempt.id)
         assertEquals("it-3-04-01", attempt.itemId)
     }

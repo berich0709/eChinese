@@ -1,0 +1,5 @@
+-- v4 → v5（AU-4）：本机学习数据按账号分开。
+-- 老作答全部归游客（owner = 'guest'），升级不丢；登录账号的作答带自己的 userId。
+ALTER TABLE attempt ADD COLUMN owner TEXT NOT NULL DEFAULT 'guest';
+
+CREATE INDEX IF NOT EXISTS attempt_owner ON attempt(owner, atMs);

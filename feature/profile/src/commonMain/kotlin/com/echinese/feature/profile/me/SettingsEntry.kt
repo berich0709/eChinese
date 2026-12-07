@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.echinese.core.data.api.AuthApi
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.settings.OnboardingStore
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
@@ -28,6 +29,8 @@ class SettingsEntry(
     private val links: Links,
     /** 壳注入的版本号；没有平台实现时传 0，页面显示 v0（截图 / 预览）。 */
     private val versionCode: Int,
+    /** 欢迎页状态：退出登录后清掉 onboarding/done，App 回到欢迎页（单独渲染设置页的测试可不传）。 */
+    private val onboarding: OnboardingStore? = null,
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.SettingsRoute::class
 
@@ -54,6 +57,7 @@ class SettingsEntry(
             onSignOut = {
                 scope.launch {
                     signOutAccount(authApi, repos.account)
+                    onboarding?.reset()
                     nav.replaceAll(LEARN_TAB)
                 }
             },

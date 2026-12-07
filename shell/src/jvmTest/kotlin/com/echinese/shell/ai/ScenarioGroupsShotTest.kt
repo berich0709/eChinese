@@ -9,7 +9,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.echinese.core.data.db.EchineseDb
-import com.echinese.core.data.settings.createOnboardingStore
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
@@ -59,9 +58,9 @@ class ScenarioGroupsShotTest {
         runBlocking { seedDemoStudyHistory(driver, platform) }
         val graph = AppGraph(platform, mode = DataSourceMode.Demo, driver = driver)
         runBlocking {
-            createOnboardingStore(graph.db).complete()
+            graph.onboarding.complete()
             graph.repos.account.signIn(Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")))
-            // DemoSeed 的目标不带学习目的：补成考级，避免启动时弹学习目的问卷。
+            // 演示夹具的目标不带学习目的：补成考级，避免启动时弹学习目的问卷。
             graph.repos.study.goal().value?.let { goal ->
                 graph.repos.study.setGoal(goal.copy(purposes = listOf(Purpose.EXAM)))
             }

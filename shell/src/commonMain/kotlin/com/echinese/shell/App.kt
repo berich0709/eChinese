@@ -11,7 +11,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
-import com.echinese.core.data.settings.createOnboardingStore
 import com.echinese.core.designsystem.components.overlay.Toast
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionDeviceTier
@@ -68,16 +67,15 @@ fun App(
     val strings = remember(settings.uiLang, overrides) {
         Strings(settings.uiLang, Plugins.strings, overrides)
     }
-    // 学习记录：设过目标或已有作答就算「已开始」；新用户只自动进目标页，
-    // 定级测试与结果页由目标页（GoalPlanEntry）自己串起来。
+    // 首次流程只看这个账号在本机有没有目标（study.goal）：没有目标就进目标页，
+    // 定级测试与结果页由目标页（GoalPlanEntry）自己串起来；有目标直接进学习页。
     val studyGoal by graph.repos.study.goal().collectAsState()
-    val hasAttempts by graph.repos.study.hasAttempts().collectAsState(false)
-    val hasProgress = studyGoal != null || hasAttempts
+    val hasGoal = studyGoal != null
     // 每日学习提醒：设置变化就重排本机通知；桌面 / 测试环境注入的是 NoopReminders。
     LaunchedEffect(settings.reminderMinuteOfDay) {
         graph.platform.reminders.schedule(settings.reminderMinuteOfDay)
     }
-    val onboarding = remember(graph) { createOnboardingStore(graph.db) }
+    val onboarding = graph.onboarding
     val onboardingDone by onboarding.done.collectAsState()
     // 老用户补问学习目的只问一次：有数据库时持久化，没有时（截图测试）用内存版。
     val purposeAsked = remember(graph) { createPurposeAskedStore(graph.db) }
@@ -93,8 +91,8 @@ fun App(
     }
     // 动效按设备档位和省流量设置分级（低端机关闭动效）；测试可以强制指定
     val motion = motionOverride ?: motionLevelFor(MotionDeviceTier.valueOf(graph.platform.device.tier.name), settings.dataSaver)
-    // 欢迎页是首次启动的引导门：看过引导后不再显示；登录不再强制（游客可先学，需要时从设置进入登录）。
-    val showWelcome = graph.welcomeEnabled && welcomeEntry != null && !onboardingDone
+    // 欢迎页是首次启动的引导门：看过引导后不再显示；退出登录会清掉标记并回到这里。
+    val showWelcome = showWelcomeGate(graph.welcomeEnabled, welcomeEntry != null, onboardingDone)
     val navSnapshot by graph.nav.state.collectAsState()
     val onboardingGate = remember(graph) { OnboardingGate(initialUserId = session?.userId) }
     // AI 插槽宿主（sop/19 第 08 节）：页面只放 AiSlot，开关 / 取数 / 卡片都收起在这里。
@@ -111,11 +109,11 @@ fun App(
     LaunchedEffect(session?.userId) {
         if (session != null) graph.platform.push.requestPermission()
     }
-    // 新手引导：登录且没有本机进度时自动进目标页；目标页的「继续」自己接定级测试说明页。
+    // 首次流程：这个账号在本机还没有目标时自动进目标页；目标页的「继续」自己接定级测试说明页。
     // 未登录（游客）时 OnboardingGate 返回 null，不打扰学习。
-    LaunchedEffect(showWelcome, session?.userId, hasProgress, navSnapshot.top) {
+    LaunchedEffect(showWelcome, session?.userId, hasGoal, navSnapshot.top) {
         if (showWelcome) return@LaunchedEffect
-        when (onboardingGate.next(session?.userId, hasProgress, navSnapshot.top)) {
+        when (onboardingGate.next(session?.userId, hasGoal, navSnapshot.top)) {
             OnboardingStep.Goal -> graph.nav.go(Route.GoalRoute(onboarding = true))
             null -> Unit
         }
@@ -184,6 +182,17 @@ fun App(
         }
     }
 }
+
+/**
+ * 欢迎页门的纯判断：Demo / Real 模式、注册了欢迎页、且还没离开过引导时显示欢迎页。
+ * 退出登录清掉 onboarding/done 后这里自然变回 true（App 根界面据此切回欢迎页）。
+ * 拆成普通函数是为了能在 shell 单测里直接验证。
+ */
+internal fun showWelcomeGate(
+    welcomeEnabled: Boolean,
+    hasWelcomeScreen: Boolean,
+    onboardingDone: Boolean,
+): Boolean = welcomeEnabled && hasWelcomeScreen && !onboardingDone
 
 /**
  * 前台推送 Toast 的点击动作（Z-13）：route 能解析成导航目标时返回跳转动作（Toast 据此可点），

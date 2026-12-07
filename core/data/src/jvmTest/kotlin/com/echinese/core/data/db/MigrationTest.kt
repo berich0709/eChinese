@@ -5,36 +5,44 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.echinese.core.data.settings.DbSettingsRepository
 import com.echinese.core.data.study.DbStudyStore
+import com.echinese.core.data.study.KEY_GOAL
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * W-08 / W-09 迁移：已经安装的 v0.5 数据库（schema 2）升级到当前 schema（4）。
+ * W-08 / W-09 / AU-4 迁移：已经安装的 v0.5 数据库（schema 2）升级到当前 schema（5）。
  *
  * 旧容器专用的 download / learning_event / outbox / progress_overlay 表被删，离线许可 license 表随 W-09 删除；
  * 学习记录 attempt、小数据 kv、内容缓存 content_blob 保留，
  * 内容缓存里只服务旧仓库的 v1 kind 被清掉（repos 缓存不受影响）。
+ * AU-4 给 attempt 加 owner 列：升级前的作答全部归游客（guest），登录账号读不到。
  */
 class MigrationTest {
 
     @Test
     fun `升级后学习记录与kv还在_旧表被删`() {
         val driver = legacyDatabase()
-        assertEquals(4L, EchineseDb.Schema.version)
+        assertEquals(5L, EchineseDb.Schema.version)
 
         EchineseDb.Schema.migrate(driver, 2, EchineseDb.Schema.version)
 
         val db = createDatabase(driver)
-        // 学习记录：attempt 行原样保留。
-        val attempt = db.attemptQueries.all().executeAsList().single()
+        // 学习记录：attempt 行原样保留，升级前没有 owner 的作答归游客。
+        val attempt = db.attemptQueries.all("guest").executeAsList().single()
         assertEquals("att-1", attempt.id)
         assertEquals("it-1", attempt.itemId)
-        assertEquals(1, db.attemptQueries.count().executeAsOne())
+        assertEquals("guest", attempt.owner)
+        assertEquals(1, db.attemptQueries.count("guest").executeAsOne())
+        assertTrue(DbStudyStore(db, owner = { "u-a" }).all().isEmpty(), "登录账号读不到升级前的游客作答")
         // 小数据：设置 / 会话等 kv 不被迁移清掉。
         assertEquals("{\"uiLang\":\"zh\"}", db.kvQueries.get("settings").executeAsOne())
         assertEquals("u-demo", db.kvQueries.get("session").executeAsOne())
+        // 学习 kv 也不丢：升级前的键不带 owner 前缀，自然归游客。
+        assertEquals("{\"level\":3}", DbStudyStore(db).get(KEY_GOAL))
+        assertNull(DbStudyStore(db, owner = { "u-a" }).get(KEY_GOAL), "登录账号读不到游客的学习键")
         // 内容缓存：表保留；v1 kind 清掉，repos 缓存还在。
         assertEquals(1, db.contentBlobQueries.byKind("v2_lesson").executeAsList().size)
         assertTrue(db.contentBlobQueries.byKind("lesson").executeAsList().isEmpty())
@@ -53,15 +61,15 @@ class MigrationTest {
     }
 
     @Test
-    fun `迁移可以重复执行`() {
+    fun `删旧表的迁移可以重复执行`() {
         val driver = legacyDatabase()
-        EchineseDb.Schema.migrate(driver, 2, EchineseDb.Schema.version)
-
-        // DROP TABLE IF EXISTS / DELETE 幂等：重复跑不报错，数据仍在。
-        EchineseDb.Schema.migrate(driver, 2, EchineseDb.Schema.version)
+        // 2→4 的 DROP / DELETE 幂等；4→5 的 ALTER TABLE 由 SQLDelight 的版本号保证只跑一次。
+        EchineseDb.Schema.migrate(driver, 2, 4)
+        EchineseDb.Schema.migrate(driver, 2, 4)
+        EchineseDb.Schema.migrate(driver, 4, EchineseDb.Schema.version)
 
         val db = createDatabase(driver)
-        assertEquals(1, db.attemptQueries.count().executeAsOne())
+        assertEquals(1, db.attemptQueries.count("guest").executeAsOne())
         assertEquals("zh", db.kvQueries.get("uiLang").executeAsOne())
     }
 }
@@ -169,6 +177,7 @@ private fun legacyDatabase(): JdbcSqliteDriver {
         """.trimIndent(),
     )
     exec("INSERT INTO kv(key, value) VALUES ('uiLang', 'zh')")
+    exec("INSERT INTO kv(key, value) VALUES ('study.goal', '{\"level\":3}')")
     exec("INSERT INTO kv(key, value) VALUES ('settings', '{\"uiLang\":\"zh\"}')")
     exec("INSERT INTO kv(key, value) VALUES ('session', 'u-demo')")
     exec("INSERT INTO content_blob(id, kind, version, json, hash, pinned, lastAccess) VALUES ('L-3-04', 'lesson', 1, '{}', 'h', 0, 1)")

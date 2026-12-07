@@ -2,6 +2,7 @@ package com.echinese.core.data.study
 
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.model.EJson
+import com.echinese.core.model.account.LocalOwner
 import com.echinese.core.model.study.Attempt
 import com.echinese.core.model.study.AttemptContext
 
@@ -9,28 +10,29 @@ import com.echinese.core.model.study.AttemptContext
  * 学习记录的本机存储（契约 repos）。
  *
  * - 作答写 attempt 表（只增不改，synced = 0 表示待上传）；
- * - 小数据（目标、已熟悉、收藏、每课进度）以 JSON 存 kv 表。
+ * - 小数据（目标、已熟悉、收藏、每课进度）以 JSON 存 kv 表；
+ * - 本机数据按 [LocalOwner] 分开：游客一份、每个登录账号各一份，彼此看不到。
  *
  * 抽成接口是为了单测与没有数据库的预览使用 [MemoryStudyStore]；SQLDelight 的驱动由壳传入。
  */
 interface StudyStore {
-    /** 写入一条作答；相同 id 重复写入被忽略（服务端按 id 幂等）。 */
+    /** 写入当前 owner 的一条作答；相同 id 重复写入被忽略（服务端按 id 幂等）。 */
     fun put(attempt: Attempt)
-    /** 全部作答，按发生时间升序。 */
+    /** 当前 owner 的全部作答，按发生时间升序。 */
     fun all(): List<Attempt>
-    /** [atMs] 之后（含）的作答，按发生时间升序。 */
+    /** 当前 owner 在 [atMs] 之后（含）的作答，按发生时间升序。 */
     fun since(atMs: Long): List<Attempt>
-    /** 待上传作答，按发生时间升序，最多 [limit] 条。 */
+    /** 当前 owner 的待上传作答，按发生时间升序，最多 [limit] 条。 */
     fun pending(limit: Int): List<Attempt>
-    /** 标记已上传（幂等）。 */
+    /** 标记当前 owner 的作答已上传（幂等）。 */
     fun markSynced(ids: List<String>)
-    /** 读小数据；没有时返回 null。 */
+    /** 读当前 owner 的小数据；没有时返回 null。 */
     fun get(key: String): String?
-    /** 写小数据（覆盖）。 */
+    /** 写当前 owner 的小数据（覆盖）。 */
     fun put(key: String, value: String)
     /**
-     * 清空本机学习记录：attempt 表 + 全部 `study.*` / `score:*` kv。
-     * 设置、会话、断点等其它 kv 不属于学习记录，保留。
+     * 清空当前 owner 的学习记录：attempt 表 + 全部 `study.*` / `score:*` kv。
+     * 设置、会话、断点等其它 kv，以及其它 owner 的数据都不属于这次清空范围。
      */
     fun clear()
     /**
@@ -39,10 +41,18 @@ interface StudyStore {
      * `score:<日期>` 快照只被 scoreHistory 读取，没有 Flow 依赖它，写入时不通知。
      */
     fun observe(listener: () -> Unit): () -> Unit = { }
+    /**
+     * 会话（学习数据归属）变化后调用：让依赖 [observe] 的仓库（目标 / 收藏 / 环节记录 /
+     * 作答派生流）丢掉上一个 owner 的内存缓存并重新读当前 owner 的数据。
+     */
+    fun notifyChanged()
 }
 
-/** [StudyStore] 的数据库实现：attempt 表 + kv 表。 */
-class DbStudyStore(private val db: EchineseDb) : StudyStore {
+/** [StudyStore] 的数据库实现：attempt 表 + kv 表；读写都限定在构造时注入的 [owner]。 */
+class DbStudyStore(
+    private val db: EchineseDb,
+    private val owner: () -> String = { LocalOwner.GUEST },
+) : StudyStore {
 
     private val listeners = mutableListOf<() -> Unit>()
 
@@ -56,41 +66,44 @@ class DbStudyStore(private val db: EchineseDb) : StudyStore {
             attempt.context.source,
             attempt.correct?.let { if (it) 1L else 0L },
             EJson.encodeToString(Attempt.serializer(), attempt),
+            owner(),
         )
         notifyChanged()
     }
 
-    override fun all(): List<Attempt> = db.attemptQueries.all().executeAsList().mapNotNull { row ->
+    override fun all(): List<Attempt> = db.attemptQueries.all(owner()).executeAsList().mapNotNull { row ->
         decode(row.json, row.id, row.atMs, row.itemId, row.pointIds, row.source, row.correct)
     }
 
-    override fun since(atMs: Long): List<Attempt> = db.attemptQueries.since(atMs).executeAsList().mapNotNull { row ->
-        decode(row.json, row.id, row.atMs, row.itemId, row.pointIds, row.source, row.correct)
-    }
+    override fun since(atMs: Long): List<Attempt> =
+        db.attemptQueries.since(owner(), atMs).executeAsList().mapNotNull { row ->
+            decode(row.json, row.id, row.atMs, row.itemId, row.pointIds, row.source, row.correct)
+        }
 
     override fun pending(limit: Int): List<Attempt> =
-        db.attemptQueries.pending(limit.toLong()).executeAsList().mapNotNull { row ->
+        db.attemptQueries.pending(owner(), limit.toLong()).executeAsList().mapNotNull { row ->
             decode(row.json, row.id, row.atMs, row.itemId, row.pointIds, row.source, row.correct)
         }
 
     override fun markSynced(ids: List<String>) {
-        if (ids.isNotEmpty()) db.attemptQueries.markSynced(ids)
+        if (ids.isNotEmpty()) db.attemptQueries.markSynced(owner(), ids)
     }
 
-    override fun get(key: String): String? = db.kvQueries.get(key).executeAsOneOrNull()
+    override fun get(key: String): String? = db.kvQueries.get(scoped(key)).executeAsOneOrNull()
 
     override fun put(key: String, value: String) {
-        db.kvQueries.put(key, value)
+        db.kvQueries.put(scoped(key), value)
         // score:<日期> 快照只被 scoreHistory 读取，没有 Flow 依赖它；通知反而会让
         // 「重算并覆盖当天快照」与监听回流互相触发，所以快照写入不通知。
         if (!key.startsWith(SCORE_KEY_PREFIX)) notifyChanged()
     }
 
     override fun clear() {
+        val current = owner()
         db.transaction {
-            db.attemptQueries.deleteAll()
+            db.attemptQueries.deleteAll(current)
             db.kvQueries.all().executeAsList()
-                .filter { isStudyKey(it.key) }
+                .filter { isOwnerStudyKey(it.key, current) }
                 .forEach { db.kvQueries.remove(it.key) }
         }
         notifyChanged()
@@ -98,9 +111,12 @@ class DbStudyStore(private val db: EchineseDb) : StudyStore {
 
     override fun observe(listener: () -> Unit): () -> Unit = addListener(listeners, listener)
 
-    private fun notifyChanged() {
+    override fun notifyChanged() {
         listeners.toList().forEach { it() }
     }
+
+    /** 学习键按 owner 加前缀；设置 / 会话 / 断点等整机共用的键保持原样。 */
+    private fun scoped(key: String): String = if (isStudyKey(key)) ownerScopedKey(owner(), key) else key
 
     /**
      * 行 → Attempt：优先解 json 列；json 坏掉时从各列降级还原（判分结果可能丢失），
@@ -130,58 +146,77 @@ class DbStudyStore(private val db: EchineseDb) : StudyStore {
 
 /**
  * 内存实现：单测、预览、以及没有数据库时使用。行为与 [DbStudyStore] 一致
- * （按 id 幂等、按时间升序、待上传队列）。
+ * （按 id 幂等、按时间升序、待上传队列、按 owner 隔离）。
  */
-class MemoryStudyStore(initialAttempts: List<Attempt> = emptyList()) : StudyStore {
+class MemoryStudyStore(
+    initialAttempts: List<Attempt> = emptyList(),
+    private val owner: () -> String = { LocalOwner.GUEST },
+) : StudyStore {
 
-    private class Entry(val attempt: Attempt, var synced: Boolean = false)
+    private class Entry(val owner: String, val attempt: Attempt, var synced: Boolean = false)
 
     private val attempts = LinkedHashMap<String, Entry>()
     private val values = mutableMapOf<String, String>()
     private val listeners = mutableListOf<() -> Unit>()
 
     init {
-        initialAttempts.forEach { attempts[it.id] = Entry(it) }
+        val initialOwner = owner()
+        initialAttempts.forEach { attempts[it.id] = Entry(initialOwner, it) }
     }
 
     override fun put(attempt: Attempt) {
         if (attempt.id !in attempts) {
-            attempts[attempt.id] = Entry(attempt)
+            attempts[attempt.id] = Entry(owner(), attempt)
             notifyChanged()
         }
     }
 
-    override fun all(): List<Attempt> = attempts.values.sortedBy { it.attempt.atMs }.map { it.attempt }
+    override fun all(): List<Attempt> {
+        val current = owner()
+        return attempts.values.filter { it.owner == current }.sortedBy { it.attempt.atMs }.map { it.attempt }
+    }
 
     override fun since(atMs: Long): List<Attempt> = all().filter { it.atMs >= atMs }
 
-    override fun pending(limit: Int): List<Attempt> =
-        attempts.values.filter { !it.synced }.sortedBy { it.attempt.atMs }.take(limit).map { it.attempt }
+    override fun pending(limit: Int): List<Attempt> {
+        val current = owner()
+        return attempts.values
+            .filter { it.owner == current && !it.synced }
+            .sortedBy { it.attempt.atMs }
+            .take(limit)
+            .map { it.attempt }
+    }
 
     override fun markSynced(ids: List<String>) {
         if (ids.isEmpty()) return
+        val current = owner()
         val targets = ids.toSet()
-        attempts.values.forEach { if (it.attempt.id in targets) it.synced = true }
+        attempts.values.forEach {
+            if (it.owner == current && it.attempt.id in targets) it.synced = true
+        }
     }
 
-    override fun get(key: String): String? = values[key]
+    override fun get(key: String): String? = values[scoped(key)]
 
     override fun put(key: String, value: String) {
-        values[key] = value
+        values[scoped(key)] = value
         if (!key.startsWith(SCORE_KEY_PREFIX)) notifyChanged()
     }
 
     override fun clear() {
-        attempts.clear()
-        values.keys.filter { isStudyKey(it) }.forEach { values.remove(it) }
+        val current = owner()
+        attempts.entries.removeAll { it.value.owner == current }
+        values.keys.filter { isOwnerStudyKey(it, current) }.forEach { values.remove(it) }
         notifyChanged()
     }
 
     override fun observe(listener: () -> Unit): () -> Unit = addListener(listeners, listener)
 
-    private fun notifyChanged() {
+    override fun notifyChanged() {
         listeners.toList().forEach { it() }
     }
+
+    private fun scoped(key: String): String = if (isStudyKey(key)) ownerScopedKey(owner(), key) else key
 }
 
 /** 注册监听并返回取消函数；监听器在通知时复制，允许在回调里取消。 */

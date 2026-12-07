@@ -34,7 +34,10 @@ internal fun paperResultPrevKey(paperId: String): String = PAPER_RESULT_PREV_PRE
 
 internal fun scoreKey(date: String): String = SCORE_KEY_PREFIX + date
 
-/** 是不是学习记录的 kv（清空学习记录时只删这些，设置 / 会话 / 断点不动）。 */
+/**
+ * 是不是学习记录的 kv（清空学习记录时只删这些，设置 / 会话 / 断点不动）。
+ * 这里的 [key] 是调用方使用的逻辑键；落库时非游客的键会由 [ownerScopedKey] 加 `u/<owner>/` 前缀。
+ */
 internal fun isStudyKey(key: String): Boolean =
     key.startsWith("study.") || key.startsWith(SCORE_KEY_PREFIX)
 
