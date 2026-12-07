@@ -1,12 +1,7 @@
-package com.echinese.app.platform
+package com.echinese.app.push
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.ComponentActivity
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import com.echinese.app.BuildConfig
 import com.echinese.core.platform.api.PushService
 import com.google.android.gms.tasks.Task
@@ -16,7 +11,6 @@ import com.google.firebase.messaging.FirebaseMessaging
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.suspendCancellableCoroutine
 
@@ -44,14 +38,13 @@ internal data class FirebaseConfig(
 }
 
 /**
- * 推送的 Android 实现（需求池 17，契约：core:platform 的 [PushService]）。
+ * 推送的 FCM 实现（印尼正式通道，sop/23；契约：core:platform 的 [PushService]）。
  *
  * - 构造时若 [FirebaseConfig] 四项齐全，就用 [FirebaseApp.initializeApp] 手动初始化；
  *   否则不加载任何 Firebase 能力，[token] 永远返回 null、[requestPermission] 不弹框；
  * - [token] 只在启用时向 FCM 取 token，失败（没有 Play 服务、网络错误、未初始化）返回 null；
  * - [messages] 由 [EchineseMessagingService] 投递的前台数据消息；
- * - [tokenChanges] 是 onNewToken 的变化流，壳用它重新登记 token（不在 PushService 契约里，
- *   因为只有 FCM 这类会轮换 token 的平台才需要）；
+ * - [tokenChanges] 是 onNewToken 的变化流，壳用它重新登记 token；
  * - [requestPermission] 在 Android 13+ 用 ActivityResultContracts.RequestPermission 弹系统权限框，
  *   问过一次（含拒绝）就不再问。
  */
@@ -66,8 +59,11 @@ class FcmPushService internal constructor(
     private constructor(context: Context, config: FirebaseConfig) : this(
         config = config,
         gateway = fcmGateway(context, config),
-        permission = notificationPermission(context, config),
+        permission = notificationPermission(context, config.enabled),
     )
+
+    /** 推送通道（sop/23）：登记设备时一起上报，后端按它选发送适配器。 */
+    override val provider: String = PROVIDER
 
     /** FCM onNewToken：同一 token 可能重复回调，登记方自己做去重。 */
     override val tokenChanges: Flow<String> = FcmEventBus.tokenChanges
@@ -87,6 +83,10 @@ class FcmPushService internal constructor(
 
     override suspend fun requestPermission(): Boolean =
         if (config.enabled) permission.request() else false
+
+    private companion object {
+        const val PROVIDER = "fcm"
+    }
 }
 
 /** 取 token 的通道：生产用 Firebase，单测注入假实现（参数为空时一次都不会被调用）。 */
@@ -120,63 +120,6 @@ private class FirebaseFcmGateway(context: Context, config: FirebaseConfig) : Fcm
     }
 
     override suspend fun token(): String? = FirebaseMessaging.getInstance().token.awaitResult()
-}
-
-/** 通知权限：Android 13+ 的运行时权限，平台实现用 Activity 的结果回调。 */
-internal interface NotificationPermission {
-    suspend fun request(): Boolean
-}
-
-private object DisabledNotificationPermission : NotificationPermission {
-    override suspend fun request(): Boolean = false
-}
-
-private fun notificationPermission(context: Context, config: FirebaseConfig): NotificationPermission {
-    if (!config.enabled) return DisabledNotificationPermission
-    val activity = context as? ComponentActivity ?: return DisabledNotificationPermission
-    return AndroidNotificationPermission(activity)
-}
-
-private class AndroidNotificationPermission(private val activity: ComponentActivity) : NotificationPermission {
-    private val preferences = activity.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-    private var pending: CancellableContinuation<Boolean>? = null
-
-    // 必须在 Activity STARTED 之前注册：MainActivity.onCreate 里创建 FcmPushService。
-    private val launcher: ActivityResultLauncher<String> =
-        activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            val continuation = pending
-            pending = null
-            continuation?.resume(granted)
-        }
-
-    override suspend fun request(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
-        val granted = activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-        if (granted) return true
-        // 拒绝过（或已经问过一次）就不再弹：首页每次进入都会调用一次 requestPermission。
-        if (preferences.getBoolean(KEY_ASKED, false)) return false
-        return suspendCancellableCoroutine { continuation ->
-            pending?.resume(false)
-            pending = continuation
-            continuation.invokeOnCancellation {
-                if (pending === continuation) pending = null
-            }
-            preferences.edit().putBoolean(KEY_ASKED, true).apply()
-            val launched = runCatching {
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }.isSuccess
-            if (!launched) {
-                pending = null
-                continuation.resume(false)
-            }
-        }
-    }
-
-    private companion object {
-        const val PREFERENCES = "push"
-        const val KEY_ASKED = "notification_permission_asked"
-    }
 }
 
 /** Firebase Task → 挂起函数（androidApp 没有 kotlinx-coroutines-play-services 依赖）。 */

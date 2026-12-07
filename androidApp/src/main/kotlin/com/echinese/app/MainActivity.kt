@@ -26,8 +26,9 @@ import com.echinese.app.platform.AndroidReminders
 import com.echinese.app.platform.AndroidShare
 import com.echinese.app.platform.AndroidSocialSignIn
 import com.echinese.app.platform.BuglyCrashReporter
-import com.echinese.app.platform.FcmPushService
 import com.echinese.app.platform.ReminderNotification
+import com.echinese.app.push.EXTRA_PUSH_ROUTE
+import com.echinese.app.push.createPushService
 import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
@@ -81,8 +82,9 @@ class MainActivity : ComponentActivity() {
     private val socialDelegate = lazy { AndroidSocialSignIn(this, crashReporter) }
     private val social by socialDelegate
 
-    // 推送（Y-06）：BuildConfig 里没有 Firebase 参数时不初始化；onCreate 里创建以注册 Android 13+ 权限 launcher。
-    private val pushDelegate = lazy { FcmPushService(this) }
+    // 推送（Y-06 / sop/23）：实现由构建变体提供（fcm 的 FCM / jpush 的极光），壳只认 PushService；
+    // 没配对应参数时实现自己关闭。onCreate 里创建以注册 Android 13+ 通知权限 launcher。
+    private val pushDelegate = lazy { createPushService(this) }
     private val push by pushDelegate
 
     private val graph by lazy {
@@ -180,6 +182,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         openLearnIfRequested(intent)
+        openPushRouteIfRequested(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -191,6 +194,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         openLearnIfRequested(intent)
+        openPushRouteIfRequested(intent)
     }
 
     /**
@@ -205,6 +209,20 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra(ReminderNotification.EXTRA_OPEN_LEARN)
         if (intent.action == ReminderNotification.ACTION_OPEN_LEARN) intent.action = null
         graph.nav.switchTab(NavState.LEARN_TAB)
+    }
+
+    /**
+     * 推送通知点开（sop/23）：极光接收器把 extras 里的 route 放进启动 Intent，
+     * 这里交给 shell 的 LinkRouter（与前台推送 Toast 的点击同一个深链入口）解析成导航目标。
+     * 不是本 App 认识的深链时忽略，不崩溃。消费后清掉 extra，避免 Activity 重建时重复跳转。
+     */
+    private fun openPushRouteIfRequested(intent: Intent?) {
+        if (intent == null) return
+        val route = intent.getStringExtra(EXTRA_PUSH_ROUTE)?.trim().orEmpty()
+        if (route.isEmpty()) return
+        intent.removeExtra(EXTRA_PUSH_ROUTE)
+        val target = graph.links.route(route) ?: return
+        graph.nav.go(target)
     }
 
     override fun onDestroy() {

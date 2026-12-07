@@ -227,8 +227,9 @@ class AppGraph(
     val links = LinkRouter(builtInLinkHandlers())
 
     /*
-     * 推送（需求池 17）：有会话时把 FCM token 登记到服务端，前台收到的数据消息转成应用内 Toast。
-     * token 轮换由 FCM onNewToken 经 PushService.tokenChanges 触发；同一 token 只登记一次。
+     * 推送（需求池 17 / sop/23）：有会话时把推送 token 登记到服务端（带通道 provider：fcm / jpush），
+     * 前台收到的数据消息转成应用内 Toast。token 轮换由 onNewToken / onRegister（PushService.tokenChanges）
+     * 触发；同一 token 只登记一次。
      */
     private val registeredPushTokens = mutableSetOf<String>()
     private var pushToastSeq = 0L
@@ -309,7 +310,7 @@ class AppGraph(
     private suspend fun registerPushToken(token: String?) {
         if (token.isNullOrBlank() || !registeredPushTokens.add(token)) return
         try {
-            authApi.registerPushToken(token, PUSH_PLATFORM)
+            authApi.registerPushToken(token, PUSH_PLATFORM, platform.push.provider)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Throwable) {

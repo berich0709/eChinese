@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 推送（fcm 变体，sop/23）：FCM 数据消息交给 EchineseMessagingService，再由 AppGraph 转成前台 Toast。
+         Firebase 参数来自 BuildConfig；未配置时不会初始化 Firebase，service 不会被触发。
+         声明只在这个变体里，jpush 变体不带 firebase-messaging，冒烟安装时不会缺类。 -->
+    <application>
+        <service
+            android:name=".push.EchineseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

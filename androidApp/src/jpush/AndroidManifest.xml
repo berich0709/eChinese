@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 推送（jpush 变体，sop/23）：极光 SDK 的权限 / 组件由 AAR 自带的 manifest 合并进来，
+         这里只注册它要求开发者声明的接收器与 :pushcore 常驻 Service。JPUSH_APPKEY / JPUSH_CHANNEL
+         占位符由构建脚本从 local.properties 注入（SDK manifest 的 meta-data 使用）。
+         声明只在这个变体里，fcm 变体不带极光 SDK。 -->
+    <application>
+        <!-- 接收器（JPush v5.4.0+ 的 receiver 方式）：注册 / 自定义消息 / 通知回调都走这里。
+             action 必须是 RECEIVER_MESSAGE（写成 RECEIVE_MESSAGE 时回调类找不到，官方文档特别提示）。 -->
+        <receiver
+            android:name=".push.EchineseJPushMessageReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="cn.jpush.android.intent.RECEIVER_MESSAGE" />
+                <category android:name="${applicationId}" />
+            </intent-filter>
+        </receiver>
+
+        <!-- JCore 2.0+ 官方集成要求：继承 JCommonService 的自定义 Service，放在 :pushcore 进程，
+             让推送通道在更多机型上保持稳定；android:enabled 不能是 false。 -->
+        <service
+            android:name=".push.EchineseJPushCommonService"
+            android:enabled="true"
+            android:exported="false"
+            android:process=":pushcore">
+            <intent-filter>
+                <action android:name="cn.jiguang.user.service.action" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

@@ -1,4 +1,4 @@
-package com.echinese.app.platform
+package com.echinese.app.push
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

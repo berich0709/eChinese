@@ -1,4 +1,4 @@
-package com.echinese.app.platform
+package com.echinese.app.push
 
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -28,7 +28,7 @@ internal object FcmEventBus {
 }
 
 /**
- * FCM 的 Service（AndroidManifest 注册，intent-filter 为 com.google.firebase.MESSAGING_EVENT）。
+ * FCM 的 Service（fcm 变体的 AndroidManifest.xml 注册，intent-filter 为 com.google.firebase.MESSAGING_EVENT）。
  *
  * 只处理数据消息（data-only，键值对交给 App 自己转成应用内提示）；通知消息由 FCM 在后台直接展示，
  * 不在本卡范围内。token 轮换通过 [FcmEventBus.tokenChanges] 交给壳重新登记。
