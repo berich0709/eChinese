@@ -2099,6 +2099,22 @@ t(id="Z-3", ms="M18", title="去掉「我的」页演示专区（载入 3 周学
                "core/data/src/commonMain/kotlin/com/echinese/core/data/study/DemoSeed.kt", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
   accept=["截图：me_home", "./ci.sh 六项 0", "额外跑全量 ./ci.sh test 并贴退出码"], ui=True)
 
+
+t(id="AU-4", ms="M18", title="本机学习数据按账号分开；退出登录回欢迎页；新账号走首次流程", module=DATA, pkg="study", pre=["Z-3"], registry_edit=True,
+  goal="12-07 产品负责人：退出登录后回到欢迎（你好）页；游客期间的进度存在本机、归游客。现在本机只有一份学习数据，换账号或退出后都看到同一份——改成游客与每个账号各一份。",
+  ctx=[PDDOC,
+       "契约（只读）：core/model account/Account.kt 的 LocalOwner（GUEST、of(session)）",
+       "数据现状：学习数据全部经 StudyStore（core/data study/StudyStore.kt）：attempt 表（作答，也是上传队列）+ kv 表里 study.* 与 score:* 键（StudyStorage.kt：目标、课进度、熟悉、收藏、环节日志、定级、模考成绩、分数快照）；课时断点在 settings/DbResumeStore.kt；account/PersistentAccountRepository.kt 还有一个 goal 键。设置（语言、皮肤等）、会话、内容缓存是整机共用，不分账号",
+       "做法：① 迁移 core/data/src/commonMain/sqldelight/…/db/4.sqm：attempt 加列 owner TEXT NOT NULL DEFAULT 'guest' 并建索引；Attempt.sq 的查询都按 owner 过滤 ② DbStudyStore / MemoryStudyStore 构造时传 owner: () -> String，attempt 读写带 owner；kv 里的学习键对非游客加前缀 u/<owner>/（游客沿用现有不带前缀的键，老数据自然归游客）③ DbResumeStore 与 account 的 goal 键同样按 owner 区分 ④ AppGraph 用 LocalOwner.of(repos.account.session.value) 作为 owner；会话变化时调用 store 的 notifyChanged，让依赖 observe 的仓库和页面刷新（LocalStudyRepository / AttemptRecorder 若有内存缓存，owner 变了要作废）",
+       "退出登录：本地登出后清掉「首次欢迎已完成」标记（core/data settings/OnboardingStore.kt），App 回到欢迎页（shell App.kt 的 showWelcome 门）；退出确认文案改为「退出后回到欢迎页；这个账号的学习进度保留在本机，下次登录可以继续」（三语）",
+       "登录 / 开户（sign-up）后：如果这个账号在本机没有目标（study.goal），走首次流程（学习目的 → 考级设目标 → 定级可跳过 → 结果），否则直接进学习页",
+       "DemoSeed.kt（Z-3 遗留，只剩测试在用）：挪到测试夹具或删掉，测试改用直接写 StudyStore"],
+  reqs=["按上述实现；老数据升级后归游客，不丢",
+        "单测：A 账号作答后切到 B 账号看不到、切回 A 还在；游客数据不受账号影响；迁移后老作答归 guest；退出后显示欢迎页",
+        "额外跑全量 ./ci.sh build 与 ./ci.sh test 并贴退出码"],
+  extra_allow=["core/data/src/**", "shell/src/**", "feature/account/src/**", "feature/profile/src/**", "feature/learn/src/**", "feature/practice/src/**"],
+  accept=["./ci.sh 六项 0"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):

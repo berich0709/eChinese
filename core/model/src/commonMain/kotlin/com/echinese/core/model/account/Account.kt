@@ -71,3 +71,13 @@ data class UserSettings(
     /** 视频清晰度：sd / hd。 */
     val videoQuality: String = "sd",
 )
+
+/**
+ * 本机学习数据的归属（12-07 产品负责人：退出登录回到欢迎页；游客期间的进度留在本机、归游客）。
+ * 游客和每个账号在本机各有一份学习数据（作答、课进度、目标、收藏、错题、成绩、断点），互相看不到；
+ * 登录不会把游客进度并入账号，退出也不删账号的数据（下次登录同一账号接着学）。
+ */
+object LocalOwner {
+    const val GUEST = "guest"
+    fun of(session: Session?): String = if (session == null || session.guest) GUEST else session.userId
+}
