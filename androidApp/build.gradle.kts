@@ -1,5 +1,19 @@
 plugins { id("echinese.android.app") }
 
+// 推送通道（sop/23）：PUSH_PROVIDER=jpush（国内测试）| fcm（默认，印尼正式）。用产品变体 push，一个包只打一家 SDK，
+// 只启用选中的那个变体，所以 assembleDebug / assembleRelease 仍然只出一个包。通道代码与 manifest 分别在 src/fcm、src/jpush。
+val pushProvider: String = (rootProject.file("local.properties").takeIf { it.exists() }?.readLines()
+    ?.firstOrNull { it.trim().startsWith("PUSH_PROVIDER=") }?.substringAfter("=")?.trim()
+    ?: System.getenv("PUSH_PROVIDER") ?: "").ifBlank { "fcm" }
+android {
+    flavorDimensions += "push"
+    productFlavors {
+        create("fcm") { dimension = "push"; buildConfigField("String", "PUSH_PROVIDER", "\"fcm\"") }
+        create("jpush") { dimension = "push"; buildConfigField("String", "PUSH_PROVIDER", "\"jpush\"") }
+    }
+}
+androidComponents { beforeVariants { it.enable = it.flavorName == pushProvider } }
+
 dependencies {
     implementation(project(":shell"))
     // 本地数据库的 Android 驱动（数据库定义在 core:data）
@@ -10,7 +24,9 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)
     implementation(libs.googleid)
-    implementation(libs.firebase.messaging)
+    "fcmImplementation"(libs.firebase.messaging)
+    "jpushImplementation"(libs.jpush)
+    "jpushImplementation"(libs.jcore)
     implementation(libs.androidx.fragment)
     // 崩溃上报（BUGLY_APP_ID 为空时不初始化，只保留本地崩溃记录）
     implementation(libs.tencent.bugly)

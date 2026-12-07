@@ -98,10 +98,12 @@ interface Analytics {
 }
 
 /**
- * 推送（需求池 17）。Android 用 FCM：[token] 在没有配置 Firebase（BuildConfig 为空）时返回 null，
+ * 推送（需求池 17、sop/23）。通道可换：Android 正式用 FCM、国内测试用极光（构建时 PUSH_PROVIDER 二选一）。FCM：[token] 在没有配置 Firebase（BuildConfig 为空）时返回 null，
  * 上层据此不上报；[messages] 是前台收到的数据消息（键值对）；[requestPermission] 在 Android 13+ 弹通知权限。
  */
 interface PushService {
+    /** 推送通道（sop/23）："fcm"（印尼正式）/ "jpush"（国内测试）/ "none"。登记设备时一起上报，后端按它选发送适配器。 */
+    val provider: String get() = "none"
     suspend fun token(): String?
     val messages: Flow<Map<String, String>>
     /** token 轮换（FCM onNewToken）：有新 token 时发出，壳据此重新登记。默认不发。 */

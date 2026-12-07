@@ -42,6 +42,8 @@ interface AuthApi {
     suspend fun exchangeExternal(provider: String, idToken: String): Session
     /** PUT /me/push-token：登记本设备推送 token（[platform] = android / ios）；登出或 token 变化时重新登记。 */
     suspend fun registerPushToken(token: String, platform: String)
+    /** 同上，带推送通道（sop/23：fcm / jpush）。默认转给旧方法；接后端设备接口时改为 PUT /v1/me/devices。 */
+    suspend fun registerPushToken(token: String, platform: String, provider: String) = registerPushToken(token, platform)
 
     // ---- 邮箱账号（sop/22：后端 better-auth，/v1/auth/*、/v1/me/*）。失败一律抛 [AuthException]。----
 

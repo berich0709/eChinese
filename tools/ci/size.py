@@ -2,7 +2,7 @@
 import glob, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUDGET = 10 * 1024 * 1024
-apks = glob.glob(os.path.join(ROOT, "androidApp/build/outputs/apk/release/*.apk"))
+apks = glob.glob(os.path.join(ROOT, "androidApp/build/outputs/apk/**/release/*.apk"), recursive=True)
 if not apks:
     sys.exit("找不到 Release 包，请先 ./gradlew :androidApp:assembleRelease")
 size = os.path.getsize(apks[0])
