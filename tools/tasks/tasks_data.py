@@ -2115,6 +2115,25 @@ t(id="AU-4", ms="M18", title="本机学习数据按账号分开；退出登录�
   extra_allow=["core/data/src/**", "shell/src/**", "feature/account/src/**", "feature/profile/src/**", "feature/learn/src/**", "feature/practice/src/**"],
   accept=["./ci.sh 六项 0"])
 
+
+PUSH23 = ("推送方案：docs/sop/23-推送方案.md（必读）。国内测试用极光（JPush），印尼正式用 FCM；客户端只认 PushService，换通道只换实现。"
+          "已由 Claude 做好（只读）：core/platform api/Platform.kt 的 PushService.provider；core/data api/Api.kt 的 registerPushToken(token, platform, provider)；"
+          "androidApp/build.gradle.kts 的产品变体 push = fcm | jpush（只启用 PUSH_PROVIDER 选中的一个，默认 fcm；assembleDebug 仍只出一个包，路径 build/outputs/apk/<变体>/…）；"
+          "依赖：fcmImplementation firebase-messaging，jpushImplementation jpush 6.3.1 + jcore 5.6.0；manifest 占位符 JPUSH_PKGNAME / JPUSH_APPKEY / JPUSH_CHANNEL（AppKey 来自 local.properties 的 JPUSH_APPKEY）。不改构建脚本、不加依赖。")
+t(id="PU-1", ms="M18", title="推送通道可替换：FCM 实现挪进 fcm 变体，新增极光实现（jpush 变体）", module=APP, pkg="", pre=["AU-4"], registry_edit=True,
+  goal="按 sop/23 把客户端推送做成可替换：两个变体各有一个 createPushService()，壳只认 PushService；极光变体在国内真机能收到推送、点通知能跳到 route。",
+  ctx=[PUSH23,
+       "现状：androidApp/src/main/kotlin/com/echinese/app/platform/FcmPushService.kt、EchineseMessagingService.kt（引用 firebase）在 main；MainActivity.kt:85 直接 new FcmPushService；FCM 的 service 声明在 src/main/AndroidManifest.xml",
+       "① 挪：两个 FCM 文件挪到 androidApp/src/fcm/kotlin/com/echinese/app/push/，FCM service 声明挪到 androidApp/src/fcm/AndroidManifest.xml；FcmPushService.provider = \"fcm\"",
+       "② 新：androidApp/src/jpush/kotlin/com/echinese/app/push/：JPushService（PushService，provider = \"jpush\"）——token() = JPushInterface.getRegistrationID（为空时等 onRegister 回调）；tokenChanges 在注册成功 / 变化时发；messages：自定义消息（onMessage）的 extras 与通知的 extras 都转成 Map（type / title / body / route，与 shell parsePushMessage 一致）；requestPermission：Android 13+ POST_NOTIFICATIONS。接收器：继承 JPushMessageService 的类（以极光官方 Android 集成文档为准，注册在 androidApp/src/jpush/AndroidManifest.xml）；用户点通知 → 用 extras 里的 route 打开 MainActivity 并交给现有深链处理（shell links）",
+       "③ 合规初始化：极光要求用户同意隐私政策后才开始采集——App 里调用 JCollectionAuth.setAuth(context, true) 再 JPushInterface.init；本卡先在应用启动时调用（测试包），并在代码注释标明上线前要接隐私同意弹窗；debug 包 setDebugMode(true)",
+       "④ 两个变体各提供 fun createPushService(activity: ComponentActivity): PushService（同包同名），MainActivity 改为调用它；AppGraph 登记设备时调 registerPushToken(token, platform, push.provider)",
+       "⑤ 未配置 JPUSH_APPKEY（为空）时 JPushService.token() 返回 null、不 init（与 FCM 没参数时的行为一致）",
+       "⑥ 构建两个变体都要过：在工作区先默认（fcm）跑六项，再用 PUSH_PROVIDER=jpush 环境变量跑 ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease（工作区没有 local.properties，环境变量生效）"],
+  reqs=["①–⑥", "单测：极光消息 extras → Map 的转换；未配置 AppKey 时 token 为 null"],
+  extra_allow=["androidApp/src/main/**", "androidApp/src/fcm/**", "androidApp/src/jpush/**", "androidApp/src/test/**", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonTest/**"],
+  accept=["./ci.sh 六项 0", "PUSH_PROVIDER=jpush 时 assembleDebug 与 assembleRelease 也通过（贴退出码）"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
