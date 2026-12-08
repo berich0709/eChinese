@@ -12,5 +12,12 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- 通知栏小图标（PU-2）：FCM 的 notification 消息由系统展示，默认小图标取这里；
+             不配置会退回应用图标（本 App 没有声明应用图标，小图标会显示异常）。
+             资源是 fcm 变体的 src/fcm/res/drawable/ic_notification.xml（纯白透明底）。 -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
     </application>
 </manifest>

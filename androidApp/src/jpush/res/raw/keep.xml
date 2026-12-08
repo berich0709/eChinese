@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Release 包开启资源压缩（isShrinkResources = true）。极光 SDK 是按资源名
+    "jpush_notification_icon" 动态查找图标的，静态分析看不到引用；不登记的话 release 包会把图标裁掉，
+    通知又会退回「build small icon failed」。这里显式保留（res/raw/keep.xml 是 AGP 的保留清单约定位置）。
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/jpush_notification_icon" />

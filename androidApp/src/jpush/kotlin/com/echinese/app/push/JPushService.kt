@@ -51,6 +51,8 @@ class JPushService internal constructor(
         try {
             val current = registrationId()
             if (!current.isNullOrBlank()) {
+                // PU-2 ③：调试包拿到 registrationId 时打一行（release 不打印），便于定向推送。
+                logPush("jpush registrationId=$current")
                 current
             } else {
                 // 极光在另一条线程回调 onRegister：等它通过 JPushEvents 送回来。

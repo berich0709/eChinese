@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    极光通知栏小图标（sop/23，PU-2）。JPush SDK 按资源名 jpush_notification_icon 在 drawable 里查找
+    （见 SDK 的 ResourceHelper），文件名不能改；找不到时回退应用图标，而本 App 没有声明应用图标，
+    所以会报 "build small icon failed" 并放弃展示通知。
+
+    Android 5.0+ 的通知小图标由系统按 alpha 通道染色：这里用纯白、透明底的「打开的书」剪影，
+    不要加背景、阴影或渐变。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 左页 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11.4,5.8C9,4.4 5.9,4.2 3,5.2L3,18.2C5.9,17.2 9,17.4 11.4,18.8Z" />
+    <!-- 右页 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12.6,5.8C15,4.4 18.1,4.2 21,5.2L21,18.2C18.1,17.2 15,17.4 12.6,18.8Z" />
+</vector>
