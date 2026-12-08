@@ -2134,6 +2134,19 @@ t(id="PU-1", ms="M18", title="推送通道可替换：FCM 实现挪进 fcm 变�
   extra_allow=["androidApp/src/main/**", "androidApp/src/fcm/**", "androidApp/src/jpush/**", "androidApp/src/test/**", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt", "shell/src/commonTest/**"],
   accept=["./ci.sh 六项 0", "PUSH_PROVIDER=jpush 时 assembleDebug 与 assembleRelease 也通过（贴退出码）"])
 
+
+t(id="PU-2", ms="M18", title="极光推送真机修复：通知小图标、前台提示、调试日志输出设备 ID", module=APP, pkg="", pre=["PU-1"],
+  goal="12-08 真机联调：极光两条推送都到达手机，但极光日志报「build small icon failed, will not notify this notification」，通知栏没有显示；App 前台时也没看到提示。修好这两处，并让调试包打印设备 ID 便于定向测试。",
+  ctx=[PUSH23,
+       "证据（OPPO 真机 logcat，08:15:01 与 08:17:13 各一条，对应两次广播）：W/JIGUANG-JPush [NotificationHelper-pushcore] build small icon failed,will not notify this notification",
+       "① 通知小图标：按极光官方 Android 集成文档的约定提供通知小图标资源（单色、透明底的白色图形；用一本打开的书或「中」字剪影，矢量 drawable 即可），放在 androidApp/src/jpush/res/ 下；如文档另有图标或通知渠道的要求一并满足。FCM 变体同样需要通知小图标（firebase 的 default_notification_icon meta-data），放 androidApp/src/fcm/ 下",
+       "② 前台提示：App 在前台收到通知或自定义消息时，EchineseJPushMessageReceiver（PU-1 写的）应把 extras 转成统一 Map 交给 JPushService.messages，shell 现有逻辑会弹前台提示；本次真机没看到任何 EchineseJPush 日志，先确认回调是否被调用（onNotifyMessageArrived / onMessage）并修通",
+       "③ 调试日志：debug 包在拿到 registrationId 时打一行 Log.i(\"EchinesePush\", \"jpush registrationId=...\")（release 不打）",
+       "④ 单测覆盖 ② 的 extras 转换；构建两个变体（默认 fcm 跑六项，PUSH_PROVIDER=jpush 跑 assembleDebug / assembleRelease）"],
+  reqs=["①–④"],
+  extra_allow=["androidApp/src/main/**", "androidApp/src/fcm/**", "androidApp/src/jpush/**", "androidApp/src/test/**"],
+  accept=["./ci.sh 六项 0", "PUSH_PROVIDER=jpush 时 assembleDebug 与 assembleRelease 也通过（贴退出码）"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
