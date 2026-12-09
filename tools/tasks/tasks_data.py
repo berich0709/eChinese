@@ -2147,6 +2147,57 @@ t(id="PU-2", ms="M18", title="极光推送真机修复：通知小图标、前�
   extra_allow=["androidApp/src/main/**", "androidApp/src/fcm/**", "androidApp/src/jpush/**", "androidApp/src/test/**"],
   accept=["./ci.sh 六项 0", "PUSH_PROVIDER=jpush 时 assembleDebug 与 assembleRelease 也通过（贴退出码）"])
 
+
+LEARN24 = ("方案：docs/sop/24-拉取后端内容方案.md（必读第 2、3 节）。后端 ~/code/learn 只读、不改；本地演示内容与 MockContentApi 不改。"
+           "所有课走同一条管道：选课（级别 × 目的 → courseId）→ 拉课程包 → 转成现有题型插件的步骤 → 现有课时播放器播放 → 上报。题型插件、判分规则、课时页面不重写。"
+           "契约已由 Claude 加好（只读）：core/data api/Api.kt 的 LearnContentApi / LearnProgressApi；core/model learn/LearnBackend.kt（LearnCatalogCourse / LearnEvent / LearnEventType / LearnEventResult / LearnLessonProgress）；"
+           "core/model config/AppConfig.kt 的 courseSlots 与 CourseSlots（key / parse）；Repositories.courseForLevel 已改为不退回别的目的；BuildConfig 新键 COURSE_SLOTS（local.properties，例：1/exam=cr_a,2/exam=cr_b）。"
+           "后端接口细节以后端代码为准：~/code/learn/apps/api/openapi.json、packages/edu/model/src/document.ts（课程文档）、packages/edu/specs/src/specs/*.ts（组件 payload 与判分）、packages/modules/teaching/server/src/delivery/routes.ts、packages/modules/learning/contracts/src/learning.ts。"
+           "真实数据样例（预发服务器 2026-12-09 拉取）：core/data/src/jvmTest/resources/learn/（catalog.json、pack-*-manifest/entry/knowledge.json，两门课，覆盖 text / image / entry-card / choice(single/multiple/binary) / match / order / cloze / input）。")
+t(id="CT-1", ms="M19", title="后端内容管道：拉取、缓存、选课表、课程结构转换、讲解与选择题适配", module=DATA, pkg="", pre=[],
+  goal="配置了服务器地址时，学习页按「HSK 级别 × 学习目的」查选课表拿到后端课程，能打开课程大纲并播放其中的讲解卡、字词卡和选择题（单选 / 多选 / 判断）；其他组件本卡先走现有降级。",
+  ctx=[LEARN24,
+       "① HTTP：在 core/data/net 新增 LearnContentApi 实现（复用 apiClient(config, defaultApiEngine()) 的写法与工厂风格，如 createLearnContentApi(config)）；catalog 翻完 cursor；entry 校验 sha256 = manifest.entryHash，不一致抛异常；mediaUrl 拼 {baseUrl}/v1/delivery/packs/{packId}/versions/{v}/media/{assetId}",
+       "② 后端课程文档解析模型放 core/data 内部（新包 com.echinese.core.data.learn，internal）：CourseDocument → outline（Unit 可选：没有单元的课按顺序归成一个单元）→ Lesson → Section → Card / Question / Group → ComponentInstance{id,type,version,payload: JsonObject}。未知字段忽略（ignoreUnknownKeys）",
+       "③ 课程来源：新类 LearnCourseContent（实现现有 ContentApi，内部用 LearnContentApi）。courses()：读选课表 courseSlots（AppConfig 远程值与 BuildConfig COURSE_SLOTS 合并，本地值优先，便于测试包挂课），每个格子产出一个 CourseSummary(id=courseId, level, track=目的, title=后端标题)；同一 courseId 可出现在多个格子。course(courseId)→CourseOutline；lesson(lessonId)→CourseLesson；items(ids)。levels / points / papers / paper / questionTypes / packageManifest 后端没有：委托给构造时传入的另一个 ContentApi（壳传现有 MockContentApi，考纲 / 试卷继续用本地数据）",
+       "④ 版本：后端 contentVersion 是 semver；转 Int 用 major*1_000_000 + minor*1_000 + patch，给 CourseOutline / CourseLesson / Item 的 version。缓存：课程包按「packId@contentVersion」不可变，存 content_blob（新 kind，如 learn_entry / learn_manifest / learn_knowledge）；启动后首次用到时查 catalogCourse 比较 contentHash，变了才重拉；没网用缓存；没缓存抛异常（现有仓库会显示错误态）",
+       "⑤ 结构转换：课程 / 单元 / 课 / 环节的标题、顺序全部照后端；SectionOutline.kind / LessonSection.kind 用后端环节 id（se_…），summary 用环节标题（没有标题时用「第 N 部分」三语）。lessonId→courseId 索引：lesson(lessonId) 找不到时加载选课表里所有课再查",
+       "⑥ 步骤展开（与后端网页端一致，docs/modules/learning/learning-engine.md）：讲解卡 = 一步；题 = 一步；题组 = 每道题一步，共享材料放进每道题的题干。Item.id = 后端 cd_ / q_ id；primaryPointId = lessonId（后端没有考点）；instruction 取 stem.instruction.text（instruction.key 形式的标准指令在本卡新增一张 key→三语文案表，key 清单见 ~/code/learn 的 player-helpers.ts / i18n）；explanation、hints 照搬",
+       "⑦ 组件适配器（插件化）：新接口 internal interface LearnComponentAdapter { val type: String; val maxVersion: Int; fun toItem(...): Item? } + 注册表 LearnComponentAdapters（一种组件一个适配器，只允许新增行）。本卡实现：text / image / audio（讲解卡 → 现有 explain 卡类插件，媒体 URL 用 mediaUrl）、entry-card（→ word_card，数据取 knowledge.json 对应条目）、choice（single→single_choice，multiple→multi_choice，binary→true_false；正确答案写成现有 scoring：exact / set；optionsLanguage=translatable 时按界面语言取）。payload 形状照抄 core/data/mock/content/lessons/*.json 里同类型题的写法。不认识或版本过高的组件 → 返回 null，按现有降级只跳过这一步",
+       "⑧ 接线：shell AppGraph 在 ApiConfig.baseUrl 非空时用 LearnCourseContent(createLearnContentApi(config), fallback = MockContentApi()) 作为 content；为空时保持现状。androidApp 把 BuildConfig.COURSE_SLOTS 传进去（照 API_BASE_URL 的传法）",
+       "⑨ 学习页：环节 kind 不再是固定五种，StudyHomeModel 里「整课完成时把环节全部标成完成」改用本课实际的环节列表；空格子（courseForLevel 返回 null）时学习页给出「这门课正在制作中」的空状态（三语文案，不崩溃）",
+       "⑩ 单测（jvmTest，用 resources/learn 下的真实样例，MockEngine 回放）：两门课解析与转换；每种已适配组件的 payload 与 scoring；未知组件降级；hash 不一致报错；选课表解析与格子查找；缓存命中不重复请求"],
+  reqs=["①–⑩"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/net/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**", "androidApp/src/main/**", "feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**"],
+  accept=["./ci.sh 六项 0", "单测覆盖⑩各项"])
+
+t(id="CT-2", ms="M19", title="后端内容管道：配对、排序、填空、输入题适配，填空补打字作答与文本归一化", module=DATA, pkg="", pre=["CT-1"],
+  goal="后端课程里的 match / order / cloze / input 都能用现有题型插件播放，判出的对错与后端网页端一致。",
+  ctx=[LEARN24,
+       "在 CT-1 的 LearnComponentAdapters 注册表里新增：match → match（pairs 写成现有 match 的判分）；order → reorder（correctOrder → order 规则）；cloze → fill_blank（{{blankId}} 拆成句子与空槽；select 空 → 候选词；input 空 → 打字作答）；input → fill_blank 的单空打字形态",
+       "现有 fill_blank 只能点选候选词：给 fill_blank 插件增加「打字作答」空（payload 里空槽声明 input:true；UI 是一个文本输入框；作答仍编码为 {\"blanks\": [...]}，打字空存文本），不影响现有候选词形态（现有演示题回归不变）",
+       "判分：per_blank（及 exact）增加文本归一化参数 normalization：trim / trim-lower / trim-lower-stripPunct / collapse-space，并支持每空多个可接受答案（acceptedAnswers）；实现逐条对照 ~/code/learn/packages/edu/specs/src/common.ts 的归一化与 cloze.ts / input.ts / match.ts / order.ts 的 evaluate（含 partialCredit：none / proportional / position）",
+       "对照测试：从后端 specs 的单测里摘出样例（输入 + 期望 outcome / score），写成本仓库的单测，App 判分结果必须一致；另用 resources/learn 真实样例跑一遍转换"],
+  reqs=["四个适配器", "fill_blank 打字形态", "判分归一化与部分得分", "对照测试"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/jvmTest/**", "core/data/src/commonTest/**",
+               "interactions/objective/src/commonMain/kotlin/com/echinese/interactions/objective/fillblank/**", "interactions/objective/src/commonTest/**",
+               "engine/scoring/src/commonMain/kotlin/com/echinese/engine/scoring/rules/**", "engine/scoring/src/commonTest/**"],
+  accept=["./ci.sh 六项 0", "对照测试列出样例数量与全部通过"])
+
+t(id="CT-3", ms="M19", title="后端内容管道：学习记录上报与课级进度", module=DATA, pkg="", pre=["CT-2"],
+  goal="登录账号学后端的课时，开始课、每题作答、完成课会上报到后端；换手机登录后课程表能显示哪些课学过。",
+  ctx=[LEARN24,
+       "① HTTP：core/data/net 新增 LearnProgressApi 实现：会话 Cookie 与 Origin 的带法完全照 HttpAuthApi（从当前会话取 Cookie；没有登录时抛异常）；409 / 422 解析 problem+json 的 errors[].eventId 放进 rejected；401、网络错误抛异常",
+       "② 事件来源：AttemptRecorder 收到的引擎事件里，只处理后端课程（courseId 来自选课表 / LearnCourseContent 的索引，id 以 cr_ 开头）。课开始 → lesson_started；每题判分（Q-… 题，后端 q_ id）→ activity_answered（outcome：满分 correct、0 分 incorrect、其余 partial）；课完成 → lesson_completed。讲解卡、字词卡不上报。contentVersion 用这节课所用课程包的版本（semver 原文）；occurredAt 用 UTC ISO（带 Z）；eventId 用随机 UUID",
+       "③ 队列：事件先落本地（新表或现有 attempt 表的 synced 机制，按 LocalOwner 隔离；游客不入队）。上传时机：登录后、App 回到前台、每节课结束；一批 ≤ 100；accepted + duplicates 删除；rejected 丢弃；异常保留下次重试；队列上限 2000 条，超出丢最旧",
+       "④ 进度：登录后（及切换账号后）对选课表里的每门课调 progress(courseId)，把 completedAt 合并进本地课程进度（只补「已完成」，不覆盖本地更新的记录），课程表显示正确",
+       "⑤ 单测：MockEngine 回放 200 / 409 / 422 / 401；事件映射（三类事件、只报后端课、游客不报）；队列重试与丢弃；进度合并"],
+  reqs=["①–⑤"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/net/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/study/**",
+               "core/data/src/commonMain/sqldelight/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**"],
+  accept=["./ci.sh 六项 0"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
