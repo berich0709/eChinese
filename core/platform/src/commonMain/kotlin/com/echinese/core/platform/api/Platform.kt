@@ -155,6 +155,22 @@ interface Links {
 object NoopLinks : Links
 
 /** 一个应用里所有平台服务的集合，由 androidApp / iosApp 提供实现，shell 组装时注入。 */
+/**
+ * 媒体离线（docs/sop/24 第 3.5 节）：把课程里的图片 / 音频提前下载到本机缓存，之后播放器和图片组件优先用缓存，没网也能学。
+ * [prefetch] 只下载还没缓存的地址，返回本次成功缓存的个数；失败的跳过不抛异常。[wifiOnly] 为 true 时不在移动网络下载。
+ */
+interface MediaCache {
+    suspend fun prefetch(urls: List<String>, wifiOnly: Boolean = false): Int
+    /** 已缓存的个数（设置页「已下载」显示用）。 */
+    suspend fun cachedCount(urls: List<String>): Int = 0
+    /** 清空媒体缓存（设置页「存储」）。 */
+    suspend fun clear() {}
+}
+
+object NoopMediaCache : MediaCache {
+    override suspend fun prefetch(urls: List<String>, wifiOnly: Boolean): Int = 0
+}
+
 data class PlatformServices(
     val audio: AudioPlayer,
     val recorder: Recorder,
@@ -170,4 +186,5 @@ data class PlatformServices(
     val share: ShareService = NoopShare,
     val links: Links = NoopLinks,
     val social: SocialSignIn = NoopSocialSignIn,
+    val media: MediaCache = NoopMediaCache,
 )
