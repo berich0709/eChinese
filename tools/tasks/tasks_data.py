@@ -2227,6 +2227,18 @@ t(id="CT-4", ms="M19", title="后端课程离线：图片 / 音频提前下载�
                "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**", "feature/profile/src/commonMain/**", "feature/profile/src/commonTest/**"],
   accept=["./ci.sh 六项 0"])
 
+
+t(id="CT-5", ms="M19", title="修复真机闪退：填空占位正则 \{\{…}} 在安卓上非法，改成不用正则的解析", module=DATA, pkg="", pre=["CT-3"],
+  goal="OPPO 真机（Android，ICU 正则）打开「我的」页崩溃：java.lang.ExceptionInInitializerError ← java.util.regex.PatternSyntaxException: Syntax error in regexp pattern near index 13，模式 \{\{([^{}]+)}}。桌面 JVM 的 java.util.regex 允许未配对的 }，安卓的 ICU 不允许，所以单测全过、真机必崩。",
+  ctx=["证据（真机 logcat 2026-12-10 00:13）：LearnComponentAdapters.<clinit>(LearnComponentAdapter.kt:64) ← needsKnowledge ← indexAllItems ← items ← StudyContentLoader.qtypeIndex ← LocalStudyRepository.weeklyPlan ← MeModel.load。Caused by: PatternSyntaxException \{\{([^{}]+)}} near index 13",
+       "① core/data/src/commonMain/kotlin/com/echinese/core/data/learn/LearnClozeAdapter.kt:31 的 Regex(\"\\\\{\\\\{([^{}]+)}}\") 改成**不用正则**的解析：按 \"{{\" 与 \"}}\" 切分题干，取出空位 id 与顺序；未闭合的 \"{{\" 当普通文字；不引入任何 Regex / Pattern",
+       "② 单测：用 core/data/src/jvmTest/resources/learn 里的真实 cloze 题干解析，断言空位 id 顺序与数量；再补『未闭合占位』『嵌套大括号』『空题干』三个边界用例，断言不抛异常",
+       "③ 全仓检查（只报告，不改其它模块）：grep -rn \"toRegex()\\|Regex(\" 看有没有别的正则可能在 ICU 上非法（未配对的 }、\{、\} 之类）；有就写进报告，不自己改",
+       "④ 六项门禁 + PUSH_PROVIDER=jpush / fcm 两个变体 assembleDebug 都要过"],
+  reqs=["①–④"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0", "报告里列出③的检查结果"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
