@@ -41,15 +41,15 @@ object FillBlankPlugin : StepPlugin<FillBlankPayload, FillBlankResponse> {
         )
 
     /**
-     * 标准答案（每个空的候选词 id）转文字：按空序号填回句子，返回整句；
+     * 标准答案转文字：点选空按候选词 id 换成词，打字空直接用可接受文本，按空序号填回句子后返回整句；
      * 拼不出句子时退回各空答案「、」连接。缺字段、类型不对或候选词找不到时返回 null。
      */
     override fun answerText(payload: FillBlankPayload, expected: JsonElement): String? {
         val raw = expected as? JsonArray ?: return null
         val byId = payload.candidates.associateBy { it.id }
         val answers = List(payload.blankCount) { index ->
-            val id = raw.getOrNull(index)?.firstAcceptedText() ?: return null
-            byId[id]?.text ?: return null
+            val answer = raw.getOrNull(index)?.firstAcceptedText() ?: return null
+            if (payload.isInput(index)) answer else byId[answer]?.text ?: return null
         }
         val fallback = answers.takeIf { it.isNotEmpty() }?.joinToString("、") ?: return null
         var filled = 0

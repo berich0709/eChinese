@@ -46,9 +46,9 @@ private val BlankHeight = 56.dp
 private val BlankMinWidth = 62.dp
 
 /**
- * 选词填空的界面：带空槽的句子卡片 + 候选词区。
- * 未填完的作答保存在插件本地状态 [draft] 里；全部填满才通过 [StepHost.onResponse] 上报，
- * 检查后只读显示引擎回来的 [StepUiState.response]。
+ * 选词 / 打字填空的界面：带空槽的句子卡片 + 打字输入框 + 候选词区。
+ * 点选空从候选区取词，打字空在句子下方输入；未填完的作答保存在插件本地状态 [draft] 里，
+ * 全部填满才通过 [StepHost.onResponse] 上报，检查后只读显示引擎回来的 [StepUiState.response]。
  */
 @Composable
 internal fun FillBlankContent(
@@ -66,68 +66,107 @@ internal fun FillBlankContent(
     val accepted = remember(state.result, showResult) {
         if (showResult) FillBlankLogic.acceptedAnswers(state.result) else emptyList()
     }
-    // 当前选中的空：默认第一道空；填完自动跳到下一个空。每题换 payload，不会串题。
+    val results = remember(state.result, showResult) {
+        if (showResult) FillBlankLogic.blankResults(state.result) else emptyList()
+    }
+    val marks = remember(blanks, accepted, results, showResult) {
+        if (showResult) {
+            blanks.indices.map { index ->
+                FillBlankLogic.mark(
+                    answer = blanks.getOrNull(index),
+                    accepted = accepted.getOrNull(index).orEmpty(),
+                    correct = results.getOrNull(index),
+                )
+            }
+        } else {
+            emptyList()
+        }
+    }
+    // 当前选中的空：默认第一道点选空；填完自动跳到下一个空。每题换 payload，不会串题。
     var selected by remember(payload) {
         mutableStateOf(FillBlankLogic.firstEmptyIndex(payload, shownResponse))
     }
     val placeLabel = str("fillblank.place")
     val selectLabel = str("fillblank.select")
     val removeLabel = str("fillblank.remove")
+    // 只有打字空时句子没有可展示的内容（input 组件的单空形态）：直接显示输入框。
+    val showSentence = payload.sentence.any { it is FillSentenceChar || (it is FillSentenceBlank && !it.input) }
+    val hasTyping = payload.inputBlankIndices.isNotEmpty()
+    val hasCandidates = payload.candidates.isNotEmpty()
 
     Column(Modifier.fillMaxWidth()) {
-        ECard(
-            modifier = Modifier.fillMaxWidth(),
-            raised = true,
-            radius = t.radii.xxl,
-            padding = PaddingValues(horizontal = t.spacing.sm, vertical = t.spacing.lg),
-        ) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                SentenceRow(
-                    payload = payload,
-                    blanks = blanks,
-                    selected = selected.takeIf { answering && payload.blankCount > 1 },
-                    accepted = accepted,
-                    showResult = showResult,
-                    answering = answering,
-                    pinyinDisplay = host.pinyinDisplay,
-                    selectLabel = selectLabel,
-                    removeLabel = removeLabel,
-                    onBlankClick = { index ->
-                        if (answering) {
-                            selected = index
-                            if (blanks.getOrNull(index) != null) {
-                                val next = FillBlankLogic.clear(draft, payload, index)
-                                if (next != null) {
-                                    draft = next
-                                    // 取回一个词后一定不完整（之前完整时少了一个空）。
-                                    host.onResponse(null)
+        if (showSentence) {
+            ECard(
+                modifier = Modifier.fillMaxWidth(),
+                raised = true,
+                radius = t.radii.xxl,
+                padding = PaddingValues(horizontal = t.spacing.sm, vertical = t.spacing.lg),
+            ) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    SentenceRow(
+                        payload = payload,
+                        blanks = blanks,
+                        selected = selected.takeIf { answering && payload.selectBlankCount > 1 },
+                        marks = marks,
+                        answering = answering,
+                        pinyinDisplay = host.pinyinDisplay,
+                        selectLabel = selectLabel,
+                        removeLabel = removeLabel,
+                        onBlankClick = { index ->
+                            if (answering) {
+                                selected = index
+                                if (blanks.getOrNull(index) != null) {
+                                    val next = FillBlankLogic.clear(draft, payload, index)
+                                    if (next != null) {
+                                        draft = next
+                                        // 取回一个词后一定不完整（之前完整时少了一个空）。
+                                        host.onResponse(null)
+                                    }
                                 }
                             }
-                        }
-                    },
-                )
-                TranslationLine(payload.translation, host.explainLang)
+                        },
+                    )
+                    TranslationLine(payload.translation, host.explainLang)
+                }
             }
+            if (hasTyping || hasCandidates) Spacer(Modifier.height(t.spacing.xxl))
         }
-        Spacer(Modifier.height(t.spacing.xxl))
-        CandidateBank(
-            candidates = FillBlankLogic.available(payload, shownResponse),
-            enabled = answering,
-            placeLabel = placeLabel,
-            onClick = { candidate ->
-                if (answering) {
-                    val index = selected ?: FillBlankLogic.firstEmptyIndex(payload, draft)
-                    if (index != null) {
-                        val next = FillBlankLogic.fill(draft, payload, index, candidate.id)
-                        if (next != null) {
-                            draft = next
-                            host.onResponse(FillBlankLogic.completeResponse(payload, next))
-                            selected = FillBlankLogic.nextEmptyIndex(payload, next, index)
+        if (hasTyping) {
+            FillBlankTypingFields(
+                payload = payload,
+                blanks = blanks,
+                answering = answering,
+                marks = marks,
+                onChange = { index, text ->
+                    val next = FillBlankLogic.setText(draft, payload, index, text)
+                    if (next != null) {
+                        draft = next
+                        host.onResponse(FillBlankLogic.completeResponse(payload, next))
+                    }
+                },
+            )
+            if (hasCandidates) Spacer(Modifier.height(t.spacing.xxl))
+        }
+        if (hasCandidates) {
+            FillBlankCandidateBank(
+                candidates = FillBlankLogic.available(payload, shownResponse),
+                enabled = answering,
+                placeLabel = placeLabel,
+                onClick = { candidate ->
+                    if (answering) {
+                        val index = selected ?: FillBlankLogic.firstEmptyIndex(payload, draft)
+                        if (index != null) {
+                            val next = FillBlankLogic.fill(draft, payload, index, candidate.id)
+                            if (next != null) {
+                                draft = next
+                                host.onResponse(FillBlankLogic.completeResponse(payload, next))
+                                selected = FillBlankLogic.nextEmptyIndex(payload, next, index)
+                            }
                         }
                     }
-                }
-            },
-        )
+                },
+            )
+        }
     }
 }
 
@@ -138,8 +177,7 @@ private fun SentenceRow(
     payload: FillBlankPayload,
     blanks: List<String?>,
     selected: Int?,
-    accepted: List<Set<String>>,
-    showResult: Boolean,
+    marks: List<FillMark>,
     answering: Boolean,
     pinyinDisplay: String,
     selectLabel: String,
@@ -157,20 +195,18 @@ private fun SentenceRow(
             when (part) {
                 is FillSentenceChar -> SentenceChar(part, pinyinDisplay)
                 is FillSentenceBlank -> {
-                    val candidate = blanks.getOrNull(part.index)?.let(byId::get)
-                    val mark = if (showResult) {
-                        FillBlankLogic.mark(
-                            blanks.getOrNull(part.index),
-                            accepted.getOrNull(part.index).orEmpty(),
-                        )
+                    val text = blanks.getOrNull(part.index)
+                    // 打字空把学习者输入的文字当成一个小卡片显示；点选空显示候选词。
+                    val candidate = if (part.input) {
+                        text?.let { FillCandidate(id = "", text = it) }
                     } else {
-                        FillMark.None
+                        text?.let(byId::get)
                     }
                     BlankCell(
                         candidate = candidate,
-                        mark = mark,
-                        selected = selected == part.index,
-                        enabled = answering,
+                        mark = marks.getOrNull(part.index) ?: FillMark.None,
+                        selected = !part.input && selected == part.index,
+                        enabled = answering && !part.input,
                         selectLabel = selectLabel,
                         removeLabel = removeLabel,
                         onClick = { onBlankClick(part.index) },
@@ -211,7 +247,8 @@ private fun SentenceChar(char: FillSentenceChar, pinyinDisplay: String) {
 }
 
 /**
- * 一个空：空着时虚线，填入后显示候选词小卡片（原型 .blank .wchip），点一下取回。
+ * 一个空：空着时虚线，填入后显示候选词小卡片（原型 .blank .wchip）。
+ * 点选空点一下取回；打字空只在下方输入框编辑，这里只做展示。
  * 检查后按 per_blank 的标准答案把空线和小卡片换成对错色。
  */
 @Composable
@@ -308,65 +345,6 @@ private fun SlotChip(candidate: FillCandidate, mark: FillMark) {
             EText(candidate.text, style = TextStyles.HanziS, color = content, maxLines = 1)
             candidate.pinyin?.let {
                 EText(it, style = TextStyles.Micro, color = c.muted, maxLines = 1)
-            }
-        }
-    }
-}
-
-/** 候选词区（原型 .fchips）：已填进空里的词从这里移走，取回后回到这里。 */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun CandidateBank(
-    candidates: List<FillCandidate>,
-    enabled: Boolean,
-    placeLabel: String,
-    onClick: (FillCandidate) -> Unit,
-) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        candidates.forEach { candidate ->
-            CandidateChip(candidate, enabled, placeLabel) { onClick(candidate) }
-        }
-    }
-}
-
-/** 候选词卡片（原型 .wchip）：白底、2dp 描边、3dp 底边，汉字 + 拼音两行。 */
-@Composable
-private fun CandidateChip(
-    candidate: FillCandidate,
-    enabled: Boolean,
-    placeLabel: String,
-    onClick: () -> Unit,
-) {
-    val t = LocalTokens.current
-    val radius = t.radii.md
-    val shape = RoundedCornerShape(radius)
-    Box(
-        Modifier
-            .padding(bottom = 3.dp)
-            .drawBehind {
-                drawRoundRect(
-                    color = t.colors.line,
-                    topLeft = Offset(0f, 3.dp.toPx()),
-                    size = size,
-                    cornerRadius = CornerRadius(radius.toPx()),
-                )
-            }
-            .clip(shape)
-            .background(t.colors.card, shape)
-            .border(2.dp, t.colors.line, shape)
-            .clickable(enabled = enabled, onClickLabel = placeLabel, onClick = onClick)
-            .widthIn(min = 54.dp)
-            .padding(horizontal = 14.dp, vertical = 5.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            EText(candidate.text, style = TextStyles.HanziS, maxLines = 1)
-            candidate.pinyin?.let {
-                EText(it, style = TextStyles.Micro, color = t.colors.muted, maxLines = 1)
             }
         }
     }

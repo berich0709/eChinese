@@ -49,6 +49,9 @@ internal class LearnAdapterContext(
 
 internal object LearnComponentAdapters {
 
+    /** 后端 textNormalizationSchema 的四种取值（input / cloze 空位的 normalization）。 */
+    val textNormalizations: Set<String> = setOf("trim", "trim-lower", "trim-lower-stripPunct", "collapse-space")
+
     /** 注册表：一种组件一行；新增适配器只往这里加。 */
     private val all: List<LearnComponentAdapter> = listOf(
         LearnTextAdapter,
@@ -56,6 +59,10 @@ internal object LearnComponentAdapters {
         LearnAudioAdapter,
         LearnEntryCardAdapter,
         LearnChoiceAdapter,
+        LearnMatchAdapter,
+        LearnOrderAdapter,
+        LearnClozeAdapter,
+        LearnInputAdapter,
     )
 
     fun find(type: String, version: Int): LearnComponentAdapter? =
@@ -131,3 +138,10 @@ internal fun optionText(option: JsonObject, optionsLanguage: String, lang: LangC
         "translatable" -> localized(option["text"])?.get(lang)?.trim()?.takeIf { it.isNotEmpty() }
         else -> option.string("text")
     }
+
+/**
+ * 配对项 / 排序词块 / 填空候选的展示文字（后端 ContentItem 的 text + imageAlt）。
+ * 只有图片的项没有 text，退回图片替代说明 imageAlt（源语言字符串）；两者都没有时调用方跳过这一步。
+ */
+internal fun contentItemText(item: JsonObject, optionsLanguage: String, lang: LangCode): String? =
+    optionText(item, optionsLanguage, lang) ?: item.string("imageAlt")

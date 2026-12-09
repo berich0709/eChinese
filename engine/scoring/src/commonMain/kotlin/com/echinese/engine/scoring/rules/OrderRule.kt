@@ -13,15 +13,18 @@ import kotlinx.serialization.json.JsonPrimitive
  * 规则参数：
  * - answers：多个可接受的顺序，例如 [["t2","t5","t6"],["t5","t2","t6"]]。
  *   内层每个数组是一种完整的可接受顺序；作答命中任意一种即得满分。
+ * - partialCredit：可选。position（按位置给分：位置正确数 / 槽位数，与后端 order 组件的默认规则一致）
+ *   或 none（默认：完全命中某一种可接受顺序才给分，保持既有判分不变）。
+ *   多种可接受顺序时，position 以第一种为参考顺序（后端只有一个 correctOrder）。
  * - ignore_punctuation：可选，默认 false。为 true 时从每个元素中删掉标点字符，
  *   删除后为空的元素（例如单独的「。」）直接丢弃。
  * - ignore_whitespace：可选，默认 false。为 true 时从每个元素中删掉空白字符，
  *   删除后为空的元素（例如单独的空格）直接丢弃。
  *
  * 作答结果：{"order": [...]}，元素与 answers 内层同构（组句是 token id，部首组字是部件 id）。
- * 顺序敏感、重复项敏感：规范化后的列表完全相等才算命中，不做部分给分。
+ * 顺序敏感、重复项敏感：全部命中才算对；position 模式按逐位置命中数给分。
  * 参数缺失、answers 为空或规范化后某种顺序为空时返回 Ungraded；
- * 作答缺失或不是数组时得 0 分。
+ * 作答缺失或不是数组时得 0 分。重复项、超过槽位数（与后端一致）得 0 分。
  */
 object OrderRule : ScoringRule {
     override val type = "order"
@@ -34,8 +37,20 @@ object OrderRule : ScoringRule {
         val accepted = acceptedOrders(spec, normalize) ?: return ScoreResult.Ungraded
         // 约定：detail.expected 放第一种可接受顺序，插件据此展示正确答案
         val detail = (spec["answers"] as? JsonArray)?.firstOrNull()?.let { JsonObject(mapOf("expected" to it)) }
-        val actual = (response["order"] as? JsonArray)?.mapNotNull(normalize) ?: return ScoreResult.Graded(0.0, detail = detail)
-        return ScoreResult.Graded(if (actual in accepted) 1.0 else 0.0, detail = detail)
+        val raw = response["order"] as? JsonArray ?: return ScoreResult.Graded(0.0, detail = detail)
+        val actual = raw.mapNotNull(normalize)
+        // 规范化后为空的元素 / 重复项 / 超过槽位数都是非法作答（后端 readOrder 同样判 0）。
+        val slots = accepted.first().size
+        if (actual.size != raw.size || actual.size > slots || actual.distinct().size != actual.size) {
+            return ScoreResult.Graded(0.0, detail = detail)
+        }
+        val score = if (byPosition(spec)) {
+            val correctPositions = actual.indices.count { actual[it] == accepted.first()[it] }
+            correctPositions.toDouble() / slots
+        } else {
+            if (actual in accepted) 1.0 else 0.0
+        }
+        return ScoreResult.Graded(score, detail = detail)
     }
 
     private fun acceptedOrders(spec: JsonObject, normalize: (JsonElement) -> String?): List<List<String>>? {
@@ -46,6 +61,9 @@ object OrderRule : ScoringRule {
         }
         return orders.takeIf { list -> list.isNotEmpty() && list.all { it.isNotEmpty() } }
     }
+
+    private fun byPosition(spec: JsonObject): Boolean =
+        (spec["partialCredit"] as? JsonPrimitive)?.content?.lowercase() == "position"
 
     private fun flag(spec: JsonObject, key: String): Boolean {
         val raw = (spec[key] as? JsonPrimitive)?.content?.lowercase() ?: return false

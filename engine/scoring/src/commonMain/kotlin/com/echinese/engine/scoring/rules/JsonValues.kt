@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * 集合判分用的规范化键：数组保序，对象按键排序，标量用字面量。
@@ -19,3 +20,6 @@ internal fun JsonElement.setKey(): String = when (this) {
 /** 数值参数的宽松解析：数字或数字字符串；NaN、Infinity 视为非法。 */
 internal fun JsonElement.numberOrNull(): Double? =
     (this as? JsonPrimitive)?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }
+
+/** 标量的文本值（字符串、数字、布尔都取字面量；JsonNull 与对象 / 数组返回 null）。 */
+internal fun JsonElement.textOrNull(): String? = (this as? JsonPrimitive)?.contentOrNull

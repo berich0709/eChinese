@@ -20,8 +20,16 @@ data class FillSentenceChar(
     val isNew: Boolean = false,
 ) : FillSentencePart
 
-/** 句子里的一个空；[index] 是 per_blank 判分里的空序号，从 0 开始。 */
-data class FillSentenceBlank(val index: Int) : FillSentencePart
+/**
+ * 句子里的一个空；[index] 是 per_blank 判分里的空序号，从 0 开始。
+ * [input] 为 true 是打字作答的空（后端 cloze 的 input 空、input 组件的单空形态）：
+ * 作答存学习者的文本，候选词区不放词；[inputMode] 为 number 时界面用数字键盘。
+ */
+data class FillSentenceBlank(
+    val index: Int,
+    val input: Boolean = false,
+    val inputMode: String? = null,
+) : FillSentencePart
 
 /** 候选词：id 用于判分，text/pinyin 是展示内容。 */
 data class FillCandidate(
@@ -33,20 +41,36 @@ data class FillCandidate(
 /**
  * fill_blank payload：带空槽的句子、候选词和可选译文。
  * [blankCount] 是空的总数，作答按 0..blankCount-1 的顺序对应 per_blank 的每个空。
+ * [candidates] 只服务点选空；打字空不占候选词（全是打字空时可以为空）。
  */
 data class FillBlankPayload(
     val sentence: List<FillSentencePart>,
     val candidates: List<FillCandidate>,
     val translation: LocalizedText? = null,
     val blankCount: Int,
-)
+) {
+    /** 打字作答的空序号（升序由使用方排序）。 */
+    val inputBlankIndices: Set<Int> =
+        sentence.filterIsInstance<FillSentenceBlank>().filter { it.input }.map { it.index }.toSet()
 
-/** 作答：每个空填的候选词 id；没有填的空是 null。编码为 {"blanks": [...]}。 */
+    /** 需要点选候选词的空数。 */
+    val selectBlankCount: Int get() = blankCount - inputBlankIndices.size
+
+    private val inputModes: Map<Int, String?> =
+        sentence.filterIsInstance<FillSentenceBlank>().filter { it.input }.associate { it.index to it.inputMode }
+
+    fun isInput(index: Int): Boolean = index in inputBlankIndices
+
+    fun inputModeOf(index: Int): String? = inputModes[index]
+}
+
+/** 作答：每个空填的候选词 id（点选空）或文本（打字空）；没有填的空是 null。编码为 {"blanks": [...]}。 */
 data class FillBlankResponse(val blanks: List<String?>)
 
 /**
  * 解析 payload。数据不合法时抛 [PayloadException]，由引擎走降级链。
  * 空序号必须连续（0..n-1），否则作答列表和判分答案对不上。
+ * 候选词只服务点选空：不得少于点选空数；全是打字空时可以不写 candidates。
  */
 internal fun decodeFillBlank(payload: JsonObject): FillBlankPayload {
     val rawSentence = payload["sentence"] as? JsonArray ?: throw PayloadException("missing sentence")
@@ -60,9 +84,10 @@ internal fun decodeFillBlank(payload: JsonObject): FillBlankPayload {
         throw PayloadException("blank indices must be 0..${blankIndices.size - 1}")
     }
 
+    val inputCount = sentence.filterIsInstance<FillSentenceBlank>().count { it.input }
     val candidates = decodeCandidates(payload["candidates"])
-    if (candidates.size < blankIndices.size) {
-        throw PayloadException("need at least ${blankIndices.size} candidates")
+    if (candidates.size < blankIndices.size - inputCount) {
+        throw PayloadException("need at least ${blankIndices.size - inputCount} candidates")
     }
 
     return FillBlankPayload(
@@ -78,7 +103,11 @@ private fun decodeSentencePart(element: JsonElement, index: Int): FillSentencePa
     val blank = (json["blank"] as? JsonPrimitive)?.intOrNull
     if (blank != null) {
         if (blank < 0) throw PayloadException("sentence[$index] has negative blank index")
-        return FillSentenceBlank(blank)
+        val input = (json["input"] as? JsonPrimitive)?.booleanOrNull ?: false
+        val inputMode = (json["inputMode"] as? JsonPrimitive)?.contentOrNull
+            ?.trim()
+            ?.takeIf { it == "number" || it == "text" }
+        return FillSentenceBlank(blank, input = input, inputMode = inputMode)
     }
     val text = (json["c"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }
         ?: throw PayloadException("sentence[$index] missing c")
@@ -89,8 +118,11 @@ private fun decodeSentencePart(element: JsonElement, index: Int): FillSentencePa
     )
 }
 
+/** 候选词区；没写（或空数组）表示没有点选空。类型不对仍然算坏数据。 */
 private fun decodeCandidates(element: JsonElement?): List<FillCandidate> {
-    val array = element as? JsonArray ?: throw PayloadException("missing candidates")
+    if (element == null) return emptyList()
+    val array = element as? JsonArray ?: throw PayloadException("candidates is not an array")
+    if (array.isEmpty()) return emptyList()
     val candidates = array.mapIndexed { index, item ->
         val json = item as? JsonObject ?: throw PayloadException("candidate $index is not an object")
         val id = (json["id"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
@@ -103,7 +135,6 @@ private fun decodeCandidates(element: JsonElement?): List<FillCandidate> {
             pinyin = (json["pinyin"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
-    if (candidates.isEmpty()) throw PayloadException("empty candidates")
     if (candidates.distinctBy { it.id }.size != candidates.size) throw PayloadException("duplicate candidate id")
     return candidates
 }

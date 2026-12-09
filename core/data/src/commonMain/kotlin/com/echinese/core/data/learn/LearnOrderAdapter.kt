@@ -1,0 +1,73 @@
+package com.echinese.core.data.learn
+
+import com.echinese.core.model.LangCode
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.play.ScoringSpec
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+
+/*
+ * 排序组件（order）→ 现有 reorder 插件。
+ *
+ * - tokens → 插件候选词（{id, render:"text", text}）；少于 2 个 / id 重复 / 缺文字时返回 null；
+ * - correctOrder → order 规则的 answers（一种正确顺序）；
+ * - partialCredit：position（默认）→ partialCredit=position（位置正确数 / 槽位数），
+ *   none → partialCredit=none（完全命中才给分），与后端 order.ts 的 orderEvaluate 一致。
+ *
+ * 有干扰词块（tokens 多于 correctOrder）时照插件现有行为展示；后端发布检查保证正确顺序覆盖全部词块。
+ */
+internal object LearnOrderAdapter : LearnComponentAdapter {
+    override val type = "order"
+    override val maxVersion = 1
+
+    override fun toItem(component: ComponentInstance, context: LearnAdapterContext): Item? {
+        val payload = component.payload
+        val language = payload.string("optionsLanguage") ?: "source"
+        val lang = context.uiLang()
+        val rawTokens = payload["tokens"] as? JsonArray ?: return null
+        if (rawTokens.size < 2) return null
+        val tokens = rawTokens.map { element ->
+            val json = element as? JsonObject ?: return null
+            val id = json.string("id") ?: return null
+            val text = contentItemText(json, language, lang) ?: return null
+            id to text
+        }
+        if (tokens.map { it.first }.distinct().size != tokens.size) return null
+        val ids = tokens.map { it.first }.toSet()
+        val correct = (payload["correctOrder"] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        if (correct.isEmpty() || correct.size > tokens.size) return null
+        if (correct.distinct().size != correct.size || correct.any { it !in ids }) return null
+        val body = buildJsonObject {
+            put(
+                "tokens",
+                buildJsonArray {
+                    tokens.forEach { (id, text) ->
+                        add(
+                            buildJsonObject {
+                                put("id", id)
+                                put("render", "text")
+                                put("text", text)
+                            },
+                        )
+                    }
+                },
+            )
+        }
+        val spec = buildJsonObject {
+            put(
+                "answers",
+                buildJsonArray {
+                    add(buildJsonArray { correct.forEach { add(JsonPrimitive(it)) } })
+                },
+            )
+            put("partialCredit", if (payload.string("partialCredit") == "none") "none" else "position")
+        }
+        return context.item(type = "reorder", payload = body, scoring = ScoringSpec(rule = "order", spec = spec))
+    }
+}
