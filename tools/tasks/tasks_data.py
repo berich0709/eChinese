@@ -2198,6 +2198,17 @@ t(id="CT-3", ms="M19", title="后端内容管道：学习记录上报与课级�
                "core/data/src/commonMain/sqldelight/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**"],
   accept=["./ci.sh 六项 0"])
 
+
+t(id="AU-5", ms="M17", title="我的页：游客点头像 / 名字直接进登录，并给一句登录理由", module=PRF, pkg="", pre=["AU-4"], ui=True,
+  goal="12-07 跟进项：登录入口太深（只在设置页里）。游客在「我的」页点头像或名字就能进登录页；登录完成回到「我的」页（LoginEntry 已是 nav.back，不改）。",
+  ctx=["现状：feature/profile/src/commonMain/kotlin/com/echinese/feature/profile/me/MeScreen.kt 的 MeHeader 只显示头像首字母与名字（游客显示 profile.me.guest），不可点；登录入口在 SettingsGroups.kt:224/232（Route.LoginRoute(\"save_progress\")）",
+       "① 游客（当前会话为空或 guest）时：头像与名字整块可点 → nav.go(Route.LoginRoute(\"save_progress\"))；名字下方加一行小字链接色文案「登录 / 注册 · 换手机进度也在」（三语，键 profile.me.guest.login_hint；印尼语 Masuk / Daftar · progres tetap ada di HP baru；英语 Sign in / Sign up · keep progress on any phone）；已登录时保持现状不可点",
+       "② 游客判断用现有 MeUiState / 账号仓库已有的数据（如 session 或 isGuest），不新增契约；没有现成字段时在 MeLogic 里从 AccountRepository 当前会话推导",
+       "③ 截图测试：游客态与登录态各一张（沿用该模块现有截图测试写法）；单测：游客点击发出 LoginRoute"],
+  reqs=["①–③"],
+  extra_allow=["feature/profile/src/commonMain/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0", "截图两张"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
