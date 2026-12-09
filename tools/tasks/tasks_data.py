@@ -2166,10 +2166,13 @@ t(id="CT-1", ms="M19", title="后端内容管道：拉取、缓存、选课表�
        "⑦ 组件适配器（插件化）：新接口 internal interface LearnComponentAdapter { val type: String; val maxVersion: Int; fun toItem(...): Item? } + 注册表 LearnComponentAdapters（一种组件一个适配器，只允许新增行）。本卡实现：text / image / audio（讲解卡 → 现有 explain 卡类插件，媒体 URL 用 mediaUrl）、entry-card（→ word_card，数据取 knowledge.json 对应条目）、choice（single→single_choice，multiple→multi_choice，binary→true_false；正确答案写成现有 scoring：exact / set；optionsLanguage=translatable 时按界面语言取）。payload 形状照抄 core/data/mock/content/lessons/*.json 里同类型题的写法。不认识或版本过高的组件 → 返回 null，按现有降级只跳过这一步",
        "⑧ 接线：shell AppGraph 在 ApiConfig.baseUrl 非空时用 LearnCourseContent(createLearnContentApi(config), fallback = MockContentApi()) 作为 content；为空时保持现状。androidApp 把 BuildConfig.COURSE_SLOTS 传进去（照 API_BASE_URL 的传法）",
        "⑨ 学习页：环节 kind 不再是固定五种，StudyHomeModel 里「整课完成时把环节全部标成完成」改用本课实际的环节列表；空格子（courseForLevel 返回 null）时学习页给出「这门课正在制作中」的空状态（三语文案，不崩溃）",
+       "⑪（评审补充）环节不再是固定五种：课程页（feature/learn 的 CourseLessonModel 等）与播放页（engine/lesson 的 sectionLabel 等）对不认识的 kind 用该环节的 summary 作标签、按实际环节列表显示，不显示 se_ id、不显示固定五个空行；本地演示课（固定五种）显示不变",
+       "⑫（评审补充）学习页取课失败（配了服务器、无网且无缓存）显示错误态（三语「课程加载失败，检查网络后重试」+ 重试按钮），不向上抛",
        "⑩ 单测（jvmTest，用 resources/learn 下的真实样例，MockEngine 回放）：两门课解析与转换；每种已适配组件的 payload 与 scoring；未知组件降级；hash 不一致报错；选课表解析与格子查找；缓存命中不重复请求"],
   reqs=["①–⑩"],
   extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/net/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
-               "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**", "androidApp/src/main/**", "feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**"],
+               "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**", "androidApp/src/main/**", "feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**",
+               "engine/lesson/src/commonMain/**", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**"],
   accept=["./ci.sh 六项 0", "单测覆盖⑩各项"])
 
 t(id="CT-2", ms="M19", title="后端内容管道：配对、排序、填空、输入题适配，填空补打字作答与文本归一化", module=DATA, pkg="", pre=["CT-1"],
