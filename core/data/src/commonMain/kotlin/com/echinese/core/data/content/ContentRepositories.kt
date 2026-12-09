@@ -7,6 +7,7 @@ import com.echinese.core.data.content.ContentCache
 import com.echinese.core.data.content.defaultCacheClock
 import com.echinese.core.data.content.fetchOrNull
 import com.echinese.core.data.db.EchineseDb
+import com.echinese.core.data.learn.LEARN_CONVERSION_REV
 import com.echinese.core.model.course.CourseLesson
 import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.course.CourseSummary
@@ -40,6 +41,16 @@ internal const val KIND_OUTLINE = "v2_outline"
 internal const val KIND_LESSON = "v2_lesson"
 internal const val KIND_PAPER = "v2_paper"
 internal const val KIND_POINTS = "v2_points"
+
+/**
+ * 转换产物（v2_outline / v2_lesson）在 content_blob 的缓存键：带转换器版本。
+ *
+ * 课程包 contentVersion 没变时，转换逻辑升级也要让旧缓存失效，所以键里加 [LEARN_CONVERSION_REV]：
+ * 升级前写的键（没有 rev 或 rev 不同）读不到，冷启动重新转换；同一 rev 内的版本比对逻辑不变
+ * （缓存版本照旧传给接口，只有内容版本变了才重拉）。不把 rev 编进 Int 版本号，避免课程包版本号溢出。
+ * [rev] 只给单测模拟旧缓存用，正式代码用默认值。
+ */
+internal fun convertedCacheKey(id: String, rev: Int = LEARN_CONVERSION_REV): String = "r$rev@$id"
 
 /** 考点列表一次取多少条；与 openapi 的默认值一致。 */
 private const val POINTS_PAGE_SIZE = 500
@@ -141,6 +152,9 @@ class CachedSyllabusRepository(
 /**
  * 课程仓库：outline / lesson / paper 按 version 缓存；其余列表与题组直接走接口。
  *
+ * outline / lesson 的缓存键带转换器版本（见 [convertedCacheKey]）：App 升级后旧的转换产物读不到，
+ * 会从课程包缓存重新转换（不用重新下载课程包）；同一转换器版本内仍按课程 contentVersion 校验。
+ *
  * 进程内命中直接返回；冷启动读 content_blob 的版本，带 knownVersion 校验后替换。
  * 网络失败时用缓存；没有缓存时抛出接口的异常（或 [IllegalStateException]）。
  */
@@ -156,6 +170,7 @@ class CachedCourseRepository(
         cache = cache,
         memory = MutableStateFlow(emptyMap()),
         versionOf = { it.version },
+        keyOf = { convertedCacheKey(it) },
     )
     private val lessonCache = VersionedCache(
         kind = KIND_LESSON,
@@ -163,6 +178,7 @@ class CachedCourseRepository(
         cache = cache,
         memory = MutableStateFlow(emptyMap()),
         versionOf = { it.version },
+        keyOf = { convertedCacheKey(it) },
     )
     private val paperCache = VersionedCache(
         kind = KIND_PAPER,
@@ -193,7 +209,8 @@ class CachedCourseRepository(
  *
  * - 内存命中直接返回（同一实例内第二次读不再请求）；
  * - 内存未命中时读 content_blob，带缓存版本向接口校验；接口返回 null 表示 304，继续用缓存；
- * - 接口抛异常且有缓存时用缓存，没有缓存时原样抛出。
+ * - 接口抛异常且有缓存时用缓存，没有缓存时原样抛出；
+ * - [keyOf] 决定 content_blob 的 id：转换产物带转换器版本（[convertedCacheKey]），升级后旧键不命中。
  */
 private class VersionedCache<T>(
     private val kind: String,
@@ -201,11 +218,13 @@ private class VersionedCache<T>(
     private val cache: ContentCache?,
     private val memory: MutableStateFlow<Map<String, T>>,
     private val versionOf: (T) -> Int,
+    private val keyOf: (String) -> String = { it },
 ) {
     suspend fun get(id: String, fetch: suspend (knownVersion: Int?) -> T?): T {
         memory.value[id]?.let { return it }
 
-        val cached = cache?.read(kind, id, serializer)
+        val key = keyOf(id)
+        val cached = cache?.read(kind, key, serializer)
         val fresh = try {
             fetch(cached?.let(versionOf))
         } catch (e: CancellationException) {
@@ -221,7 +240,7 @@ private class VersionedCache<T>(
             return value
         }
 
-        cache?.put(kind, id, versionOf(fresh), fresh, serializer)
+        cache?.put(kind, key, versionOf(fresh), fresh, serializer)
         memory.update { it + (id to fresh) }
         return fresh
     }
