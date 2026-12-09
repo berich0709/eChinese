@@ -66,7 +66,8 @@ interface CourseRepository {
     suspend fun courseForLevel(level: Int, purpose: String = Purpose.EXAM): CourseSummary? {
         val atLevel = courses().filter { it.level == level }
         val track = Purpose.normalize(purpose)
-        return atLevel.firstOrNull { Purpose.normalize(it.track) == track } ?: atLevel.firstOrNull { it.track.isBlank() } ?: atLevel.firstOrNull()
+        // 只认同目的或通用（track 为空）的课；没有就是这一格没课（docs/sop/24：不退回别的目的）。
+        return atLevel.firstOrNull { Purpose.normalize(it.track) == track } ?: atLevel.firstOrNull { it.track.isBlank() }
     }
     suspend fun outline(courseId: String): CourseOutline
     suspend fun lesson(lessonId: String): CourseLesson

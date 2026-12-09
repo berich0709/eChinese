@@ -53,7 +53,27 @@ data class AppConfig(
     /** 联系老师 / 客服的渠道（需求池 18 一期：深链到 WhatsApp / LINE，不内置 IM）。都为空时不显示入口。 */
     val support: SupportContact = SupportContact(),
     val minVersionCode: Int = 1,
+    /**
+     * 选课表（docs/sop/24）：「HSK 级别/学习目的」→ 后端 courseId，键用 [CourseSlots.key]。没写的格子 = 这一格还没有课，
+     * 客户端不默认、不退回别的格子。后端课程有了级别 / 目的字段后，这张表由后端查询代替。
+     */
+    val courseSlots: Map<String, String> = emptyMap(),
 )
+
+/** 选课表的键与本地配置解析（docs/sop/24）。 */
+object CourseSlots {
+    /** 例：key(3, "work") = "3/work"；目的先按 [com.echinese.core.model.study.Purpose.normalize] 归一。 */
+    fun key(level: Int, purpose: String): String = "$level/${com.echinese.core.model.study.Purpose.normalize(purpose)}"
+
+    /** 解析本地配置（local.properties 的 COURSE_SLOTS）：「1/exam=cr_a,2/exam=cr_b」。格式不对的项跳过。 */
+    fun parse(spec: String): Map<String, String> = spec.split(',', ';')
+        .mapNotNull { part ->
+            val k = part.substringBefore('=', "").trim()
+            val v = part.substringAfter('=', "").trim()
+            if (k.isEmpty() || v.isEmpty() || '/' !in k) null else k to v
+        }
+        .toMap()
+}
 
 @Serializable
 data class HomeModuleConfig(val type: String, val config: JsonObject = JsonObject(emptyMap()))

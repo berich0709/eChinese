@@ -56,7 +56,7 @@ class CourseTrackTest {
     }
 
     @Test
-    fun 没有对应路线时先退通用课再退该级任意一门() = runTest {
+    fun 没有对应路线时只退通用课不退别的目的() = runTest {
         val fallback = StubCourses(
             listOf(
                 CourseSummary(id = "hsk3-exam", level = 3, track = Purpose.EXAM),
@@ -72,7 +72,9 @@ class CourseTrackTest {
         assertNull(fallback.courseForLevel(4, Purpose.WORK))
 
         val onlyExam = StubCourses(listOf(CourseSummary(id = "hsk3-exam", level = 3, track = Purpose.EXAM)))
-        assertEquals("hsk3-exam", onlyExam.courseForLevel(3, Purpose.HERITAGE)?.id)
+        assertEquals("hsk3-exam", onlyExam.courseForLevel(3, Purpose.EXAM)?.id)
+        // docs/sop/24：这一格没课就是没课，不拿别的目的的课顶替
+        assertNull(onlyExam.courseForLevel(3, Purpose.HERITAGE))
     }
 }
 

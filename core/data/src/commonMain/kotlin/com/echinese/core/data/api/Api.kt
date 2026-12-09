@@ -128,6 +128,33 @@ interface ContentApi {
     suspend fun questionTypes(level: Int): List<KnowledgePoint.QuestionType>
 }
 
+/**
+ * 后端（~/code/learn）学习端内容接口，与后端一一对应（docs/sop/24 第 2 节）：匿名只读。
+ * 课程按「packId + contentVersion」不可变，实现可以永久缓存。
+ */
+interface LearnContentApi {
+    /** GET /v1/catalog/courses?subject=（实现内部翻完所有 cursor 页） */
+    suspend fun catalog(subject: String = "zh"): List<com.echinese.core.model.learn.LearnCatalogCourse>
+    /** GET /v1/catalog/courses/{courseId}；不存在返回 null。 */
+    suspend fun catalogCourse(courseId: String): com.echinese.core.model.learn.LearnCatalogCourse?
+    /** GET /v1/delivery/packs/{packId}/versions/{v}：包清单原文。 */
+    suspend fun manifest(packId: String, contentVersion: String): kotlinx.serialization.json.JsonObject
+    /** GET …/versions/{v}/entry：整门课的课程文档原文（实现需校验 sha256 = manifest.entryHash）。 */
+    suspend fun entry(packId: String, contentVersion: String): kotlinx.serialization.json.JsonObject
+    /** GET …/versions/{v}/knowledge：字词快照原文；课程没有引用字词时返回 null（404）。 */
+    suspend fun knowledge(packId: String, contentVersion: String): kotlinx.serialization.json.JsonObject?
+    /** …/versions/{v}/media/{assetId} 的完整地址（图片 / 音频直接用这个 URL 加载）。 */
+    fun mediaUrl(packId: String, contentVersion: String, assetId: String): String
+}
+
+/** 后端学习记录接口（需要登录：会话 Cookie + Origin，由实现从当前会话取）。 */
+interface LearnProgressApi {
+    /** POST /v1/learning/events/batch（一批 ≤ 100）。网络错误、未登录等可重试情况抛异常。 */
+    suspend fun sendEvents(events: List<com.echinese.core.model.learn.LearnEvent>): com.echinese.core.model.learn.LearnEventResult
+    /** GET /v1/learning/progress?courseId=；课程不存在返回 null。 */
+    suspend fun progress(courseId: String): List<com.echinese.core.model.learn.LearnLessonProgress>?
+}
+
 interface LearnerApi {
     /** GET /me/goal（未设置时为 null） */
     suspend fun goal(): Goal?

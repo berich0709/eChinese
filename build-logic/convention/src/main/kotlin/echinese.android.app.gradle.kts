@@ -27,7 +27,7 @@ android {
         versionName = "0.6.0"
         // API_BASE_URL 为空时登录走 Mock；API_ORIGIN 是后端 TRUSTED_ORIGINS 里的一项（后端只认 Cookie + 可信 Origin，见 sop/22）。
         // 第三方服务参数来自 local.properties / 环境变量，不进仓库；为空时对应功能关闭（Google 登录按钮不显示、推送不初始化）
-        for (key in listOf("API_BASE_URL", "API_ORIGIN", "JPUSH_APPKEY", "GOOGLE_WEB_CLIENT_ID", "FIREBASE_PROJECT_ID", "FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_SENDER_ID", "BUGLY_APP_ID")) {
+        for (key in listOf("API_BASE_URL", "API_ORIGIN", "JPUSH_APPKEY", "COURSE_SLOTS", "GOOGLE_WEB_CLIENT_ID", "FIREBASE_PROJECT_ID", "FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_SENDER_ID", "BUGLY_APP_ID")) {
             buildConfigField("String", key, "\"${secret(key)}\"")
         }
     }
