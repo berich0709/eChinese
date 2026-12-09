@@ -2239,6 +2239,19 @@ t(id="CT-5", ms="M19", title="修复真机闪退：填空占位正则 \{\{…}} 
   extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
   accept=["./ci.sh 六项 0", "报告里列出③的检查结果"])
 
+
+t(id="CT-6", ms="M19", title="修复真机「需要更新 App」：步骤的 version 误用了课程包版本", module=DATA, pkg="", pre=["CT-5"],
+  goal="真机连本机后端：课程拉到了、能进课，但每一步都显示「需要更新 App / 这种题型需要新版本 App」。原因是转换时把课程包 contentVersion（0.1.0 → 1_000_000）写进了 Item.version，而 Step.version 是题型 payload 版本、插件只支持 1，StepCatalog 判定 unsupported。",
+  ctx=[LEARN24,
+       "根因证据：engine/step api/StepCatalog.kt:42 `candidate.version > plugin.version -> reasons += ...`；core/data learn/LearnComponentAdapter.kt:40 注释与构造 Item 的 version 参数被赋成课程包版本（LearnCourseContent 的 versionInt）。",
+       "① `LearnAdapterContext.version` 与所有构造 Item 的地方改用后端组件的 `ComponentInstance.version`（当前都是 1）；注释改成「组件 payload 版本」，不再写「课程包内容版本」。`LearnComponentAdapters.find(type, version)` 也用组件版本。",
+       "② CourseOutline / CourseLesson 的 version 保持用课程包 contentVersion（semver → Int）不变；CT-3 上报事件用的 contentVersion 必须是 semver 原文，不能被这次改动影响（跑一遍 CT-3 的既有单测确认）。",
+       "③ 单测：用 core/data/src/jvmTest/resources/learn 的真实样例转换后断言——每个 Item.version 等于该组件在后端文档里的 version（且 1..各插件支持的 maxVersion），不是 1000000；所有步骤的 type 都能被现有插件注册表（shell Plugins.kt 的 StepPlugin 集合）识别。",
+       "④ 六项门禁，并确认 CT-1..CT-3 既有单测不回归"],
+  reqs=["①–④"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**", "shell/src/commonTest/**"],
+  accept=["./ci.sh 六项 0", "③ 的断言通过"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
