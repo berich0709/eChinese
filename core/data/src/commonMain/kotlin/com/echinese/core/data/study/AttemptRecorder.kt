@@ -2,6 +2,7 @@ package com.echinese.core.data.study
 
 import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.data.api.StudyRepository
+import com.echinese.core.data.learn.LearnEventReporter
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.model.study.Attempt
@@ -42,6 +43,8 @@ class AttemptRecorder(
     private val clock: Clock = defaultStudyClock(),
     /** 本机学习数据归属；换账号 / 退出后，上一个 owner 的播放统计不能再算到新 owner 头上。 */
     private val owner: () -> String = { LocalOwner.GUEST },
+    /** 后端课程学习记录上报（CT-3）；为 null / 本地课 / 游客时不产生上报事件。 */
+    private val learnReporter: LearnEventReporter? = null,
 ) : LearningEvents {
 
     /** 串行化播放内的环节统计与作答写入；播放器可能从多个协程 record。 */
@@ -63,22 +66,32 @@ class AttemptRecorder(
             return
         }
 
-        lock.withLock {
+        val finished = lock.withLock {
             discardingStalePlays()
-            val target = PlayIds.parse(event.context.id) ?: return@withLock
-            if (event.kind == KIND_COMPLETE) {
-                when (target) {
-                    is PlayIds.Target.Lesson -> completeSections(event, target)
-                    is PlayIds.Target.Today -> completeTodaySections(event, target)
-                    is PlayIds.Target.Items -> plays.remove(event.context.id)
-                }
-                return@withLock
-            }
-            val attempt = toAttempt(event, target) ?: return@withLock
-            // 今天的播放里只有「新内容」段的步骤带环节（复习 / 提分练习不带），同样要统计并记环节完成。
-            if (target !is PlayIds.Target.Items) trackSection(event, attempt)
-            study.record(listOf(attempt))
+            // 先记后端上报事件：engine:lesson 没有单独的「开始课」事件，第一条事件就是开始。
+            val completed = learnReporter?.record(event) == true
+            handlePlaybackEvent(event)
+            completed
         }
+        // 下课上传不在锁里做：网络慢时不阻塞后续作答的本地落库。
+        if (finished) learnReporter?.uploadAfterLesson()
+    }
+
+    /** 作答 / 跳题 / 展示 / 完成 → 本机学习记录（与上报无关的原有逻辑）。 */
+    private suspend fun handlePlaybackEvent(event: LearningEvent) {
+        val target = PlayIds.parse(event.context.id) ?: return
+        if (event.kind == KIND_COMPLETE) {
+            when (target) {
+                is PlayIds.Target.Lesson -> completeSections(event, target)
+                is PlayIds.Target.Today -> completeTodaySections(event, target)
+                is PlayIds.Target.Items -> plays.remove(event.context.id)
+            }
+            return
+        }
+        val attempt = toAttempt(event, target) ?: return
+        // 今天的播放里只有「新内容」段的步骤带环节（复习 / 提分练习不带），同样要统计并记环节完成。
+        if (target !is PlayIds.Target.Items) trackSection(event, attempt)
+        study.record(listOf(attempt))
     }
 
     // ── 事件 → 作答 ──

@@ -13,19 +13,20 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * W-08 / W-09 / AU-4 迁移：已经安装的 v0.5 数据库（schema 2）升级到当前 schema（5）。
+ * W-08 / W-09 / AU-4 / CT-3 迁移：已经安装的 v0.5 数据库（schema 2）升级到当前 schema（6）。
  *
  * 旧容器专用的 download / learning_event / outbox / progress_overlay 表被删，离线许可 license 表随 W-09 删除；
  * 学习记录 attempt、小数据 kv、内容缓存 content_blob 保留，
  * 内容缓存里只服务旧仓库的 v1 kind 被清掉（repos 缓存不受影响）。
  * AU-4 给 attempt 加 owner 列：升级前的作答全部归游客（guest），登录账号读不到。
+ * CT-3 新增 learn_event 上报队列表。
  */
 class MigrationTest {
 
     @Test
     fun `升级后学习记录与kv还在_旧表被删`() {
         val driver = legacyDatabase()
-        assertEquals(5L, EchineseDb.Schema.version)
+        assertEquals(6L, EchineseDb.Schema.version)
 
         EchineseDb.Schema.migrate(driver, 2, EchineseDb.Schema.version)
 
@@ -52,7 +53,7 @@ class MigrationTest {
         for (table in listOf("download", "learning_event", "outbox", "progress_overlay")) {
             assertFalse(tableExists(driver, table), "$table 应该被迁移删除")
         }
-        for (table in listOf("attempt", "kv", "content_blob")) {
+        for (table in listOf("attempt", "kv", "content_blob", "learn_event")) {
             assertTrue(tableExists(driver, table), "$table 应该保留")
         }
         // 应用启动路径：设置仓库读到迁移前的 kv，学习记录仓库读到迁移前的作答。
@@ -63,7 +64,8 @@ class MigrationTest {
     @Test
     fun `删旧表的迁移可以重复执行`() {
         val driver = legacyDatabase()
-        // 2→4 的 DROP / DELETE 幂等；4→5 的 ALTER TABLE 由 SQLDelight 的版本号保证只跑一次。
+        // 2→4 的 DROP / DELETE 幂等；4→5 的 ALTER TABLE 由 SQLDelight 的版本号保证只跑一次；
+        // 5→6 建 learn_event 表用 IF NOT EXISTS，重复执行也安全。
         EchineseDb.Schema.migrate(driver, 2, 4)
         EchineseDb.Schema.migrate(driver, 2, 4)
         EchineseDb.Schema.migrate(driver, 4, EchineseDb.Schema.version)

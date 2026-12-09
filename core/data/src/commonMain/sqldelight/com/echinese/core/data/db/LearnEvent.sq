@@ -1,0 +1,30 @@
+-- 后端学习记录上报队列（CT-3）：事件先落本机，登录后批量上传。
+-- owner 是本机学习数据的归属（LocalOwner）：游客不入队；每个账号各一条队列，换账号互不影响。
+-- seq 是插入顺序（上传 / 超上限丢最旧都靠它）；json 是整条 LearnEvent，字段以后扩展不用迁移。
+CREATE TABLE learn_event (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner TEXT NOT NULL,
+    eventId TEXT NOT NULL,
+    json TEXT NOT NULL,
+    UNIQUE(owner, eventId)
+);
+
+CREATE INDEX learn_event_owner_seq ON learn_event(owner, seq);
+
+enqueue:
+INSERT OR IGNORE INTO learn_event(owner, eventId, json) VALUES (?, ?, ?);
+
+pending:
+SELECT eventId, json FROM learn_event WHERE owner = ? ORDER BY seq ASC LIMIT ?;
+
+count:
+SELECT COUNT(*) FROM learn_event WHERE owner = ?;
+
+deleteByIds:
+DELETE FROM learn_event WHERE owner = ? AND eventId IN ?;
+
+-- 队列超过上限时丢最旧的一条 / 几条（按插入顺序）。调用方算好要丢多少。
+trimOldest:
+DELETE FROM learn_event WHERE seq IN (
+    SELECT seq FROM learn_event WHERE owner = ? ORDER BY seq ASC LIMIT ?
+);

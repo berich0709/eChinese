@@ -1,0 +1,77 @@
+package com.echinese.shell
+
+import com.echinese.core.data.api.ApiConfig
+import com.echinese.core.data.api.ContentApi
+import com.echinese.core.data.db.EchineseDb
+import com.echinese.core.data.learn.DbLearnEventQueue
+import com.echinese.core.data.learn.LearnCourseIndex
+import com.echinese.core.data.learn.LearnEventQueue
+import com.echinese.core.data.learn.LearnEventReporter
+import com.echinese.core.data.learn.LearnEventUploader
+import com.echinese.core.data.learn.LearnProgressSync
+import com.echinese.core.data.learn.MemoryLearnEventQueue
+import com.echinese.core.data.net.createLearnProgressApi
+import com.echinese.core.data.study.LessonProgressMerger
+import com.echinese.core.model.account.Session
+import com.echinese.core.platform.api.Clock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/*
+ * 后端学习记录接线（CT-3）：把队列、上传、课级进度同步组装在一起，AppGraph 只保留一行调用。
+ *
+ * - 配了服务器（apiConfig.enabled）且课程来源支持 LearnCourseIndex 时才启用；
+ * - 游客 / 未登录：不建队列、不请求后端；本地学习记录照旧；
+ * - [onSignedIn]：登录 / 切换账号后补课级进度并上传该账号队列；
+ * - [onForeground]：App 回到前台时只上传（进度在登录时补）；
+ * - 课时结束由 AttemptRecorder 调 LearnEventReporter.uploadAfterLesson。
+ */
+class LearnReporting(
+    db: EchineseDb?,
+    apiConfig: ApiConfig,
+    content: ContentApi,
+    private val localSlots: Map<String, String>,
+    private val remoteSlots: () -> Map<String, String>,
+    study: LessonProgressMerger,
+    owner: () -> String,
+    private val session: () -> Session?,
+    clock: Clock,
+    private val scope: CoroutineScope,
+) {
+    private val queue: LearnEventQueue = db?.let { DbLearnEventQueue(it) } ?: MemoryLearnEventQueue()
+    private val api = if (apiConfig.enabled) createLearnProgressApi(apiConfig, session) else null
+    private val uploader = api?.let { LearnEventUploader(it, queue, owner) { session()?.guest == false } }
+
+    /** 学习事件上报器；没有后端课程来源时为 null（演示内容 / 未配服务器）。 */
+    val reporter: LearnEventReporter? = (content as? LearnCourseIndex)?.let { index ->
+        LearnEventReporter(
+            index = index,
+            queue = queue,
+            owner = owner,
+            clock = clock,
+            uploader = uploader,
+        )
+    }
+
+    private val progressSync = api?.let { LearnProgressSync(it, ::courseIds, study, session) }
+
+
+    /** 登录 / 切换账号：课级进度 + 待发队列。 */
+    fun onSignedIn() {
+        if (session()?.guest != false) return
+        progressSync?.let { sync -> scope.launch { sync.sync() } }
+        uploader?.let { up -> scope.launch { up.upload() } }
+    }
+
+    /** App 回到前台：只补发队列。 */
+    fun onForeground() {
+        val up = uploader ?: return
+        scope.launch { up.upload() }
+    }
+
+    private fun courseIds(): List<String> =
+        (remoteSlots() + localSlots).values
+            .map { it.trim() }
+            .filter { it.startsWith("cr_") }
+            .distinct()
+}

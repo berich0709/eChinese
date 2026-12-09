@@ -43,7 +43,7 @@ class LearnCourseContent(
     private val remoteSlots: () -> Map<String, String> = { emptyMap() },
     /** 当前界面语言：选项 optionsLanguage = translatable 时取译文。 */
     private val uiLang: () -> LangCode = { Langs.ID },
-) : ContentApi {
+) : ContentApi, LearnCourseIndex {
 
     private val packs = LearnPackStore(remote, db)
     private val catalogStore = LearnCatalogStore(db)
@@ -145,6 +145,22 @@ class LearnCourseContent(
         indexAllItems()
         itemsIndexed = true
         wanted.mapNotNull { itemIndex[it] }
+    }
+
+    // ── 学习记录上报用的后端课程索引 ──
+
+    override fun isBackendCourse(courseId: String): Boolean =
+        courseId.startsWith(BACKEND_COURSE_PREFIX) && slots().any { it.courseId == courseId }
+
+    override suspend fun lessonRef(lessonId: String): LearnLessonRef? {
+        // 本地演示课 / 复习 / 考试的 id 不是 ls_ 开头，直接跳过，不因为一条事件去拉目录。
+        if (!lessonId.startsWith(BACKEND_LESSON_PREFIX)) return null
+        return access.withLock {
+            val courseId = findCourseOfLesson(lessonId) ?: return@withLock null
+            val meta = metas[courseId] ?: metaFor(courseId)
+            val version = meta.course.contentVersion?.takeIf { it.isNotBlank() } ?: return@withLock null
+            LearnLessonRef(courseId = courseId, lessonId = lessonId, contentVersion = version)
+        }
     }
 
     // ── 目录元数据 / 文档 ──

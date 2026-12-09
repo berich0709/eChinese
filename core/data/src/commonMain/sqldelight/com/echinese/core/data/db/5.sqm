@@ -1,0 +1,11 @@
+-- v5 → v6（CT-3）：后端学习记录上报队列。
+-- 事件按 LocalOwner 隔离（游客不入队）；seq 是插入顺序，超上限时丢最旧的。
+CREATE TABLE IF NOT EXISTS learn_event (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner TEXT NOT NULL,
+    eventId TEXT NOT NULL,
+    json TEXT NOT NULL,
+    UNIQUE(owner, eventId)
+);
+
+CREATE INDEX IF NOT EXISTS learn_event_owner_seq ON learn_event(owner, seq);

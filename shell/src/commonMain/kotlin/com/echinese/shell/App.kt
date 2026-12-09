@@ -9,7 +9,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontFamily
 import com.echinese.core.designsystem.components.overlay.Toast
 import com.echinese.core.designsystem.i18n.Strings
@@ -34,6 +36,7 @@ import com.echinese.shell.nav.NavHost
 import com.echinese.shell.nav.NavState
 import com.echinese.shell.tabs.fallbackTab
 import com.echinese.shell.tabs.planTabs
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * 应用根界面：主题 + 文案 + 导航宿主。Tab 与二级页全部来自 [Plugins]（新增板块不改这里）。
@@ -56,6 +59,14 @@ fun App(
 ) {
     val settings by graph.repos.settings.settings.collectAsState()
     val session by graph.repos.account.session.collectAsState()
+    // 回到前台（窗口重新获得焦点）时补发学习记录：engine 的课时页不感知生命周期，
+    // 由根组合观察 LocalWindowInfo，平台壳不需要额外接线（CT-3）。
+    val windowInfo = LocalWindowInfo.current
+    LaunchedEffect(graph, windowInfo) {
+        snapshotFlow { windowInfo.isWindowFocused }
+            .distinctUntilChanged()
+            .collect { focused -> if (focused) graph.onAppForeground() }
+    }
     // 推送提示：前台收到的数据消息，显示服务端下发的 title（不是界面文案）。
     val pushToast by graph.pushToast.collectAsState()
     // 启动续期发现会话失效：显示一次「登录已过期，请重新登录」。

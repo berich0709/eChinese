@@ -132,12 +132,14 @@ class AppGraph(
      * 配了服务器地址时课程内容走后端（docs/sop/24：选课表 + 课程包），考纲 / 试卷仍用本地演示数据；
      * 没配时整套用演示内容。
      */
+    /** 本地选课表（local.properties 的 COURSE_SLOTS）；学习页与上报同步共用同一份。 */
+    private val localCourseSlots: Map<String, String> = CourseSlots.parse(courseSlots)
     private val content: ContentApi = if (apiConfig.enabled) {
         LearnCourseContent(
             remote = createLearnContentApi(apiConfig),
             fallback = MockContentApi(),
             db = db,
-            localSlots = CourseSlots.parse(courseSlots),
+            localSlots = localCourseSlots,
             remoteSlots = { appConfigState.value.courseSlots },
             uiLang = { settingsRepository.settings.value.uiLang },
         )
@@ -164,13 +166,26 @@ class AppGraph(
     }
     /** zone 用 LocalStudyRepository 的默认值（设备时区）：shell 不直接依赖 kotlinx-datetime。 */
     private val study = LocalStudyRepository(store, courses, syllabus, platform.clock)
+    /** 后端学习记录（CT-3）：队列 / 上传 / 课级进度同步都在 LearnReporting 里组装。 */
+    private val learnReporting = LearnReporting(
+        db = db,
+        apiConfig = apiConfig,
+        content = content,
+        localSlots = localCourseSlots,
+        remoteSlots = { appConfigState.value.courseSlots },
+        study = study,
+        owner = ::localOwner,
+        session = { accountRepository.session.value },
+        clock = platform.clock,
+        scope = appScope,
+    )
     /** Q-06 ④：备考页的模考行要看到本机交卷成绩（PaperHistory），不只内容里的 lastResult。 */
     private val coursesWithResults = PaperResultOverlay(courses, study)
     private val speech = MockSpeechRepository()
     /** 播放：内容模型 → 播放协议。不认识的播放 id 返回 null。 */
     private val contentPlay = ContentPlayRepository(coursesWithResults, syllabus, study, platform.clock)
-    /** 学习事件出口：引擎事件直接写成学习记录（add_word → 收藏）。 */
-    private val events = AttemptRecorder(study, platform.clock, ::localOwner)
+    /** 学习事件出口：引擎事件直接写成学习记录（add_word → 收藏），后端课程另记学习记录。 */
+    private val events = AttemptRecorder(study, platform.clock, ::localOwner, learnReporter = learnReporting.reporter)
     /** 点字查词：查考纲考点。 */
     private val lookup = SyllabusLookup(syllabus)
     /** 复习取题：到期考点 / 最近错题（与播放同源，页面不再算题）。 */
@@ -266,7 +281,11 @@ class AppGraph(
         // 后端续期等外部会话变化走这里（回调与这里的重复通知只多一次内存重读）。
         ownerWiringReady = true
         appScope.launch {
-            accountRepository.session.collect { onOwnerMayHaveChanged() }
+            accountRepository.session.collect { session ->
+                onOwnerMayHaveChanged()
+                // 登录 / 切换账号后：补课级进度，并把该账号的待发队列发一次。
+                learnReporting.onSignedIn()
+            }
         }
         // 启动续期（sop/22）：只对已登录且带 Cookie 凭证的真实后端会话发一次请求；
         // 网络失败保留本地会话，后端明确失效才登出并提示（见 SessionRenewal.kt）。
@@ -307,6 +326,11 @@ class AppGraph(
     /** 收起「登录已过期」提示（Toast 到时或用户关闭）。 */
     fun dismissSessionExpired() {
         _sessionExpired.value = false
+    }
+
+    /** App 回到前台（窗口重新获得焦点）：把待发的学习记录发一次。 */
+    fun onAppForeground() {
+        learnReporting.onForeground()
     }
 
     /** 当前会话对应的本机学习数据归属：游客 / 未登录 = guest，登录账号 = userId。 */

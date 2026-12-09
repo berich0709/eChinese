@@ -1,0 +1,287 @@
+package com.echinese.core.data.net
+
+import com.echinese.core.data.api.ApiConfig
+import com.echinese.core.data.api.AuthError
+import com.echinese.core.data.api.AuthException
+import com.echinese.core.model.EJson
+import com.echinese.core.model.account.Session
+import com.echinese.core.model.learn.LearnEvent
+import com.echinese.core.model.learn.LearnEventResult
+import com.echinese.core.model.learn.LearnEventType
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.ContentType
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * 后端学习记录接口（CT-3 ①）：Cookie / Origin 带法、事件信封、200 / 409 / 422 / 401、
+ * 进度 ISO → 毫秒与 404。
+ */
+class HttpLearnProgressApiTest {
+
+    private val config = ApiConfig(baseUrl = "http://127.0.0.1:3000", origin = "http://127.0.0.1:5173")
+    private val cookie = "learn.session_token=tok.sig"
+    private val session = Session(userId = "u-1", accessToken = cookie)
+
+    private fun event(id: String = "e-1"): LearnEvent = LearnEvent(
+        eventId = id,
+        courseId = "cr_a",
+        lessonId = "ls_a",
+        contentVersion = "0.1.0",
+        occurredAt = "2026-12-09T01:02:03Z",
+        type = LearnEventType.ACTIVITY_ANSWERED,
+        questionId = "q_h1l1q1000000",
+        outcome = "correct",
+    )
+
+    @Test
+    fun 上报200返回accepted和duplicates并带Cookie_Origin与后端信封() = runTest {
+        lateinit var seen: Captured
+        val api = createApi { request ->
+            seen = capture(request)
+            jsonResponse(
+                """{"accepted":["e-1"],"duplicates":["e-2"],"serverTime":"2026-12-09T01:02:04Z"}""",
+            )
+        }
+
+        val result = api.sendEvents(listOf(event()))
+
+        assertEquals(listOf("e-1"), result.accepted)
+        assertEquals(listOf("e-2"), result.duplicates)
+        assertTrue(result.rejected.isEmpty())
+        assertEquals(HttpMethod.Post, seen.method)
+        assertEquals("http://127.0.0.1:3000/v1/learning/events/batch", seen.url)
+        assertEquals(cookie, seen.headers[HttpHeaders.Cookie])
+        assertEquals("http://127.0.0.1:5173", seen.headers[HttpHeaders.Origin])
+        val body = seen.jsonBody()
+        val sent = body["events"]!!.jsonArray.single().jsonObject
+        assertEquals(1, sent["schemaVersion"]?.jsonPrimitive?.content?.toInt())
+        assertEquals("e-1", sent["eventId"]?.jsonPrimitive?.content)
+        assertEquals("cr_a", sent["courseId"]?.jsonPrimitive?.content)
+        assertEquals("ls_a", sent["lessonId"]?.jsonPrimitive?.content)
+        assertEquals("0.1.0", sent["contentVersion"]?.jsonPrimitive?.content)
+        assertEquals("2026-12-09T01:02:03Z", sent["occurredAt"]?.jsonPrimitive?.content)
+        assertEquals("activity_answered", sent["eventType"]?.jsonPrimitive?.content)
+        val payload = sent["payload"]!!.jsonObject
+        assertEquals("q_h1l1q1000000", payload["questionId"]?.jsonPrimitive?.content)
+        assertEquals("correct", payload["outcome"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun 开始课和完成课的payload是空对象() = runTest {
+        lateinit var seen: Captured
+        val api = createApi { request ->
+            seen = capture(request)
+            jsonResponse("""{"accepted":["e-1","e-2"],"duplicates":[],"serverTime":"2026-12-09T01:02:04Z"}""")
+        }
+
+        api.sendEvents(
+            listOf(
+                event("e-1").copy(type = LearnEventType.LESSON_STARTED, questionId = null, outcome = null),
+                event("e-2").copy(type = LearnEventType.LESSON_COMPLETED, questionId = null, outcome = null),
+            ),
+        )
+
+        val events = seen.jsonBody()["events"]!!.jsonArray
+        assertEquals("lesson_started", events[0].jsonObject["eventType"]?.jsonPrimitive?.content)
+        assertTrue(events[0].jsonObject["payload"]!!.jsonObject.isEmpty())
+        assertEquals("lesson_completed", events[1].jsonObject["eventType"]?.jsonPrimitive?.content)
+        assertTrue(events[1].jsonObject["payload"]!!.jsonObject.isEmpty())
+    }
+
+    @Test
+    fun 冲突状态把errors里的eventId放进rejected() = runTest {
+        val api = createApi {
+            problem(
+                HttpStatusCode.Conflict,
+                """{"type":"about:blank","title":"Conflict","status":409,"code":"event_id_conflict",""" +
+                    """"errors":[{"code":"event_id_conflict","eventId":"e-1","index":0},""" +
+                    """{"code":"event_id_conflict","eventId":"e-2","index":1}]}""",
+            )
+        }
+
+        val result = api.sendEvents(listOf(event("e-1"), event("e-2")))
+
+        assertEquals(LearnEventResult(rejected = listOf("e-1", "e-2")), result)
+    }
+
+    @Test
+    fun 校验失败状态把errors里的eventId放进rejected() = runTest {
+        val api = createApi {
+            problem(
+                HttpStatusCode.UnprocessableEntity,
+                """{"type":"about:blank","title":"Unprocessable Entity","status":422,"code":"validation_failed",""" +
+                    """"errors":[{"code":"question_not_found","eventId":"e-1"},{"code":"invalid_event","message":"bad"}]}""",
+            )
+        }
+
+        val result = api.sendEvents(listOf(event("e-1")))
+
+        assertEquals(listOf("e-1"), result.rejected)
+        assertTrue(result.accepted.isEmpty())
+        assertTrue(result.duplicates.isEmpty())
+    }
+
+    @Test
+    fun 未授权状态抛未登录() = runTest {
+        val api = createApi {
+            problem(
+                HttpStatusCode.Unauthorized,
+                """{"type":"about:blank","title":"Unauthorized","status":401,"code":"unauthenticated"}""",
+            )
+        }
+
+        val error = assertFailsWith<AuthException> { api.sendEvents(listOf(event())) }
+
+        assertEquals(AuthError.Unauthenticated, error.error)
+        assertEquals("unauthenticated", error.code)
+    }
+
+    @Test
+    fun 没有登录时不发请求() = runTest {
+        var calls = 0
+        val api = HttpLearnProgressApi(config, { null }, MockEngine {
+            calls++
+            jsonResponse("{}")
+        })
+
+        assertFailsWith<AuthException> { api.sendEvents(listOf(event())) }
+        assertEquals(0, calls)
+    }
+
+    @Test
+    fun 游客不发请求() = runTest {
+        var calls = 0
+        val guest = Session(userId = "guest", guest = true, accessToken = cookie)
+        val api = HttpLearnProgressApi(config, { guest }, MockEngine {
+            calls++
+            jsonResponse("{}")
+        })
+
+        assertFailsWith<AuthException> { api.sendEvents(listOf(event())) }
+        assertEquals(0, calls)
+    }
+
+    @Test
+    fun 网络异常抛Network() = runTest {
+        val api = createApi { throw IOException("offline") }
+
+        val error = assertFailsWith<AuthException> { api.sendEvents(listOf(event())) }
+
+        assertEquals(AuthError.Network, error.error)
+    }
+
+    @Test
+    fun 进度200把ISO时间转成毫秒() = runTest {
+        lateinit var seen: Captured
+        val api = createApi { request ->
+            seen = capture(request)
+            jsonResponse(
+                """{"courseId":"cr_a","lessons":[""" +
+                    """{"lessonId":"ls_a","startedAt":"2026-12-09T01:00:00Z","completedAt":"2026-12-09T01:02:03.500Z","lastActivityAt":"2026-12-09T01:02:03Z"},""" +
+                    """{"lessonId":"ls_b","startedAt":null,"completedAt":null,"lastActivityAt":"2026-12-09T01:02:04Z"}],""" +
+                    """"summary":{"started":2,"completed":1}}""",
+            )
+        }
+
+        val progress = api.progress("cr_a")!!
+
+        assertEquals(2, progress.size)
+        val a = progress[0]
+        assertEquals("ls_a", a.lessonId)
+        assertEquals(kotlin.time.Instant.parse("2026-12-09T01:00:00Z").toEpochMilliseconds(), a.startedAtMs)
+        assertEquals(kotlin.time.Instant.parse("2026-12-09T01:02:03.500Z").toEpochMilliseconds(), a.completedAtMs)
+        assertNull(progress[1].startedAtMs)
+        assertNull(progress[1].completedAtMs)
+        assertEquals(HttpMethod.Get, seen.method)
+        assertEquals("cr_a", seen.url.substringAfter("courseId="))
+        assertEquals(cookie, seen.headers[HttpHeaders.Cookie])
+        assertNull(seen.headers[HttpHeaders.Origin])
+    }
+
+    @Test
+    fun 进度404返回null() = runTest {
+        val api = createApi {
+            problem(
+                HttpStatusCode.NotFound,
+                """{"type":"about:blank","title":"Not Found","status":404,"code":"not_found"}""",
+            )
+        }
+
+        assertNull(api.progress("cr_missing"))
+    }
+
+    @Test
+    fun 进度401抛未登录() = runTest {
+        val api = createApi {
+            problem(
+                HttpStatusCode.Unauthorized,
+                """{"type":"about:blank","title":"Unauthorized","status":401,"code":"unauthenticated"}""",
+            )
+        }
+
+        val error = assertFailsWith<AuthException> { api.progress("cr_a") }
+
+        assertEquals(AuthError.Unauthenticated, error.error)
+    }
+
+    // ---- helpers ----
+
+    private fun createApi(
+        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+    ): HttpLearnProgressApi = HttpLearnProgressApi(config, { session }, MockEngine(handler))
+
+    private suspend fun capture(request: HttpRequestData): Captured = Captured(
+        method = request.method,
+        url = request.url.toString(),
+        headers = request.headers,
+        body = request.body.toByteArray().decodeToString(),
+    )
+
+    private fun MockRequestHandleScope.jsonResponse(
+        body: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+    ): HttpResponseData = respond(
+        content = body,
+        status = status,
+        headers = Headers.build {
+            append(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+        },
+    )
+
+    private fun MockRequestHandleScope.problem(status: HttpStatusCode, body: String): HttpResponseData =
+        respond(
+            content = body,
+            status = status,
+            headers = Headers.build {
+                append(HttpHeaders.ContentType, ContentType("application", "problem+json").toString())
+            },
+        )
+
+    private fun Captured.jsonBody(): JsonObject = EJson.parseToJsonElement(body).jsonObject
+
+    private data class Captured(
+        val method: HttpMethod,
+        val url: String,
+        val headers: Headers,
+        val body: String,
+    )
+}

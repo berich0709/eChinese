@@ -1,0 +1,28 @@
+package com.echinese.core.data.learn
+
+/*
+ * 后端课程索引（CT-3 学习记录上报）。
+ *
+ * 课时播放器的事件里只有 lessonId，没有 courseId（engine:lesson 的 EventContext 默认不带）；
+ * 上报时用这个索引把课时换回「课程 + 内容版本」。实现见 LearnCourseContent：索引在课程 / 课时
+ * 转换时顺便建好，播放中的事件不需要再发起网络请求。
+ */
+interface LearnCourseIndex {
+    /** [courseId] 是否选课表里的后端课程（`cr_` 开头，且出现在本地 / 远端选课表里）。 */
+    fun isBackendCourse(courseId: String): Boolean
+
+    /** 课时属于哪门后端课、用的哪套课程包（semver 原文）；不是后端课或还没加载到目录时返回 null。 */
+    suspend fun lessonRef(lessonId: String): LearnLessonRef?
+}
+
+/** 后端课时 → 课程 + 内容版本。 */
+data class LearnLessonRef(
+    val courseId: String,
+    val lessonId: String,
+    /** 课程包的 semver 原文（例如 0.1.0），上报时原样带给后端。 */
+    val contentVersion: String,
+)
+
+/** 后端内容 id 的固定前缀（docs/sop/24；后端 contentId 规则）。 */
+internal const val BACKEND_COURSE_PREFIX = "cr_"
+internal const val BACKEND_LESSON_PREFIX = "ls_"

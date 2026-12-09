@@ -6,7 +6,7 @@ import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.EJson
 import com.echinese.core.model.study.Attempt
 import com.echinese.core.model.study.AttemptSource
-import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.learn.LearnLessonProgress
 import com.echinese.core.model.study.DailySummaries
 import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.KnowledgeState
@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlin.math.roundToInt
@@ -53,7 +52,7 @@ class LocalStudyRepository(
     private val syllabus: SyllabusRepository,
     private val clock: Clock = defaultStudyClock(),
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
-) : StudyRepository, PaperHistory {
+) : StudyRepository, PaperHistory, LessonProgressMerger {
 
     /** 本机学习数据每变化一次 +1：知识状态、预计分数、课进度的流据此重算。 */
     private val revision = MutableStateFlow(0L)
@@ -163,6 +162,19 @@ class LocalStudyRepository(
 
     override fun lessonProgress(courseId: String): Flow<List<LessonProgress>> =
         revision.map { content.courseProgress(courseId) }.distinctUntilChanged()
+
+    /** 远端课级进度：只补「已完成」，不覆盖本地已有完成时间（CT-3 第 ④ 条）。 */
+    override suspend fun mergeCompleted(progress: List<LearnLessonProgress>) {
+        if (progress.isEmpty()) return
+        val changed = lock.withLock {
+            var any = false
+            for (remote in progress) {
+                if (mergeCompletedProgress(store, remote)) any = true
+            }
+            any
+        }
+        if (changed) bumpRevision()
+    }
 
     // ── 收藏 ──
 
@@ -375,20 +387,6 @@ class LocalStudyRepository(
     private fun bumpRevision() {
         revision.update { it + 1 }
     }
-
-    private fun placementStartLesson(outline: CourseOutline?, passed: Boolean): String? {
-        val units = outline?.units.orEmpty().sortedBy { it.order }
-        val unit = if (passed) units.getOrNull(1) ?: units.firstOrNull() else units.firstOrNull()
-        return unit?.lessons?.sortedBy { it.order }?.firstOrNull()?.id
-    }
-
-    private fun starsFor(correctRate: Double): Int = when {
-        correctRate >= 0.9 -> 3
-        correctRate >= 0.7 -> 2
-        else -> 1
-    }
-
-    private fun parseDate(value: String): LocalDate? = runCatching { LocalDate.parse(value) }.getOrNull()
 
     private companion object {
         const val DEFAULT_LEVEL = 1
