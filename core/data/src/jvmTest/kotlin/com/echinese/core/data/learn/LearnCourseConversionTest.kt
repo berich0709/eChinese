@@ -90,7 +90,9 @@ class LearnCourseConversionTest {
             steps.map { it.type },
         )
         assertTrue(steps.all { it.primaryPointId == "ls_h1l100000000" })
-        assertTrue(steps.all { it.version == version })
+        // CT-6：Item.version 是题型 payload 版本（样例组件都是 1），不是课程包 contentVersion。
+        assertTrue(steps.all { it.version == 1 })
+        assertEquals(version, lesson.version)
     }
 
     @Test
@@ -338,7 +340,8 @@ class LearnCourseConversionTest {
         val context = LearnAdapterContext(
             lessonId = "ls_x",
             itemId = "q_x",
-            version = 1000,
+            // 组件 payload 版本（Item.version），不是课程包版本。
+            version = 1,
             mediaUrl = { "u/$it" },
             uiLang = { Langs.EN },
         )

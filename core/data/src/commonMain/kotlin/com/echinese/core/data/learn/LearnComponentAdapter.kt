@@ -37,7 +37,7 @@ internal class LearnAdapterContext(
     val lessonId: String,
     /** 这一步的 Item id（讲解组件用卡片 id / 组件 id，题用后端 q_ id）。 */
     val itemId: String,
-    /** 课程包内容版本转成的 Int，写进 Item.version。 */
+    /** 后端组件的 payload 版本（ComponentInstance.version），写进 Item.version；不是课程包 contentVersion。 */
     val version: Int,
     /** 媒体 assetId → 完整地址。 */
     val mediaUrl: (assetId: String) -> String,

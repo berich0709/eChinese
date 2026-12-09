@@ -100,7 +100,7 @@ internal fun CourseDocument.toCourseLesson(
     val lesson = lessonDocument(lessonId) ?: return null
     val sections = lesson.sections.map { section ->
         val items = section.items.flatMap { item ->
-            item.toItems(lesson.id, version, mediaUrl, knowledge, uiLang)
+            item.toItems(lesson.id, mediaUrl, knowledge, uiLang)
         }
         items.forEach { item -> intoItemIndex?.put(item.id, item) }
         LessonSection(kind = section.id, items = items)
@@ -110,21 +110,19 @@ internal fun CourseDocument.toCourseLesson(
 
 private fun LessonItemDocument.toItems(
     lessonId: String,
-    version: Int,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
     uiLang: () -> LangCode,
 ): List<Item> = when (this) {
-    is CardDocument -> cardItems(lessonId, version, mediaUrl, knowledge, uiLang)
-    is QuestionDocument -> listOfNotNull(questionItem(this, emptyList(), lessonId, version, mediaUrl, knowledge, uiLang))
+    is CardDocument -> cardItems(lessonId, mediaUrl, knowledge, uiLang)
+    is QuestionDocument -> listOfNotNull(questionItem(this, emptyList(), lessonId, mediaUrl, knowledge, uiLang))
     is GroupDocument -> questions.mapNotNull { question ->
-        questionItem(question, shared, lessonId, version, mediaUrl, knowledge, uiLang)
+        questionItem(question, shared, lessonId, mediaUrl, knowledge, uiLang)
     }
 }
 
 private fun CardDocument.cardItems(
     lessonId: String,
-    version: Int,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
     uiLang: () -> LangCode,
@@ -137,7 +135,8 @@ private fun CardDocument.cardItems(
             lessonId = lessonId,
             // 讲解卡的第一个可播放组件用卡片 id（后端的 cd_），其余用组件 id（ci_）保证一步一个 id。
             itemId = if (first) id else component.id,
-            version = version,
+            // Item.version 是题型 payload 版本（StepCatalog 按它对插件），不是课程包 contentVersion。
+            version = component.version,
             mediaUrl = mediaUrl,
             uiLang = uiLang,
             knowledge = knowledge,
@@ -153,7 +152,6 @@ private fun questionItem(
     question: QuestionDocument,
     shared: List<ComponentInstance>,
     lessonId: String,
-    version: Int,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
     uiLang: () -> LangCode,
@@ -162,7 +160,7 @@ private fun questionItem(
     val context = LearnAdapterContext(
         lessonId = lessonId,
         itemId = question.id,
-        version = version,
+        version = question.answer.version,
         mediaUrl = mediaUrl,
         uiLang = uiLang,
         knowledge = knowledge,
