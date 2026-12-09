@@ -196,6 +196,10 @@ private fun instructionText(stem: StemDocument?): LocalizedText? = when (val ins
 internal fun CourseDocument.lessonDocument(lessonId: String): LessonDocument? =
     allLessonDocuments().firstOrNull { it.id == lessonId }
 
+/** 后端单元；直属课时的合成单元（`…:loose:…`）不在后端大纲里，返回 null。 */
+internal fun CourseDocument.unitDocument(unitId: String): UnitDocument? =
+    outline.filterIsInstance<CourseOutlineNode.UnitNode>().firstOrNull { it.unit.id == unitId }?.unit
+
 internal fun CourseDocument.allLessonDocuments(): List<LessonDocument> {
     val result = mutableListOf<LessonDocument>()
     for (node in outline) {

@@ -134,7 +134,8 @@ class AppGraph(
      */
     /** 本地选课表（local.properties 的 COURSE_SLOTS）；学习页与上报同步共用同一份。 */
     private val localCourseSlots: Map<String, String> = CourseSlots.parse(courseSlots)
-    private val content: ContentApi = if (apiConfig.enabled) {
+    /** 后端课程来源；没配服务器时为 null（整套走演示内容）。媒体预取也需要它的公开类型。 */
+    private val learnContent: LearnCourseContent? = if (apiConfig.enabled) {
         LearnCourseContent(
             remote = createLearnContentApi(apiConfig),
             fallback = MockContentApi(),
@@ -144,8 +145,9 @@ class AppGraph(
             uiLang = { settingsRepository.settings.value.uiLang },
         )
     } else {
-        MockContentApi()
+        null
     }
+    private val content: ContentApi = learnContent ?: MockContentApi()
     private val syllabus = CachedSyllabusRepository(content, db)
     private val courses = CachedCourseRepository(content, db)
     /** 学习记录存储：学习仓库本机优先读写（有数据库时持久化）；读写都带当前 owner。 */
@@ -185,7 +187,11 @@ class AppGraph(
     /** 播放：内容模型 → 播放协议。不认识的播放 id 返回 null。 */
     private val contentPlay = ContentPlayRepository(coursesWithResults, syllabus, study, platform.clock)
     /** 学习事件出口：引擎事件直接写成学习记录（add_word → 收藏），后端课程另记学习记录。 */
-    private val events = AttemptRecorder(study, platform.clock, ::localOwner, learnReporter = learnReporting.reporter)
+    private val recorder = AttemptRecorder(study, platform.clock, ::localOwner, learnReporter = learnReporting.reporter)
+    private val mediaWiring = wireMediaPrefetch(
+        learnContent, courses, platform.media, appScope,
+        { settingsRepository.settings.value.autoDownloadNextUnit }, contentPlay, recorder,
+    )
     /** 点字查词：查考纲考点。 */
     private val lookup = SyllabusLookup(syllabus)
     /** 复习取题：到期考点 / 最近错题（与播放同源，页面不再算题）。 */
@@ -227,8 +233,8 @@ class AppGraph(
         courses = coursesWithResults,
         study = study,
         speech = speech,
-        play = contentPlay,
-        events = events,
+        play = mediaWiring.play,
+        events = mediaWiring.events,
         lookup = lookup,
         account = accountRepository,
         settings = settingsRepository,

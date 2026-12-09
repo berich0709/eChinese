@@ -198,6 +198,25 @@ class LearnCourseContentTest {
     }
 
     @Test
+    fun 断网且有缓存时能取大纲和课() = runTest {
+        withDatabase { db ->
+            val server = LearnSampleServer()
+            val slots = mapOf("1/exam" to LearnSamples.HSK1)
+            val warm = content(server, db, slots)
+            val outline = warm.course(LearnSamples.HSK1) ?: error("no outline")
+            val lesson = warm.lesson("ls_h1l100000000") ?: error("no lesson")
+
+            // 冷启动 + 完全断网：catalog / manifest / entry / knowledge 都走 content_blob 缓存。
+            server.offline = true
+            server.reset()
+            val offline = content(server, db, slots)
+            assertEquals(outline, offline.course(LearnSamples.HSK1))
+            assertEquals(lesson, offline.lesson("ls_h1l100000000"))
+            assertEquals(0, server.countRequests("/packs/"), "断网时不应尝试拉课程包")
+        }
+    }
+
+    @Test
     fun 内容版本变化后重新拉取() = runTest {
         withDatabase { db ->
             val server = LearnSampleServer()
