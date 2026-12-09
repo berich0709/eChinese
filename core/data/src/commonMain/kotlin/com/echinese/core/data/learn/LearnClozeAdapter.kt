@@ -15,7 +15,8 @@ import kotlinx.serialization.json.put
  * 填空组件（cloze）→ 现有 fill_blank 插件。
  *
  * - 题干 `stem` 用 `{{blankId}}` 标空位（与后端 splitClozeText 同一语法）：拆成逐字 + 空槽；
- *   空槽按出现顺序编号 0..n-1，与 per_blank 的空序号一致；
+ *   空槽按出现顺序编号 0..n-1，与 per_blank 的空序号一致；占位符用手工扫描（`clozeStemParts`），
+ *   不用正则——安卓 ICU 不接受未配对的 `}`（CT-5 真机闪退）；
  * - select 空：候选词进候选词区（多个 select 空共用一个候选词区，候选 id 全局唯一），
  *   正确答案是 correctOptionId；
  * - input 空：空槽声明 input=true，作答存文本，acceptedAnswers + normalization 进判分；
@@ -28,7 +29,6 @@ internal object LearnClozeAdapter : LearnComponentAdapter {
     override val type = "cloze"
     override val maxVersion = 1
 
-    private val blankPlaceholder = Regex("\\{\\{([^{}]+)}}")
     private const val DEFAULT_NORMALIZATION = "trim"
 
     override fun toItem(component: ComponentInstance, context: LearnAdapterContext): Item? {
@@ -52,22 +52,22 @@ internal object LearnClozeAdapter : LearnComponentAdapter {
         val blanks = mutableListOf<ClozeBlank>()
         val candidates = mutableListOf<JsonObject>()
         val used = mutableSetOf<String>()
-        var last = 0
-        for (match in blankPlaceholder.findAll(text)) {
-            appendChars(text.substring(last, match.range.first), sentence)
-            val id = match.groupValues[1].trim()
-            val blank = declared[id] ?: return null
-            if (!used.add(id)) return null
-            sentence += blankSentencePart(blanks.size, blank)
-            if (!blank.input) {
-                blank.candidates.forEach { (candidateId, candidateText) ->
-                    candidates += candidateJson(candidateId, candidateText)
+        for (part in clozeStemParts(text)) {
+            when (part) {
+                is ClozeStemPart.Text -> appendChars(part.value, sentence)
+                is ClozeStemPart.Blank -> {
+                    val blank = declared[part.id] ?: return null
+                    if (!used.add(part.id)) return null
+                    sentence += blankSentencePart(blanks.size, blank)
+                    if (!blank.input) {
+                        blank.candidates.forEach { (candidateId, candidateText) ->
+                            candidates += candidateJson(candidateId, candidateText)
+                        }
+                    }
+                    blanks += blank
                 }
             }
-            blanks += blank
-            last = match.range.last + 1
         }
-        appendChars(text.substring(last), sentence)
         if (blanks.isEmpty() || used.size != declared.size) return null
         val candidateIds = candidates.mapNotNull { it.string("id") }
         if (candidateIds.distinct().size != candidateIds.size) return null
