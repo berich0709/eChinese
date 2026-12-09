@@ -40,6 +40,6 @@ class StudyTab(
     override fun Root(nav: Navigator) {
         val model = remember(repos, clock) { StudyHomeModel(repos, clock) }
         val state by model.state.collectAsState(StudyHomeUiState())
-        StudyHomeScreen(state, nav, homeModules, config)
+        StudyHomeScreen(state, nav, homeModules, config, onRetry = model::retry)
     }
 }

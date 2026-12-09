@@ -17,10 +17,13 @@ import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -42,6 +45,8 @@ internal data class StudyHomeUiState(
     val courseId: String = "",
     val courseTitle: LocalizedText = LocalizedText.Empty,
     val courseMissing: Boolean = false,
+    /** 取课失败（配了服务器但没网且没有缓存）：显示错误态与重试，不向上抛。 */
+    val loadFailed: Boolean = false,
     /** 连续学习天数（设备时区日历日）。 */
     val streakDays: Int = 0,
     /** 「今天这一课」：当前课程里第一节没学完的课；全部学完时为 null。 */
@@ -103,20 +108,37 @@ internal class StudyHomeModel(
     private val clock: Clock,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
+    /** 重试令牌：错误态点「重试」时 +1，重新取课程。 */
+    private val retryToken = MutableStateFlow(0)
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    val state: Flow<StudyHomeUiState> = repos.study.goal()
+    val state: Flow<StudyHomeUiState> = combine(repos.study.goal(), retryToken) { goal, _ -> goal }
         .flatMapLatest { goal ->
             if (goal == null) flowOf(StudyHomeUiState(loaded = true)) else homeFlow(goal)
         }
         .distinctUntilChanged()
 
+    /** 错误态的重试按钮：重新取课程与大纲；再失败仍是错误态。 */
+    fun retry() {
+        retryToken.update { it + 1 }
+    }
+
     private fun homeFlow(goal: Goal): Flow<StudyHomeUiState> = flow {
-        val course = repos.courses.courseForLevel(goal.level, Purpose.primary(goal.purposes))
-        if (course == null) {
-            emit(StudyHomeUiState(loaded = true, goal = goal, courseMissing = true))
+        val loaded = try {
+            val course = repos.courses.courseForLevel(goal.level, Purpose.primary(goal.purposes))
+            if (course == null) {
+                emit(StudyHomeUiState(loaded = true, goal = goal, courseMissing = true))
+                return@flow
+            }
+            course to repos.courses.outline(course.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // 配了服务器、没网且没有缓存：学习页显示「课程加载失败」，不把异常抛给界面。
+            emit(StudyHomeUiState(loaded = true, goal = goal, loadFailed = true))
             return@flow
         }
-        val outline = repos.courses.outline(course.id)
+        val (course, outline) = loaded
         repos.study.lessonProgress(course.id)
             .distinctUntilChanged()
             .collect { progress -> emit(buildState(goal, course, outline, progress)) }
@@ -237,7 +259,8 @@ private fun unitCardUi(
  */
 internal fun lessonSections(lesson: LessonOutline, progress: LessonProgress?): List<LessonSectionUi> {
     val kinds = lesson.sections.map { it.kind }.ifEmpty { SectionKind.ALL }
-    val done = if (progress?.state == LessonStatus.DONE) SectionKind.ALL.toSet() else progress?.sectionsDone.orEmpty().toSet()
+    // 后端课程的环节 kind 是后端的环节 id（se_…），不是固定五种；整课完成时按本课实际的环节列表全部点亮。
+    val done = if (progress?.state == LessonStatus.DONE) kinds.toSet() else progress?.sectionsDone.orEmpty().toSet()
     return kinds.map { kind -> LessonSectionUi(kind = kind, done = kind in done) }
 }
 

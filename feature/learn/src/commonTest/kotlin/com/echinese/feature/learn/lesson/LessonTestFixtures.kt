@@ -28,6 +28,7 @@ import com.echinese.core.model.study.PaperResult
 import com.echinese.core.model.course.PaperSummary
 import com.echinese.core.model.course.PaperContent
 import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.course.SectionOutline
 import com.echinese.core.model.study.PlacementResult
 import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.model.study.SpeechAssessment
@@ -57,6 +58,7 @@ internal fun lessonOutline(
     nextLessonId: String? = null,
     unitTitle: LocalizedText = lessonText("Di restoran", "At the restaurant", "在饭馆"),
     lessonTitle: LocalizedText = lessonText("Memesan", "Ordering", "点菜"),
+    sections: List<SectionOutline> = emptyList(),
 ): CourseOutline = CourseOutline(
     id = courseId,
     level = 3,
@@ -66,7 +68,7 @@ internal fun lessonOutline(
             order = 1,
             title = unitTitle,
             lessons = buildList {
-                add(LessonOutline(id = lessonId, order = 1, title = lessonTitle))
+                add(LessonOutline(id = lessonId, order = 1, title = lessonTitle, sections = sections))
                 nextLessonId?.let { id ->
                     add(
                         LessonOutline(

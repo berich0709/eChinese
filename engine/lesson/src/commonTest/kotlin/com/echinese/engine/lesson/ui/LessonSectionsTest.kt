@@ -1,6 +1,9 @@
 package com.echinese.engine.lesson.ui
 
+import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.core.model.course.SectionKind
 import com.echinese.core.model.play.Step
+import com.echinese.engine.lesson.LessonStrings
 import com.echinese.engine.lesson.lessonSections
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,6 +82,53 @@ class LessonSectionsTest {
         assertEquals(5, chips.size)
         assertEquals(listOf(true, false, false, false, false), chips.map { it.done })
         assertEquals(listOf(false, true, false, false, false), chips.map { it.current })
+    }
+
+    @Test
+    fun 已知环节用本地文案_后端环节用课程标题() {
+        val strings = Strings("id", listOf(LessonStrings))
+
+        assertEquals("Teks", sectionLabel(strings, SectionKind.DIALOGUE))
+        assertEquals("Kuis", sectionLabel(strings, SectionKind.QUIZ))
+        // 后端课程的 kind 是 se_ id：用宿主给的大纲标题作标签，不显示 id。
+        assertEquals(
+            "学一学",
+            sectionLabel(strings, "se_h1l1s1000000", mapOf("se_h1l1s1000000" to "学一学")),
+        )
+        // 没有标题时用通用「环节」，也不显示 se_ id。
+        assertEquals("Bagian", sectionLabel(strings, "se_h1l1s2000000"))
+    }
+
+    @Test
+    fun 本地演示课五个环节标签不变() {
+        val strings = Strings("id", listOf(LessonStrings))
+        assertEquals(
+            listOf("Teks", "Kosakata", "Tata bahasa", "Latihan", "Kuis"),
+            lessonSections(
+                listOf(
+                    step("1", SectionKind.DIALOGUE),
+                    step("2", SectionKind.WORDS),
+                    step("3", SectionKind.GRAMMAR),
+                    step("4", SectionKind.PRACTICE),
+                    step("5", SectionKind.QUIZ),
+                ),
+            ).map { sectionLabel(strings, it) },
+        )
+    }
+
+    @Test
+    fun 后端环节沿用课内顺序且标签用大纲标题() {
+        val strings = Strings("id", listOf(LessonStrings))
+        val labels = mapOf(
+            "se_h1l1s2000000" to "练一练",
+            "se_h1l1s1000000" to "学一学",
+        )
+        val sections = lessonSections(
+            listOf(step("1", "se_h1l1s1000000"), step("2", "se_h1l1s2000000"), step("3", "se_h1l1s1000000")),
+        )
+
+        assertEquals(listOf("se_h1l1s1000000", "se_h1l1s2000000"), sections)
+        assertEquals(listOf("学一学", "练一练"), sections.map { sectionLabel(strings, it, labels) })
     }
 
     @Test

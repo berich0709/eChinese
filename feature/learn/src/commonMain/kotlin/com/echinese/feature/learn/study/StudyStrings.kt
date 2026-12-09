@@ -30,7 +30,9 @@ object StudyStrings : StringTable {
         "learn.study.no_goal.title" to "Tetapkan target, mulai naikkan skor",
         "learn.study.no_goal.subtitle" to "Beri tahu tanggal ujianmu, 10 menit sehari sudah cukup.",
         "learn.study.no_goal.action" to "Tetapkan target",
-        "learn.study.no_course" to "{0} segera hadir",
+        "learn.study.no_course" to "Kursus {0} sedang disiapkan",
+        "learn.study.load_failed" to "Kursus gagal dimuat. Periksa jaringan lalu coba lagi.",
+        "learn.study.retry" to "Coba lagi",
     )
     override val en = mapOf(
         "learn.study.goal.level" to "HSK {0}",
@@ -54,7 +56,9 @@ object StudyStrings : StringTable {
         "learn.study.no_goal.title" to "Set a goal, start raising your score",
         "learn.study.no_goal.subtitle" to "Tell us your exam date; 10 minutes a day is enough.",
         "learn.study.no_goal.action" to "Set a goal",
-        "learn.study.no_course" to "{0} is coming soon",
+        "learn.study.no_course" to "The {0} course is in the works",
+        "learn.study.load_failed" to "Couldn't load the course. Check your connection and try again.",
+        "learn.study.retry" to "Try again",
     )
     override val zh = mapOf(
         "learn.study.goal.level" to "HSK {0}",
@@ -78,6 +82,8 @@ object StudyStrings : StringTable {
         "learn.study.no_goal.title" to "设定目标，开始提分",
         "learn.study.no_goal.subtitle" to "告诉我们你的考试日期，每天 10 分钟就够。",
         "learn.study.no_goal.action" to "设定目标",
-        "learn.study.no_course" to "{0} 课程即将上线",
+        "learn.study.no_course" to "{0} 课程正在制作中",
+        "learn.study.load_failed" to "课程加载失败，检查网络后重试",
+        "learn.study.retry" to "重试",
     )
 }

@@ -35,10 +35,11 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
+import com.echinese.core.model.LocalizedText
 import com.echinese.feature.learn.study.sectionIcon
 
 /**
- * P08 课页：头图（场景 + 课名 + 预计时长）、「本课学什么」（新词 / 语法标签）、5 个环节卡、
+ * P08 课页：头图（场景 + 课名 + 预计时长）、「本课学什么」（新词 / 语法标签）、本课的环节卡、
  * 「掌握 x / y」与底部主按钮。整页只读 [CourseLessonUiState]；点击只回调，导航与播放都在 [CourseLessonEntry]。
  */
 @Composable
@@ -258,7 +259,7 @@ private fun CourseLearnCard(state: CourseLessonUiState, onPoint: (String) -> Uni
     }
 }
 
-/** 5 个环节卡：图标、名称、summary、题数 / 分钟、完成 ✓ / 进行中；整行点击进入该环节。 */
+/** 环节卡：图标、名称、summary、题数 / 分钟、完成 ✓ / 进行中；整行点击进入该环节。 */
 @Composable
 private fun CourseSectionList(sections: List<CourseSectionUi>, onSection: (String) -> Unit) {
     val t = LocalTokens.current
@@ -302,13 +303,14 @@ private fun SectionRow(section: CourseSectionUi, onSection: (String) -> Unit) {
         }
         Column(Modifier.weight(1f)) {
             EText(
-                text = sectionLabel(section.kind, s),
+                text = sectionLabel(section, s),
                 style = TextStyles.Title,
                 color = t.colors.ink,
                 maxLines = 1,
             )
+            // 后端课程的环节标题已经是上面那行标签，不再重复显示 summary；本地演示课的环节才有副标题。
             val summary = section.summary[s.lang]
-            if (summary.isNotBlank()) {
+            if (summary.isNotBlank() && hasSectionLabel(section.kind, s)) {
                 EText(
                     text = summary,
                     modifier = Modifier.padding(top = 2.dp),
@@ -345,8 +347,20 @@ private fun SectionRow(section: CourseSectionUi, onSection: (String) -> Unit) {
     }
 }
 
-/** 环节名来自文案表（5 个固定环节）；未知 kind 退回 key，不崩溃。 */
-internal fun sectionLabel(kind: String, strings: Strings): String = strings["learn.lessonpage.section.$kind"]
+/** 环节名：已知的固定五种用文案表；后端课程的 se_ id 用大纲里的环节标题，标题缺失时用通用「环节」。 */
+internal fun sectionLabel(kind: String, summary: LocalizedText, strings: Strings): String {
+    if (hasSectionLabel(kind, strings)) return strings["learn.lessonpage.section.$kind"]
+    return summary[strings.lang].ifBlank { strings["learn.lessonpage.section.other"] }
+}
+
+/** kind 是否有固定的界面文案（本地演示课的五个环节）；后端 se_ id 返回 false。 */
+internal fun hasSectionLabel(kind: String, strings: Strings): Boolean {
+    val key = "learn.lessonpage.section.$kind"
+    return strings[key] != key
+}
+
+internal fun sectionLabel(section: CourseSectionUi, strings: Strings): String =
+    sectionLabel(section.kind, section.summary, strings)
 
 /** 环节第二行的「N 题 · 约 M 分钟」；都缺时返回空串（不显示这一行）。 */
 internal fun sectionMeta(section: CourseSectionUi, strings: Strings): String = when {

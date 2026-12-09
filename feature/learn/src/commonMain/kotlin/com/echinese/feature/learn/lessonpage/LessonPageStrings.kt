@@ -31,6 +31,7 @@ object LessonPageStrings : StringTable {
         "learn.lessonpage.section.grammar" to "Tata bahasa",
         "learn.lessonpage.section.practice" to "Latihan",
         "learn.lessonpage.section.quiz" to "Kuis",
+        "learn.lessonpage.section.other" to "Bagian",
     )
     override val en = mapOf(
         "learn.lessonpage.lesson" to "Lesson {0}",
@@ -55,6 +56,7 @@ object LessonPageStrings : StringTable {
         "learn.lessonpage.section.grammar" to "Grammar",
         "learn.lessonpage.section.practice" to "Practice",
         "learn.lessonpage.section.quiz" to "Quiz",
+        "learn.lessonpage.section.other" to "Section",
     )
     override val zh = mapOf(
         "learn.lessonpage.lesson" to "第 {0} 课",
@@ -79,5 +81,6 @@ object LessonPageStrings : StringTable {
         "learn.lessonpage.section.grammar" to "语法",
         "learn.lessonpage.section.practice" to "练习",
         "learn.lessonpage.section.quiz" to "小测",
+        "learn.lessonpage.section.other" to "环节",
     )
 }

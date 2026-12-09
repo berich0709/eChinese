@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,6 +32,7 @@ import com.echinese.core.platform.api.Clock
 import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.lessonSections
+import com.echinese.engine.lesson.ui.LocalLessonSectionLabels
 import com.echinese.engine.lesson.ui.done.DoneNextLesson
 import com.echinese.engine.lesson.ui.done.LessonDoneScreen
 import com.echinese.engine.step.api.StepMode
@@ -124,6 +126,15 @@ private fun LessonFlowView(
     val strings = LocalStrings.current
     // 整课的环节：续播 / 重做的课时只含部分步骤，顶部标签行仍按整课显示（B-2）。
     val fullSections = remember(data.fullLesson) { lessonSections(data.fullLesson.steps) }
+    // 后端课程按大纲里的实际环节列表显示（没有可播放步骤的环节也占一个标签）；演示课 / 取不到大纲时按步骤算。
+    val sectionKinds = remember(data.sections, fullSections) {
+        data.sections.map { it.kind }.ifEmpty { fullSections }
+    }
+    // 后端课程的环节 kind 是 se_ id：把大纲里的环节标题交给播放页作标签（本地演示课的固定五种不传）。
+    val sectionLabels = remember(data.sections, strings.lang) {
+        data.sections.associate { section -> section.kind to section.summary[strings.lang] }
+            .filterValues { it.isNotBlank() }
+    }
     val settings by repos.settings.settings.collectAsState()
     val scope = rememberCoroutineScope()
     val motion = LocalMotion.current
@@ -153,44 +164,46 @@ private fun LessonFlowView(
             // 引擎在走完最后一步的同一帧把播放器收掉，然后才回调 onFinished；完成写入（完成页数据）
             // 还要等一两帧。这里在同一帧记下最后一题并画在播放器上层，避免中间露出一帧背景色。
             Box(Modifier.fillMaxSize()) {
-                runtime.Player(
-                    lesson = state.lesson,
-                    onClose = { result ->
-                        if (model.state.value.phase == LessonPhase.Playing) {
-                            scope.launch {
-                                model.saveResume(result)
+                CompositionLocalProvider(LocalLessonSectionLabels provides sectionLabels) {
+                    runtime.Player(
+                        lesson = state.lesson,
+                        onClose = { result ->
+                            if (model.state.value.phase == LessonPhase.Playing) {
+                                scope.launch {
+                                    model.saveResume(result)
+                                    nav.back()
+                                }
+                            } else {
                                 nav.back()
                             }
-                        } else {
-                            nav.back()
-                        }
-                    },
-                    onFinished = { result ->
-                        if (placement != null) {
-                            // 快速测试：冻结最后一题（不显示完成页），交卷后弹掉本课进 P04 结果页。
-                            if (!placementSubmitting) {
-                                placementSubmitting = true
-                                if (lastFinished.value == null) lastFinished.value = result
-                                scope.launch {
-                                    submitPlacementPlay(repos, placement, result, data.fullLesson, runtime.catalog)
-                                    nav.back()
-                                    nav.go(Route.PlanResultRoute)
+                        },
+                        onFinished = { result ->
+                            if (placement != null) {
+                                // 快速测试：冻结最后一题（不显示完成页），交卷后弹掉本课进 P04 结果页。
+                                if (!placementSubmitting) {
+                                    placementSubmitting = true
+                                    if (lastFinished.value == null) lastFinished.value = result
+                                    scope.launch {
+                                        submitPlacementPlay(repos, placement, result, data.fullLesson, runtime.catalog)
+                                        nav.back()
+                                        nav.go(Route.PlanResultRoute)
+                                    }
                                 }
+                            } else {
+                                // 同步记下最后一题（供同一帧的快照使用），再异步写完成页数据。
+                                if (lastFinished.value == null) lastFinished.value = result
+                                scope.launch { model.onFinished(result) }
                             }
-                        } else {
-                            // 同步记下最后一题（供同一帧的快照使用），再异步写完成页数据。
-                            if (lastFinished.value == null) lastFinished.value = result
-                            scope.launch { model.onFinished(result) }
-                        }
-                    },
-                    // 错题再练用复习模式：不再发 XP；步骤本身已标 tag = retry，作答按「之前的错题」上报
-                    mode = if (retrying) StepMode.Review else StepMode.Learn,
-                    context = state.context,
-                    key = state.key,
-                    sections = fullSections,
-                    progressBefore = if (retrying) data.fullLesson.steps.size else data.resumeFrom,
-                    retry = retrying,
-                )
+                        },
+                        // 错题再练用复习模式：不再发 XP；步骤本身已标 tag = retry，作答按「之前的错题」上报
+                        mode = if (retrying) StepMode.Review else StepMode.Learn,
+                        context = state.context,
+                        key = state.key,
+                        sections = sectionKinds,
+                        progressBefore = if (retrying) data.fullLesson.steps.size else data.resumeFrom,
+                        retry = retrying,
+                    )
+                }
                 lastFinished.value?.let { frozen ->
                     LessonSnapshot(
                         state = frozen,

@@ -66,10 +66,12 @@ internal fun sectionLine(sections: List<String>, current: String?): SectionLine?
     return SectionLine(kind, position)
 }
 
-internal fun sectionLabel(strings: Strings, kind: String): String {
+internal fun sectionLabel(strings: Strings, kind: String, labels: Map<String, String> = emptyMap()): String {
     val key = "lesson.section.$kind"
     val label = strings[key]
-    return if (label == key) kind else label
+    if (label != key) return label
+    // 后端课程的环节 kind 是 se_ id：用宿主给的环节标题，没有标题时用通用「环节」，不显示 id。
+    return labels[kind]?.takeIf { it.isNotBlank() } ?: strings["lesson.section.other"]
 }
 
 /**
@@ -122,13 +124,14 @@ internal fun LessonSectionStrip(chips: List<SectionChip>, modifier: Modifier = M
     if (chips.isEmpty()) return
     val t = LocalTokens.current
     val strings = LocalStrings.current
+    val labels = LocalLessonSectionLabels.current
     Row(
         modifier.fillMaxWidth().padding(horizontal = t.spacing.page, vertical = t.spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         chips.forEach { chip ->
-            val label = sectionLabel(strings, chip.kind)
+            val label = sectionLabel(strings, chip.kind, labels)
             when {
                 chip.current -> Chip(label, tone = ChipTone.Brand)
                 chip.done -> EText(
@@ -150,12 +153,13 @@ internal fun SectionStartLine(line: SectionLine?, modifier: Modifier = Modifier)
     if (line == null) return
     val t = LocalTokens.current
     val strings = LocalStrings.current
+    val labels = LocalLessonSectionLabels.current
     EText(
         text = strings.format(
             "lesson.section.progress",
             line.position.number,
             line.position.total,
-            sectionLabel(strings, line.kind),
+            sectionLabel(strings, line.kind, labels),
         ),
         modifier = modifier.fillMaxWidth().padding(horizontal = t.spacing.page),
         style = TextStyles.Small,

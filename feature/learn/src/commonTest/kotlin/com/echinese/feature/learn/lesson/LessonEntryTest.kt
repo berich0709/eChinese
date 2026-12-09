@@ -1,11 +1,13 @@
 package com.echinese.feature.learn.lesson
 
 import com.echinese.core.data.api.PlayRepository
+import com.echinese.core.model.Langs
 import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.play.Paper
 import com.echinese.core.model.play.Step
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.course.SectionOutline
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -53,6 +55,20 @@ class LessonEntryTest {
         val data = loadLessonEntry(repos, route())
 
         assertEquals("在饭馆 · 点菜", data?.subtitle)
+    }
+
+    @Test
+    fun 课时带出大纲里的环节标题供播放页标签使用() = runTest {
+        val sections = listOf(
+            SectionOutline(kind = "se_h1l1s1000000", summary = lessonText("学一学", "Learn", "学一学")),
+            SectionOutline(kind = "se_h1l1s2000000", summary = lessonText("练一练", "Practice", "练一练")),
+        )
+        val repos = lessonRepositories(lesson, lessonOutline(lessonId = "L-3-01", sections = sections))
+
+        val data = loadLessonEntry(repos, route())
+
+        assertEquals(sections, data?.sections)
+        assertEquals("练一练", data?.sections?.last()?.summary?.get(Langs.ID))
     }
 
     @Test

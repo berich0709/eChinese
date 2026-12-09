@@ -219,11 +219,12 @@ internal fun studyRepositories(
     summaries: DailySummaries = DailySummaries(streakDays = 6),
     course: CourseSummary? = testCourse,
     outline: CourseOutline = testOutline,
+    outlineFailure: (() -> Exception?)? = null,
     items: List<Item> = testItems,
     points: List<KnowledgePoint> = testPoints,
 ): Repositories = Repositories(
     syllabus = FakeSyllabusRepository(points),
-    courses = FakeCourseRepository(course, outline, items),
+    courses = FakeCourseRepository(course, outline, items, outlineFailure),
     study = FakeStudyRepository(goal, estimate, progress, plan, history, summaries),
     speech = FakeSpeechRepository,
 )
@@ -284,10 +285,14 @@ private class FakeCourseRepository(
     private val course: CourseSummary?,
     private val outline: CourseOutline,
     private val items: List<Item>,
+    private val outlineFailure: (() -> Exception?)? = null,
 ) : CourseRepository {
     override suspend fun courses(): List<CourseSummary> = listOfNotNull(course)
     override suspend fun courseForLevel(level: Int, purpose: String): CourseSummary? = course
-    override suspend fun outline(courseId: String): CourseOutline = outline
+    override suspend fun outline(courseId: String): CourseOutline {
+        outlineFailure?.invoke()?.let { throw it }
+        return outline
+    }
     override suspend fun lesson(lessonId: String): CourseLesson = error("lesson() is not used by the study home")
     override suspend fun items(ids: List<String>): List<Item> =
         ids.mapNotNull { id -> items.firstOrNull { it.id == id } }

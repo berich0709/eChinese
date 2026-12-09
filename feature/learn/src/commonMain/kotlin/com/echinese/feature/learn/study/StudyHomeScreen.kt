@@ -60,6 +60,7 @@ internal fun StudyHomeScreen(
     nav: Navigator,
     homeModules: List<HomeModule> = emptyList(),
     config: ConfigRepository? = null,
+    onRetry: () -> Unit = {},
 ) {
     val t = LocalTokens.current
     val goal = state.goal
@@ -76,6 +77,7 @@ internal fun StudyHomeScreen(
                 when {
                     !state.loaded -> Unit
                     goal == null -> GoalGuide(Modifier.align(Alignment.Center), nav)
+                    state.loadFailed -> CourseLoadFailed(Modifier.align(Alignment.Center), onRetry)
                     state.courseMissing || state.courseId.isEmpty() -> NoCourse(goal.level, Modifier.align(Alignment.Center))
                     else -> StudyHomeList(state, goal, nav, modules, appConfig.homeModules)
                 }
@@ -228,6 +230,30 @@ private fun GoalGuide(modifier: Modifier, nav: Navigator) {
                 modifier = Modifier.padding(top = t.spacing.xl),
             )
         }
+    }
+}
+
+/** 取课失败（配了服务器、没网且没缓存）：一句提示 + 重试按钮，不显示假课程表。 */
+@Composable
+private fun CourseLoadFailed(modifier: Modifier, onRetry: () -> Unit) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = t.spacing.page),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        EText(
+            text = s["learn.study.load_failed"],
+            modifier = Modifier.fillMaxWidth(),
+            style = TextStyles.Body,
+            color = t.colors.muted,
+            align = TextAlign.Center,
+        )
+        PrimaryButton(
+            text = s["learn.study.retry"],
+            onClick = onRetry,
+            modifier = Modifier.padding(top = t.spacing.lg),
+        )
     }
 }
 

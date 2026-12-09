@@ -107,6 +107,8 @@ class MainActivity : ComponentActivity() {
             driver = AndroidSqliteDriver(EchineseDb.Schema, applicationContext, DB_NAME),
             // API_BASE_URL 为空时整套走 Mock；配了就走自有后端（sop/22），Origin 用于写请求的 CSRF 校验。
             apiConfig = ApiConfig(BuildConfig.API_BASE_URL, BuildConfig.API_ORIGIN),
+            // 选课表（docs/sop/24）：按「级别/目的」挂后端课程，local.properties 的 COURSE_SLOTS。
+            courseSlots = BuildConfig.COURSE_SLOTS,
         )
     }
 

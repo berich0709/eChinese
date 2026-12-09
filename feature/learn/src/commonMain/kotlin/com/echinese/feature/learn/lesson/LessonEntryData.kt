@@ -7,6 +7,7 @@ import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.course.SectionOutline
 import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.route.Route
 import com.echinese.engine.lesson.LessonResumeStats
@@ -31,6 +32,8 @@ internal data class LessonEntryData(
     val lessonTitle: LocalizedText = LocalizedText.Empty,
     /** 大纲里的下一课（完成页 NextCard 的文案与「继续下一课」）。 */
     val nextLesson: LessonOutline? = null,
+    /** 本课的环节（大纲里的标题）：后端课程的环节 kind 是 se_ id，播放页用标题作标签。 */
+    val sections: List<SectionOutline> = emptyList(),
     /** 本课学到的词：取完整课时的 word_card（续播课时只有剩余步骤，不能拿它算）。 */
     val learnedWords: List<LearnedWord> = emptyList(),
     /** 完整课时（未按断点裁剪）：完成页小测正确率与学到的词都看它。 */
@@ -87,6 +90,7 @@ internal suspend fun loadLessonEntry(
         } else {
             null
         },
+        sections = outlineLesson?.sections.orEmpty(),
         learnedWords = learnedWords(lesson),
         fullLesson = lesson,
         scoreFrom = scoreFrom,

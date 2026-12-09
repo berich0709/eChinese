@@ -8,6 +8,7 @@ import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.api.AuthApi
 import com.echinese.core.data.api.ConfigApi
 import com.echinese.core.data.api.ConfigRepository
+import com.echinese.core.data.api.ContentApi
 import com.echinese.core.data.api.EntitlementRepository
 import com.echinese.core.data.api.LessonResumeStore
 import com.echinese.core.data.api.Repositories
@@ -18,6 +19,8 @@ import com.echinese.core.data.config.CachedUiStrings
 import com.echinese.core.data.content.CachedCourseRepository
 import com.echinese.core.data.content.CachedSyllabusRepository
 import com.echinese.core.data.content.MockContentApi
+import com.echinese.core.data.learn.LearnCourseContent
+import com.echinese.core.data.net.createLearnContentApi
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.data.db.createDatabase
 import com.echinese.core.data.mock.MockAccountRepository
@@ -49,6 +52,7 @@ import com.echinese.core.model.account.UserSettings
 import com.echinese.core.model.commerce.ALL_SCOPE
 import com.echinese.core.model.commerce.Entitlement
 import com.echinese.core.model.config.AppConfig
+import com.echinese.core.model.config.CourseSlots
 import com.echinese.core.platform.api.PlatformServices
 import com.echinese.engine.exam.runtime.ExamRuntime
 import com.echinese.engine.lesson.LessonRuntime
@@ -94,6 +98,8 @@ class AppGraph(
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     /** 自有后端地址（sop/22）：baseUrl 为空时整套走 Mock；配了才创建真实 AuthApi 并做启动续期。 */
     apiConfig: ApiConfig = ApiConfig(),
+    /** local.properties 的 COURSE_SLOTS（docs/sop/24）：本地选课表，与远端 AppConfig.courseSlots 合并时本地优先。 */
+    courseSlots: String = "",
 ) {
     /** 应用级协程作用域（后台同步、待出分回填）。 */
     val appScope: CoroutineScope = scope
@@ -122,10 +128,22 @@ class AppGraph(
     private var ownerWiringReady = false
 
     /*
-     * 内容与学习记录（唯一实现）：内容用演示接口 + 本地缓存，学习记录本机优先。
-     * Real 模式暂时与 Mock 共用同一份演示内容，后端联调时只换实现。
+     * 内容与学习记录（唯一实现）：学习记录本机优先。
+     * 配了服务器地址时课程内容走后端（docs/sop/24：选课表 + 课程包），考纲 / 试卷仍用本地演示数据；
+     * 没配时整套用演示内容。
      */
-    private val content = MockContentApi()
+    private val content: ContentApi = if (apiConfig.enabled) {
+        LearnCourseContent(
+            remote = createLearnContentApi(apiConfig),
+            fallback = MockContentApi(),
+            db = db,
+            localSlots = CourseSlots.parse(courseSlots),
+            remoteSlots = { appConfigState.value.courseSlots },
+            uiLang = { settingsRepository.settings.value.uiLang },
+        )
+    } else {
+        MockContentApi()
+    }
     private val syllabus = CachedSyllabusRepository(content, db)
     private val courses = CachedCourseRepository(content, db)
     /** 学习记录存储：学习仓库本机优先读写（有数据库时持久化）；读写都带当前 owner。 */

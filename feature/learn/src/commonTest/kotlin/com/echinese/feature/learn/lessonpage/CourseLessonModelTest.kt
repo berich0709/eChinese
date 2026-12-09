@@ -9,6 +9,7 @@ import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.KnowledgeState
 import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
 import com.echinese.core.model.course.SectionKind
 import com.echinese.core.model.course.SectionOutline
 import kotlin.test.Test
@@ -70,7 +71,10 @@ class CourseLessonModelTest {
 
         val state = courseLessonState(lesson, progress, states, points)
 
-        assertEquals(CourseLessonAction(CourseLessonActionKind.Continue, SectionKind.GRAMMAR), state.action)
+        assertEquals(
+            CourseLessonAction(CourseLessonActionKind.Continue, SectionKind.GRAMMAR, lesson.sections.first { it.kind == SectionKind.GRAMMAR }.summary),
+            state.action,
+        )
         assertEquals(listOf(true, true, false, false, false), state.sections.map { it.done })
         assertEquals(listOf(false, false, true, false, false), state.sections.map { it.current })
     }
@@ -84,7 +88,7 @@ class CourseLessonModelTest {
         assertEquals(CourseLessonAction(CourseLessonActionKind.Replay), state.action)
         assertTrue(state.sections.all { it.done })
         assertTrue(state.sections.none { it.current })
-        assertNull(nextSectionKind(SectionKind.ALL.toSet()))
+        assertNull(nextSectionKind(SectionKind.ALL, SectionKind.ALL.toSet()))
     }
 
     @Test
@@ -93,8 +97,57 @@ class CourseLessonModelTest {
 
         val state = courseLessonState(lesson, progress, states, points)
 
-        assertEquals(CourseLessonAction(CourseLessonActionKind.Continue, SectionKind.WORDS), state.action)
+        assertEquals(
+            CourseLessonAction(CourseLessonActionKind.Continue, SectionKind.WORDS, lesson.sections.first { it.kind == SectionKind.WORDS }.summary),
+            state.action,
+        )
         assertFalse(state.sections.first { it.kind == SectionKind.DIALOGUE }.current)
+    }
+
+    @Test
+    fun 后端课程的环节按本课实际列表显示且用环节标题作标签() {
+        val backend = lesson.copy(
+            sections = listOf(
+                SectionOutline(kind = "se_h1l1s1000000", summary = text("学一学"), itemCount = 4, estMinutes = 8),
+                SectionOutline(kind = "se_h1l1s2000000", summary = text("练一练"), itemCount = 2, estMinutes = 4),
+            ),
+        )
+        val progress = LessonProgress(
+            lessonId = "L-3-04",
+            sectionsDone = listOf("se_h1l1s1000000"),
+            state = LessonStatus.IN_PROGRESS,
+        )
+
+        val state = courseLessonState(backend, progress, states, points)
+        val strings = Strings(Langs.ID, listOf(LessonPageStrings, DesignStrings))
+
+        // 只有本课真实的两个环节，不是固定五个空行。
+        assertEquals(listOf("se_h1l1s1000000", "se_h1l1s2000000"), state.sections.map { it.kind })
+        assertEquals(listOf(true, false), state.sections.map { it.done })
+        assertEquals(listOf(false, true), state.sections.map { it.current })
+        // 标签用大纲里的环节标题，不显示 se_ id；主按钮也带环节标题。
+        assertEquals(listOf("学一学", "练一练"), state.sections.map { sectionLabel(it, strings) })
+        assertEquals(
+            CourseLessonAction(CourseLessonActionKind.Continue, "se_h1l1s2000000", text("练一练")),
+            state.action,
+        )
+        assertEquals("Lanjut: 练一练", primaryLabel(state.action, strings))
+    }
+
+    @Test
+    fun 本地演示课的五个固定环节显示不变() {
+        val state = courseLessonState(lesson, progress = null, states = states, points = points)
+        val strings = Strings(Langs.ID, listOf(LessonPageStrings, DesignStrings))
+
+        assertEquals(SectionKind.ALL, state.sections.map { it.kind })
+        assertEquals(5, state.sections.size)
+        assertEquals(
+            listOf("Teks", "Kosakata", "Tata bahasa", "Latihan", "Kuis"),
+            state.sections.map { sectionLabel(it, strings) },
+        )
+        // 固定环节仍显示大纲里的 summary 作副标题（后端环节才把 summary 当标题用）。
+        assertTrue(state.sections.all { it.summary[Langs.ID] == "summary-${it.kind}" })
+        assertTrue(state.sections.all { hasSectionLabel(it.kind, strings) })
     }
 
     @Test
@@ -173,6 +226,13 @@ class CourseLessonModelTest {
 
         assertEquals(3, words.estMinutes)
         assertEquals("3 soal · ±3 menit", sectionMeta(words, strings))
+    }
+
+    @Test
+    fun 后端环节没有标题时用通用环节名而不是se_id() {
+        val strings = Strings(Langs.ID, listOf(LessonPageStrings, DesignStrings))
+
+        assertEquals("Bagian", sectionLabel("se_h1l1s1000000", LocalizedText.Empty, strings))
     }
 
     @Test

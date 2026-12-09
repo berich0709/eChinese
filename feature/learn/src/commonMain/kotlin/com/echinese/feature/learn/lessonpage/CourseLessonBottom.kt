@@ -36,7 +36,7 @@ internal fun primaryLabel(action: CourseLessonAction, strings: Strings): String 
     CourseLessonActionKind.Replay -> strings["learn.lessonpage.replay"]
     CourseLessonActionKind.Continue -> strings.format(
         "learn.lessonpage.continue",
-        action.section?.let { strings["learn.lessonpage.section.$it"] } ?: "",
+        action.section?.let { sectionLabel(it, action.sectionSummary, strings) } ?: "",
     )
 }
 

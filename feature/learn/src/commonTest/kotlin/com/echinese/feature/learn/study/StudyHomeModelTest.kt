@@ -6,9 +6,14 @@ import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.course.SectionOutline
 import com.echinese.core.model.study.LessonStatus
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -133,6 +138,22 @@ class StudyHomeModelTest {
     }
 
     @Test
+    fun 后端课程的环节按本课实际列表点亮而不是固定五种() {
+        val lesson = testOutline.units[0].lessons[0].copy(
+            sections = listOf(
+                SectionOutline(kind = "se_h1l1s1000000", summary = LocalizedText.Empty, itemCount = 4),
+                SectionOutline(kind = "se_h1l1s2000000", summary = LocalizedText.Empty, itemCount = 2),
+            ),
+        )
+        val sections = lessonSections(lesson, doneLesson(lesson.id))
+        assertEquals(listOf("se_h1l1s1000000", "se_h1l1s2000000"), sections.map { it.kind })
+        assertTrue(sections.all { it.done })
+        // 进行中的课后端环节只点亮已完成的那些。
+        val partial = lessonSections(lesson, doneLesson(lesson.id).copy(state = LessonStatus.IN_PROGRESS, sectionsDone = listOf("se_h1l1s1000000")))
+        assertEquals(listOf(true, false), partial.map { it.done })
+    }
+
+    @Test
     fun 首页状态汇总课程表今天这一课与连续天数() = runTest {
         val model = StudyHomeModel(studyRepositories(), FakeClock(), JAKARTA)
         val state = model.state.first { it.loaded }
@@ -167,6 +188,46 @@ class StudyHomeModelTest {
         assertEquals("", state.courseId)
         assertTrue(state.units.isEmpty())
         assertNull(state.today)
+    }
+
+    @Test
+    fun 取课失败时显示错误态而不是抛异常() = runTest {
+        val model = StudyHomeModel(
+            studyRepositories(outlineFailure = { IllegalStateException("offline") }),
+            FakeClock(),
+            JAKARTA,
+        )
+
+        val state = model.state.first { it.loaded }
+
+        assertTrue(state.loadFailed)
+        assertEquals(3, state.goal?.level)
+        assertTrue(state.units.isEmpty())
+        assertNull(state.today)
+        assertFalse(state.courseMissing)
+    }
+
+    @Test
+    fun 取课失败后点重试会重新取课() = runTest {
+        var fail = true
+        val model = StudyHomeModel(
+            studyRepositories(outlineFailure = { if (fail) IllegalStateException("offline") else null }),
+            FakeClock(),
+            JAKARTA,
+        )
+        val states = mutableListOf<StudyHomeUiState>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect { states += it } }
+        runCurrent()
+        assertTrue(states.single().loadFailed)
+
+        fail = false
+        model.retry()
+        advanceUntilIdle()
+
+        assertFalse(states.last().loadFailed)
+        assertEquals("hsk3", states.last().courseId)
+        assertEquals("L-3-05", states.last().today?.lessonId)
+        job.cancel()
     }
 
     @Test

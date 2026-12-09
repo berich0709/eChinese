@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.flow
 /*
  * P08 课页的状态与计算（docs/sop/05-产品设计.md P08）。
  *
- * 数据只来自 Repositories：outline() 取课与 5 个环节，lessonProgress(courseId) 提供环节完成，
+ * 数据只来自 Repositories：outline() 取课与环节列表，lessonProgress(courseId) 提供环节完成，
  * knowledgeStates() 提供「掌握 x / y」，syllabus.pointsByIds(newPointIds) 提供新词 / 语法标签。
  * 界面只渲染 [CourseLessonUiState]，不含任何仓库调用。
  */
@@ -33,6 +33,8 @@ internal data class CourseLessonAction(
     val kind: CourseLessonActionKind,
     /** Continue 时要进入的环节；Start / Replay 是整课，为 null。 */
     val section: String? = null,
+    /** 环节标题：后端课程的 kind 是 se_ id，按钮上的环节名用大纲里的 summary。 */
+    val sectionSummary: LocalizedText = LocalizedText.Empty,
 )
 
 /** 一个考点标签：词显示汉字 + 拼音，语法显示标题（缺失时用 pattern）。 */
@@ -113,19 +115,21 @@ internal fun courseLessonState(
     states: Map<String, KnowledgeState>,
     points: List<KnowledgePoint>,
 ): CourseLessonUiState {
-    val done = progress?.sectionsDone.orEmpty().filter { it in SectionKind.ALL }.toSet()
-    // 只有学过一部分时才把下一个环节标成「进行中」；没开始过的课 5 个环节都是灰的。
-    val current = nextSectionKind(done)?.takeIf { done.isNotEmpty() }
-    val byKind = lesson.sections.associateBy { it.kind }
-    val sections = SectionKind.ALL.map { kind ->
-        val section = byKind[kind]
+    // 后端课程的环节 kind 是后端的环节 id（se_…），按本课实际的环节列表显示；本地演示课就是固定五种。
+    // 大纲没写环节（旧内容）时仍退回五种，显示与以前一致。
+    val ordered = lesson.sections.ifEmpty { SectionKind.ALL.map { SectionOutline(kind = it) } }
+    val kinds = ordered.map { it.kind }
+    val done = progress?.sectionsDone.orEmpty().filter { it in kinds }.toSet()
+    // 只有学过一部分时才把下一个环节标成「进行中」；没开始过的课所有环节都是灰的。
+    val current = nextSection(ordered, done)?.takeIf { done.isNotEmpty() }?.kind
+    val sections = ordered.map { section ->
         CourseSectionUi(
-            kind = kind,
-            summary = section?.summary ?: LocalizedText.Empty,
-            itemCount = section?.itemCount ?: 0,
-            estMinutes = section?.let(::sectionEstMinutes) ?: 0,
-            done = kind in done,
-            current = kind == current,
+            kind = section.kind,
+            summary = section.summary,
+            itemCount = section.itemCount,
+            estMinutes = sectionEstMinutes(section),
+            done = section.kind in done,
+            current = section.kind == current,
         )
     }
     val pointIds = lesson.newPointIds.distinct()
@@ -147,7 +151,7 @@ internal fun courseLessonState(
         chars = chars,
         grammar = tagged.filter { it.grammar },
         sections = sections,
-        action = courseLessonAction(done),
+        action = courseLessonAction(ordered, done),
     )
 }
 
@@ -159,19 +163,24 @@ internal fun courseLessonState(
 internal fun sectionEstMinutes(section: SectionOutline): Int =
     if (section.estMinutes > 0) section.estMinutes else section.itemCount.coerceAtLeast(0)
 
-/** 第一个没完成的环节；全部完成时为 null。顺序固定为课文 → 生词 → 语法 → 练习 → 小测。 */
-internal fun nextSectionKind(done: Set<String>): String? = SectionKind.ALL.firstOrNull { it !in done }
+/** 第一个没完成的环节；全部完成时为 null。顺序按本课实际的环节列表。 */
+internal fun nextSection(sections: List<SectionOutline>, done: Set<String>): SectionOutline? =
+    sections.firstOrNull { it.kind !in done }
+
+/** 第一个没完成的环节 kind（只传 kind 时用）；全部完成时为 null。 */
+internal fun nextSectionKind(sections: List<String>, done: Set<String>): String? =
+    sections.firstOrNull { it !in done }
 
 /**
  * 主按钮：没开始 → 开始学习（整课）；有环节完成 → 继续下一个没完成的环节（单环节）；
  * 全部完成 → 从头再上一遍（整课）。
  */
-internal fun courseLessonAction(done: Set<String>): CourseLessonAction {
-    val next = nextSectionKind(done)
+internal fun courseLessonAction(sections: List<SectionOutline>, done: Set<String>): CourseLessonAction {
+    val next = nextSection(sections, done)
     return when {
         next == null -> CourseLessonAction(CourseLessonActionKind.Replay)
         done.isEmpty() -> CourseLessonAction(CourseLessonActionKind.Start)
-        else -> CourseLessonAction(CourseLessonActionKind.Continue, next)
+        else -> CourseLessonAction(CourseLessonActionKind.Continue, next.kind, next.summary)
     }
 }
 
