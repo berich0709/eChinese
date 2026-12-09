@@ -1,6 +1,8 @@
 package com.echinese.feature.profile.me
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +23,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.button.IconButton
 import com.echinese.core.designsystem.components.overlay.Toast
+import com.echinese.core.designsystem.components.pressable
 import com.echinese.core.designsystem.components.settings.SettingsGroup
 import com.echinese.core.designsystem.components.settings.SettingsRow
 import com.echinese.core.designsystem.components.text.EText
@@ -112,7 +116,10 @@ internal fun MeScreen(
     }
 }
 
-/** 头像、名字与「目的 · 相当于 HSK x」；右上角齿轮进设置页。 */
+/**
+ * 头像、名字与「目的 · 相当于 HSK x」；右上角齿轮进设置页。
+ * 游客点头像 / 名字整块直接进登录页（12-07 跟进项）；已登录时保持原样不可点。
+ */
 @Composable
 private fun MeHeader(state: MeUiState, nav: Navigator) {
     val t = LocalTokens.current
@@ -121,27 +128,61 @@ private fun MeHeader(state: MeUiState, nav: Navigator) {
     val initial = name.firstOrNull()?.uppercaseChar()?.toString().orEmpty().ifEmpty { "?" }
     val levelLine = headerLevelLine(state.equivalentLevel, state.levelPercent, s)
     val canDo = state.canDo[s.lang].trim()
+    val onLogin: (() -> Unit)? = if (state.guest) {
+        { nav.go(Route.LoginRoute("save_progress")) }
+    } else {
+        null
+    }
     Row(
         Modifier.fillMaxWidth().padding(top = t.spacing.xs, bottom = t.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(t.spacing.md),
     ) {
-        Box(
-            Modifier.size(AvatarSize).clip(CircleShape).background(t.colors.brand),
-            contentAlignment = Alignment.Center,
+        val source = remember { MutableInteractionSource() }
+        Row(
+            Modifier
+                .weight(1f)
+                .pressable(source, enabled = onLogin != null)
+                .then(
+                    if (onLogin != null) {
+                        Modifier.clickable(
+                            interactionSource = source,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onLogin,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(t.spacing.md),
         ) {
-            EText(initial, style = TextStyles.HanziS, color = t.colors.onBrand, maxLines = 1)
-        }
-        Column(
-            Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
-        ) {
-            EText(name, style = TextStyles.Title, color = t.colors.ink, maxLines = 1)
-            if (levelLine.isNotEmpty()) {
-                EText(levelLine, style = TextStyles.Small, color = t.colors.brandInk, maxLines = 1)
+            Box(
+                Modifier.size(AvatarSize).clip(CircleShape).background(t.colors.brand),
+                contentAlignment = Alignment.Center,
+            ) {
+                EText(initial, style = TextStyles.HanziS, color = t.colors.onBrand, maxLines = 1)
             }
-            if (canDo.isNotEmpty()) {
-                EText(canDo, style = TextStyles.Small, color = t.colors.muted, maxLines = 2)
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
+            ) {
+                EText(name, style = TextStyles.Title, color = t.colors.ink, maxLines = 1)
+                if (onLogin != null) {
+                    EText(
+                        text = s["profile.me.guest.login_hint"],
+                        style = TextStyles.Small,
+                        color = t.colors.brandInk,
+                        maxLines = 2,
+                    )
+                }
+                if (levelLine.isNotEmpty()) {
+                    EText(levelLine, style = TextStyles.Small, color = t.colors.brandInk, maxLines = 1)
+                }
+                if (canDo.isNotEmpty()) {
+                    EText(canDo, style = TextStyles.Small, color = t.colors.muted, maxLines = 2)
+                }
             }
         }
         IconButton(

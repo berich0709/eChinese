@@ -13,6 +13,7 @@ object MeStrings : StringTable {
     override val id = mapOf(
         "profile.me.tab" to "Saya",
         "profile.me.guest" to "Tamu",
+        "profile.me.guest.login_hint" to "Masuk / Daftar · progres tetap ada di HP baru",
         "profile.me.sign_in" to "Masuk",
         "profile.me.goal.title" to "Target saya",
         "profile.me.goal.empty_title" to "Atur target",
@@ -105,6 +106,7 @@ object MeStrings : StringTable {
     override val en = mapOf(
         "profile.me.tab" to "Me",
         "profile.me.guest" to "Guest",
+        "profile.me.guest.login_hint" to "Sign in / Sign up · keep progress on any phone",
         "profile.me.sign_in" to "Sign in",
         "profile.me.goal.title" to "My goal",
         "profile.me.goal.empty_title" to "Set a goal",
@@ -197,6 +199,7 @@ object MeStrings : StringTable {
     override val zh = mapOf(
         "profile.me.tab" to "我的",
         "profile.me.guest" to "游客",
+        "profile.me.guest.login_hint" to "登录 / 注册 · 换手机进度也在",
         "profile.me.sign_in" to "登录",
         "profile.me.goal.title" to "我的目标",
         "profile.me.goal.empty_title" to "设置目标",

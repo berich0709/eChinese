@@ -1,6 +1,8 @@
 package com.echinese.feature.profile.me
 
+import com.echinese.core.data.mock.MockAccountRepository
 import com.echinese.core.data.mock.MockConfigRepository
+import com.echinese.core.model.account.Session
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.config.SupportContact
 import com.echinese.core.model.study.Purpose
@@ -42,6 +44,30 @@ class MeModelTest {
         assertEquals(3, state.equivalentLevel)
         assertEquals("hsk3", state.courseId)
         assertEquals("Kursus ujian HSK 3", state.courseTitle["id"])
+    }
+
+    /** AU-5：没有会话或游客会话都算游客，界面据此把头部变成登录入口。 */
+    @Test
+    fun `没有会话或游客会话都按游客展示`() = runTest {
+        val noSession = MeModel(
+            meRepositories(),
+            MockAccountRepository(clock, null),
+            mockSettings(),
+            MockConfigRepository(),
+            clock,
+            TEST_ZONE,
+        )
+        val guestSession = MeModel(
+            meRepositories(),
+            MockAccountRepository(clock, Session("guest-1", guest = true)),
+            mockSettings(),
+            MockConfigRepository(),
+            clock,
+            TEST_ZONE,
+        )
+
+        assertTrue(noSession.state.first().guest)
+        assertTrue(guestSession.state.first().guest)
     }
 
     @Test
