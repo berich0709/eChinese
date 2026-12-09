@@ -2212,6 +2212,21 @@ t(id="AU-5", ms="M17", title="我的页：游客点头像 / 名字直接进登�
   extra_allow=["feature/profile/src/commonMain/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**"],
   accept=["./ci.sh 六项 0", "截图两张"])
 
+
+t(id="CT-4", ms="M19", title="后端课程离线：图片 / 音频提前下载，没网也能学", module=APP, pkg="", pre=["CT-3"],
+  goal="学后端的课时，当前课和下一课的图片 / 音频提前下好；「自动下载下一单元」打开时在 Wi-Fi 下把下一单元也下好；断网后已下载的课能完整学（文字、图片、音频都在）。",
+  ctx=[LEARN24,
+       "契约（Claude 已加，只读）：core/platform api/Platform.kt 的 MediaCache（prefetch / cachedCount / clear）与 PlatformServices.media（默认 NoopMediaCache）",
+       "① Android 实现 androidApp/src/main/kotlin/com/echinese/app/platform/AndroidMediaCache.kt：图片用 Coil 的 ImageLoader 预取进它的磁盘缓存（与界面 SubcomposeAsyncImage 用同一个 ImageLoader / 磁盘缓存，确保界面能命中）；音频下载到 cacheDir/media/（文件名用 URL 的哈希），AndroidAudioPlayer 播放网络音频前先查这个目录，有就播本地文件；wifiOnly 用 ConnectivityManager 判断；并发 ≤ 3；总上限 300MB，超出删最旧",
+       "② 课程里的媒体清单：core/data 的 LearnCourseContent 新增 fun mediaUrls(lessonId): List<String> 与 fun unitMediaUrls(courseId, unitId)（从已转换的步骤 / 课程包 manifest 取图片与音频 URL，去重）",
+       "③ 触发（shell AppGraph / 课时宿主）：打开一节后端课时 → prefetch(本课 + 下一课)；设置 autoDownloadNextUnit=true 时，完成一课后 prefetch(下一单元, wifiOnly=true)。设置页「存储」里的清除缓存同时调 media.clear()",
+       "④ 课程包本身（entry / manifest / knowledge）CT-1 已缓存在 content_blob；本卡确认断网时 LearnCourseContent 走缓存（补单测：断网 + 有缓存 → 能取大纲和课）",
+       "⑤ 单测：mediaUrls 从真实样例取到图片 / 音频；prefetch 只下载未缓存的；超上限删最旧（JVM 可测的部分放纯逻辑类）"],
+  reqs=["①–⑤"],
+  extra_allow=["androidApp/src/main/**", "androidApp/src/test/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/jvmTest/**", "core/data/src/commonTest/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**", "feature/profile/src/commonMain/**", "feature/profile/src/commonTest/**"],
+  accept=["./ci.sh 六项 0"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
