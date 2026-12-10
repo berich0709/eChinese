@@ -9,6 +9,7 @@ import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.play.Lesson
+import com.echinese.core.platform.api.MediaAsset
 import com.echinese.core.platform.api.MediaCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -21,17 +22,18 @@ import kotlinx.coroutines.sync.withLock
  *
  * - 打开一节后端课时：预取本课 + 下一课的图片 / 音频（不等下载，播放先开始）；
  * - 完成一节课且「自动下载下一单元」打开：预取下一单元，只在 Wi-Fi 下下载；
+ * - 图片交给 Coil 进磁盘缓存，音频 / 视频落本机文件（MediaCache.prefetchAssets）；
  * - 只在播放层 / 事件层做旁路：插件、判分、课时页面不改；平台没实现 MediaCache 时是空操作。
  * 取地址拆成 [LessonMediaSource]，shell 单测用假实现，不联网。
  */
 
-/** 预取需要的地址：本课 + 下一课、下一单元。实现见 [LearnLessonMediaSource]。 */
+/** 预取需要的媒体：本课 + 下一课、下一单元。实现见 [LearnLessonMediaSource]。 */
 interface LessonMediaSource {
-    /** 打开 [lessonId] 时要预取的地址（本课 + 下一课，去重）。 */
-    suspend fun lessonMediaUrls(lessonId: String): List<String>
+    /** 打开 [lessonId] 时要预取的媒体（本课 + 下一课，按 url 去重）。 */
+    suspend fun lessonMedia(lessonId: String): List<MediaAsset>
 
-    /** 完成 [lessonId] 后要预取的下一单元地址（没有下一单元时为空）。 */
-    suspend fun nextUnitMediaUrls(lessonId: String): List<String>
+    /** 完成 [lessonId] 后要预取的下一单元媒体（没有下一单元时为空）。 */
+    suspend fun nextUnitMedia(lessonId: String): List<MediaAsset>
 }
 
 /** 从后端课程内容取地址：本课 / 下一课按课程大纲的顺序，下一单元按单元顺序。 */
@@ -40,27 +42,27 @@ internal class LearnLessonMediaSource(
     private val courses: CourseRepository,
 ) : LessonMediaSource {
 
-    override suspend fun lessonMediaUrls(lessonId: String): List<String> {
+    override suspend fun lessonMedia(lessonId: String): List<MediaAsset> {
         val current = content.mediaUrls(lessonId)
         val courseId = content.lessonRef(lessonId)?.courseId ?: return current
         val lessons = orderedLessons(courses.outline(courseId))
         val index = lessons.indexOfFirst { it.id == lessonId }
         val next = lessons.getOrNull(index + 1) ?: return current
-        return (current + content.mediaUrls(next.id)).distinct()
+        return (current + content.mediaUrls(next.id)).distinctBy { it.url }
     }
 
-    override suspend fun nextUnitMediaUrls(lessonId: String): List<String> {
+    override suspend fun nextUnitMedia(lessonId: String): List<MediaAsset> {
         val courseId = content.lessonRef(lessonId)?.courseId ?: return emptyList()
         val units = courses.outline(courseId).units.sortedBy { it.order }
         val index = units.indexOfFirst { unit -> unit.lessons.any { it.id == lessonId } }
         val next = units.getOrNull(index + 1) ?: return emptyList()
-        return content.unitMediaUrls(courseId, next.id).distinct()
+        return content.unitMediaUrls(courseId, next.id).distinctBy { it.url }
     }
 }
 
 /**
  * 预取调度：同一节课的「打开」和同一节课的「完成」各只触发一次，重复进入 / 重复完成不重复下载。
- * 下载失败由 [MediaCache.prefetch] 自己跳过；取地址失败时撤掉去重标记，下次还能重试。
+ * 下载失败由 [MediaCache.prefetchAssets] 自己跳过；取地址失败时撤掉去重标记，下次还能重试。
  */
 class MediaPrefetch(
     private val source: LessonMediaSource,
@@ -73,7 +75,7 @@ class MediaPrefetch(
 
     fun onLessonOpened(lessonId: String) {
         launchOnce("lesson:$lessonId") {
-            media.prefetch(source.lessonMediaUrls(lessonId).distinct())
+            media.prefetchAssets(source.lessonMedia(lessonId).distinctBy { it.url })
         }
     }
 
@@ -81,7 +83,7 @@ class MediaPrefetch(
         if (!autoDownloadNextUnit()) return
         launchOnce("unit:$lessonId") {
             // 自动下载只在 Wi-Fi 下进行（docs/sop/24 第 3.5 节 / 设置页「自动下载下一单元」）。
-            media.prefetch(source.nextUnitMediaUrls(lessonId).distinct(), wifiOnly = true)
+            media.prefetchAssets(source.nextUnitMedia(lessonId).distinctBy { it.url }, wifiOnly = true)
         }
     }
 

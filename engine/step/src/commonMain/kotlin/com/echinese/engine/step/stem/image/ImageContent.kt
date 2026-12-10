@@ -28,7 +28,8 @@ import coil3.compose.SubcomposeAsyncImage
 
 /**
  * 图片内容。已知的离线插画（mock 数据里的 rice / tea / noodle / coffee）直接画内置 ImageVector；
- * 其它地址用 Coil 加载 host.resolve() 给出的地址（下载管理器缓存到本地后是本地路径），
+ * 其它地址用 Coil 加载 host.resolve() 给出的地址：http(s) 网络图片由 Coil 网络模块直接下载并写进
+ * 单例 ImageLoader 的磁盘缓存（预取与界面共用同一份），本地地址同样可以加载；
  * 加载中 / 失败显示占位插画，失败时上报一次 image_unavailable 事件。
  */
 @Composable

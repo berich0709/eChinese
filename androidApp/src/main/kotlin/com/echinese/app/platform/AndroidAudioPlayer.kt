@@ -8,6 +8,8 @@ import android.speech.tts.UtteranceProgressListener
 import com.echinese.core.model.play.MediaRef
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.AudioState
+import com.echinese.core.platform.api.MediaAsset
+import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Android 音频播放器：演示音频用系统中文语音合成（[TextToSpeech]），网络音频用 [MediaPlayer]。
  *
+ * - 网络音频先查 [MediaCacheFiles] 的本地缓存（预取 / 上次播放下过的），有本地文件就播本地文件；
  * - 全局只有一个播放器实例，[play] 会先打断当前播放；
  * - TTS 初始化与语种检查异步完成，初始化期间收到的 TTS 请求会排队等待；
  * - 初始化失败、没有中文语音、找不到文件、网络播放失败都回到 [AudioState.Failed]，不崩溃；
@@ -103,7 +106,7 @@ class AndroidAudioPlayer(context: Context) : AudioPlayer {
         stopCurrent()
         when (val source = classifyAudioUrl(ref.url)) {
             is AudioSource.Tts -> requestTts(PendingTts(ref.url, source.text, rate))
-            is AudioSource.Network -> startNetwork(ref.url, source.url, rate)
+            is AudioSource.Network -> startNetwork(ref.url, cachedAudioFile(source.url)?.absolutePath ?: source.url, rate)
             AudioSource.MissingFile -> _state.value = AudioState.Failed(ref.url, FILE_NOT_FOUND)
         }
     }
@@ -143,6 +146,13 @@ class AndroidAudioPlayer(context: Context) : AudioPlayer {
             activeUrl = null
             _state.value = AudioState.Failed(request.url, TTS_PLAYBACK_FAILED)
         }
+    }
+
+    /** 预取到 `cacheDir/media` 的网络音频（没有时返回 null，继续走网络）。 */
+    private fun cachedAudioFile(url: String): File? {
+        val directory = File(appContext.cacheDir, MediaCacheFiles.DIRECTORY)
+        return MediaCacheFiles.cachedFile(directory, url, MediaAsset.Kind.AUDIO)
+            .takeIf { MediaCacheFiles.isCached(it) }
     }
 
     private fun startNetwork(displayUrl: String, url: String, speed: Float) {

@@ -18,6 +18,7 @@ import com.echinese.core.model.learn.LearnCatalogCourse
 import com.echinese.core.model.study.Page
 import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.platform.api.MediaAsset
 import com.echinese.core.model.syllabus.SyllabusLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -31,7 +32,7 @@ import kotlinx.serialization.json.JsonObject
  *   每个「级别/目的」格子产出一条 CourseSummary（同一个 courseId 可以出现在多个格子）；
  * - course / lesson：按课程包（packId + contentVersion）拉课程文档，转成 core:model 结构；
  *   启动后首次用到某门课时用 catalogCourse 的 contentHash 判断内容有没有变，没变就用缓存；
- * - mediaUrls / unitMediaUrls：从已转换的步骤里列出图片 / 音频地址，壳据此提前下载（CT-4）；
+ * - mediaUrls / unitMediaUrls：从已转换的步骤里列出图片 / 音频地址和类型，壳据此提前下载（CT-4 / CT-8）；
  * - 后端没有考纲 / 试卷 / 题型 / 离线包清单：委托给构造时传入的 fallback（壳传 MockContentApi）。
  */
 class LearnCourseContent(
@@ -55,7 +56,7 @@ class LearnCourseContent(
     private val lessonCourses = mutableMapOf<String, String>()
     private val itemIndex = mutableMapOf<String, Item>()
     /** 已算过的媒体清单（key = 课时 / 单元 + 内容版本）；同一个实例里重复打开不重复转换。 */
-    private val mediaLists = mutableMapOf<String, List<String>>()
+    private val mediaLists = mutableMapOf<String, List<MediaAsset>>()
     private var catalogAttempted = false
     private var catalog: List<LearnCatalogCourse>? = null
     private var itemsIndexed = false
@@ -153,10 +154,10 @@ class LearnCourseContent(
     // ── 离线媒体清单（CT-4：壳在打开课时 / 完成课时时按它预取） ──
 
     /**
-     * 一节课里图片 / 音频的完整地址（从已转换的步骤取：题干图片 / 音频、字词卡读音、图片选项…），按出现顺序去重。
+     * 一节课里的图片 / 音频（从已转换的步骤取：题干图片 / 音频、字词卡读音、图片选项…），按 url 出现顺序去重。
      * 不是后端课时的 id 直接返回空列表，不会为了演示课去加载后端目录；没有缓存又没有网络时也返回空列表。
      */
-    suspend fun mediaUrls(lessonId: String): List<String> {
+    suspend fun mediaUrls(lessonId: String): List<MediaAsset> {
         if (!lessonId.startsWith(BACKEND_LESSON_PREFIX)) return emptyList()
         return access.withLock {
             val courseId = findCourseOfLesson(lessonId) ?: return emptyList()
@@ -168,20 +169,20 @@ class LearnCourseContent(
             val document = document(meta)
             val lesson = document.lessonDocument(lessonId) ?: return emptyList()
             val knowledge = if (lesson.needsKnowledge()) loadKnowledge(meta, force = republished) else emptyMap()
-            val urls = document
+            val assets = document
                 .toCourseLesson(lessonId, version, mediaUrlFor(meta), knowledge, uiLang)
                 ?.mediaUrls()
                 .orEmpty()
-            mediaLists[key] = urls
-            urls
+            mediaLists[key] = assets
+            assets
         }
     }
 
     /**
-     * 一个单元里所有课的图片 / 音频地址（按课的顺序、去重）。
+     * 一个单元里所有课的图片 / 音频（按课的顺序、按 url 去重）。
      * [unitId] 必须是后端单元 id（`un_…`）；直属课时的合成单元没有后端单元，返回空列表。
      */
-    suspend fun unitMediaUrls(courseId: String, unitId: String): List<String> = access.withLock {
+    suspend fun unitMediaUrls(courseId: String, unitId: String): List<MediaAsset> = access.withLock {
         val meta = metaFor(courseId)
         val version = versionInt(meta)
         val key = "$courseId/$unitId@$version"
@@ -191,13 +192,13 @@ class LearnCourseContent(
         val unit = document.unitDocument(unitId) ?: return emptyList()
         val knowledge = if (unit.lessons.any { it.needsKnowledge() }) loadKnowledge(meta, force = republished) else emptyMap()
         val mediaUrl = mediaUrlFor(meta)
-        val urls = unit.lessons
+        val assets = unit.lessons
             .flatMap { lesson ->
                 document.toCourseLesson(lesson.id, version, mediaUrl, knowledge, uiLang)?.mediaUrls().orEmpty()
             }
-            .distinct()
-        mediaLists[key] = urls
-        urls
+            .distinctBy { it.url }
+        mediaLists[key] = assets
+        assets
     }
 
     // ── 学习记录上报用的后端课程索引 ──

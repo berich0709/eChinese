@@ -20,6 +20,7 @@ import com.echinese.app.platform.AndroidCrashReporter
 import com.echinese.app.platform.AndroidDevice
 import com.echinese.app.platform.AndroidHaptics
 import com.echinese.app.platform.AndroidLinks
+import com.echinese.app.platform.AndroidMediaCache
 import com.echinese.app.platform.AndroidRecorder
 import com.echinese.app.platform.AndroidSounds
 import com.echinese.app.platform.AndroidReminders
@@ -82,6 +83,10 @@ class MainActivity : ComponentActivity() {
     private val socialDelegate = lazy { AndroidSocialSignIn(this, crashReporter) }
     private val social by socialDelegate
 
+    // 媒体离线（CT-8）：图片进 Coil 磁盘缓存，音频 / 视频落 cacheDir/media；播放器优先用缓存文件。
+    private val mediaDelegate = lazy { AndroidMediaCache(this) }
+    private val media by mediaDelegate
+
     // 推送（Y-06 / sop/23）：实现由构建变体提供（fcm 的 FCM / jpush 的极光），壳只认 PushService；
     // 没配对应参数时实现自己关闭。onCreate 里创建以注册 Android 13+ 通知权限 launcher。
     private val pushDelegate = lazy { createPushService(this) }
@@ -102,6 +107,7 @@ class MainActivity : ComponentActivity() {
                 links = links,
                 social = social,
                 push = push,
+                media = media,
             ),
             mode = DataSourceMode.Demo,
             driver = AndroidSqliteDriver(EchineseDb.Schema, applicationContext, DB_NAME),
