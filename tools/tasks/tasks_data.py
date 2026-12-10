@@ -2281,6 +2281,26 @@ t(id="CT-8", ms="M19", title="网络图片显示 + 媒体离线预取（图片�
                "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**", "androidApp/src/main/**", "androidApp/src/test/**"],
   accept=["./ci.sh 六项 0", "PUSH_PROVIDER=jpush 与 fcm 两个变体 assembleDebug 通过"])
 
+
+t(id="PF-1", ms="M19", title="点「学习」白屏很久：页面先画本地框架，缓存先显示，网络只在后台校验", module=LRN, pkg="", pre=["CT-7"], ui=True,
+  goal="12-10 产品负责人真机反馈：点学习页白屏很久才有画面。页面框架是本地的，必须立刻显示；有缓存时内容也立刻显示；网络只用来在后台更新。",
+  ctx=["根因（Claude 已查实）：",
+       "A. feature/learn study/StudyHomeScreen.kt:78 `!state.loaded -> Unit`：数据没齐时整屏什么都不画（同样写法：lessonpage/CourseLessonScreen.kt:62、catalog/UnitGuideScreen.kt:64）。",
+       "B. study/StudyTab.kt:41 `remember(repos, clock) { StudyHomeModel(...) }` 在 Tab 内容里：每次切回学习 Tab 模型重建，state 回到初始 StudyHomeUiState()（loaded=false），又白屏一次。",
+       "C. core/data content/ContentRepositories.kt:194/223 的 outline / lesson 缓存：冷启动读到 content_blob 后先带 knownVersion 调接口校验，**校验完才返回**——网络在显示路径上。",
+       "D. core/data learn/LearnCourseContent.kt：所有方法共用一把 Mutex（access.withLock），网络请求（catalog、catalogCourse 哈希校验、manifest / entry 下载）在锁里做；其它页面触发的长任务（indexAllItems 转换全部课、进度同步）会让学习页排队。",
+       "① 学习页立刻有画面：!loaded 时画本地框架（顶部课程标题位 + 「今天这一课」卡片骨架 + 课程表 3 行骨架，骨架用 designsystem 现有颜色 token，不加动画或用 MotionLevel 分级）；CourseLessonScreen、UnitGuideScreen 同样处理。",
+       "② 学习 Tab 的模型提到 Tab 外（随 graph / 导航宿主存活，或用 rememberSaveable + 在模型里缓存上一次状态），切回学习 Tab 立刻显示上一次的内容，再静默刷新。",
+       "③ 缓存先显示：CachedCourseRepository 的 outline / lesson 有缓存（内存或 content_blob）时**立即返回缓存**，同时在后台协程（appScope）带 knownVersion 校验；版本变了更新缓存并让下次读取 / 观察者拿到新值。没有缓存时才等网络。保持现有「网络失败退回缓存」语义。",
+       "④ LearnCourseContent：网络请求移出全局锁（锁只保护内存表的读写）；catalogCourse 哈希校验在后台做、不阻塞已有缓存的读取；按课程分锁或用 single-flight（同一个 courseId 的并发加载合并成一次），不同课程、不同页面互不排队。",
+       "⑤ 调试包打一行耗时日志（Log 标签 EchinesePerf，release 不打）：学习页从进入到出现框架、到出现内容各多少毫秒；outline / lesson 取数是命中内存 / 命中本地缓存 / 走网络、各多少毫秒。",
+       "⑥ 单测：假远端每个请求延迟 10 秒（虚拟时间）+ 已有本地缓存 → StudyHomeModel 在 100ms（虚拟时间）内给出含课程的状态；无缓存时先给 loaded=false 的框架态；同一课程并发 5 次 outline 只发 1 次网络；切 Tab 重进时立即拿到上一次状态。截图：学习页骨架态一张。"],
+  reqs=["①–⑥"],
+  extra_allow=["feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/content/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**", "androidApp/src/main/**"],
+  accept=["./ci.sh 六项 0", "截图：学习页骨架态", "⑥ 的单测全部通过"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
