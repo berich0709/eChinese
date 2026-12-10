@@ -2264,6 +2264,23 @@ t(id="CT-7", ms="M19", title="后端课程缓存带转换器版本：App 升级�
   extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/content/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
   accept=["./ci.sh 六项 0"])
 
+
+t(id="CT-8", ms="M19", title="网络图片显示 + 媒体离线预取（图片进 Coil 磁盘缓存，音频落本地文件）", module=APP, pkg="", pre=["CT-7"],
+  goal="后端课程里的图片能直接显示；打开课时预取本课和下一课的图片 / 音频，「自动下载下一单元」在 Wi-Fi 下预取下一单元；断网后已预取的图片和音频照常可用。",
+  ctx=[LEARN24,
+       "12-10 产品决定方案一：用网络库直接加载媒体（以后还要接音视频）。Claude 已做（只读）：engine/step 依赖 coil-compose（api）+ coil-network-ktor3（安卓复用已有 Ktor + OkHttp，正式包 +16KB）；androidApp 依赖 coil-compose；core/platform 的 MediaCache.prefetchAssets(assets, wifiOnly) 与 MediaAsset(url, kind: image / audio / video)。",
+       "① 图片显示：engine/step stem/image/ImageContent.kt 的 SubcomposeAsyncImage 现在可以加载 http(s) 地址；把文件里「不引入网络模块 / 由下载管理器缓存到本地后再加载」的过时注释改正；确认 StepHost.resolve 对 http(s) 地址原样返回；加载失败仍走现有占位图 + image_unavailable 事件。图片选项（engine/step stem/image/ImageOption.kt 等）同样能显示网络图片。",
+       "② core/data learn/LearnMediaUrls.kt：mediaUrls / unitMediaUrls 改为返回 List<MediaAsset>（图片 / 音频分类型；来源是题干图片、图片选项 → image；题干音频、字词卡读音 / 例句读音 → audio），shell MediaPrefetch 改调 prefetchAssets。",
+       "③ androidApp 新增 platform/AndroidMediaCache.kt 实现 MediaCache 并接进 PlatformServices.media：image → coil3 的 SingletonImageLoader.get(context).execute(ImageRequest)（与界面同一个单例，命中同一磁盘缓存）；audio / video → 下载到 cacheDir/media/<url 的 sha256>.<扩展名>（HttpURLConnection，走 network_security_config，预发自签名证书在 debug 可用），先写 .part 再改名；已存在的跳过；并发 ≤ 3；wifiOnly 用 ConnectivityManager 判断当前是否非计费网络；audio/video 目录总上限 300MB，超出按最后修改时间删最旧。prefetch(urls) 旧方法按扩展名猜类型后转 prefetchAssets。clear() 清空 media 目录与 Coil 磁盘缓存。",
+       "④ AndroidAudioPlayer 播放网络音频前先查 cacheDir/media 对应文件，有就播本地文件。",
+       "⑤ 单测：LearnMediaUrls 分类型（真实样例）；AndroidMediaCache 的纯逻辑（文件名、已存在跳过、超上限删最旧）抽成可在 androidApp/src/test 跑的类。",
+       "⑥ 截图测试：engine/step 现有图片截图测试不能联网，保持用本地 / 内置图片；不要新增会访问网络的测试。"],
+  reqs=["①–⑥"],
+  extra_allow=["engine/step/src/commonMain/kotlin/com/echinese/engine/step/stem/image/**", "engine/step/src/commonMain/kotlin/com/echinese/engine/step/api/StepHost.kt", "engine/step/src/commonTest/**", "engine/step/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/jvmTest/**", "core/data/src/commonTest/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**", "androidApp/src/main/**", "androidApp/src/test/**"],
+  accept=["./ci.sh 六项 0", "PUSH_PROVIDER=jpush 与 fcm 两个变体 assembleDebug 通过"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
