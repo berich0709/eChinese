@@ -2301,6 +2301,22 @@ t(id="PF-1", ms="M19", title="点「学习」白屏很久：页面先画本地�
                "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**", "androidApp/src/main/**"],
   accept=["./ci.sh 六项 0", "截图：学习页骨架态", "⑥ 的单测全部通过"])
 
+
+t(id="PF-2", ms="M19", title="第一次打开不用先下载：读安装包里的课程，后台更新；首次流程里提前加载", module=DATA, pkg="", pre=["PF-1"],
+  goal="12-10 产品负责人：「没有哪个 App 开始进入就是要下载的」。第一次打开 App（或清数据后）进学习页，课程直接从安装包读出，立即显示；网络只在后台检查新版本；用户在首次流程里选完级别 / 目的，后台就开始准备那门课。",
+  ctx=[LEARN24,
+       "Claude 已做（只读）：tools/content/bundle.py（构建时把选课表里的课打进 androidApp/src/main/assets/learn-bundle/：catalog.json、<packId>@<contentVersion>/manifest.json、entry.json、knowledge.json、index.json；androidApp preBuild 自动执行）；契约 core/data api/Api.kt 的 fun interface LearnBundle { fun read(path): String? }。",
+       "① core/data learn：新增 BundledLearnContentApi（实现 LearnContentApi，读 LearnBundle；catalog / catalogCourse / manifest / entry / knowledge 从包里读；mediaUrl 照常拼服务器地址）。",
+       "② LearnCourseContent 取数顺序：内存 → content_blob 缓存 → 安装包 → 网络。有前三者之一就立即返回，同时在后台（appScope）问网络有没有新版本（catalog 的 contentHash 不同才下载新包），新包写进 content_blob，下次读取 / 观察者拿到新内容。安装包里的版本比缓存旧时用缓存。网络失败不影响已显示的内容。",
+       "③ 安装包读取要在 IO 线程，不阻塞主线程；首屏只读需要的那门课（不要一次解析全部课）。",
+       "④ 首次流程预热：shell 在学习目标（goal）的级别 / 目的确定或变化时，后台调用一次 courseForLevel + outline（不等结果、不阻塞导航），让走到学习页时内容已在内存。",
+       "⑤ androidApp：MainActivity 把 LearnBundle { path -> assets 读取（不存在返回 null）} 传进 AppGraph（新增参数，默认 null）；AppGraph 有 bundle 时给 LearnCourseContent。",
+       "⑥ 单测（jvmTest 用 resources/learn 下的真实样例当安装包）：无缓存 + 网络每个请求延迟 10 秒（虚拟时间）→ courseForLevel 与 outline 在 100ms 内从安装包返回；网络上有新版本 → 后台下载后下次读取是新版本；网络失败 → 仍返回安装包内容；EchinesePerf 日志里标出命中「bundle」。"],
+  reqs=["①–⑥"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/content/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**", "androidApp/src/main/kotlin/**"],
+  accept=["./ci.sh 六项 0", "⑥ 单测全部通过"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):

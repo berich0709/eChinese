@@ -44,3 +44,6 @@
 - [竞品优化报告.md](竞品优化报告.md)：SuperChinese、多邻国、e学中文（讯飞）、爱中文的调研结论与优化建议（公开资料在 research/desk/）
 - [产品SOP.md](产品SOP.md)：产品从想法到上线的标准流程（六阶段、五关卡）；阶段文档在 sop/
 - [需求池.md](需求池.md)：所有新想法先进这里
+- [research/定位与课程方案-v3.md](research/定位与课程方案-v3.md)：2026-11-30 会议后的定位（考级为主，兼顾职场、华裔）、课程结构（HSK 3.0 骨架 + 三条路线）、词典、写字、AI 预留、老师端、付费、CSCA
+- [research/竞品调研-v3.md](research/竞品调研-v3.md)：HelloChinese、SuperChinese、Chinesia、多邻国、官方平台、Pinter、Mandarino、Migii/Hanzii、爱中文（Ai Chinese）的拆解与交互对比
+- [sop/research/印尼问卷.md](sop/research/印尼问卷.md)：印尼学习者问卷（12 道选择题，中文和印尼语对照），每题注明参考来源
