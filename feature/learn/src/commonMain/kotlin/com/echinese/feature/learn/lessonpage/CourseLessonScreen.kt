@@ -59,7 +59,8 @@ internal fun CourseLessonScreen(
             onBack = onBack,
         )
         when {
-            !state.loaded -> Unit
+            // 数据没回来时先画本地骨架（PF-1 ①），顶栏已经可返回，不再白屏。
+            !state.loaded -> CourseLessonLoadingSkeleton(Modifier.weight(1f))
             state.missing -> CourseLessonEmpty(s["learn.lessonpage.missing"], Modifier.weight(1f))
             else -> CourseLessonBody(state, Modifier.weight(1f), onSection, onPoint)
         }

@@ -15,6 +15,8 @@ import com.echinese.core.data.net.HttpLearnContentApi
 import com.echinese.core.model.Langs
 import com.echinese.core.model.course.CourseLesson
 import com.echinese.core.model.course.CourseOutline
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -81,11 +83,14 @@ class LearnCourseCacheRevTest {
             assertEquals(1, api.outlineFetches)
             assertEquals(1, api.lessonFetches)
 
-            // 冷启动：同一个 rev，读缓存后带版本校验；接口返回 null（304），不重新转换。
+            // 冷启动：同一个 rev，先返回缓存；后台带版本校验，接口返回 null（304），不重新转换。
             api.reset()
-            val restarted = CachedCourseRepository(api, db)
+            val restarted = CachedCourseRepository(api, db, scope = backgroundScope)
             assertEquals(outline, restarted.outline(outline.id))
             assertEquals(lesson, restarted.lesson(lesson.id))
+            // 后台校验不是 advanceUntilIdle 的语义（backgroundScope 的延迟任务要显式推进时间）。
+            advanceTimeBy(1)
+            runCurrent()
             assertEquals(listOf<Int?>(version), api.outlineKnown, "同一 rev 内仍带缓存版本校验")
             assertEquals(listOf<Int?>(version), api.lessonKnown, "同一 rev 内仍带缓存版本校验")
             assertEquals(0, api.outlineFetches, "命中缓存时不应重新转换大纲")

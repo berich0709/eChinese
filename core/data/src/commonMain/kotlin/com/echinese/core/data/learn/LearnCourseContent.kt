@@ -2,11 +2,12 @@ package com.echinese.core.data.learn
 
 import com.echinese.core.data.api.ContentApi
 import com.echinese.core.data.api.LearnContentApi
+import com.echinese.core.data.content.NoopPerfLog
+import com.echinese.core.data.content.PerfLog
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.model.EJson
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
-import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.course.CourseLesson
 import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.course.CourseSummary
@@ -14,13 +15,13 @@ import com.echinese.core.model.course.Item
 import com.echinese.core.model.course.PackageManifest
 import com.echinese.core.model.course.PaperContent
 import com.echinese.core.model.course.PaperSummary
-import com.echinese.core.model.learn.LearnCatalogCourse
 import com.echinese.core.model.study.Page
 import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.syllabus.KnowledgePoint
-import com.echinese.core.platform.api.MediaAsset
 import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.platform.api.MediaAsset
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
@@ -34,6 +35,12 @@ import kotlinx.serialization.json.JsonObject
  *   启动后首次用到某门课时用 catalogCourse 的 contentHash 判断内容有没有变，没变就用缓存；
  * - mediaUrls / unitMediaUrls：从已转换的步骤里列出图片 / 音频地址和类型，壳据此提前下载（CT-4 / CT-8）；
  * - 后端没有考纲 / 试卷 / 题型 / 离线包清单：委托给构造时传入的 fallback（壳传 MockContentApi）。
+ *
+ * PF-1 ④：网络请求不在课程锁里。目录 / 元数据由 [LearnCatalogCache] 按课程分锁；这里的内存表
+ * （documents / lessonCourses / itemIndex / mediaLists）只在一小段 state.withLock 里读写，不同课程、
+ * 不同页面互不排队，indexAllItems 转换全部课时也不会挡住学习页的 outline。
+ * course / lesson 先从目录缓存拿 meta（有本机缓存就用缓存，哈希校验在后台跑），锁只包住
+ * 内存表读写与转换；没有文档缓存时才按 pack 单飞下载课程包，网络回来后再短暂加锁写回。
  */
 class LearnCourseContent(
     private val remote: LearnContentApi,
@@ -45,21 +52,25 @@ class LearnCourseContent(
     private val remoteSlots: () -> Map<String, String> = { emptyMap() },
     /** 当前界面语言：选项 optionsLanguage = translatable 时取译文。 */
     private val uiLang: () -> LangCode = { Langs.ID },
+    /** 后台目录校验 / 刷新用的应用级作用域（壳传 appScope）；不传时只读缓存。 */
+    scope: CoroutineScope? = null,
+    /** 调试包耗时日志（tag EchinesePerf，release 壳传 [NoopPerfLog]）。 */
+    perf: PerfLog = NoopPerfLog,
 ) : ContentApi, LearnCourseIndex {
 
     private val packs = LearnPackStore(remote, db)
-    private val catalogStore = LearnCatalogStore(db)
-    /** 同一实例的内容读取串行化：索引 / 文档缓存是普通 Map，页面多个 Flow 同时取内容时不并发写。 */
-    private val access = Mutex()
-    private val metas = mutableMapOf<String, CatalogMeta>()
+    private val catalog = LearnCatalogCache(remote, LearnCatalogStore(db), scope, perf)
+    /** 只保护内存表；网络请求与转换都不在锁里。 */
+    private val state = Mutex()
     private val documents = mutableMapOf<String, CourseDocument>()
     private val lessonCourses = mutableMapOf<String, String>()
     private val itemIndex = mutableMapOf<String, Item>()
     /** 已算过的媒体清单（key = 课时 / 单元 + 内容版本）；同一个实例里重复打开不重复转换。 */
     private val mediaLists = mutableMapOf<String, List<MediaAsset>>()
-    private var catalogAttempted = false
-    private var catalog: List<LearnCatalogCourse>? = null
     private var itemsIndexed = false
+    private val itemsLock = Mutex()
+    /** 课程文档按 packId@contentVersion 单飞：没有缓存时同一门课只下载 / 转换一次。 */
+    private val documentLocks = mutableMapOf<String, Mutex>()
 
     // ── 后端没有、委托给本地数据的部分 ──
 
@@ -86,45 +97,26 @@ class LearnCourseContent(
 
     // ── 课程目录 ──
 
-    override suspend fun courses(): List<CourseSummary> = access.withLock {
-        val slots = slots()
-        if (slots.isEmpty()) return emptyList()
-        val known = catalogOrNull()?.associateBy { it.courseId }
-        val result = ArrayList<CourseSummary>(slots.size)
-        for (slot in slots) {
-            val course = if (known != null) {
-                // 目录列表里没有的格子（课程被下架 / 还没发布）当作空格子，学习页显示「正在制作中」。
-                known[slot.courseId]?.let { recordMeta(it).course } ?: continue
-            } else {
-                // 没网：用本机缓存里的课程元数据；没有缓存时抛异常（现有仓库显示错误态）。
-                metaFor(slot.courseId).course
-            }
-            val version = course.contentVersion?.let(::learnVersionInt) ?: continue
-            result += CourseSummary(
-                id = course.courseId,
-                level = slot.level,
-                track = slot.purpose,
-                title = titleOf(course),
-                version = version,
-            )
-        }
-        result
-    }
+    override suspend fun courses(): List<CourseSummary> = catalog.summaries(slots())
 
     // ── 课程结构 ──
 
-    override suspend fun course(courseId: String, knownVersion: Int?): CourseOutline? = access.withLock {
-        val meta = metaFor(courseId)
+    override suspend fun course(courseId: String, knownVersion: Int?): CourseOutline? {
+        // 目录元数据在锁外取：显示路径有本机缓存立即返回，哈希校验 / 刷新在后台（PF-1 ②③）；
+        // 仓库的后台校验（knownVersion != null）才等这次校验回来，判断版本有没有变。
+        val meta = catalog.meta(courseId, awaitValidation = knownVersion != null)
         val version = versionInt(meta)
         if (knownVersion == version && !meta.republished) return null
         val document = document(meta)
-        document.indexLessonCourses(lessonCourses, courseId)
-        document.toCourseOutline(courseId, levelOf(courseId), version)
+        val index = mutableMapOf<String, String>()
+        document.indexLessonCourses(index, courseId)
+        state.withLock { lessonCourses.putAll(index) }
+        return document.toCourseOutline(courseId, levelOf(courseId), version)
     }
 
-    override suspend fun lesson(lessonId: String, knownVersion: Int?, capabilities: String?): CourseLesson? = access.withLock {
+    override suspend fun lesson(lessonId: String, knownVersion: Int?, capabilities: String?): CourseLesson? {
         val courseId = findCourseOfLesson(lessonId) ?: return null
-        val meta = metaFor(courseId)
+        val meta = catalog.meta(courseId, awaitValidation = knownVersion != null)
         val version = versionInt(meta)
         if (knownVersion == version && !meta.republished) return null
         // document() 会消费 republished 标记，字词快照要用同一份「是否重发」。
@@ -132,23 +124,30 @@ class LearnCourseContent(
         val document = document(meta)
         val lesson = document.lessonDocument(lessonId) ?: return null
         val knowledge = if (lesson.needsKnowledge()) loadKnowledge(meta, force = republished) else emptyMap()
-        document.toCourseLesson(
+        val items = mutableMapOf<String, Item>()
+        val converted = document.toCourseLesson(
             lessonId = lessonId,
             version = version,
             mediaUrl = mediaUrlFor(meta),
             knowledge = knowledge,
             uiLang = uiLang,
-            intoItemIndex = itemIndex,
+            intoItemIndex = items,
         )
+        if (items.isNotEmpty()) state.withLock { itemIndex.putAll(items) }
+        return converted
     }
 
-    override suspend fun items(ids: List<String>, capabilities: String?): List<Item> = access.withLock {
+    override suspend fun items(ids: List<String>, capabilities: String?): List<Item> {
         val wanted = ids.distinct()
-        val found = wanted.mapNotNull { itemIndex[it] }
-        if (found.size == wanted.size || itemsIndexed) return found
-        indexAllItems()
-        itemsIndexed = true
-        wanted.mapNotNull { itemIndex[it] }
+        val found = state.withLock { wanted.mapNotNull { itemIndex[it] } }
+        if (found.size == wanted.size || state.withLock { itemsIndexed }) return found
+        itemsLock.withLock {
+            if (!state.withLock { itemsIndexed }) {
+                indexAllItems()
+                state.withLock { itemsIndexed = true }
+            }
+        }
+        return state.withLock { wanted.mapNotNull { itemIndex[it] } }
     }
 
     // ── 离线媒体清单（CT-4：壳在打开课时 / 完成课时时按它预取） ──
@@ -159,34 +158,32 @@ class LearnCourseContent(
      */
     suspend fun mediaUrls(lessonId: String): List<MediaAsset> {
         if (!lessonId.startsWith(BACKEND_LESSON_PREFIX)) return emptyList()
-        return access.withLock {
-            val courseId = findCourseOfLesson(lessonId) ?: return emptyList()
-            val meta = metaFor(courseId)
-            val version = versionInt(meta)
-            val key = "$lessonId@$version"
-            if (!meta.republished) mediaLists[key]?.let { return it }
-            val republished = meta.republished
-            val document = document(meta)
-            val lesson = document.lessonDocument(lessonId) ?: return emptyList()
-            val knowledge = if (lesson.needsKnowledge()) loadKnowledge(meta, force = republished) else emptyMap()
-            val assets = document
-                .toCourseLesson(lessonId, version, mediaUrlFor(meta), knowledge, uiLang)
-                ?.mediaUrls()
-                .orEmpty()
-            mediaLists[key] = assets
-            assets
-        }
+        val courseId = findCourseOfLesson(lessonId) ?: return emptyList()
+        val meta = catalog.meta(courseId)
+        val version = versionInt(meta)
+        val key = "$lessonId@$version"
+        if (!meta.republished) state.withLock { mediaLists[key] }?.let { return it }
+        val republished = meta.republished
+        val document = document(meta)
+        val lesson = document.lessonDocument(lessonId) ?: return emptyList()
+        val knowledge = if (lesson.needsKnowledge()) loadKnowledge(meta, force = republished) else emptyMap()
+        val assets = document
+            .toCourseLesson(lessonId, version, mediaUrlFor(meta), knowledge, uiLang)
+            ?.mediaUrls()
+            .orEmpty()
+        state.withLock { mediaLists[key] = assets }
+        return assets
     }
 
     /**
      * 一个单元里所有课的图片 / 音频（按课的顺序、按 url 去重）。
      * [unitId] 必须是后端单元 id（`un_…`）；直属课时的合成单元没有后端单元，返回空列表。
      */
-    suspend fun unitMediaUrls(courseId: String, unitId: String): List<MediaAsset> = access.withLock {
-        val meta = metaFor(courseId)
+    suspend fun unitMediaUrls(courseId: String, unitId: String): List<MediaAsset> {
+        val meta = catalog.meta(courseId)
         val version = versionInt(meta)
         val key = "$courseId/$unitId@$version"
-        if (!meta.republished) mediaLists[key]?.let { return it }
+        if (!meta.republished) state.withLock { mediaLists[key] }?.let { return it }
         val republished = meta.republished
         val document = document(meta)
         val unit = document.unitDocument(unitId) ?: return emptyList()
@@ -197,8 +194,8 @@ class LearnCourseContent(
                 document.toCourseLesson(lesson.id, version, mediaUrl, knowledge, uiLang)?.mediaUrls().orEmpty()
             }
             .distinctBy { it.url }
-        mediaLists[key] = assets
-        assets
+        state.withLock { mediaLists[key] = assets }
+        return assets
     }
 
     // ── 学习记录上报用的后端课程索引 ──
@@ -209,82 +206,46 @@ class LearnCourseContent(
     override suspend fun lessonRef(lessonId: String): LearnLessonRef? {
         // 本地演示课 / 复习 / 考试的 id 不是 ls_ 开头，直接跳过，不因为一条事件去拉目录。
         if (!lessonId.startsWith(BACKEND_LESSON_PREFIX)) return null
-        return access.withLock {
-            val courseId = findCourseOfLesson(lessonId) ?: return@withLock null
-            val meta = metas[courseId] ?: metaFor(courseId)
-            val version = meta.course.contentVersion?.takeIf { it.isNotBlank() } ?: return@withLock null
-            LearnLessonRef(courseId = courseId, lessonId = lessonId, contentVersion = version)
-        }
+        val courseId = findCourseOfLesson(lessonId) ?: return null
+        val meta = catalog.meta(courseId)
+        val version = meta.course.contentVersion?.takeIf { it.isNotBlank() } ?: return null
+        return LearnLessonRef(courseId = courseId, lessonId = lessonId, contentVersion = version)
     }
 
-    // ── 目录元数据 / 文档 ──
+    // ── 文档 ──
 
-    /** 一门课的目录元数据；每个实例（= 一次启动）第一次用到时问后端，之后用内存结果。 */
-    private suspend fun metaFor(courseId: String): CatalogMeta {
-        metas[courseId]?.let { return it }
-        val cached = catalogStore.read(courseId)
-        val fetched = fetchCatalogCourse(courseId)
-        return when {
-            fetched != null -> recordMeta(fetched)
-            cached != null -> CatalogMeta(cached).also { metas[courseId] = it }
-            else -> throw LearnContentException("no catalog entry for $courseId")
-        }
-    }
-
-    private fun recordMeta(course: LearnCatalogCourse): CatalogMeta {
-        val cached = catalogStore.read(course.courseId)
-        // 版本变了会落到新的缓存键；同版本但 hash 变了说明后端重发了内容，必须跳过缓存重拉。
-        val republished = cached != null &&
-            cached.contentVersion == course.contentVersion &&
-            cached.contentHash != course.contentHash
-        catalogStore.put(course)
-        return CatalogMeta(course, republished).also { metas[course.courseId] = it }
-    }
-
-    private suspend fun fetchCatalogCourse(courseId: String): LearnCatalogCourse? = try {
-        remote.catalogCourse(courseId)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
-    }
-
-    private suspend fun catalogOrNull(): List<LearnCatalogCourse>? {
-        if (!catalogAttempted) {
-            catalogAttempted = true
-            catalog = try {
-                remote.catalog()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
-        }
-        return catalog
-    }
-
+    /**
+     * 课程文档：内存命中直接返回；没有缓存时按 pack 单飞下载并转换，网络不在 state 锁里。
+     * 重发（同版本 hash 变了）时跳过内存与包缓存重新拉，并且只消费一次标记。
+     */
     private suspend fun document(meta: CatalogMeta): CourseDocument {
         val course = meta.course
         val version = course.contentVersion
             ?: throw LearnContentException("course ${course.courseId} has no published content version")
         val key = "${course.packId}@$version"
-        if (!meta.republished) documents[key]?.let { return it }
-        packs.manifest(course.packId, version, force = meta.republished)
-        val json = packs.entry(course.packId, version, force = meta.republished)
-        val document = try {
-            EJson.decodeFromJsonElement(CourseDocument.serializer(), json)
-        } catch (e: Exception) {
-            throw LearnContentException("invalid course document for ${course.courseId}", e)
+        if (!meta.republished) state.withLock { documents[key] }?.let { return it }
+
+        val lock = state.withLock { documentLocks.getOrPut(key) { Mutex() } }
+        return lock.withLock {
+            val force = catalog.consumeRepublish(meta)
+            if (!force) state.withLock { documents[key] }?.let { return@withLock it }
+
+            packs.manifest(course.packId, version, force = force)
+            val json = packs.entry(course.packId, version, force = force)
+            val document = try {
+                EJson.decodeFromJsonElement(CourseDocument.serializer(), json)
+            } catch (e: Exception) {
+                throw LearnContentException("invalid course document for ${course.courseId}", e)
+            }
+            if (document.id != course.courseId) {
+                throw LearnContentException("course document id ${document.id} does not match ${course.courseId}")
+            }
+            if (document.contentVersion != null && document.contentVersion != version) {
+                throw LearnContentException("course document version ${document.contentVersion} does not match $version")
+            }
+            state.withLock { documents[key] = document }
+            document
         }
-        if (document.id != course.courseId) {
-            throw LearnContentException("course document id ${document.id} does not match ${course.courseId}")
-        }
-        if (document.contentVersion != null && document.contentVersion != version) {
-            throw LearnContentException("course document version ${document.contentVersion} does not match $version")
-        }
-        meta.republished = false
-        documents[key] = document
-        return document
     }
 
     private fun versionInt(meta: CatalogMeta): Int {
@@ -292,10 +253,6 @@ class LearnCourseContent(
             ?: throw LearnContentException("course ${meta.course.courseId} has no published content version")
         return learnVersionInt(version)
     }
-
-    private fun titleOf(course: LearnCatalogCourse): LocalizedText =
-        course.title?.trim()?.takeIf { it.isNotEmpty() }?.let { LocalizedText.of(Langs.ZH to it) }
-            ?: LocalizedText.Empty
 
     private fun mediaUrlFor(meta: CatalogMeta): (String) -> String {
         val packId = meta.course.packId
@@ -318,37 +275,49 @@ class LearnCourseContent(
     // ── 索引 ──
 
     private suspend fun findCourseOfLesson(lessonId: String): String? {
-        lessonCourses[lessonId]?.let { return it }
+        state.withLock { lessonCourses[lessonId] }?.let { return it }
         var failure: Exception? = null
         for (courseId in distinctSlotCourseIds()) {
             try {
-                val meta = metaFor(courseId)
-                document(meta).indexLessonCourses(lessonCourses, courseId)
+                val meta = catalog.meta(courseId)
+                val document = document(meta)
+                val index = mutableMapOf<String, String>()
+                document.indexLessonCourses(index, courseId)
+                state.withLock { lessonCourses.putAll(index) }
+                index[lessonId]?.let { return it }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (failure == null) failure = e
             }
         }
-        return lessonCourses[lessonId] ?: run {
-            // 找不到课：如果是因为某门课拉不下来且没有缓存，把异常交给上层显示错误态。
-            failure?.let { throw it }
-            null
-        }
+        // 找不到课：如果是因为某门课拉不下来且没有缓存，把异常交给上层显示错误态。
+        failure?.let { throw it }
+        return null
     }
 
     private suspend fun indexAllItems() {
         for (courseId in distinctSlotCourseIds()) {
-            val meta = metaFor(courseId)
+            // 目录 / 文档的加载在锁外；转换全部课很耗 CPU，放在 state 锁外，
+            // 学习页同时读同一门课的 outline 时不必等转换（PF-1 ④）。
+            val meta = catalog.meta(courseId)
+            val document = document(meta)
             val version = versionInt(meta)
             val republished = meta.republished
-            val document = document(meta)
-            document.indexLessonCourses(lessonCourses, courseId)
+            val index = mutableMapOf<String, String>()
+            document.indexLessonCourses(index, courseId)
+            state.withLock { lessonCourses.putAll(index) }
             val mediaUrl = mediaUrlFor(meta)
+            val items = mutableMapOf<String, Item>()
             for (lesson in document.allLessonDocuments()) {
-                val knowledge = if (lesson.needsKnowledge()) loadKnowledge(meta, force = republished) else emptyMap()
-                document.toCourseLesson(lesson.id, version, mediaUrl, knowledge, uiLang, itemIndex)
+                val knowledge = if (lesson.needsKnowledge()) {
+                    loadKnowledge(meta, force = republished)
+                } else {
+                    emptyMap()
+                }
+                document.toCourseLesson(lesson.id, version, mediaUrl, knowledge, uiLang, items)
             }
+            if (items.isNotEmpty()) state.withLock { itemIndex.putAll(items) }
         }
     }
 
@@ -363,9 +332,4 @@ class LearnCourseContent(
     private fun distinctSlotCourseIds(): List<String> = slots().map { it.courseId }.distinct()
 
     private fun levelOf(courseId: String): Int = slots().firstOrNull { it.courseId == courseId }?.level ?: 0
-
-    private data class Slot(val level: Int, val purpose: String, val courseId: String)
-
-    /** [republished]：同一 contentVersion 的内容 hash 变了（重发）；下次读文档要跳过缓存。 */
-    private class CatalogMeta(val course: LearnCatalogCourse, var republished: Boolean = false)
 }

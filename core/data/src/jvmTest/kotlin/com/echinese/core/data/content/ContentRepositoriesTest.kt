@@ -2,21 +2,30 @@ package com.echinese.core.data.content
 
 import com.echinese.core.data.api.ContentApi
 import com.echinese.core.data.db.withDatabase
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.PaperContent
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.Page
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * V-02：缓存优先的 repos 内容仓库（JVM 内存 SQLite）。
+ * 缓存优先的 repos 内容仓库（JVM 内存 SQLite）。
  *
- * 内存缓存命中时同一实例不再请求；版本校验发生在新的仓库实例读 content_blob 时（模拟重启），
- * 用缓存里的 version 调接口，返回 null 用缓存，有新内容则替换。
+ * PF-1 ③：有缓存时立即返回，后台带 knownVersion 校验；版本变了更新缓存，下次读取拿到新值。
+ * 同一 id 的并发读取只发一次网络；没有缓存且接口失败时抛出（学习页错误态）。
  */
 class ContentRepositoriesTest {
 
@@ -38,21 +47,74 @@ class ContentRepositoriesTest {
     }
 
     @Test
-    fun 版本变化后冷启动替换缓存() = runTest {
+    fun 版本变化后冷启动先返回缓存_后台校验后再替换() = runTest {
         withDatabase { db ->
-            val api = MockContentApi()
+            val delegate = MockContentApi()
+            val api = SlowCourseApi(delegate)
             val first = CachedCourseRepository(api, db)
             assertEquals(1, first.outline("hsk3").version)
 
-            api.version = 2
+            delegate.version = 2
             // 同一实例内存命中：不请求，仍返回旧版本。
             assertEquals(1, first.outline("hsk3").version)
-            assertEquals(1, api.calls)
+            assertEquals(1, delegate.calls)
 
-            // 冷启动（新实例）：读缓存的 version 1 校验，拿到 version 2 并替换。
-            val restarted = CachedCourseRepository(api, db)
-            assertEquals(2, restarted.outline("hsk3").version)
+            // 冷启动（新实例）：读缓存的 version 1 立即返回；10 秒的网络校验在后台跑。
+            api.delayMs = 10_000
+            val restarted = CachedCourseRepository(api, db, scope = backgroundScope)
+            assertEquals(1, restarted.outline("hsk3").version, "有缓存时先返回缓存，不等网络")
+            advanceTimeBy(10_001)
+            runCurrent()
+            assertEquals(2, restarted.outline("hsk3").version, "后台校验到新版本后下次读取是新内容")
             assertEquals(listOf(2L), db.contentBlobQueries.byKind(KIND_OUTLINE).executeAsList().map { it.version })
+        }
+    }
+
+    /**
+     * 真机场景（PF-1 追修）：本机缓存已有 + 后台校验正卡在网络上时，前台再读不能排在它后面。
+     * 旧实现把缓存读取和后台校验放在同一把 id 锁里，第二次 outline / lesson 会等满 10 秒。
+     */
+    @Test
+    fun 后台校验挂起时再读缓存不排队() = runTest {
+        withDatabase { db ->
+            val api = SlowCourseApi()
+            val warm = CachedCourseRepository(api, db)
+            assertEquals(1, warm.outline("hsk3").version)
+            assertEquals(1, warm.lesson("L-3-04").version)
+            assertEquals(1, warm.paper("quick-hsk3").version)
+
+            api.delayMs = 10_000
+            api.resetCounters()
+            val cold = CachedCourseRepository(api, db, scope = backgroundScope)
+            // 先读一遍：命中的缓存立即返回，同时三个后台校验各自发出、卡在 10 秒的网络里。
+            assertEquals(1, cold.outline("hsk3").version)
+            assertEquals(1, cold.lesson("L-3-04").version)
+            assertEquals(1, cold.paper("quick-hsk3").version)
+            runCurrent()
+            assertEquals(3, api.active, "outline / lesson / paper 的后台校验应同时在跑")
+
+            withTimeout(100) {
+                assertEquals(1, cold.outline("hsk3").version)
+                assertEquals(1, cold.lesson("L-3-04").version)
+                assertEquals(1, cold.paper("quick-hsk3").version)
+            }
+            assertEquals(3, api.active, "前台读缓存不应等后台校验")
+
+            advanceTimeBy(10_001)
+            runCurrent()
+            assertEquals(0, api.active)
+        }
+    }
+
+    @Test
+    fun 同一课程并发取大纲只发一次网络() = runTest {
+        withDatabase { db ->
+            val api = SlowCourseApi(MockContentApi())
+            api.delayMs = 10_000
+            val repo = CachedCourseRepository(api, db)
+            val results = List(5) { async { repo.outline("hsk3") } }.awaitAll()
+            assertEquals(List(5) { 1 }, results.map { it.version })
+            assertEquals(1, api.courseCalls, "同一 courseId 的并发读取应合并成一次网络")
         }
     }
 
@@ -70,7 +132,11 @@ class ContentRepositoriesTest {
             assertEquals(callsAfterFirst, api.calls, "第二次读命中内存缓存")
 
             api.version = 2
-            val restarted = CachedCourseRepository(api, db)
+            val restarted = CachedCourseRepository(api, db, scope = backgroundScope)
+            assertEquals(1, restarted.lesson("L-3-04").version, "有缓存先显示")
+            assertEquals(1, restarted.paper("quick-hsk3").version, "有缓存先显示")
+            advanceTimeBy(10_001)
+            runCurrent()
             assertEquals(2, restarted.lesson("L-3-04").version)
             assertEquals(2, restarted.paper("quick-hsk3").version)
         }
@@ -83,8 +149,11 @@ class ContentRepositoriesTest {
             CachedCourseRepository(api, db).outline("hsk3")
 
             api.failNext = 1
-            val restarted = CachedCourseRepository(api, db)
+            val restarted = CachedCourseRepository(api, db, scope = backgroundScope)
             assertEquals(1, restarted.outline("hsk3").version, "网络失败时用缓存")
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(1, restarted.outline("hsk3").version, "后台校验失败也不影响缓存")
         }
     }
 
@@ -174,6 +243,47 @@ class ContentRepositoriesTest {
         hanzi = id.removePrefix("W-"),
         pinyin = "test",
     )
+
+    /** 课程请求可延迟的接口；其余方法交给 Mock。 */
+    private class SlowCourseApi(
+        val delegate: MockContentApi = MockContentApi(),
+        var delayMs: Long = 0,
+    ) : ContentApi by delegate {
+        var courseCalls: Int = 0
+            private set
+        var active: Int = 0
+            private set
+        var maxActive: Int = 0
+            private set
+
+        fun resetCounters() {
+            active = 0
+            maxActive = 0
+            courseCalls = 0
+        }
+
+        override suspend fun course(courseId: String, knownVersion: Int?): CourseOutline? = pause {
+            courseCalls++
+            delegate.course(courseId, knownVersion)
+        }
+
+        override suspend fun lesson(lessonId: String, knownVersion: Int?, capabilities: String?): CourseLesson? =
+            pause { delegate.lesson(lessonId, knownVersion, capabilities) }
+
+        override suspend fun paper(paperId: String, capabilities: String?): PaperContent? =
+            pause { delegate.paper(paperId, capabilities) }
+
+        private suspend fun <T> pause(block: suspend () -> T): T {
+            active++
+            maxActive = maxOf(maxActive, active)
+            try {
+                if (delayMs > 0) delay(delayMs)
+                return block()
+            } finally {
+                active--
+            }
+        }
+    }
 
     /** 分页可控的考纲接口；其余方法交给 Mock。 */
     private class MutablePointsApi(

@@ -61,7 +61,8 @@ internal fun UnitGuideScreen(
     Column(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
         CatalogTopBar(title = unitGuideTitle(s), backLabel = s["learn.catalog.back"], onBack = onBack)
         when {
-            !state.loaded -> Unit
+            // 数据没回来时先画本地骨架（PF-1 ①），顶栏已经可返回，不再白屏。
+            !state.loaded -> UnitGuideLoadingSkeleton(Modifier.weight(1f))
             state.missing -> CatalogEmpty(s["learn.catalog.guide.missing"], Modifier.weight(1f))
             else -> UnitGuideList(state, Modifier.weight(1f), onPlay, onPoint, onTestOut, onToggleFavorite)
         }

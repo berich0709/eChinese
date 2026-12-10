@@ -75,7 +75,8 @@ internal fun StudyHomeScreen(
         ) {
             Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
                 when {
-                    !state.loaded -> Unit
+                    // 数据没回来时先画本地框架：页面骨架立刻有画面，有缓存后模型会马上给出内容（PF-1 ①）。
+                    !state.loaded -> StudyHomeSkeleton()
                     goal == null -> GoalGuide(Modifier.align(Alignment.Center), nav)
                     state.loadFailed -> CourseLoadFailed(Modifier.align(Alignment.Center), onRetry)
                     state.courseMissing || state.courseId.isEmpty() -> NoCourse(goal.level, Modifier.align(Alignment.Center))

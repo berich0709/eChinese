@@ -19,6 +19,8 @@ import com.echinese.core.data.config.CachedUiStrings
 import com.echinese.core.data.content.CachedCourseRepository
 import com.echinese.core.data.content.CachedSyllabusRepository
 import com.echinese.core.data.content.MockContentApi
+import com.echinese.core.data.content.NoopPerfLog
+import com.echinese.core.data.content.PerfLog
 import com.echinese.core.data.learn.LearnCourseContent
 import com.echinese.core.data.net.createLearnContentApi
 import com.echinese.core.data.db.EchineseDb
@@ -69,13 +71,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -83,10 +83,7 @@ import kotlinx.coroutines.launch
 /** 数据来源：真实后端、单测用 Mock（协议示例）、真机演示（演示内容与演示目标）。 */
 enum class DataSourceMode { Real, Mock, Demo }
 
-/**
- * 手写的依赖图（不引入 KSP / 依赖注入框架：构建快、运行时零开销）。
- * Android 与 iOS 共用；平台服务由各自的壳传进来。
- */
+/** 手写的依赖图（不引入 KSP / 依赖注入框架：构建快、运行时零开销）；Android 与 iOS 共用，平台服务由各自的壳传进来。 */
 class AppGraph(
     val platform: PlatformServices,
     mode: DataSourceMode = DataSourceMode.Mock,
@@ -100,6 +97,8 @@ class AppGraph(
     apiConfig: ApiConfig = ApiConfig(),
     /** local.properties 的 COURSE_SLOTS（docs/sop/24）：本地选课表，与远端 AppConfig.courseSlots 合并时本地优先。 */
     courseSlots: String = "",
+    /** 调试包耗时日志（Log 标签 EchinesePerf）：Android 壳只在 DEBUG 传实现，正式包传 [NoopPerfLog]。 */
+    val perfLog: PerfLog = NoopPerfLog,
 ) {
     /** 应用级协程作用域（后台同步、待出分回填）。 */
     val appScope: CoroutineScope = scope
@@ -143,13 +142,15 @@ class AppGraph(
             localSlots = localCourseSlots,
             remoteSlots = { appConfigState.value.courseSlots },
             uiLang = { settingsRepository.settings.value.uiLang },
+            scope = appScope,
+            perf = perfLog,
         )
     } else {
         null
     }
     private val content: ContentApi = learnContent ?: MockContentApi()
     private val syllabus = CachedSyllabusRepository(content, db)
-    private val courses = CachedCourseRepository(content, db)
+    private val courses = CachedCourseRepository(content, db, appScope, perfLog)
     /** 学习记录存储：学习仓库本机优先读写（有数据库时持久化）；读写都带当前 owner。 */
     private val store: StudyStore =
         db?.let { DbStudyStore(it, ::localOwner) } ?: MemoryStudyStore(owner = ::localOwner)
@@ -368,10 +369,7 @@ class AppGraph(
     }
 }
 
-/**
- * 前台推送提示：title 由服务端 data message 下发（不是界面文案），界面用 designsystem Toast 显示。
- * [route] 是服务端下发的深链（如 echinese://lesson/...），解析成导航目标后 Toast 才可点；为空表示不可点。
- */
+/** 前台推送提示：title 由服务端下发（不是界面文案）；[route] 能解析成导航目标时 Toast 才可点。 */
 data class PushToast(val id: Long, val title: String, val route: String? = null)
 
 /** FCM 数据消息（type / title / body / route）。未知 type 降级为 [PUSH_TYPE_UNKNOWN]，不抛异常。 */

@@ -38,7 +38,7 @@ import kotlinx.datetime.minus
  * 日期一律按设备时区算日历日（Dates.kt）；界面只渲染 [StudyHomeUiState]，不含任何仓库调用。
  */
 
-/** 课程表首页的不可变状态；[loaded] 为 false 时还在取数据（不渲染，避免闪假数据）。 */
+/** 课程表首页的不可变状态；[loaded] 为 false 时界面画本地骨架（不是白屏），数据到了再换成内容。 */
 internal data class StudyHomeUiState(
     val loaded: Boolean = false,
     val goal: Goal? = null,
@@ -111,12 +111,28 @@ internal class StudyHomeModel(
     /** 重试令牌：错误态点「重试」时 +1，重新取课程。 */
     private val retryToken = MutableStateFlow(0)
 
+    /**
+     * 上一次发出的状态。切回学习 Tab 时 [StudyTab] 的模型实例还在，界面先拿 [last] 画上一屏，
+     * 再订阅 [state] 静默刷新（PF-1 ②）。
+     */
+    private val lastState = MutableStateFlow(StudyHomeUiState())
+
+    /** 上一次状态的快照；[StudyTab] 用它作为 collectAsState 的初始值，避免切回 Tab 时闪一帧骨架。 */
+    internal val last: StudyHomeUiState get() = lastState.value
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    val state: Flow<StudyHomeUiState> = combine(repos.study.goal(), retryToken) { goal, _ -> goal }
-        .flatMapLatest { goal ->
-            if (goal == null) flowOf(StudyHomeUiState(loaded = true)) else homeFlow(goal)
-        }
-        .distinctUntilChanged()
+    val state: Flow<StudyHomeUiState> = flow {
+        // 重新订阅（切回 Tab）时先发上一次的状态：有内容就立刻显示，没有就是 loaded=false 的骨架态。
+        emit(lastState.value)
+        combine(repos.study.goal(), retryToken) { goal, _ -> goal }
+            .flatMapLatest { goal ->
+                if (goal == null) flowOf(StudyHomeUiState(loaded = true)) else homeFlow(goal)
+            }
+            .collect { value ->
+                lastState.value = value
+                emit(value)
+            }
+    }.distinctUntilChanged()
 
     /** 错误态的重试按钮：重新取课程与大纲；再失败仍是错误态。 */
     fun retry() {

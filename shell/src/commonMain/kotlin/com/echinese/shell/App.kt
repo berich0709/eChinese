@@ -30,6 +30,7 @@ import com.echinese.feature.account.onboard.createPurposeAskedStore
 import com.echinese.feature.account.onboarding.LocalOnboardingStore
 import com.echinese.feature.account.onboarding.OnboardingGate
 import com.echinese.feature.account.onboarding.OnboardingStep
+import com.echinese.feature.learn.LocalPerfLog
 import com.echinese.feature.profile.LocalConfigRepository
 import com.echinese.shell.ai.ShellAiSlotHost
 import com.echinese.shell.nav.NavHost
@@ -154,6 +155,8 @@ fun App(
         // repos「我的」页的设置面板通过环境取同一份 repos.config（Plugins 注册行不能改）。
         LocalConfigRepository provides graph.repos.config,
         LocalAiSlotHost provides aiSlotHost,
+        // PF-1 ⑤：学习页的耗时日志出口；Android 调试包实现 tag = EchinesePerf，release 是 Noop。
+        LocalPerfLog provides graph.perfLog,
     ) {
         ETheme(
             tokens = Skins.resolve(settings.skinId, config.skinThemes),

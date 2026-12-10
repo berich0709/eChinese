@@ -21,6 +21,7 @@ import com.echinese.app.platform.AndroidDevice
 import com.echinese.app.platform.AndroidHaptics
 import com.echinese.app.platform.AndroidLinks
 import com.echinese.app.platform.AndroidMediaCache
+import com.echinese.app.platform.AndroidPerfLog
 import com.echinese.app.platform.AndroidRecorder
 import com.echinese.app.platform.AndroidSounds
 import com.echinese.app.platform.AndroidReminders
@@ -31,6 +32,7 @@ import com.echinese.app.platform.ReminderNotification
 import com.echinese.app.push.EXTRA_PUSH_ROUTE
 import com.echinese.app.push.createPushService
 import com.echinese.core.data.api.ApiConfig
+import com.echinese.core.data.content.NoopPerfLog
 import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.platform.fake.fakePlatform
@@ -115,6 +117,8 @@ class MainActivity : ComponentActivity() {
             apiConfig = ApiConfig(BuildConfig.API_BASE_URL, BuildConfig.API_ORIGIN),
             // 选课表（docs/sop/24）：按「级别/目的」挂后端课程，local.properties 的 COURSE_SLOTS。
             courseSlots = BuildConfig.COURSE_SLOTS,
+            // PF-1 ⑤：调试包把学习页 / 内容缓存耗时打到 Logcat（tag EchinesePerf），release 完全不打。
+            perfLog = if (BuildConfig.DEBUG) AndroidPerfLog() else NoopPerfLog,
         )
     }
 

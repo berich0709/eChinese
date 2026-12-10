@@ -218,7 +218,9 @@ class StudyHomeModelTest {
         val states = mutableListOf<StudyHomeUiState>()
         val job = launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect { states += it } }
         runCurrent()
-        assertTrue(states.single().loadFailed)
+        // 第一帧是 loaded=false 的框架态（PF-1 ①），随后才是取课失败态。
+        assertFalse(states.first().loaded)
+        assertTrue(states.last().loadFailed)
 
         fail = false
         model.retry()

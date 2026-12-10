@@ -5,6 +5,8 @@ import com.echinese.core.data.content.ContentCache
 import com.echinese.core.data.content.defaultCacheClock
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.platform.api.Clock
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonObject
 
 /*
@@ -13,6 +15,9 @@ import kotlinx.serialization.json.JsonObject
  * - 存 content_blob 的三个新 kind（learn_manifest / learn_entry / learn_knowledge），
  *   进程内再存一份内存，避免同一节课重复读库；
  * - 没网时读缓存；没有缓存时把异常交给上层（学习页错误态）。
+ *
+ * PF-1 ④：网络请求不再由 LearnCourseContent 的全局锁串行化，内存表改成 StateFlow（原子替换），
+ * 不同课程 / 不同页面可以同时读包缓存，读表不阻塞网络。
  */
 
 internal const val KIND_LEARN_MANIFEST = "learn_manifest"
@@ -25,14 +30,14 @@ internal class LearnPackStore(
     clock: Clock = defaultCacheClock(),
 ) {
     private val cache = db?.let { ContentCache(it, clock) }
-    private val manifests = mutableMapOf<String, JsonObject>()
-    private val entries = mutableMapOf<String, JsonObject>()
-    private val knowledge = mutableMapOf<String, JsonObject?>()
+    private val manifests = MutableStateFlow<Map<String, JsonObject>>(emptyMap())
+    private val entries = MutableStateFlow<Map<String, JsonObject>>(emptyMap())
+    private val knowledge = MutableStateFlow<Map<String, JsonObject?>>(emptyMap())
 
     /** 包清单；[force] = true 时跳过缓存重新拉（同一版本内容 hash 变了的重发场景）。 */
     suspend fun manifest(packId: String, contentVersion: String, force: Boolean = false): JsonObject {
         val key = key(packId, contentVersion)
-        if (!force) manifests[key]?.let { return it }
+        if (!force) manifests.value[key]?.let { return it }
         val cached = if (force) {
             null
         } else {
@@ -47,14 +52,14 @@ internal class LearnPackStore(
                 JsonObject.serializer(),
             )
         }
-        manifests[key] = value
+        manifests.update { it + (key to value) }
         return value
     }
 
     /** 整门课课程文档；HTTP 实现已经校验 sha256 = manifest.entryHash。 */
     suspend fun entry(packId: String, contentVersion: String, force: Boolean = false): JsonObject {
         val key = key(packId, contentVersion)
-        if (!force) entries[key]?.let { return it }
+        if (!force) entries.value[key]?.let { return it }
         val cached = if (force) {
             null
         } else {
@@ -69,14 +74,15 @@ internal class LearnPackStore(
                 JsonObject.serializer(),
             )
         }
-        entries[key] = value
+        entries.update { it + (key to value) }
         return value
     }
 
     /** 字词快照；课程没有引用字词时返回 null（404），缓存里用空对象标记「已知没有」。 */
     suspend fun knowledge(packId: String, contentVersion: String, force: Boolean = false): JsonObject? {
         val key = key(packId, contentVersion)
-        if (!force && knowledge.containsKey(key)) return knowledge[key]
+        val known = knowledge.value
+        if (!force && known.containsKey(key)) return known[key]
         val cached = if (force) {
             null
         } else {
@@ -84,7 +90,7 @@ internal class LearnPackStore(
         }
         if (cached != null) {
             val value = cached.takeUnless { it.isEmpty() }
-            knowledge[key] = value
+            knowledge.update { it + (key to value) }
             return value
         }
         val fresh = api.knowledge(packId, contentVersion)
@@ -95,7 +101,7 @@ internal class LearnPackStore(
             fresh ?: JsonObject(emptyMap()),
             JsonObject.serializer(),
         )
-        knowledge[key] = fresh
+        knowledge.update { it + (key to fresh) }
         return fresh
     }
 
