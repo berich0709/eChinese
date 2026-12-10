@@ -161,10 +161,24 @@ object NoopLinks : Links
  */
 interface MediaCache {
     suspend fun prefetch(urls: List<String>, wifiOnly: Boolean = false): Int
+    /**
+     * 按媒体类型预取（12-10）：图片交给图片加载库（Coil）进它的磁盘缓存，界面直接命中；音频 / 视频下载到本机文件，播放器优先用本地文件。
+     * 默认实现退回 [prefetch]（不区分类型）。
+     */
+    suspend fun prefetchAssets(assets: List<MediaAsset>, wifiOnly: Boolean = false): Int = prefetch(assets.map { it.url }, wifiOnly)
     /** 已缓存的个数（设置页「已下载」显示用）。 */
     suspend fun cachedCount(urls: List<String>): Int = 0
     /** 清空媒体缓存（设置页「存储」）。 */
     suspend fun clear() {}
+}
+
+/** 一个要预取的媒体。[kind] 见 [MediaAsset.Kind]。 */
+data class MediaAsset(val url: String, val kind: String) {
+    object Kind {
+        const val IMAGE = "image"
+        const val AUDIO = "audio"
+        const val VIDEO = "video"
+    }
 }
 
 object NoopMediaCache : MediaCache {

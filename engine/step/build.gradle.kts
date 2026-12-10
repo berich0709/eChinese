@@ -4,8 +4,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:model")); api(project(":core:designsystem")); api(project(":core:platform"))
-            // 图片加载：只用 Coil 核心库（图片由下载管理器缓存到本地后再加载，不引入网络模块）
-            implementation(libs.coil.compose)
+            // 图片加载：Coil + Ktor 网络模块（后端课程图片直接按 URL 加载，Coil 自带内存 / 磁盘缓存；12-10 产品决定）
+            api(libs.coil.compose)
+            implementation(libs.coil.network.ktor3)
         }
     }
 }

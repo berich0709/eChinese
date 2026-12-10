@@ -20,6 +20,8 @@ dependencies {
     implementation(project(":core:data"))
     implementation(libs.sqldelight.android.driver)
     implementation(libs.androidx.activity.compose)
+    // 媒体离线预取（CT-8）：图片用与界面同一个 Coil 单例 ImageLoader 预取进磁盘缓存
+    implementation(libs.coil.compose)
     // 第三方登录与推送（需求池 15 / 17）。没有配置 client id / Firebase 参数时相关功能自动关闭，不影响演示包
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)
