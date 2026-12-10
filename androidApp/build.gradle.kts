@@ -14,6 +14,14 @@ android {
 }
 androidComponents { beforeVariants { it.enable = it.flavorName == pushProvider } }
 
+// 把选课表里的后端课程打进安装包（docs/sop/24 第 9 节）：第一次打开不用先下载。拉取失败时保留上一次的内容，不影响构建。
+val bundleLearnContent by tasks.registering(Exec::class) {
+    workingDir = rootProject.projectDir
+    commandLine("python3", "tools/content/bundle.py")
+    isIgnoreExitValue = true
+}
+tasks.named("preBuild") { dependsOn(bundleLearnContent) }
+
 dependencies {
     implementation(project(":shell"))
     // 本地数据库的 Android 驱动（数据库定义在 core:data）

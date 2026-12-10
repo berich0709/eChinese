@@ -24,3 +24,6 @@ local.properties
 
 # 截图测试的输出不进仓库（由 ./ci.sh shot 生成到 build/shots）
 **/screenshots/
+
+# 打包进 App 的后端课程（tools/content/bundle.py 按 local.properties 生成，随环境变化，不入库）
+androidApp/src/main/assets/learn-bundle/

@@ -147,6 +147,14 @@ interface LearnContentApi {
     fun mediaUrl(packId: String, contentVersion: String, assetId: String): String
 }
 
+/**
+ * 打包进安装包的后端课程（docs/sop/24 第 9 节，tools/content/bundle.py 生成 assets/learn-bundle/）：第一次打开不用先下载。
+ * [read] 按相对路径读文件文本（如 "catalog.json"、"pack-x@0.1.0/entry.json"），没有返回 null。Android 读 assets，测试读资源。
+ */
+fun interface LearnBundle {
+    fun read(path: String): String?
+}
+
 /** 后端学习记录接口（需要登录：会话 Cookie + Origin，由实现从当前会话取）。 */
 interface LearnProgressApi {
     /** POST /v1/learning/events/batch（一批 ≤ 100）。网络错误、未登录等可重试情况抛异常。 */
