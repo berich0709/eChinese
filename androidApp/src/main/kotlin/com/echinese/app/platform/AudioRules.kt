@@ -20,7 +20,7 @@ internal sealed interface AudioSource {
     /** `tts:<中文文本>`：用系统语音合成朗读，没有音频文件。 */
     data class Tts(val text: String) : AudioSource
 
-    /** `http(s)://…`：网络音频，用 MediaPlayer 播放。 */
+    /** `http(s)://…`：网络音频，用 Media3 ExoPlayer 播放（数据源带共享缓存）。 */
     data class Network(val url: String) : AudioSource
 
     /** 其他相对路径：离线包还没接入，先当作找不到文件。 */

@@ -2,6 +2,7 @@ package com.echinese.app
 
 import android.app.Application
 import android.os.Build
+import com.echinese.app.platform.MediaInfra
 import com.tencent.bugly.crashreport.CrashReport
 import java.io.File
 
@@ -14,6 +15,8 @@ import java.io.File
 class EchineseApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // 音视频基础设施（sop/26）：整个进程只建一次 SimpleCache，播放与离线预取共用；顺便清理旧版缓存目录。
+        MediaInfra.get(this)
         initBugly()
     }
 

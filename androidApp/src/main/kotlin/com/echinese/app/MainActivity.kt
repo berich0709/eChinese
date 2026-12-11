@@ -28,6 +28,7 @@ import com.echinese.app.platform.AndroidReminders
 import com.echinese.app.platform.AndroidShare
 import com.echinese.app.platform.AndroidSocialSignIn
 import com.echinese.app.platform.BuglyCrashReporter
+import com.echinese.app.platform.MediaInfra
 import com.echinese.app.platform.ReminderNotification
 import com.echinese.app.push.EXTRA_PUSH_ROUTE
 import com.echinese.app.push.createPushService
@@ -51,7 +52,8 @@ import java.io.IOException
 
 class MainActivity : ComponentActivity() {
     // 音频 / 录音 / 音效 / 震动 / 时钟用 Android 系统能力实现；其余平台服务暂时仍用假实现（C-06 的契约）。
-    private val audioDelegate = lazy { AndroidAudioPlayer(this) }
+    // 音频播放用 Media3 ExoPlayer，数据源是 Application 里创建的 MediaInfra（与离线预取共用同一个缓存）。
+    private val audioDelegate = lazy { AndroidAudioPlayer(this, MediaInfra.get(this)) }
     private val audio by audioDelegate
     private val recorderDelegate = lazy { AndroidRecorder(this) }
     private val recorder by recorderDelegate
@@ -87,8 +89,8 @@ class MainActivity : ComponentActivity() {
     private val socialDelegate = lazy { AndroidSocialSignIn(this, crashReporter) }
     private val social by socialDelegate
 
-    // 媒体离线（CT-8）：图片进 Coil 磁盘缓存，音频 / 视频落 cacheDir/media；播放器优先用缓存文件。
-    private val mediaDelegate = lazy { AndroidMediaCache(this) }
+    // 媒体离线（CT-8 / sop/26）：图片进 Coil 磁盘缓存，音频 / 视频用 CacheWriter 写进播放器同一个 SimpleCache。
+    private val mediaDelegate = lazy { AndroidMediaCache(this, MediaInfra.get(this)) }
     private val media by mediaDelegate
 
     // 推送（Y-06 / sop/23）：实现由构建变体提供（fcm 的 FCM / jpush 的极光），壳只认 PushService；
@@ -251,7 +253,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        // Activity 销毁时释放 TTS 引擎、MediaPlayer、SoundPool 和 MediaRecorder；没初始化过的不必创建。
+        // Activity 销毁时释放 TTS 引擎、ExoPlayer、SoundPool 和 MediaRecorder；没初始化过的不必创建。
+        // SimpleCache 属于整个进程（MediaInfra），不随 Activity 释放，避免重建后缓存被占用。
         if (audioDelegate.isInitialized()) audio.release()
         if (recorderDelegate.isInitialized()) recorder.release()
         if (deviceDelegate.isInitialized()) device.close()
