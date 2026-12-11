@@ -21,6 +21,7 @@
 - ③ 安装包读取要在 IO 线程，不阻塞主线程；首屏只读需要的那门课（不要一次解析全部课）。
 - ④ 首次流程预热：shell 在学习目标（goal）的级别 / 目的确定或变化时，后台调用一次 courseForLevel + outline（不等结果、不阻塞导航），让走到学习页时内容已在内存。
 - ⑤ androidApp：MainActivity 把 LearnBundle { path -> assets 读取（不存在返回 null）} 传进 AppGraph（新增参数，默认 null）；AppGraph 有 bundle 时给 LearnCourseContent。
+- ⑦（sop/25 更新时机）后台检查新版本只在：冷启动；回到前台且距上次检查 ≥ 30 分钟；登录 / 切换账号后。新版本下载完**下一次进入页面**才显示，不在当前屏幕跳变；**正在上的课用旧版本学完**（课时会话持有自己那份 CourseLesson，不被替换），上报带旧 contentVersion。新包的结构版本不支持（manifest.contentSchemaVersion ≠ 1 或 schemaVersion ≠ 4）时继续用旧版本。下载的新包哈希 / 解析失败：丢弃，继续用当前版本。
 - ⑥ 单测（jvmTest 用 resources/learn 下的真实样例当安装包）：无缓存 + 网络每个请求延迟 10 秒（虚拟时间）→ courseForLevel 与 outline 在 100ms 内从安装包返回；网络上有新版本 → 后台下载后下次读取是新版本；网络失败 → 仍返回安装包内容；EchinesePerf 日志里标出命中「bundle」。
 
 ## 允许修改的路径
