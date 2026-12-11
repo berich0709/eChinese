@@ -63,7 +63,7 @@ class SettingsLanguageShotTest {
         waitForIdle()
 
         // 配置先缓存后远端；等远端 AppConfig 带回 th 再操作设置页。
-        waitUntil(timeoutMillis = 5_000) {
+        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
             graph.repos.config.config.value.uiLangs.contains(MOCK_THAI_LANG)
         }
         waitForText(ME_FOOTPRINT_TITLE)
@@ -94,11 +94,11 @@ class SettingsLanguageShotTest {
             press()
             release()
         }
-        waitUntil(timeoutMillis = 5_000) {
+        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
             onAllNodesWithText(thai["profile.lang.title"]).fetchSemanticsNodes().isEmpty()
         }
         onNodeWithContentDescription(thai["profile.lang.back"]).performClick()
-        waitUntil(timeoutMillis = 5_000) { tabLabels() == thaiTabs }
+        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { tabLabels() == thaiTabs }
         onAllNodes(isSelectable())[0].performClick()
         waitForIdle()
         waitForText(thai["learn.study.today.continue"].uppercase())
@@ -110,7 +110,7 @@ class SettingsLanguageShotTest {
     }
 
     private fun ComposeUiTest.waitForText(text: String) {
-        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** 底部 Tab 栏的标签，从左到右；Tab 项是当前无面板时唯一的 selectable 节点。 */

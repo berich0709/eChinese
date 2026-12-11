@@ -28,6 +28,7 @@ import com.echinese.engine.lesson.ui.done.LessonDoneScreen
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.shell.Plugins
+import com.echinese.shell.SHOT_WAIT_TIMEOUT_MILLIS
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
@@ -135,7 +136,7 @@ class C3ShotTest {
     )
 
     private fun androidx.compose.ui.test.ComposeUiTest.waitForText(text: String) {
-        waitUntil(timeoutMillis = 10_000) {
+        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
             onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
         waitForIdle()

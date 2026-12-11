@@ -183,7 +183,7 @@ class AppFlowShotTest {
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
 
-        waitUntil(timeoutMillis = 5_000) { graph.nav.snapshot.top is Route.GoalRoute }
+        waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) { graph.nav.snapshot.top is Route.GoalRoute }
         waitForText(strings["account.onboard.purpose.title"])
         onRoot().captureRoboImage("build/outputs/roborazzi/au4_new_account_first_run.png")
     }
@@ -232,13 +232,11 @@ class AppFlowShotTest {
 
     private companion object {
         /**
-         * 整机流程等待界面出现的超时（毫秒）。
+         * 整机流程等待界面出现的超时（毫秒）：复用截图测试统一超时 [SHOT_WAIT_TIMEOUT_MILLIS]。
          *
-         * CI 预检和并行构建同时跑时机器负载高，Compose 首帧与异步数据加载会明显变慢；
-         * 3 秒在 2026-12-10、2026-12-11 两次预检里偶发 ComposeTimeoutException，单独重跑都通过。
-         * 放宽到 10 秒给高负载留余量，同时仍是有限等待：真出现文案 / 路由回归时会失败，不会永久挂起。
+         * 仍是有限等待：真出现文案 / 路由回归时会失败，不会永久挂起。
          */
-        const val WAIT_TIMEOUT_MILLIS = 10_000L
+        const val WAIT_TIMEOUT_MILLIS = SHOT_WAIT_TIMEOUT_MILLIS
 
         /** 演示内容只有 HSK 3 一门课。 */
         const val DEMO_LEVEL = 3

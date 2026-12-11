@@ -16,6 +16,7 @@ import com.echinese.core.designsystem.preview.PhoneFrame
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.model.route.Route
 import com.echinese.core.platform.fake.FakeScanner
+import com.echinese.shell.SHOT_WAIT_TIMEOUT_MILLIS
 import com.echinese.shell.links.LinkRouter
 import com.echinese.shell.links.builtInLinkHandlers
 import com.echinese.shell.nav.NavState
@@ -54,7 +55,7 @@ class ScanShotTest {
         waitForIdle()
         onNode(hasSetTextAction()).performTextInput("TIDAK-ADA")
         onAllNodesWithText("GABUNG")[0].performClick()
-        waitUntil(timeoutMillis = 3_000) {
+        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
             onAllNodesWithText("Kode tidak valid.").fetchSemanticsNodes().isNotEmpty()
         }
         onRoot().captureRoboImage("build/outputs/roborazzi/scan_invalid.png")

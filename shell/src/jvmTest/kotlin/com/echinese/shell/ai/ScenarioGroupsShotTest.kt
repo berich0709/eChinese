@@ -22,6 +22,7 @@ import com.echinese.shell.App
 import com.echinese.shell.AppGraph
 import com.echinese.shell.DataSourceMode
 import com.echinese.shell.Plugins
+import com.echinese.shell.SHOT_WAIT_TIMEOUT_MILLIS
 import com.echinese.shell.seedDemoStudyHistory
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -69,7 +70,7 @@ class ScenarioGroupsShotTest {
     }
 
     private fun ComposeUiTest.waitForText(text: String) {
-        waitUntil(timeoutMillis = 5_000) {
+        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
             onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
     }

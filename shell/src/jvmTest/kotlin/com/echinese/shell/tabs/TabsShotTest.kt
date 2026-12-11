@@ -22,6 +22,7 @@ import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.App
 import com.echinese.shell.AppGraph
 import com.echinese.shell.Plugins
+import com.echinese.shell.SHOT_WAIT_TIMEOUT_MILLIS
 import com.echinese.shell.tabOrderFor
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -123,7 +124,7 @@ class TabsShotTest {
     }
 
     private fun ComposeUiTest.waitForText(text: String) {
-        waitUntil(timeoutMillis = 3_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** 底部 Tab 栏的标签，从左到右；Tab 项是唯一的 selectable 节点。 */

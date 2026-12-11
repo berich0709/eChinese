@@ -68,7 +68,7 @@ class Z1ShotTest {
         waitForIdle()
         waitForText(strings["learn.study.today.continue"].uppercase())
         // 配置先读缓存再拉远端：等 MockConfigApi 带回隐私 / 协议地址再进设置页。
-        waitUntil(timeoutMillis = 5_000) { graph.repos.config.config.value.support.privacyUrl != null }
+        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { graph.repos.config.config.value.support.privacyUrl != null }
         graph.nav.go(Route.SettingsRoute)
         waitForText(strings["profile.settings.title"])
         onNode(hasScrollAction()).performScrollToNode(hasText(strings["profile.settings.about.privacy"]))
@@ -140,7 +140,7 @@ class Z1ShotTest {
     }
 
     private fun ComposeUiTest.waitForText(text: String, substring: Boolean = false) {
-        waitUntil(timeoutMillis = 5_000) {
+        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
             onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
         }
     }
