@@ -30,6 +30,11 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     // 媒体离线预取（CT-8）：图片用与界面同一个 Coil 单例 ImageLoader 预取进磁盘缓存
     implementation(libs.coil.compose)
+    // 音视频播放与缓存（sop/26）：ExoPlayer + HLS（后端以后转码自适应码率时不用发版）+ OkHttp 数据源 + Compose 画面
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.datasource.okhttp)
+    implementation(libs.media3.ui.compose)
     // 第三方登录与推送（需求池 15 / 17）。没有配置 client id / Firebase 参数时相关功能自动关闭，不影响演示包
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)

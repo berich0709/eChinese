@@ -2335,6 +2335,39 @@ t(id="PF-3", ms="M19", title="课程加载动画：毛笔按笔顺写「学」�
                "feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**"],
   accept=["./ci.sh 六项 0", "截图 4 张"])
 
+
+MEDIA26 = ("方案：docs/sop/26-音视频方案.md（必读，第 2 节是验收标准）。Claude 已做（只读）：androidApp 依赖 media3-exoplayer / -hls / -datasource-okhttp / -ui-compose 1.11.1（只用 foundation，不带 Material）；"
+           "契约 core/designsystem slot/Video.kt（平台只实现 VideoEngine：VideoSession 内核 + Surface 画面 + preload；共享层用 VideoState / VideoSource / VideoCaption / VideoEvent / VideoOptions / VideoPositions，LocalVideoEngine / LocalVideoPositions 注入）；core/platform 的 AudioPlayer 与 MediaCache 接口不变。"
+           "为以后 iOS（AVPlayer）着想：控制条、封面、加载圈、字幕、全屏、续播一律写在共享层，平台层只做播放器内核与画面。")
+t(id="MD-1", ms="M20", title="音视频基础：ExoPlayer 播音频、共享缓存、离线预取写进同一个缓存", module=APP, pkg="", pre=["PF-3"],
+  goal="音频播放从 MediaPlayer 换成 ExoPlayer；音频 / 视频共用一个磁盘缓存，播放时边播边存，离线预取也写进这个缓存，断网照常播；网络统一走 OkHttp。",
+  ctx=[MEDIA26,
+       "① androidApp/platform 新增 MediaInfra（单例，随 Application / MainActivity 创建一次）：一个 OkHttpClient（连接 / 读超时 15 秒）；Media3 SimpleCache（目录 cacheDir/media3，LeastRecentlyUsedCacheEvictor 500MB，StandaloneDatabaseProvider）；CacheDataSource.Factory（上游 OkHttpDataSource.Factory，FLAG_IGNORE_CACHE_ON_ERROR）。",
+       "② AndroidAudioPlayer 改用 ExoPlayer（用 ①的数据源）：保留现有 AudioPlayer 接口与 AudioState 语义（Loading / Playing(position,duration) / Failed / Idle）、TTS 分支、倍速（PlaybackParameters）、「同时只播一个」；音频焦点（AudioAttributes USAGE_MEDIA + handleAudioFocus=true）；Activity 销毁时 release。",
+       "③ AndroidMediaCache：audio / video 预取改用 Media3 CacheWriter 写进 ①的 SimpleCache（删除 HttpURLConnection 下载与 cacheDir/media 目录逻辑，启动时把旧目录删掉）；图片仍走 Coil。cachedCount 用 cache.isCached；clear() 清 SimpleCache 与 Coil 磁盘缓存。并发 ≤ 3，wifiOnly 逻辑保留。",
+       "④ 单测：androidApp/src/test 里可测的纯逻辑（缓存键、并发与 wifiOnly 判断）；保留 CT-8 既有用例并改到新实现。",
+       "⑤ 两个推送变体 assembleDebug / assembleRelease 通过；报告里贴两个变体的 release 包大小。"],
+  reqs=["①–⑤"],
+  extra_allow=["androidApp/src/main/**", "androidApp/src/test/**"],
+  accept=["./ci.sh 六项 0", "报告列出包大小"])
+
+t(id="MD-2", ms="M20", title="视频播放器：平台层 ExoPlayer 内核 + 共享层控制条（iOS 可复用），按 sop/26 体验标准；后端 video 组件接入课时", module=DS, pkg="", pre=["MD-1"], ui=True,
+  goal="课时里的视频（后端 video 组件）用我们自己的播放器播放，达到 sop/26 第 2 节全部体验标准；控制条等界面全部在共享层，iOS 以后只需实现 VideoEngine。",
+  ctx=[MEDIA26,
+       "① 平台层 androidApp/platform/AndroidVideoEngine.kt 实现 VideoEngine：create() 返回基于 ExoPlayer 的 VideoSession（MD-1 的 CacheDataSource；mp4 与 HLS；state 每 200ms 更新 position / buffered；onRenderedFirstFrame → firstFrameRendered；PlaybackParameters 倍速；音频焦点 handleAudioFocus=true；clipStart/End 用 ClippingConfiguration）；Surface() 用 media3-ui-compose 的 PlayerSurface（SURFACE_TYPE_SURFACE_VIEW）；**同一时间只有一个 session 在播**（新的 play 时暂停其它）；preload() 用 CacheWriter 缓存开头 3 秒。MainActivity 经 CompositionLocalProvider(LocalVideoEngine provides …) 注入（或经 shell App 参数传入，选改动最小的）。切后台（Activity onStop）时暂停所有 session。",
+       "② 共享层 core/designsystem components/video/VideoPlayer.kt：`@Composable fun VideoPlayer(source: VideoSource, modifier: Modifier = Modifier, options: VideoOptions = VideoOptions(), onEvent: (VideoEvent) -> Unit = {})`。用 LocalVideoEngine 创建 / 释放 session（DisposableEffect），用 engine.Surface 画面；控制条用 designsystem 现有组件与 Tokens（不用 Material）：播放 / 暂停、进度条（含缓冲段，可拖，拖动时显示目标时间）、已播 / 总时长、双击左右半屏 ±10 秒、倍速、字幕开关（中文 / 拼音 / 界面语言）、全屏；3 秒无操作自动隐藏、点画面显示。没有引擎时只画封面占位（16:9，colors 取 Tokens）。",
+       "③ 体验细节（逐条对照 sop/26 第 2 节）：firstFrameRendered 前一直盖着封面（posterUrl 或纯色），**不出现黑屏**；Buffering 持续 > 300ms 才显示加载圈；全屏 = 共享层的全屏层（同一个 session 换一个 Surface，不重新加载）+ 平台隐藏系统栏 / 横屏（经 VideoEvent.Fullscreen 让 androidApp 处理，或在 VideoEngine 的 Android 实现里处理），返回键先退出全屏（designsystem 的 LocalBackInterceptors）；续播：LocalVideoPositions 按 source.id 读写，看完 ≥ 95% 下次从头；失败显示「视频加载失败」+ 重试（三语，DesignStrings）。",
+       "④ 续播存储：shell 用本机 kv（StudyStore 或 settings 的 kv 表，按 LocalOwner 区分）实现 VideoPositions 并注入 LocalVideoPositions。",
+       "⑤ 后端 video 组件：core/data learn 新增 LearnVideoAdapter（type=video；payload：media → mediaUrl、startSeconds / endSeconds → clip、captions LocalizedText → 字幕整段文本作为单条 cue），转成讲解卡里的视频块；讲解卡插件（interactions/cards explaincard）遇到视频块调用 designsystem 的 VideoPlayer。课时里「继续」不强制看完；VideoEvent.Progress / Completed 经 host.event(\"video_progress\") 发出。下一步含视频时调用 LocalVideoEngine.current?.preload。MediaPrefetch 把视频以 MediaAsset.Kind.VIDEO 预取（只在 wifiOnly 满足时整段）。",
+       "⑥ 测试：共享层 VideoPlayer 用假的 VideoEngine / VideoSession 做单测与截图（未开始：封面；加载中：封面 + 加载圈；播放中控制条；失败态；全屏层）；续播「≥95% 从头」的纯逻辑单测；LearnVideoAdapter 单测（构造含 video 组件的课程文档样例）。真机体验由 Claude 验收。"],
+  reqs=["①–⑥"],
+  extra_allow=["androidApp/src/main/**", "androidApp/src/test/**", "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**",
+               "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/components/video/**", "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/i18n/DesignStrings.kt",
+               "core/designsystem/src/commonTest/**", "core/designsystem/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/jvmTest/**", "core/data/src/commonTest/**",
+               "interactions/cards/src/commonMain/kotlin/com/echinese/interactions/cards/explaincard/**", "interactions/cards/src/commonTest/**", "interactions/cards/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0", "截图 5 张（封面 / 加载 / 控制条 / 失败 / 全屏层）"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
