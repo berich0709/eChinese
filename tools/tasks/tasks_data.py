@@ -2339,7 +2339,7 @@ t(id="PF-3", ms="M19", title="课程加载动画：毛笔按笔顺写「学」�
 MEDIA26 = ("方案：docs/sop/26-音视频方案.md（必读，第 2 节是验收标准）。Claude 已做（只读）：androidApp 依赖 media3-exoplayer / -hls / -datasource-okhttp / -ui-compose 1.11.1（只用 foundation，不带 Material）；"
            "契约 core/designsystem slot/Video.kt（平台只实现 VideoEngine：VideoSession 内核 + Surface 画面 + preload；共享层用 VideoState / VideoSource / VideoCaption / VideoEvent / VideoOptions / VideoPositions，LocalVideoEngine / LocalVideoPositions 注入）；core/platform 的 AudioPlayer 与 MediaCache 接口不变。"
            "为以后 iOS（AVPlayer）着想：控制条、封面、加载圈、字幕、全屏、续播一律写在共享层，平台层只做播放器内核与画面。")
-t(id="MD-1", ms="M20", title="音视频基础：ExoPlayer 播音频、共享缓存、离线预取写进同一个缓存", module=APP, pkg="", pre=["PF-3"],
+t(id="MD-1", ms="M20", title="音视频基础：ExoPlayer 播音频、共享缓存、离线预取写进同一个缓存", module=APP, pkg="", pre=["FX-2"],
   goal="音频播放从 MediaPlayer 换成 ExoPlayer；音频 / 视频共用一个磁盘缓存，播放时边播边存，离线预取也写进这个缓存，断网照常播；网络统一走 OkHttp。",
   ctx=[MEDIA26,
        "① androidApp/platform 新增 MediaInfra（单例，随 Application / MainActivity 创建一次）：一个 OkHttpClient（连接 / 读超时 15 秒）；Media3 SimpleCache（目录 cacheDir/media3，LeastRecentlyUsedCacheEvictor 500MB，StandaloneDatabaseProvider）；CacheDataSource.Factory（上游 OkHttpDataSource.Factory，FLAG_IGNORE_CACHE_ON_ERROR）。",
@@ -2375,6 +2375,17 @@ t(id="FX-1", ms="M19", title="稳定 AppFlowShotTest：等待文字超时 3 秒�
        "① waitForText 的超时改为 10_000ms（用一个具名常量，注释写明原因）；同文件其它 waitUntil 如果也是 3000ms 一并改用该常量。",
        "② 不改被测代码，不删断言，不加 sleep。",
        "③ 连跑 `./gradlew :shell:jvmTest --tests \"*AppFlowShotTest*\"` 3 次，贴退出码。"],
+  reqs=["①–③"],
+  extra_allow=["shell/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0"])
+
+
+t(id="FX-2", ms="M19", title="稳定 shell 全部截图测试：等待超时统一 10 秒（高负载下偶发失败）", module=SH, pkg="", pre=["FX-1"],
+  goal="FX-1 只修了 AppFlowShotTest，12-11 09:50 预检又在 Z1ShotTest.waitForText（5000ms）偶发超时，单独重跑 3/3 通过。shell/src/jvmTest 里还有多处 waitUntil(timeoutMillis = 5_000)。一次统一修好。",
+  ctx=["现有短超时：AppFlowShotTest.kt:186、SkinSunsetShotTest.kt:39/55/66、SettingsLanguageShotTest.kt:66/97/101/113、Z1ShotTest.kt:71/143 等（grep -rn \"timeoutMillis = \" shell/src/jvmTest）。",
+       "① 在 shell/src/jvmTest 新增一个共享常量文件（如 ShotTestTiming.kt：`internal const val SHOT_WAIT_TIMEOUT_MILLIS = 10_000L`，注释写明：并行构建时 CPU 繁忙，5 秒偶发不够）；所有 waitUntil / waitForText 改用它；AppFlowShotTest 的 WAIT_TIMEOUT_MILLIS 也改为引用它。",
+       "② 不改被测代码，不删断言，不加 sleep。",
+       "③ `./gradlew :shell:jvmTest` 连跑 3 次，贴退出码。"],
   reqs=["①–③"],
   extra_allow=["shell/src/jvmTest/**"],
   accept=["./ci.sh 六项 0"])

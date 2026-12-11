@@ -3,7 +3,7 @@
 - 里程碑：M20
 - 执行：DeepSeek
 - 模块：`:androidApp`
-- 前置：PF-3
+- 前置：FX-2
 
 ## 目标
 
