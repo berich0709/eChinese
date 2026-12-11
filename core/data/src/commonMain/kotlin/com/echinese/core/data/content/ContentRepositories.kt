@@ -210,6 +210,16 @@ class CachedCourseRepository(
 
     override suspend fun items(ids: List<String>): List<Item> = api.items(ids)
 
+    /**
+     * 新课程包已经下载并校验成功（PF-2 ⑦）：清掉大纲 / 整课的转换缓存，下一次进入页面按新内容重新转换。
+     * 正在播放的 LessonSession 持有自己的 CourseLesson / Lesson 对象，不会被替换；上报版本由
+     * LearnCourseContent 的课时版本钉住。
+     */
+    suspend fun invalidateCachedContent() {
+        outlineCache.clear()
+        lessonCache.clear()
+    }
+
     override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = api.papers(level, kind)
 
     override suspend fun paper(paperId: String): PaperContent =

@@ -81,6 +81,11 @@ internal class ContentCache(
     private fun setRowPinned(row: Content_blob, pinned: Long) {
         queries.put(row.id, row.kind, row.version, row.json, row.hash, pinned, clock.nowMs())
     }
+
+    /** 清掉某类内容的全部版本（PF-2：新课程包下载后让旧转换产物失效）。 */
+    fun clear(kind: String) {
+        queries.byKind(kind).executeAsList().forEach { queries.remove(it.id, it.version) }
+    }
 }
 
 /** 网络失败一律当作「这次没拿到新内容」；协程取消要原样抛出。 */

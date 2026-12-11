@@ -13,6 +13,15 @@ interface LearnCourseIndex {
 
     /** 课时属于哪门后端课、用的哪套课程包（semver 原文）；不是后端课或还没加载到目录时返回 null。 */
     suspend fun lessonRef(lessonId: String): LearnLessonRef?
+
+    /**
+     * 课时开始（PF-2 ⑦）：清掉上一次的版本钉，重新按当前目录版本上报。
+     * 实现见 LearnCourseContent；默认空实现，演示 / 测试实现不必关心。
+     */
+    suspend fun lessonOpened(lessonId: String) {}
+
+    /** 课时结束：释放钉住的版本；下一次学习同一课时按最新内容上报。 */
+    suspend fun lessonFinished(lessonId: String) {}
 }
 
 /** 后端课时 → 课程 + 内容版本。 */

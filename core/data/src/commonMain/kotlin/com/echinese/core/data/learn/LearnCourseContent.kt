@@ -56,10 +56,13 @@ class LearnCourseContent(
     scope: CoroutineScope? = null,
     /** 调试包耗时日志（tag EchinesePerf，release 壳传 [NoopPerfLog]）。 */
     perf: PerfLog = NoopPerfLog,
+    /** 安装包里的同一套课程（PF-2）：第一次打开直接读包，网络只在后台校验；null = 只走缓存 / 网络。 */
+    bundle: BundledLearnContentApi? = null,
 ) : ContentApi, LearnCourseIndex {
 
-    private val packs = LearnPackStore(remote, db)
-    private val catalog = LearnCatalogCache(remote, LearnCatalogStore(db), scope, perf)
+    private val packs = LearnPackStore(remote, db, bundle, perf)
+    private val updater = LearnPackUpdater(remote, packs)
+    private val catalog = LearnCatalogCache(remote, LearnCatalogStore(db), scope, perf, bundle, updater::prefetch)
     /** 只保护内存表；网络请求与转换都不在锁里。 */
     private val state = Mutex()
     private val documents = mutableMapOf<String, CourseDocument>()
@@ -67,6 +70,8 @@ class LearnCourseContent(
     private val itemIndex = mutableMapOf<String, Item>()
     /** 已算过的媒体清单（key = 课时 / 单元 + 内容版本）；同一个实例里重复打开不重复转换。 */
     private val mediaLists = mutableMapOf<String, List<MediaAsset>>()
+    /** 正在上的课钉住的课程版本（PF-2 ⑦）：后台更新不改变它，下课 / 重新进入时才释放。 */
+    private val activeRefs = mutableMapOf<String, LearnLessonRef>()
     private var itemsIndexed = false
     private val itemsLock = Mutex()
     /** 课程文档按 packId@contentVersion 单飞：没有缓存时同一门课只下载 / 转换一次。 */
@@ -206,11 +211,38 @@ class LearnCourseContent(
     override suspend fun lessonRef(lessonId: String): LearnLessonRef? {
         // 本地演示课 / 复习 / 考试的 id 不是 ls_ 开头，直接跳过，不因为一条事件去拉目录。
         if (!lessonId.startsWith(BACKEND_LESSON_PREFIX)) return null
+        state.withLock { activeRefs[lessonId] }?.let { return it }
         val courseId = findCourseOfLesson(lessonId) ?: return null
         val meta = catalog.meta(courseId)
         val version = meta.course.contentVersion?.takeIf { it.isNotBlank() } ?: return null
-        return LearnLessonRef(courseId = courseId, lessonId = lessonId, contentVersion = version)
+        return state.withLock {
+            activeRefs.getOrPut(lessonId) {
+                LearnLessonRef(courseId = courseId, lessonId = lessonId, contentVersion = version)
+            }
+        }
     }
+
+    /**
+     * 课时开始：重新钉住当前版本（上一次的旧钉不带到新一次学习）。
+     * 只读本机（内存 / 缓存 / 安装包），不在播放路径上等网络；索引还没建好时由第一条事件钉住。
+     */
+    override suspend fun lessonOpened(lessonId: String) {
+        state.withLock { activeRefs.remove(lessonId) }
+        val courseId = state.withLock { lessonCourses[lessonId] } ?: return
+        val version = catalog.cachedMeta(courseId)?.course?.contentVersion?.takeIf { it.isNotBlank() } ?: return
+        state.withLock { activeRefs[lessonId] = LearnLessonRef(courseId, lessonId, version) }
+    }
+
+    /** 课时结束：释放钉住的版本，下一次进入按当时的最新内容上报。 */
+    override suspend fun lessonFinished(lessonId: String) {
+        state.withLock { activeRefs.remove(lessonId) }
+    }
+
+    /**
+     * 冷启动 / 回前台 ≥30 分钟 / 登录后由壳调用（PF-2 ⑦）：后台检查选课表里的课有没有新版本。
+     * 只有新包下载并校验成功才切换；返回 true 表示至少一门课有新内容，壳据此清掉旧的转换缓存。
+     */
+    suspend fun checkForUpdates(): Boolean = catalog.check(slots())
 
     // ── 文档 ──
 

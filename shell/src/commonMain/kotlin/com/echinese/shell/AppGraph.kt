@@ -10,6 +10,7 @@ import com.echinese.core.data.api.ConfigApi
 import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.ContentApi
 import com.echinese.core.data.api.EntitlementRepository
+import com.echinese.core.data.api.LearnBundle
 import com.echinese.core.data.api.LessonResumeStore
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.api.SettingsRepository
@@ -21,6 +22,7 @@ import com.echinese.core.data.content.CachedSyllabusRepository
 import com.echinese.core.data.content.MockContentApi
 import com.echinese.core.data.content.NoopPerfLog
 import com.echinese.core.data.content.PerfLog
+import com.echinese.core.data.learn.BundledLearnContentApi
 import com.echinese.core.data.learn.LearnCourseContent
 import com.echinese.core.data.net.createLearnContentApi
 import com.echinese.core.data.db.EchineseDb
@@ -97,6 +99,8 @@ class AppGraph(
     apiConfig: ApiConfig = ApiConfig(),
     /** local.properties 的 COURSE_SLOTS（docs/sop/24）：本地选课表，与远端 AppConfig.courseSlots 合并时本地优先。 */
     courseSlots: String = "",
+    /** 安装包里的后端课程（PF-2）：Android 壳从 assets 读；null 时只走缓存 / 网络。 */
+    bundle: LearnBundle? = null,
     /** 调试包耗时日志（Log 标签 EchinesePerf）：Android 壳只在 DEBUG 传实现，正式包传 [NoopPerfLog]。 */
     val perfLog: PerfLog = NoopPerfLog,
 ) {
@@ -125,6 +129,8 @@ class AppGraph(
     } ?: defaultAccount
     /** 会话变了就让按 owner 读写的研究仓库立即刷新（不等下一次写入）。 */
     private var ownerWiringReady = false
+    /** 上一次的账号归属；变了才算「登录 / 切换账号」（PF-2 ⑦ 的检查时机）。 */
+    private var lastSessionOwner: String? = null
 
     /*
      * 内容与学习记录（唯一实现）：学习记录本机优先。
@@ -144,6 +150,7 @@ class AppGraph(
             uiLang = { settingsRepository.settings.value.uiLang },
             scope = appScope,
             perf = perfLog,
+            bundle = bundle?.let { BundledLearnContentApi(it, apiConfig.baseUrl) },
         )
     } else {
         null
@@ -151,6 +158,13 @@ class AppGraph(
     private val content: ContentApi = learnContent ?: MockContentApi()
     private val syllabus = CachedSyllabusRepository(content, db)
     private val courses = CachedCourseRepository(content, db, appScope, perfLog)
+    /** PF-2 ⑦：后台检查课程新版本的时机；下载成功后清掉旧转换缓存，下一次进入页面显示新内容。 */
+    private val contentUpdates = ContentUpdateSchedule(
+        clock = platform.clock,
+        scope = appScope,
+        check = { learnContent?.checkForUpdates() ?: false },
+        onUpdated = { courses.invalidateCachedContent() },
+    )
     /** 学习记录存储：学习仓库本机优先读写（有数据库时持久化）；读写都带当前 owner。 */
     private val store: StudyStore =
         db?.let { DbStudyStore(it, ::localOwner) } ?: MemoryStudyStore(owner = ::localOwner)
@@ -287,11 +301,19 @@ class AppGraph(
         // 会话（学习数据归属）变化：显式登入 / 登出由 PersistentAccountRepository 同步回调，
         // 后端续期等外部会话变化走这里（回调与这里的重复通知只多一次内存重读）。
         ownerWiringReady = true
+        // PF-2 ⑦：冷启动后台检查课程新版本（不等结果）。
+        contentUpdates.coldStart()
+        // PF-2 ④：引导里级别 / 目的确定或变化时，后台把那一格课程读进内存，不阻塞导航。
+        appScope.prewarmCourseOnGoal(repos.study.goal(), repos.courses) { learnContent != null }
         appScope.launch {
             accountRepository.session.collect { session ->
+                val owner = LocalOwner.of(session)
+                val switched = lastSessionOwner != null && lastSessionOwner != owner
+                lastSessionOwner = owner
                 onOwnerMayHaveChanged()
                 // 登录 / 切换账号后：补课级进度，并把该账号的待发队列发一次。
                 learnReporting.onSignedIn()
+                if (switched) contentUpdates.signedIn()
             }
         }
         // 启动续期（sop/22）：只对已登录且带 Cookie 凭证的真实后端会话发一次请求；
@@ -335,9 +357,10 @@ class AppGraph(
         _sessionExpired.value = false
     }
 
-    /** App 回到前台（窗口重新获得焦点）：把待发的学习记录发一次。 */
+    /** App 回到前台（窗口重新获得焦点）：把待发的学习记录发一次；距上次 ≥30 分钟时后台检查新版本。 */
     fun onAppForeground() {
         learnReporting.onForeground()
+        contentUpdates.foreground()
     }
 
     /** 当前会话对应的本机学习数据归属：游客 / 未登录 = guest，登录账号 = userId。 */
@@ -369,30 +392,7 @@ class AppGraph(
     }
 }
 
-/** 前台推送提示：title 由服务端下发（不是界面文案）；[route] 能解析成导航目标时 Toast 才可点。 */
-data class PushToast(val id: Long, val title: String, val route: String? = null)
-
-/** FCM 数据消息（type / title / body / route）。未知 type 降级为 [PUSH_TYPE_UNKNOWN]，不抛异常。 */
-internal data class PushMessage(val type: String, val title: String, val body: String, val route: String?)
-
-internal const val PUSH_TYPE_UNKNOWN: String = "unknown"
-
-private val PUSH_TYPES: Set<String> = setOf("review_due", "weekly_report", "notice")
 private const val PUSH_PLATFORM: String = "android"
-
-/** 解析 FCM data：标题为空时用正文；两者都为空的消息忽略（不弹空 Toast）。 */
-internal fun parsePushMessage(data: Map<String, String>): PushMessage? {
-    val title = data["title"].orEmpty().trim()
-    val body = data["body"].orEmpty().trim()
-    if (title.isEmpty() && body.isEmpty()) return null
-    val rawType = data["type"].orEmpty().trim()
-    return PushMessage(
-        type = if (rawType in PUSH_TYPES) rawType else PUSH_TYPE_UNKNOWN,
-        title = title.ifEmpty { body },
-        body = body,
-        route = data["route"]?.trim()?.takeIf { it.isNotEmpty() },
-    )
-}
 
 /** 演示包的备考目标考试日（原型 HSK 1 演示账号）。 */
 private const val DEMO_EXAM_MS = 1_804_809_600_000L

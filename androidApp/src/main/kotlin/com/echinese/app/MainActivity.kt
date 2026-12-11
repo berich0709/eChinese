@@ -32,6 +32,7 @@ import com.echinese.app.platform.ReminderNotification
 import com.echinese.app.push.EXTRA_PUSH_ROUTE
 import com.echinese.app.push.createPushService
 import com.echinese.core.data.api.ApiConfig
+import com.echinese.core.data.api.LearnBundle
 import com.echinese.core.data.content.NoopPerfLog
 import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
@@ -46,6 +47,7 @@ import com.echinese.shell.DataSourceMode
 import com.echinese.shell.nav.NavState
 import com.echinese.shell.nav.restoreFromJson
 import com.echinese.shell.nav.saveToJson
+import java.io.IOException
 
 class MainActivity : ComponentActivity() {
     // 音频 / 录音 / 音效 / 震动 / 时钟用 Android 系统能力实现；其余平台服务暂时仍用假实现（C-06 的契约）。
@@ -117,6 +119,8 @@ class MainActivity : ComponentActivity() {
             apiConfig = ApiConfig(BuildConfig.API_BASE_URL, BuildConfig.API_ORIGIN),
             // 选课表（docs/sop/24）：按「级别/目的」挂后端课程，local.properties 的 COURSE_SLOTS。
             courseSlots = BuildConfig.COURSE_SLOTS,
+            // PF-2：安装包里已有的课程（assets/learn-bundle/，tools/content/bundle.py 生成）；第一次打开直接读。
+            bundle = learnBundle(),
             // PF-1 ⑤：调试包把学习页 / 内容缓存耗时打到 Logcat（tag EchinesePerf），release 完全不打。
             perfLog = if (BuildConfig.DEBUG) AndroidPerfLog() else NoopPerfLog,
         )
@@ -130,6 +134,15 @@ class MainActivity : ComponentActivity() {
         Font(R.font.nunito_800, FontWeight.ExtraBold),
         Font(R.font.nunito_800, FontWeight.Black),
     )
+
+    /** 安装包里的课程文件；没有打包（没配服务器 / 构建时未联网）时返回 null，App 退回缓存 / 网络。 */
+    private fun learnBundle(): LearnBundle = LearnBundle { path ->
+        try {
+            assets.open("learn-bundle/$path").use { it.readBytes().decodeToString() }
+        } catch (_: IOException) {
+            null
+        }
+    }
 
     // 宋体（Noto Serif SC 子集，OFL）：标题 / 课名 / 汉字。半粗一份，特粗一份按字重复用。
     private val serifFont = FontFamily(

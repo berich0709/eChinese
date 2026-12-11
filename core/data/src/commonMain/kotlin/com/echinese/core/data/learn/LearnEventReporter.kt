@@ -85,8 +85,12 @@ class LearnEventReporter(
         ) {
             started += lessonId
         }
-        if (lessonPlay != null && event.kind == KIND_COMPLETE && !retry) {
-            return@withLock enqueue(currentOwner, eventOf(ref, event.atMs, LearnEventType.LESSON_COMPLETED))
+        if (lessonPlay != null && event.kind == KIND_COMPLETE) {
+            // PF-2 ⑦：这节课结束，释放「课中钉住的旧版本」；下一次进入按当时最新内容上报。
+            index.lessonFinished(lessonId)
+            if (!retry) {
+                return@withLock enqueue(currentOwner, eventOf(ref, event.atMs, LearnEventType.LESSON_COMPLETED))
+            }
         }
         if (event.kind == KIND_ANSWER) {
             answeredEvent(event, ref)?.let { enqueue(currentOwner, it) }

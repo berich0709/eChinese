@@ -93,7 +93,7 @@ class LearnStepRegistryTest {
         override suspend fun catalogCourse(courseId: String): LearnCatalogCourse? =
             course.takeIf { it.courseId == courseId }
 
-        override suspend fun manifest(packId: String, contentVersion: String): JsonObject = JsonObject(emptyMap())
+        override suspend fun manifest(packId: String, contentVersion: String): JsonObject = manifestDocument()
 
         override suspend fun entry(packId: String, contentVersion: String): JsonObject = entryDocument()
 
@@ -141,6 +141,20 @@ class LearnStepRegistryTest {
 
         override fun mediaUrl(packId: String, contentVersion: String, assetId: String): String =
             "https://cdn.test/v1/delivery/packs/$packId/versions/$contentVersion/media/$assetId"
+    }
+
+    /** 与真实课程包同形的清单：结构版本必须是当前客户端支持的 4 / 1，entryHash 等字段一并带上。 */
+    private fun manifestDocument(): JsonObject = buildJsonObject {
+        put("schemaVersion", JsonPrimitive(4))
+        put("packId", JsonPrimitive(packId))
+        put("contentVersion", JsonPrimitive(contentVersion))
+        put("contentSchemaVersion", JsonPrimitive(1))
+        put("subject", JsonPrimitive("zh"))
+        put("courseId", JsonPrimitive(courseId))
+        put("entry", JsonPrimitive("entry.json"))
+        put("entryHash", JsonPrimitive("sha256:" + "0".repeat(64)))
+        put("hashAlgorithm", JsonPrimitive("sha256"))
+        put("hash", JsonPrimitive("sha256:" + "0".repeat(64)))
     }
 
     private fun entryDocument(): JsonObject = buildJsonObject {

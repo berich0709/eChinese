@@ -122,19 +122,33 @@ internal fun wireMediaPrefetch(
     val prefetch = content?.let {
         MediaPrefetch(LearnLessonMediaSource(it, courses), media, scope, autoDownloadNextUnit)
     } ?: return MediaPrefetchWiring(play, events)
-    return MediaPrefetchWiring(PrefetchingPlayRepository(play, prefetch), PrefetchingLearningEvents(events, prefetch))
+    return MediaPrefetchWiring(
+        PrefetchingPlayRepository(play, prefetch, content),
+        PrefetchingLearningEvents(events, prefetch),
+    )
 }
 
-/** 课时播放的旁路：拿到可播放的课时后触发预取，不改变播放结果与异常。 */
+/** 课时播放的旁路：拿到可播放的课时后触发预取 / 钉住上报版本，不改变播放结果与异常。 */
 internal class PrefetchingPlayRepository(
     private val delegate: PlayRepository,
     private val prefetch: MediaPrefetch,
+    /** PF-2 ⑦：课时开始时钉住当前课程版本；没有后端课程时为 null。 */
+    private val content: LearnCourseContent?,
 ) : PlayRepository {
 
     override suspend fun lesson(playId: String): Lesson? {
         val lesson = delegate.lesson(playId)
         if (lesson != null) {
-            (PlayIds.parse(playId) as? PlayIds.Target.Lesson)?.let { prefetch.onLessonOpened(it.lessonId) }
+            (PlayIds.parse(playId) as? PlayIds.Target.Lesson)?.let { target ->
+                try {
+                    content?.lessonOpened(target.lessonId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // 钉版本失败不影响播放：上报会退回当前目录版本。
+                }
+                prefetch.onLessonOpened(target.lessonId)
+            }
         }
         return lesson
     }

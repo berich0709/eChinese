@@ -109,6 +109,19 @@ internal class VersionedCache<T>(
         }
     }
 
+    /**
+     * 清掉这类内容的全部转换产物（内存 + content_blob）与校验状态（PF-2 ⑦）：
+     * 新课程包下载成功后调用，下一次进入页面按新内容重新转换；当前页面已经拿到的对象不受影响。
+     */
+    suspend fun clear() {
+        cache?.clear(kind)
+        state.withLock {
+            memory.value = emptyMap()
+            validated.clear()
+            validating.clear()
+        }
+    }
+
     /** 缓存命中后登记一次后台校验；同一个 id 只登记一次，且永远不挡前台读取。 */
     private suspend fun scheduleValidation(
         id: String,
