@@ -119,7 +119,7 @@ class AppFlowShotTest {
 
         onNode(hasScrollAction()).performScrollToNode(hasText(continueLabel))
         onAllNodesWithText(continueLabel)[0].performClick()
-        waitUntil(timeoutMillis = 3_000) { graph.nav.snapshot.top is Route.CourseLessonRoute }
+        waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) { graph.nav.snapshot.top is Route.CourseLessonRoute }
         val lesson = assertNotNull(graph.nav.snapshot.top as? Route.CourseLessonRoute, "「继续上课」应打开课页")
         assertEquals("hsk3", lesson.courseId, "演示内容只有 HSK 3 一门课")
         assertEquals("L-3-01", lesson.lessonId, "没有进度时当前课是第一课")
@@ -158,7 +158,7 @@ class AppFlowShotTest {
         runBlocking { graph.repos.settings.update { it.copy(uiLang = "zh") } }
         waitForIdle()
         val zh = Strings(Langs.ZH, Plugins.strings)
-        waitUntil(timeoutMillis = 3_000) {
+        waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) {
             onAllNodesWithText(zh["learn.tab"]).fetchSemanticsNodes().isNotEmpty()
         }
         for (label in listOf(zh["learn.tab"], zh["studyroom.tab"], zh["discover.tab"], zh["profile.me.tab"])) {
@@ -225,10 +225,21 @@ class AppFlowShotTest {
     }
 
     private fun ComposeUiTest.waitForText(text: String) {
-        waitUntil(timeoutMillis = 3_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) {
+            onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private companion object {
+        /**
+         * 整机流程等待界面出现的超时（毫秒）。
+         *
+         * CI 预检和并行构建同时跑时机器负载高，Compose 首帧与异步数据加载会明显变慢；
+         * 3 秒在 2026-12-10、2026-12-11 两次预检里偶发 ComposeTimeoutException，单独重跑都通过。
+         * 放宽到 10 秒给高负载留余量，同时仍是有限等待：真出现文案 / 路由回归时会失败，不会永久挂起。
+         */
+        const val WAIT_TIMEOUT_MILLIS = 10_000L
+
         /** 演示内容只有 HSK 3 一门课。 */
         const val DEMO_LEVEL = 3
     }
