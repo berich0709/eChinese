@@ -2359,6 +2359,7 @@ t(id="MD-2", ms="M20", title="视频播放器：平台层 ExoPlayer 内核 + 共
        "③ 体验细节（逐条对照 sop/26 第 2 节）：firstFrameRendered 前一直盖着封面（posterUrl 或纯色），**不出现黑屏**；Buffering 持续 > 300ms 才显示加载圈；全屏 = 共享层的全屏层（同一个 session 换一个 Surface，不重新加载）+ 平台隐藏系统栏 / 横屏（经 VideoEvent.Fullscreen 让 androidApp 处理，或在 VideoEngine 的 Android 实现里处理），返回键先退出全屏（designsystem 的 LocalBackInterceptors）；续播：LocalVideoPositions 按 source.id 读写，看完 ≥ 95% 下次从头；失败显示「视频加载失败」+ 重试（三语，DesignStrings）。",
        "④ 续播存储：shell 用本机 kv（StudyStore 或 settings 的 kv 表，按 LocalOwner 区分）实现 VideoPositions 并注入 LocalVideoPositions。",
        "⑤ 后端 video 组件：core/data learn 新增 LearnVideoAdapter（type=video；payload：media → mediaUrl、startSeconds / endSeconds → clip、captions LocalizedText → 字幕整段文本作为单条 cue），转成讲解卡里的视频块；讲解卡插件（interactions/cards explaincard）遇到视频块调用 designsystem 的 VideoPlayer。课时里「继续」不强制看完；VideoEvent.Progress / Completed 经 host.event(\"video_progress\") 发出。下一步含视频时调用 LocalVideoEngine.current?.preload。MediaPrefetch 把视频以 MediaAsset.Kind.VIDEO 预取（只在 wifiOnly 满足时整段）。",
+       "⑤b（MD-1 评审 C1）HLS（.m3u8）离线：CacheWriter 只能缓存清单；视频整段预取遇到 HLS 时用 Media3 的 DownloadHelper + DownloadManager（同一个 SimpleCache，选最低码率轨道），mp4 仍用 CacheWriter。",
        "⑥ 测试：共享层 VideoPlayer 用假的 VideoEngine / VideoSession 做单测与截图（未开始：封面；加载中：封面 + 加载圈；播放中控制条；失败态；全屏层）；续播「≥95% 从头」的纯逻辑单测；LearnVideoAdapter 单测（构造含 video 组件的课程文档样例）。真机体验由 Claude 验收。"],
   reqs=["①–⑥"],
   extra_allow=["androidApp/src/main/**", "androidApp/src/test/**", "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**",
