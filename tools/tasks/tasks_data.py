@@ -2368,6 +2368,17 @@ t(id="MD-2", ms="M20", title="视频播放器：平台层 ExoPlayer 内核 + 共
                "interactions/cards/src/commonMain/kotlin/com/echinese/interactions/cards/explaincard/**", "interactions/cards/src/commonTest/**", "interactions/cards/src/jvmTest/**"],
   accept=["./ci.sh 六项 0", "截图 5 张（封面 / 加载 / 控制条 / 失败 / 全屏层）"])
 
+
+t(id="FX-1", ms="M19", title="稳定 AppFlowShotTest：等待文字超时 3 秒在高负载下偶发失败", module=SH, pkg="", pre=[],
+  goal="shell 的 AppFlowShotTest.waitForText（第 228 行附近）用 3000ms 超时，机器负载高（并行构建）时已两次偶发 ComposeTimeoutException，单独重跑全部通过。让它在高负载下也稳定。",
+  ctx=["证据：2026-12-10 01:32 与 2026-12-11 09:17 两次预检 `:shell:jvmTest` 失败，均为 AppFlowShotTest.waitForText 的 ComposeTimeoutException: Condition still not satisfied after 3000 ms；单独重跑 3/3 通过。",
+       "① waitForText 的超时改为 10_000ms（用一个具名常量，注释写明原因）；同文件其它 waitUntil 如果也是 3000ms 一并改用该常量。",
+       "② 不改被测代码，不删断言，不加 sleep。",
+       "③ 连跑 `./gradlew :shell:jvmTest --tests \"*AppFlowShotTest*\"` 3 次，贴退出码。"],
+  reqs=["①–③"],
+  extra_allow=["shell/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
