@@ -63,6 +63,34 @@ class MediaPrefetchTest {
     }
 
     @Test
+    fun 打开课时不整段预取视频_只预取同批图片音频() = runTest {
+        val video = MediaAsset("https://cdn.test/v.mp4", MediaAsset.Kind.VIDEO)
+        val audio = MediaAsset("https://cdn.test/a.mp3", MediaAsset.Kind.AUDIO)
+        val source = FakeSource(lesson = listOf(audio, video))
+        val media = RecordingMedia()
+        val prefetch = MediaPrefetch(source, media, this) { true }
+
+        prefetch.onLessonOpened("ls_1")
+        advanceUntilIdle()
+
+        assertEquals(listOf(MediaCacheCall(listOf(audio), wifiOnly = false)), media.calls)
+    }
+
+    @Test
+    fun 视频只在WiFi预取下一单元时整段下载() = runTest {
+        val video = MediaAsset("https://cdn.test/u.mp4", MediaAsset.Kind.VIDEO)
+        val audio = MediaAsset("https://cdn.test/u.mp3", MediaAsset.Kind.AUDIO)
+        val source = FakeSource(unit = listOf(video, audio))
+        val media = RecordingMedia()
+        val prefetch = MediaPrefetch(source, media, this) { true }
+
+        prefetch.onLessonCompleted("ls_1")
+        advanceUntilIdle()
+
+        assertEquals(listOf(MediaCacheCall(listOf(video, audio), wifiOnly = true)), media.calls)
+    }
+
+    @Test
     fun 取地址失败后下次完成课时还能重试() = runTest {
         val source = FakeSource(unit = listOf(MediaAsset("https://cdn.test/u.png", MediaAsset.Kind.IMAGE)), failTimes = 1)
         val media = RecordingMedia()

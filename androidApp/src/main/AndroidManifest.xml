@@ -24,9 +24,12 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- configChanges：全屏视频横屏时 Activity 不重建，ExoPlayer session 与播放进度不中断（sop/26）。
+             Compose 通过 LocalConfiguration 拿到新配置，界面自己重排。 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

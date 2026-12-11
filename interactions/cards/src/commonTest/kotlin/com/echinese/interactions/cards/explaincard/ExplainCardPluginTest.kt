@@ -220,4 +220,75 @@ class ExplainCardPluginTest {
         )
         assertEquals(1, decoded.blocks.size)
     }
+    @Test
+    fun 视频块解码成VideoSource并支持起止与字幕() {
+        val decoded = ExplainCardPlugin.decode(
+            buildJsonObject {
+                put("title", text("Video", "Video", "视频"))
+                put(
+                    "blocks",
+                    buildJsonArray {
+                        add(
+                            buildJsonObject {
+                                put("type", "video")
+                                put("id", "video:ci_1")
+                                put(
+                                    "video",
+                                    buildJsonObject {
+                                        put("url", "https://cdn.test/v.mp4")
+                                        put("startMs", 12_000)
+                                        put("endMs", 30_000)
+                                        put(
+                                            "captions",
+                                            buildJsonArray {
+                                                add(
+                                                    buildJsonObject {
+                                                        put("lang", "zh")
+                                                        put("text", "你好，欢迎。")
+                                                    },
+                                                )
+                                                add(
+                                                    buildJsonObject {
+                                                        put("lang", "id")
+                                                        put("text", "Halo, selamat datang.")
+                                                    },
+                                                )
+                                            },
+                                        )
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            },
+        )
+        assertEquals(1, decoded.blocks.size)
+        val video = assertIs<ExplainBlock.Video>(decoded.blocks.single()).source
+        assertEquals("video:ci_1", video.id)
+        assertEquals("https://cdn.test/v.mp4", video.url)
+        assertEquals(12_000L, video.clipStartMs)
+        assertEquals(30_000L, video.clipEndMs)
+        assertEquals(listOf("zh", "id"), video.captions.map { it.lang })
+        assertEquals("你好，欢迎。", video.captions.first().cues.single().text)
+        assertEquals(0L, video.captions.first().cues.single().startMs)
+    }
+
+    @Test
+    fun 没有地址的视频块被跳过() {
+        val decoded = ExplainCardPlugin.decode(
+            buildJsonObject {
+                put("title", text("Judul", "Title", "标题"))
+                put(
+                    "blocks",
+                    buildJsonArray {
+                        add(buildJsonObject { put("type", "video"); put("video", buildJsonObject { put("startMs", 1) }) })
+                        add(buildJsonObject { put("type", "p"); put("text", text("Paragraf", "Paragraph", "段落")) })
+                    },
+                )
+            },
+        )
+        assertEquals(1, decoded.blocks.size)
+        assertIs<ExplainBlock.Paragraph>(decoded.blocks.single())
+    }
 }

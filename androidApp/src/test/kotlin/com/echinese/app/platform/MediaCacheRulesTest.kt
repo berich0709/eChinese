@@ -91,6 +91,15 @@ class MediaCacheRulesTest {
     }
 
     @Test
+    fun HLS清单按视频类型并识别为HLS() {
+        assertEquals(MediaAsset.Kind.VIDEO, MediaCacheRules.kindForUrl("https://cdn.test/hls/lesson.m3u8"))
+        assertEquals("m3u8", MediaCacheRules.extensionOf("https://cdn.test/hls/lesson.m3u8?token=1"))
+        assertTrue(MediaCacheRules.isHls("https://cdn.test/hls/lesson.m3u8"))
+        assertTrue(MediaCacheRules.isHls("HTTPS://CDN.TEST/HLS/LESSON.M3U8"))
+        assertTrue(!MediaCacheRules.isHls("https://cdn.test/lesson.mp4"))
+    }
+
+    @Test
     fun 不认识的媒体类型按图片处理() {
         assertEquals(MediaAsset.Kind.IMAGE, MediaCacheRules.normalizedKind("hologram"))
         assertEquals(MediaAsset.Kind.AUDIO, MediaCacheRules.normalizedKind(MediaAsset.Kind.AUDIO))

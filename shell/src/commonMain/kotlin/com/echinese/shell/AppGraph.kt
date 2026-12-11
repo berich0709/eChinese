@@ -168,6 +168,7 @@ class AppGraph(
     /** 学习记录存储：学习仓库本机优先读写（有数据库时持久化）；读写都带当前 owner。 */
     private val store: StudyStore =
         db?.let { DbStudyStore(it, ::localOwner) } ?: MemoryStudyStore(owner = ::localOwner)
+    fun videoPositions() = StudyVideoPositions(store)
     /**
      * 服务端配置与界面文案（Y-01）：先读本机缓存（kv 表），再拉远端并写回。
      * ui.strings.<lang> 与 app.config 都不在 StudyStore.clear() 清空的学习记录范围内，清进度不丢语言。

@@ -1,6 +1,9 @@
 package com.echinese.interactions.cards.explaincard
 
 import androidx.compose.runtime.Composable
+import com.echinese.core.designsystem.slot.VideoCaption
+import com.echinese.core.designsystem.slot.VideoCue
+import com.echinese.core.designsystem.slot.VideoSource
 import com.echinese.core.model.EJson
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.play.MediaRef
@@ -23,7 +26,7 @@ data class ExplainCardPayload(
 )
 
 /**
- * 讲解卡支持的七种块：p / example / em / badge / pattern / contrast / pitfall。只认结构化数据，
+ * 讲解卡支持的八种块：p / example / em / badge / pattern / contrast / pitfall / video。只认结构化数据，
  * 不支持 HTML；数据里出现未知类型时 [ExplainCardPlugin.decode] 直接跳过，不影响其余内容。
  */
 sealed interface ExplainBlock {
@@ -58,6 +61,9 @@ sealed interface ExplainBlock {
         val right: String,
         val note: LocalizedText = LocalizedText.Empty,
     ) : ExplainBlock
+
+    /** 视频块（MD-2，后端 video 组件）：控制条、字幕、全屏、续播由 designsystem 的 VideoPlayer 负责。 */
+    data class Video(val source: VideoSource) : ExplainBlock
 }
 
 /**
@@ -108,6 +114,7 @@ object ExplainCardPlugin : StepPlugin<ExplainCardPayload, Unit> {
                     audio = decodeAudio(obj["audio"]),
                 )
             }
+            "video" -> decodeVideo(obj)
             else -> null
         }
     }
@@ -125,6 +132,57 @@ object ExplainCardPlugin : StepPlugin<ExplainCardPayload, Unit> {
         if (!primitive.isString) return null
         return primitive.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
     }
+
+    /**
+     * 视频块：`{"type":"video","id":"…","video":{"url":"…","startMs":…,"endMs":…,"captions":[…]}}`。
+     * 也接受把 url / startMs 直接写在块上、或写在 `media` 对象里的形状（后端字段演进时不崩）。
+     */
+    private fun decodeVideo(obj: JsonObject): ExplainBlock.Video? {
+        val video = obj["video"] as? JsonObject ?: obj["media"] as? JsonObject ?: obj
+        val url = video.stringOrNull("url") ?: obj.stringOrNull("url") ?: return null
+        val startMs = longOrNull(video["startMs"])?.coerceAtLeast(0L) ?: 0L
+        val endMs = longOrNull(video["endMs"])?.takeIf { it > startMs }
+        val captions = (video["captions"] as? JsonArray).orEmpty().mapNotNull { decodeCaption(it) }
+        val id = obj.stringOrNull("id") ?: "video:$url#$startMs-${endMs ?: 0L}"
+        return ExplainBlock.Video(
+            VideoSource(
+                id = id,
+                url = url,
+                posterUrl = video.stringOrNull("posterUrl"),
+                clipStartMs = startMs,
+                clipEndMs = endMs,
+                captions = captions,
+            ),
+        )
+    }
+
+    /** 字幕：`{"lang":"zh","text":"…"}` 整段一条 cue；带 cues 数组时按时间轴解码。 */
+    private fun decodeCaption(element: JsonElement): VideoCaption? {
+        val obj = element as? JsonObject ?: return null
+        val lang = obj.stringOrNull("lang") ?: return null
+        val text = obj.stringOrNull("text")
+        val cues = (obj["cues"] as? JsonArray).orEmpty().mapNotNull { element ->
+            val cue = element as? JsonObject ?: return@mapNotNull null
+            val start = longOrNull(cue["startMs"]) ?: return@mapNotNull null
+            val end = longOrNull(cue["endMs"]) ?: return@mapNotNull null
+            val value = cue.stringOrNull("text") ?: return@mapNotNull null
+            VideoCue(start, end, value)
+        }
+        val flat = if (cues.isNotEmpty()) {
+            cues
+        } else {
+            text?.let { listOf(VideoCue(0L, Long.MAX_VALUE, it)) }.orEmpty()
+        }
+        val url = obj.stringOrNull("url")
+        if (flat.isEmpty() && url == null) return null
+        return VideoCaption(lang = lang, url = url, cues = flat)
+    }
+
+    private fun JsonObject.stringOrNull(key: String): String? =
+        (this[key] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun longOrNull(element: JsonElement?): Long? =
+        (element as? JsonPrimitive)?.contentOrNull?.toLongOrNull()
 
     /** 例句音频：坏数据和空 url 都当作没有音频（只是不可点，例句仍然显示）。 */
     private fun decodeAudio(element: JsonElement?): MediaRef? {

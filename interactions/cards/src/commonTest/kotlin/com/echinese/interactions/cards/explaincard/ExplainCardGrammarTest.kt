@@ -85,7 +85,7 @@ class ExplainCardGrammarTest {
                     buildJsonArray {
                         // 未知类型 / 非对象：跳过。
                         add(buildJsonObject { put("type", "html"); put("text", "bukan blok") })
-                        add(buildJsonObject { put("type", "video"); put("url", "media/x.mp4") })
+                        add(buildJsonObject { put("type", "hologram"); put("url", "media/x.mp4") })
                         add(JsonPrimitive("not an object"))
                         // 坏掉的新块：缺必填字段或类型不对，全部跳过。
                         add(buildJsonObject { put("type", "badge") })

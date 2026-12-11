@@ -28,11 +28,14 @@ class MediaInfra private constructor(context: Context) {
         .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
 
+    /** SimpleCache 与 HLS 下载索引共用的数据库（MD-2 ⑤b 的 DownloadManager 也要它）。 */
+    val databaseProvider: StandaloneDatabaseProvider = StandaloneDatabaseProvider(appContext)
+
     /** 音频 / 视频共用的磁盘缓存：500MB，最近最少使用淘汰。 */
     val cache: SimpleCache = SimpleCache(
         File(appContext.cacheDir, CACHE_DIRECTORY),
         LeastRecentlyUsedCacheEvictor(MAX_CACHE_BYTES),
-        StandaloneDatabaseProvider(appContext),
+        databaseProvider,
     )
 
     /** 播放器与预取共用的数据源：上游 OkHttp，缓存出错时忽略缓存继续播放。 */

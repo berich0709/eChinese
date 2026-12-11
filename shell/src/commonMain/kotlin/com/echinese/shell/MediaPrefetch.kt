@@ -75,7 +75,7 @@ class MediaPrefetch(
 
     fun onLessonOpened(lessonId: String) {
         launchOnce("lesson:$lessonId") {
-            media.prefetchAssets(source.lessonMedia(lessonId).distinctBy { it.url })
+            prefetch(source.lessonMedia(lessonId).distinctBy { it.url }, wifiOnly = false)
         }
     }
 
@@ -83,8 +83,18 @@ class MediaPrefetch(
         if (!autoDownloadNextUnit()) return
         launchOnce("unit:$lessonId") {
             // 自动下载只在 Wi-Fi 下进行（docs/sop/24 第 3.5 节 / 设置页「自动下载下一单元」）。
-            media.prefetchAssets(source.nextUnitMedia(lessonId).distinctBy { it.url }, wifiOnly = true)
+            prefetch(source.nextUnitMedia(lessonId).distinctBy { it.url }, wifiOnly = true)
         }
+    }
+
+    /**
+     * 视频整段体积大，只在调用方要求 Wi-Fi（完成课时后的下一单元）时预取；
+     * 打开课时只预取图片 / 音频——当前视频的开头几秒由 VideoPlayer 经 engine.preload 预热。
+     */
+    private suspend fun prefetch(assets: List<MediaAsset>, wifiOnly: Boolean): Int {
+        if (assets.isEmpty()) return 0
+        val targets = if (wifiOnly) assets else assets.filterNot { it.kind == MediaAsset.Kind.VIDEO }
+        return media.prefetchAssets(targets, wifiOnly)
     }
 
     private fun launchOnce(key: String, block: suspend () -> Unit) {

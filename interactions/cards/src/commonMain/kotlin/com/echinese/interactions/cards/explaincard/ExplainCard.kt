@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,8 +28,12 @@ import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.pressable
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.components.video.VideoPlayer
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.slot.LocalVideoEngine
+import com.echinese.core.designsystem.slot.VideoEvent
+import com.echinese.core.designsystem.slot.VideoSource
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LocalizedText
 import com.echinese.engine.step.api.StepHost
@@ -79,6 +84,7 @@ internal fun ExplainCard(payload: ExplainCardPayload, host: StepHost) {
                     is ExplainBlock.Pattern -> Pattern(block.text)
                     is ExplainBlock.Contrast -> Contrast(block.title, block.text, host)
                     is ExplainBlock.Pitfall -> Pitfall(block, host)
+                    is ExplainBlock.Video -> VideoBlock(block.source, host)
                 }
             }
         }
@@ -211,6 +217,34 @@ private fun PitfallLine(icon: ImageVector, tint: Color, text: String) {
         EIcon(icon = icon, tint = tint, size = 16.dp)
         EText(text = text, style = TextStyles.Body, color = t.colors.ink2)
     }
+}
+
+/**
+ * 视频块（MD-2）：designsystem 的 VideoPlayer 负责控制条 / 字幕 / 全屏 / 续播。
+ * 视频步骤出现时先让引擎预热开头几秒（下一步就是视频时也能提前缓存）；播放进度经 host 上报。
+ * 课时里「继续」不依赖视频看完，这里不拦截引擎的下一步。
+ */
+@Composable
+private fun VideoBlock(source: VideoSource, host: StepHost) {
+    val engine = LocalVideoEngine.current
+    LaunchedEffect(source.id) { engine?.preload(source) }
+    VideoPlayer(
+        source = source,
+        modifier = Modifier.fillMaxWidth(),
+        onEvent = { event ->
+            when (event) {
+                is VideoEvent.Progress -> host.event(
+                    "video_progress",
+                    mapOf(
+                        "positionMs" to event.positionMs.toString(),
+                        "durationMs" to event.durationMs.toString(),
+                    ),
+                )
+                VideoEvent.Completed -> host.event("video_progress", mapOf("completed" to "true"))
+                else -> Unit
+            }
+        },
+    )
 }
 
 /**

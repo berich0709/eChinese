@@ -18,7 +18,10 @@ import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionDeviceTier
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.motion.motionLevelFor
+import com.echinese.core.designsystem.components.video.LocalVideoFullscreenHost
 import com.echinese.core.designsystem.slot.LocalAiSlotHost
+import com.echinese.core.designsystem.slot.LocalBackInterceptors
+import com.echinese.core.designsystem.slot.LocalVideoPositions
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.config.AppConfig
@@ -111,6 +114,10 @@ fun App(
     val aiSlotHost = remember(graph) {
         ShellAiSlotHost(graph.ai, graph.repos.config, graph.repos.settings, graph.platform.analytics)
     }
+    // 视频续播位置（MD-2 ④）：同一份按 owner 隔离的本机 kv。
+    val videoPositions = remember(graph) { graph.videoPositions() }
+    // 视频全屏层挂在应用根部（MD-2 ③），与播放器同一窗口，系统栏 / 返回键才受控。
+    val videoFullscreenHost = remember { ShellVideoFullscreenHost() }
 
     // 登录成功后回到学习 Tab；目标页由 onboardingGate 决定是否自动压栈（快速测试卷由目标页自己打开）。
     LaunchedEffect(session?.userId) {
@@ -152,6 +159,9 @@ fun App(
     }
     CompositionLocalProvider(
         LocalOnboardingStore provides onboarding,
+        LocalVideoPositions provides videoPositions,
+        LocalVideoFullscreenHost provides videoFullscreenHost,
+        LocalBackInterceptors provides graph.nav,
         // repos「我的」页的设置面板通过环境取同一份 repos.config（Plugins 注册行不能改）。
         LocalConfigRepository provides graph.repos.config,
         LocalAiSlotHost provides aiSlotHost,
@@ -192,6 +202,8 @@ fun App(
                         onDismiss = graph::dismissSessionExpired,
                     )
                 }
+                // 视频全屏层画在所有导航 / Tab / 提示之上（MD-2 ③）。
+                videoFullscreenHost.Overlay(Modifier.fillMaxSize())
             }
         }
     }

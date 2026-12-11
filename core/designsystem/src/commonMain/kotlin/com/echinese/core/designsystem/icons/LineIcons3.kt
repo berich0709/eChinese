@@ -111,6 +111,55 @@ internal val IconPause: ImageVector by lazy {
     }
 }
 
+internal val IconPlay: ImageVector by lazy {
+    icon("Play") {
+        linearPath() {
+            moveTo(8f, 5f)
+            lineTo(19f, 12f)
+            lineTo(8f, 19f)
+            close()
+        }
+    }
+}
+
+internal val IconFullscreen: ImageVector by lazy {
+    icon("Fullscreen") {
+        linearPath() {
+            moveTo(4f, 9f)
+            lineTo(4f, 4f)
+            lineTo(9f, 4f)
+            moveTo(15f, 4f)
+            lineTo(20f, 4f)
+            lineTo(20f, 9f)
+            moveTo(20f, 15f)
+            lineTo(20f, 20f)
+            lineTo(15f, 20f)
+            moveTo(9f, 20f)
+            lineTo(4f, 20f)
+            lineTo(4f, 15f)
+        }
+    }
+}
+
+internal val IconFullscreenExit: ImageVector by lazy {
+    icon("FullscreenExit") {
+        linearPath() {
+            moveTo(9f, 4f)
+            lineTo(9f, 9f)
+            lineTo(4f, 9f)
+            moveTo(15f, 4f)
+            lineTo(15f, 9f)
+            lineTo(20f, 9f)
+            moveTo(20f, 15f)
+            lineTo(15f, 15f)
+            lineTo(15f, 20f)
+            moveTo(4f, 15f)
+            lineTo(9f, 15f)
+            lineTo(9f, 20f)
+        }
+    }
+}
+
 internal val IconSync: ImageVector by lazy {
     icon("Sync") {
         linearPath() {

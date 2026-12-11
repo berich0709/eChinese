@@ -41,6 +41,9 @@ object EIcons {
     val Flag: ImageVector get() = IconFlag
     val Wifi: ImageVector get() = IconWifi
     val Pause: ImageVector get() = IconPause
+    val Play: ImageVector get() = IconPlay
+    val Fullscreen: ImageVector get() = IconFullscreen
+    val FullscreenExit: ImageVector get() = IconFullscreenExit
     val Sync: ImageVector get() = IconSync
     val Speaker: ImageVector get() = IconSpeaker
     val Star: ImageVector get() = IconStar
@@ -89,6 +92,9 @@ object EIcons {
             Flag,
             Wifi,
             Pause,
+            Play,
+            Fullscreen,
+            FullscreenExit,
             Sync,
             Speaker,
             Star,

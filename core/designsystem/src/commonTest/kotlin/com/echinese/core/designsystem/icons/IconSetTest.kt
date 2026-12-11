@@ -21,10 +21,13 @@ class IconSetTest {
     /** 原型之外、按需求池 18 新增的渠道品牌图标（Z-14）。 */
     private val brandIcons = setOf("Line")
 
+    /** MD-2 视频控制条新增的播放 / 全屏图标；原型是外链播放器，没有自己的控制条。 */
+    private val videoIcons = setOf("Play", "Fullscreen", "FullscreenExit")
+
     @Test
     fun 原型symbol与渠道品牌图标都有对应图标() {
         val names = EIcons.All.map { it.name }
-        assertEquals(prototypeIcons + brandIcons, names.toSet())
+        assertEquals(prototypeIcons + brandIcons + videoIcons, names.toSet())
         assertEquals(names.size, names.toSet().size)
     }
 

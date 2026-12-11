@@ -15,7 +15,7 @@ import kotlinx.serialization.json.contentOrNull
  * 后端组件的媒体引用在适配后分散在两处：
  * - 题干块（engine:step 的 image / audio）：data 形状 {"image": {"url": …}} / {"audio": {"url": …}}；
  * - 插件 payload：字词卡的单词 / 例句读音（word.audio / examples[].audio）、图片选项（options[].image）。
- * 只认 image / audio / media 对象里的 url，payload 里其它字符串不当媒体；按 url 出现顺序去重。
+ * 只认 image / audio / video / media 对象里的 url，payload 里其它字符串不当媒体；按 url 出现顺序去重。
  */
 internal fun CourseLesson.mediaUrls(): List<MediaAsset> {
     val assets = LinkedHashMap<String, MediaAsset>()
@@ -57,12 +57,14 @@ private fun JsonObject.url(): String? =
 private fun kindOf(key: String, url: String?): String? = when (key) {
     "image" -> MediaAsset.Kind.IMAGE
     "audio" -> MediaAsset.Kind.AUDIO
+    // 讲解卡里的视频块（MD-2）；后端 video 组件的媒体地址可能没有扩展名，按字段名认类型。
+    "video" -> MediaAsset.Kind.VIDEO
     "media" -> kindFromUrl(url)
     else -> null
 }
 
 private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "wav", "ogg", "oga", "opus", "flac", "amr")
-private val VIDEO_EXTENSIONS = setOf("mp4", "webm", "mkv", "mov", "m4v", "3gp")
+private val VIDEO_EXTENSIONS = setOf("mp4", "webm", "mkv", "mov", "m4v", "3gp", "m3u8")
 
 private fun kindFromUrl(url: String?): String? {
     val path = url?.substringBefore('#')?.substringBefore('?')?.substringAfterLast('/') ?: return null

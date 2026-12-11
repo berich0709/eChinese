@@ -36,6 +36,13 @@ internal object LearnLabels {
         Langs.ZH to "听一听",
     )
 
+    /** 视频组件没有标题时的兜底标题。 */
+    val Video: LocalizedText = LocalizedText.of(
+        Langs.ID to "Video",
+        Langs.EN to "Video",
+        Langs.ZH to "视频",
+    )
+
     /** 只有图片、没有图注 / 替代说明时的兜底标题。 */
     val Picture: LocalizedText = LocalizedText.of(
         Langs.ID to "Lihat gambar",

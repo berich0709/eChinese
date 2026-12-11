@@ -14,7 +14,8 @@ internal object MediaCacheRules {
 
     private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "avif", "heic")
     private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "wav", "ogg", "oga", "opus", "flac", "amr")
-    private val VIDEO_EXTENSIONS = setOf("mp4", "webm", "mkv", "mov", "m4v", "3gp")
+    // m3u8 是 HLS 清单：整段预取走 DownloadHelper（MD-2 ⑤b），不是 CacheWriter。
+    private val VIDEO_EXTENSIONS = setOf("mp4", "webm", "mkv", "mov", "m4v", "3gp", "m3u8")
 
     /** 只接受能交给 OkHttp 的绝对 http(s) 地址；其他（tts:、相对路径、file:）不进媒体缓存。 */
     fun cacheKey(url: String): String? {
@@ -36,6 +37,9 @@ internal object MediaCacheRules {
             else -> MediaAsset.Kind.IMAGE
         }
     }
+
+    /** HLS（.m3u8）需要按清单下载所有分片，CacheWriter 只能缓存清单本身。 */
+    fun isHls(url: String): Boolean = extensionOf(url) == "m3u8"
 
     /** 不认识的类型降级为图片（预取不能因为后端给了新类型就失败）。 */
     fun normalizedKind(kind: String): String = when (kind) {

@@ -1,6 +1,7 @@
 package com.echinese.app
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -14,6 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.echinese.app.platform.AndroidAudioPlayer
 import com.echinese.app.platform.AndroidCrashReporter
@@ -27,6 +31,7 @@ import com.echinese.app.platform.AndroidSounds
 import com.echinese.app.platform.AndroidReminders
 import com.echinese.app.platform.AndroidShare
 import com.echinese.app.platform.AndroidSocialSignIn
+import com.echinese.app.platform.AndroidVideoEngine
 import com.echinese.app.platform.BuglyCrashReporter
 import com.echinese.app.platform.MediaInfra
 import com.echinese.app.platform.ReminderNotification
@@ -37,6 +42,9 @@ import com.echinese.core.data.api.LearnBundle
 import com.echinese.core.data.content.NoopPerfLog
 import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
+import com.echinese.core.designsystem.components.video.LocalVideoFullscreenController
+import com.echinese.core.designsystem.components.video.VideoFullscreenController
+import com.echinese.core.designsystem.slot.LocalVideoEngine
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.feature.profile.LocalProfileDebugInfo
 import com.echinese.feature.profile.ProfileDebugInfo
@@ -92,6 +100,10 @@ class MainActivity : ComponentActivity() {
     // 媒体离线（CT-8 / sop/26）：图片进 Coil 磁盘缓存，音频 / 视频用 CacheWriter 写进播放器同一个 SimpleCache。
     private val mediaDelegate = lazy { AndroidMediaCache(this, MediaInfra.get(this)) }
     private val media by mediaDelegate
+
+    // 视频播放器内核（MD-2）：ExoPlayer + 共享缓存 + PlayerSurface；控制条等界面在共享层。
+    private val videoDelegate = lazy { AndroidVideoEngine(this, MediaInfra.get(this)) }
+    private val video by videoDelegate
 
     // 推送（Y-06 / sop/23）：实现由构建变体提供（fcm 的 FCM / jpush 的极光），壳只认 PushService；
     // 没配对应参数时实现自己关闭。onCreate 里创建以注册 Android 13+ 通知权限 launcher。
@@ -171,6 +183,8 @@ class MainActivity : ComponentActivity() {
         crashReporter.breadcrumb("MainActivity.onCreate")
         soundsDelegate.value
         hapticsDelegate.value
+        // 视频引擎尽早创建：进入课时后点播放不需要再等播放器初始化。
+        videoDelegate.value
         // Z-1：Activity 重建（旋转 / 进程恢复）后回到上次停留的二级页；快照里的 currentTab 一起恢复。
         graph.nav.restoreFromJson(savedInstanceState?.getString(NAV_STATE_KEY))
         // 返回规则在 NavState 里（二级页 → 上一级，其他 Tab → 学习，学习根页 → 退出）
@@ -204,7 +218,15 @@ class MainActivity : ComponentActivity() {
             val cues = remember(settings.soundOn, settings.hapticsOn) {
                 FeedbackCues(sounds, haptics, settings.soundOn, settings.hapticsOn)
             }
-            CompositionLocalProvider(LocalProfileDebugInfo provides debugInfo, LocalFeedbackCues provides cues) {
+            val videoFullscreen = remember {
+                VideoFullscreenController { on -> setVideoFullscreen(on) }
+            }
+            CompositionLocalProvider(
+                LocalProfileDebugInfo provides debugInfo,
+                LocalFeedbackCues provides cues,
+                LocalVideoEngine provides video,
+                LocalVideoFullscreenController provides videoFullscreen,
+            ) {
                 App(graph, fontFamily = uiFont, serifFontFamily = serifFont)
             }
         }
@@ -252,9 +274,35 @@ class MainActivity : ComponentActivity() {
         graph.nav.go(target)
     }
 
+    override fun onStop() {
+        // 切后台暂停视频（sop/26：回来不自动播）；播放器内核留给共享层继续持有画面。
+        if (videoDelegate.isInitialized()) video.pauseAll()
+        super.onStop()
+    }
+
+    /**
+     * 共享层的全屏层通过 [VideoFullscreenController] 通知平台：横屏 + 隐藏系统栏。
+     * 退出时恢复竖屏 / 系统栏；播放本身在共享层，转屏不重新加载。
+     */
+    private fun setVideoFullscreen(on: Boolean) {
+        requestedOrientation = if (on) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        if (on) {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
     override fun onDestroy() {
         // Activity 销毁时释放 TTS 引擎、ExoPlayer、SoundPool 和 MediaRecorder；没初始化过的不必创建。
         // SimpleCache 属于整个进程（MediaInfra），不随 Activity 释放，避免重建后缓存被占用。
+        if (videoDelegate.isInitialized()) video.release()
         if (audioDelegate.isInitialized()) audio.release()
         if (recorderDelegate.isInitialized()) recorder.release()
         if (deviceDelegate.isInitialized()) device.close()

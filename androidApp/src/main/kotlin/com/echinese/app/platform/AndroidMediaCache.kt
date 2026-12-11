@@ -30,6 +30,7 @@ class AndroidMediaCache(context: Context, private val media: MediaInfra) : Media
     private val appContext = context.applicationContext
     private val connectivity = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     private val prefetcher = MediaPrefetchEngine { asset -> fetch(asset) }
+    private val hlsDownloader = HlsVideoDownloader(appContext, media)
 
     override suspend fun prefetch(urls: List<String>, wifiOnly: Boolean): Int =
         prefetchAssets(urls.map { MediaAsset(it, MediaCacheRules.kindForUrl(it)) }, wifiOnly)
@@ -53,7 +54,10 @@ class AndroidMediaCache(context: Context, private val media: MediaInfra) : Media
     }
 
     private suspend fun fetch(asset: MediaAsset): Boolean = when (asset.kind) {
-        MediaAsset.Kind.AUDIO, MediaAsset.Kind.VIDEO -> cacheMedia(asset.url)
+        // mp4 用 CacheWriter 只缓存开头一段 + 播放时边播边存；整段预取用 CacheWriter 读到 EOF。
+        MediaAsset.Kind.AUDIO -> cacheMedia(asset.url)
+        // HLS 的分片地址在清单里，CacheWriter 只能缓存清单本身：整段预取交给 DownloadHelper（MD-2 ⑤b）。
+        MediaAsset.Kind.VIDEO -> if (MediaCacheRules.isHls(asset.url)) hlsDownloader.download(asset.url) else cacheMedia(asset.url)
         else -> prefetchImage(asset.url)
     }
 
