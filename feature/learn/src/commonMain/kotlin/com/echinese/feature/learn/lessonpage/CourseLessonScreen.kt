@@ -36,6 +36,7 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.LocalizedText
+import com.echinese.feature.learn.lesson.CourseLoadingReveal
 import com.echinese.feature.learn.study.sectionIcon
 
 /**
@@ -58,14 +59,20 @@ internal fun CourseLessonScreen(
             backLabel = s["learn.lessonpage.back"],
             onBack = onBack,
         )
-        when {
-            // 数据没回来时先画本地骨架（PF-1 ①），顶栏已经可返回，不再白屏。
-            !state.loaded -> CourseLessonLoadingSkeleton(Modifier.weight(1f))
-            state.missing -> CourseLessonEmpty(s["learn.lessonpage.missing"], Modifier.weight(1f))
-            else -> CourseLessonBody(state, Modifier.weight(1f), onSection, onPoint)
-        }
-        if (state.loaded && !state.missing) {
-            CourseLessonBottom(state.action, onPrimary)
+        // 数据没回来时先画本地骨架（PF-1 ①）；超过 400ms 才叠加写字（PF-3 ⑤）。
+        CourseLoadingReveal(
+            loaded = state.loaded,
+            modifier = Modifier.weight(1f),
+            skeleton = { CourseLessonLoadingSkeleton(Modifier.fillMaxSize()) },
+        ) {
+            if (state.missing) {
+                CourseLessonEmpty(s["learn.lessonpage.missing"], Modifier.fillMaxSize())
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    CourseLessonBody(state, Modifier.weight(1f), onSection, onPoint)
+                    CourseLessonBottom(state.action, onPrimary)
+                }
+            }
         }
     }
 }

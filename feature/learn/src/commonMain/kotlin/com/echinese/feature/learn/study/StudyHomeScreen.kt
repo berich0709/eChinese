@@ -47,6 +47,7 @@ import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.study.Goal
 import com.echinese.feature.learn.home.LocalHomeModuleFeedback
+import com.echinese.feature.learn.lesson.CourseLoadingReveal
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -74,13 +75,17 @@ internal fun StudyHomeScreen(
             LocalHomeModuleFeedback provides { message -> toast = message },
         ) {
             Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
-                when {
-                    // 数据没回来时先画本地框架：页面骨架立刻有画面，有缓存后模型会马上给出内容（PF-1 ①）。
-                    !state.loaded -> StudyHomeSkeleton()
-                    goal == null -> GoalGuide(Modifier.align(Alignment.Center), nav)
-                    state.loadFailed -> CourseLoadFailed(Modifier.align(Alignment.Center), onRetry)
-                    state.courseMissing || state.courseId.isEmpty() -> NoCourse(goal.level, Modifier.align(Alignment.Center))
-                    else -> StudyHomeList(state, goal, nav, modules, appConfig.homeModules)
+                // 数据没回来时先画本地框架；超过 400ms 才在骨架中央叠加写字（PF-1 / PF-3 ⑤）。
+                CourseLoadingReveal(
+                    loaded = state.loaded,
+                    skeleton = { StudyHomeSkeleton() },
+                ) {
+                    when {
+                        goal == null -> GoalGuide(Modifier.align(Alignment.Center), nav)
+                        state.loadFailed -> CourseLoadFailed(Modifier.align(Alignment.Center), onRetry)
+                        state.courseMissing || state.courseId.isEmpty() -> NoCourse(goal.level, Modifier.align(Alignment.Center))
+                        else -> StudyHomeList(state, goal, nav, modules, appConfig.homeModules)
+                    }
                 }
             }
         }

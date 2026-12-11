@@ -27,8 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.SkeletonBlock
+import com.echinese.core.designsystem.components.hanzi.InkWritingLoader
+import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -41,9 +44,19 @@ import kotlinx.coroutines.delay
 internal const val LESSON_SKELETON_DELAY_MS = 150L
 
 /**
+ * 加载超过这个时间才在骨架中央叠加写字动画（从加载开始算，见任务书 PF-3 ⑤）。
+ * 更快的加载只闪一下静态骨架，不出动画。
+ */
+internal const val LOADING_INK_DELAY_MS = 400L
+
+/** 截图 / 交互测试定位骨架中央的写字动画。 */
+internal const val LessonLoadingInkTag = "learn.loading.ink"
+
+/**
  * 加载 → 内容的过渡（docs/体感规范.md「加载 → 内容」）：
  * - [loaded] 在 [LESSON_SKELETON_DELAY_MS] 内变 true：不显示骨架，内容按 `overlay.contentFadeMillis` 淡入；
- * - 更慢：先显示 [skeleton]，内容到达后垫在骨架上方淡入，淡入结束后骨架自然被盖住、不再绘制；
+ * - 更慢：先显示 [skeleton]；超过 [LOADING_INK_DELAY_MS] 还没到，在骨架中央叠加带底板的写字动画；
+ *   内容到达后骨架与写字一起淡出、内容淡入；
  * - MotionLevel.Off：`contentFadeMillis` 为 0，直接到终态。
  */
 @Composable
@@ -52,14 +65,58 @@ internal fun LessonLoadingReveal(
     skeleton: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    LoadingReveal(
+        loaded = loaded,
+        skeletonDelayMillis = LESSON_SKELETON_DELAY_MS,
+        modifier = Modifier,
+        skeleton = skeleton,
+        content = content,
+    )
+}
+
+/**
+ * 课程类页面（学习页 / 课页 / 单元页）的加载过渡：
+ * 数据没到时立刻显示 PF-1 的静态骨架；超过 [LOADING_INK_DELAY_MS] 还没到才在骨架中央叠加写字，
+ * 内容到达后骨架与写字一起淡出、内容按 `overlay.contentFadeMillis` 淡入。
+ */
+@Composable
+internal fun CourseLoadingReveal(
+    loaded: Boolean,
+    modifier: Modifier = Modifier,
+    skeleton: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    LoadingReveal(
+        loaded = loaded,
+        skeletonDelayMillis = 0L,
+        modifier = modifier,
+        skeleton = skeleton,
+        content = content,
+    )
+}
+
+@Composable
+private fun LoadingReveal(
+    loaded: Boolean,
+    skeletonDelayMillis: Long,
+    modifier: Modifier,
+    skeleton: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
     val level = LocalMotion.current
     val fadeMillis = remember(level) { MotionSpec.of(level).overlay.contentFadeMillis }
-    var showSkeleton by remember { mutableStateOf(false) }
+    var showSkeleton by remember { mutableStateOf(skeletonDelayMillis == 0L) }
+    var showInk by remember { mutableStateOf(false) }
     LaunchedEffect(loaded) {
         if (!loaded) {
-            showSkeleton = false
-            delay(LESSON_SKELETON_DELAY_MS)
+            showInk = false
+            if (skeletonDelayMillis > 0) {
+                showSkeleton = false
+                delay(skeletonDelayMillis)
+            }
             showSkeleton = true
+            delay((LOADING_INK_DELAY_MS - skeletonDelayMillis).coerceAtLeast(0))
+            showInk = true
         }
     }
     val animated by animateFloatAsState(
@@ -69,8 +126,21 @@ internal fun LessonLoadingReveal(
     )
     // Off 档位不经过动画状态，直接取终态。
     val progress = if (fadeMillis > 0) animated else if (loaded) 1f else 0f
-    Box(Modifier.fillMaxSize()) {
-        if (showSkeleton && (!loaded || progress < 1f)) skeleton()
+    Box(modifier.fillMaxSize()) {
+        if (showSkeleton && (!loaded || progress < 1f)) {
+            // 骨架与写字一起淡出，内容同时淡入（不做整屏空白）。
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress }) {
+                skeleton()
+                if (showInk) {
+                    // 叠在骨架上时加不透明底板，盖住下面的骨架线条（PF-3 学习页 / 课程页 / 单元页 / 课时加载共用）。
+                    InkWritingLoader(
+                        modifier = Modifier.align(Alignment.Center).testTag(LessonLoadingInkTag),
+                        caption = LocalStrings.current["ds.loading.preparing"],
+                        backdrop = true,
+                    )
+                }
+            }
+        }
         if (loaded) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = progress }) { content() }
         }

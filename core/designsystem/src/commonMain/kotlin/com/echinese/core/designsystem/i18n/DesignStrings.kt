@@ -6,6 +6,7 @@ object DesignStrings : StringTable {
     override val id = mapOf(
         "ds.check" to "Periksa", "ds.continue" to "Lanjut", "ds.got_it" to "Mengerti", "ds.cancel" to "Batal",
         "ds.close" to "Tutup", "ds.or" to "atau", "ds.search" to "Cari",
+        "ds.loading.preparing" to "Menyiapkan kursus…", "ds.loading.slow" to "Jaringan lambat, mohon tunggu",
         "ds.ai.helpful" to "Membantu", "ds.ai.not_helpful" to "Tidak membantu",
         "ds.date" to "{0} {1} {2}", "ds.today" to "Hari ini", "ds.days_left" to "{0} hari lagi", "ds.days_ago" to "{0} hari lalu",
         "ds.date_short" to "{0}, {1} {2}", "ds.countdown_dh" to "{0} hari {1} jam", "ds.countdown_hm" to "{0} jam {1} menit", "ds.countdown_m" to "{0} menit",
@@ -15,6 +16,7 @@ object DesignStrings : StringTable {
     override val en = mapOf(
         "ds.check" to "Check", "ds.continue" to "Continue", "ds.got_it" to "Got it", "ds.cancel" to "Cancel",
         "ds.close" to "Close", "ds.or" to "or", "ds.search" to "Search",
+        "ds.loading.preparing" to "Preparing your course…", "ds.loading.slow" to "Slow network, please wait",
         "ds.ai.helpful" to "Helpful", "ds.ai.not_helpful" to "Not helpful",
         "ds.date" to "{1} {0}, {2}", "ds.today" to "Today", "ds.days_left" to "{0} days left", "ds.days_ago" to "{0} days ago",
         "ds.date_short" to "{0}, {2} {1}", "ds.countdown_dh" to "{0} d {1} h", "ds.countdown_hm" to "{0} h {1} min", "ds.countdown_m" to "{0} min",
@@ -24,6 +26,7 @@ object DesignStrings : StringTable {
     override val zh = mapOf(
         "ds.check" to "检查", "ds.continue" to "继续", "ds.got_it" to "知道了", "ds.cancel" to "取消",
         "ds.close" to "关闭", "ds.or" to "或", "ds.search" to "搜索",
+        "ds.loading.preparing" to "正在准备课程…", "ds.loading.slow" to "网络较慢，请稍候",
         "ds.ai.helpful" to "有帮助", "ds.ai.not_helpful" to "没帮助",
         "ds.date" to "{2}年{1}月{0}日", "ds.today" to "今天", "ds.days_left" to "还有 {0} 天", "ds.days_ago" to "{0} 天前",
         "ds.date_short" to "{2}月{1}日 {0}", "ds.countdown_dh" to "{0} 天 {1} 小时", "ds.countdown_hm" to "{0} 小时 {1} 分钟", "ds.countdown_m" to "{0} 分钟",

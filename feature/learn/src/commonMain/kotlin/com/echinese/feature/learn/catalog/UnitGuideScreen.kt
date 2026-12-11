@@ -39,6 +39,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.play.MediaRef
+import com.echinese.feature.learn.lesson.CourseLoadingReveal
 
 /**
  * 单元要点页（[com.echinese.core.model.route.Route.UnitRoute]）：纸墨样式的单页要点。
@@ -60,11 +61,17 @@ internal fun UnitGuideScreen(
     val s = LocalStrings.current
     Column(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
         CatalogTopBar(title = unitGuideTitle(s), backLabel = s["learn.catalog.back"], onBack = onBack)
-        when {
-            // 数据没回来时先画本地骨架（PF-1 ①），顶栏已经可返回，不再白屏。
-            !state.loaded -> UnitGuideLoadingSkeleton(Modifier.weight(1f))
-            state.missing -> CatalogEmpty(s["learn.catalog.guide.missing"], Modifier.weight(1f))
-            else -> UnitGuideList(state, Modifier.weight(1f), onPlay, onPoint, onTestOut, onToggleFavorite)
+        // 数据没回来时先画本地骨架（PF-1 ①）；超过 400ms 才叠加写字（PF-3 ⑤）。
+        CourseLoadingReveal(
+            loaded = state.loaded,
+            modifier = Modifier.weight(1f),
+            skeleton = { UnitGuideLoadingSkeleton(Modifier.fillMaxSize()) },
+        ) {
+            if (state.missing) {
+                CatalogEmpty(s["learn.catalog.guide.missing"], Modifier.fillMaxSize())
+            } else {
+                UnitGuideList(state, Modifier.fillMaxSize(), onPlay, onPoint, onTestOut, onToggleFavorite)
+            }
         }
     }
 }
