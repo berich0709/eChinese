@@ -46,4 +46,4 @@
 - [需求池.md](需求池.md)：所有新想法先进这里
 - [research/定位与课程方案-v3.md](research/定位与课程方案-v3.md)：2026-11-30 会议后的定位（考级为主，兼顾职场、华裔）、课程结构（HSK 3.0 骨架 + 三条路线）、词典、写字、AI 预留、老师端、付费、CSCA
 - [research/竞品调研-v3.md](research/竞品调研-v3.md)：HelloChinese、SuperChinese、Chinesia、多邻国、官方平台、Pinter、Mandarino、Migii/Hanzii、爱中文（Ai Chinese）的拆解与交互对比
-- [sop/research/印尼问卷.md](sop/research/印尼问卷.md)：印尼学习者问卷（12 道选择题，中文和印尼语对照），每题注明参考来源
+- [sop/research/印尼问卷.md](sop/research/印尼问卷.md)：印尼学习者问卷（12 道选择题，中文和印尼语对照），每题注明参考来源；Word 三版：`印尼问卷-中文.docx`、`印尼问卷-印尼语.docx`（发给学员）、`印尼问卷-中印对照.docx`（内部）；题目数据在 `gen_survey.py`，用 `gen_survey_docx.py` 生成
