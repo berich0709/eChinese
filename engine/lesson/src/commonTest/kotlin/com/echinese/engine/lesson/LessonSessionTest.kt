@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.mock.MockSpeechRepository
 import com.echinese.core.designsystem.i18n.problems
+import com.echinese.core.model.ParseIssues
 import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.play.ScoringSpec
 import com.echinese.core.model.play.Step
@@ -33,6 +34,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** 假插件：作答是选项 id，编码成 {"answer": id}。 */
@@ -139,9 +141,9 @@ class LessonSessionTest {
     @Test fun 跳过同类题不计分() = runTest {
         val s = session(q("1", skippable = "listening"), q("2"), q("3", skippable = "listening"), q("4"))
         s.skipCategory("listening")
-        assertEquals("2", s.state.value.step.id)
+        assertEquals("2", s.state.value.step?.id)
         s.onResponse("b"); s.check(); s.next()
-        assertEquals("4", s.state.value.step.id, "第 3 题也是听力，应被跳过")
+        assertEquals("4", s.state.value.step?.id, "第 3 题也是听力，应被跳过")
         assertEquals(0, s.state.value.wrongStepIds.size)
     }
 
@@ -200,14 +202,14 @@ class LessonSessionTest {
         val s = session(Step("w", "word_card"), q("1"))
         assertFalse(s.state.value.answerable)
         s.next()
-        assertEquals("1", s.state.value.step.id)
+        assertEquals("1", s.state.value.step?.id)
     }
 
     @Test fun 不支持的步骤可以继续() = runTest {
         val s = session(Step("x", "future_type"), q("1"))
         assertIs<Resolution.Unsupported>(s.state.value.resolution)
         s.next()
-        assertEquals("1", s.state.value.step.id)
+        assertEquals("1", s.state.value.step?.id)
     }
 
     @Test fun 作答事件写入学习仓库() = runTest {
@@ -281,7 +283,7 @@ class LessonSessionTest {
         assertIs<ScoreResult.Graded>(s.state.value.result)
 
         s.next()
-        assertEquals("2", s.state.value.step.id)
+        assertEquals("2", s.state.value.step?.id)
         s.event("appeal", mapOf("index" to "3"))
         advanceUntilIdle()
 
@@ -313,7 +315,30 @@ class LessonSessionTest {
         assertEquals(null, skipped.response)
         assertEquals(null, skipped.result)
         // 后面同属听力的题会被整类跳过，没有逐题记录；答题纸会把它算未作答。
-        assertEquals("2", s.state.value.step.id)
+        assertEquals("2", s.state.value.step?.id)
+    }
+
+    @Test fun `P1-16 空步骤进入空态不崩溃并上报一次解析问题`() = runTest {
+        ParseIssues.drain()
+        val s = session()
+        val empty = s.state.value
+        assertTrue(empty.empty)
+        assertNull(empty.resolution)
+        assertNull(empty.step)
+        assertEquals(0, empty.total)
+        val issues = ParseIssues.drain()
+        assertEquals(1, issues.size)
+        assertTrue(issues.single().contains("ls-1"))
+
+        // 空态下的入口都不崩溃，也不写学习事件 / 答案。
+        s.onResponse("b")
+        s.check()
+        s.next()
+        s.skipCategory("listening")
+        s.event("lookup")
+        advanceUntilIdle()
+        assertTrue(s.state.value.empty)
+        assertTrue(learning.events.isEmpty())
     }
 
     @Test fun 三种语言的文案键完整() = assertEquals(emptyList(), LessonStrings.problems())

@@ -285,6 +285,43 @@ class DefaultExamSessionTest {
         assertEquals(17, result.total)
     }
 
+    @Test fun `P1-9 多空题答错与留空在分部总分里分母一致`() = runTest {
+        fun paper() = testPaper(
+            sections = listOf(
+                testSection(
+                    "s1",
+                    groups = listOf(
+                        testGroup("g1", items = listOf(perBlankStep("i1", blanks = 3), exactStep("i2", "A"))),
+                    ),
+                ),
+            ),
+            scoring = PaperScoring(sectionMax = mapOf("s1" to 100), totalMax = 100, passLine = 50),
+        )
+        val wrong = harness(paper()).session
+        wrong.onResponse(
+            "i1",
+            JsonObject(mapOf("blanks" to JsonArray(listOf("x", "y", "z").map { JsonPrimitive(it) }))),
+        )
+        wrong.onResponse("i2", answer("A"))
+        wrong.submit()
+
+        val unanswered = harness(paper()).session
+        unanswered.onResponse("i2", answer("A"))
+        unanswered.submit()
+
+        val wrongResult = wrong.result.value ?: error("expected result")
+        val unansweredResult = unanswered.result.value ?: error("expected result")
+        val wrongBlank = assertIs<ScoreResult.Graded>(wrongResult.items["i1"])
+        val unansweredBlank = assertIs<ScoreResult.Graded>(unansweredResult.items["i1"])
+        assertEquals(3.0, wrongBlank.max, "答错的 per_blank 按空数计满分")
+        assertEquals(3.0, unansweredBlank.max, "留空的 per_blank 按空数计满分")
+        assertEquals(0.0, wrongBlank.score)
+        assertEquals(0.0, unansweredBlank.score)
+        // 分母 3（空数）+ 1（答对的单选题）= 4，答对 1 分 → 25%。
+        assertEquals(25, wrongResult.sections[0].score)
+        assertEquals(25, unansweredResult.sections[0].score)
+    }
+
     @Test fun 没有配置分部满分时得分等于答对题数() = runTest {
         val paper = testPaper(
             sections = listOf(

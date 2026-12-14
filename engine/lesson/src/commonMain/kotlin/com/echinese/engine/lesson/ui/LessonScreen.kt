@@ -56,6 +56,7 @@ import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.motion.StepSwapMotion
 import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.play.Step
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonSession
 import com.echinese.engine.lesson.LessonState
@@ -92,12 +93,18 @@ fun LessonScreen(
     onFinished: (LessonState) -> Unit,
 ) {
     val state by session.state.collectAsState()
+    if (state.empty) {
+        // P1-16：空步骤会话不渲染题目，显示「本课暂无可学内容」，返回交给宿主。
+        LessonEmptyScreen(onBack = onClose)
+        return
+    }
     if (state.finished) {
         // P2：完成回调延后到组合生效之后（LaunchedEffect），不在组合期直接调用，
         // 避免导航 / 上报在组合过程中触发状态变更。
         LaunchedEffect(Unit) { onFinished(state) }
         return
     }
+    val step = state.step ?: return
     // 判分反馈：每次进入「已检查」播放一次（答对 / 连对 / 答错，考试模式没有对错反馈）。
     val cues = LocalFeedbackCues.current
     LaunchedEffect(state.index, state.phase) {
@@ -112,14 +119,14 @@ fun LessonScreen(
     val progressOffset = LocalLessonProgressOffset.current
     // 环节标签：只显示本课出现过的环节（会话的 sections，续播 / 重做时宿主传整课的）；
     // 今日计划、题组只给了当前环节时至少让它出现。v1 内容没有 section，整行不渲染。
-    val sections = remember(session.sections, state.step.section) {
-        orderSections(session.sections + listOfNotNull(state.step.section))
+    val sections = remember(session.sections, step.section) {
+        orderSections(session.sections + listOfNotNull(step.section))
     }
-    val chips = remember(sections, state.step.section) { sectionChips(sections, state.step.section) }
+    val chips = remember(sections, step.section) { sectionChips(sections, step.section) }
     val sectionLine = rememberSectionLine(
         session = session,
         sections = sections,
-        current = state.step.section,
+        current = step.section,
         index = state.index,
         phase = state.phase,
         // 续播和错题重做都不是从头按顺序进入环节，首帧不显示「环节 k / n」。
@@ -155,10 +162,10 @@ fun LessonScreen(
             TopBar(
                 state,
                 progressOffset,
-                comboOverlay = state.step.section == null,
+                comboOverlay = step.section == null,
                 onClose = { showExit = true },
             )
-            if (state.step.section != null) {
+            if (step.section != null) {
                 LessonSectionStrip(chips)
                 // 连对标签在环节标签行下面单独占一行（原型同款），不压住环节标签。
                 Box(
@@ -236,19 +243,21 @@ private fun StepBody(
 ) {
     val s = LocalStrings.current
     val t = LocalTokens.current
+    val step = state.step ?: return
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        StepHeader(state)
+        StepHeader(state, step)
         when (val r = state.resolution) {
             is Resolution.Playable -> {
                 StemColumn(r.step.stem, catalog, host)
                 RenderStep(r, state.response, state.phase, state.result, host)
             }
             is Resolution.Unsupported -> FallbackStepCard(FallbackPolicy.forResolution(r, session.mode), onSkip = session::next)
+            null -> Unit
         }
-        val skip = state.step.skippable
+        val skip = step.skippable
         if (skip != null && state.phase == StepPhase.Answering) {
             GhostButton(s[skipLabelKey(skip)].uppercase(), onClick = { if (active) session.skipCategory(skip) },
                 modifier = Modifier.align(Alignment.CenterHorizontally), color = t.colors.muted)
@@ -271,10 +280,10 @@ private fun AnimatedContentTransitionScope<LessonState>.stepSwapTransform(motion
 }
 
 @Composable
-private fun StepHeader(state: LessonState) {
+private fun StepHeader(state: LessonState, step: Step) {
     val t = LocalTokens.current
-    val kind = state.step.kind
-    val tag = stepSourceTag(state.step.tag, state.lessonId)
+    val kind = step.kind
+    val tag = stepSourceTag(step.tag, state.lessonId)
     // 题型徽标与来源标签同一行：复习（品牌浅色）/ 之前的错题（金色）。
     if (kind != null || tag != null) {
         Row(
@@ -285,7 +294,7 @@ private fun StepHeader(state: LessonState) {
             if (tag != null) SourceTag(tag)
         }
     }
-    val instruction = state.step.instruction
+    val instruction = step.instruction
     if (instruction != null) EText(instruction[LocalStrings.current.lang], style = TextStyles.Question)
 }
 

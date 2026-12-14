@@ -4,6 +4,8 @@ import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.learn.LearnLessonProgress
 import com.echinese.core.model.study.LessonProgress
 import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.ScoreEstimate
+import com.echinese.core.model.syllabus.SyllabusLevel
 import kotlinx.datetime.LocalDate
 
 /*
@@ -51,3 +53,16 @@ internal fun starsFor(correctRate: Double): Int = when {
 }
 
 internal fun parseDate(value: String): LocalDate? = runCatching { LocalDate.parse(value) }.getOrNull()
+
+internal const val DEFAULT_STUDY_LEVEL = 1
+internal const val PLACEMENT_PASS_RATE = 0.8
+
+/** 定级没有考纲级别时的空估算（与 LocalStudyRepository 的 V-04 行为一致）。 */
+internal fun emptyEstimateFor(level: Int, levelInfo: SyllabusLevel?, at: String): ScoreEstimate = ScoreEstimate(
+    level = level,
+    total = 0.0,
+    totalMax = (levelInfo?.totalMax ?: 0).toDouble(),
+    passLine = passLineOf(levelInfo),
+    isEstimate = true,
+    at = at,
+)

@@ -104,7 +104,7 @@ internal fun rememberSectionLine(
         var lastIndex = index
         var first = true
         session.state.collect { state ->
-            val kind = state.step.section
+            val kind = state.step?.section
             if (first) {
                 first = false
             } else if (kind != lastKind) {

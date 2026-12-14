@@ -2,6 +2,7 @@ package com.echinese.feature.learn.lesson
 
 import com.echinese.core.data.api.PlayRepository
 import com.echinese.core.model.Langs
+import com.echinese.core.model.ParseIssues
 import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.play.Paper
 import com.echinese.core.model.play.Step
@@ -13,7 +14,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class LessonEntryTest {
     private val playId: String = PlayIds.lesson("L-3-01")
@@ -95,6 +99,21 @@ class LessonEntryTest {
         val repos = lessonRepositories(lesson = lesson, outline = null).copy(play = NoPlayLesson)
 
         assertNull(loadLessonEntry(repos, route()))
+    }
+
+    @Test
+    fun `P1-16 空步骤课时走空态`() = runTest {
+        val empty = Lesson(id = playId)
+        ParseIssues.drain()
+
+        val data = loadLessonEntry(lessonRepositories(empty), route())
+
+        assertNotNull(data)
+        assertTrue(lessonIsEmpty(data.lesson))
+        assertFalse(lessonIsEmpty(lesson))
+        val issues = ParseIssues.drain()
+        assertEquals(1, issues.size)
+        assertTrue(issues.single().contains(playId))
     }
 
     /** 内容取不到：PlayRepository 约定返回 null，页面保持加载态。 */

@@ -35,13 +35,13 @@ internal fun feedbackAiPayload(
     val answer = answerTextFor(playable, answerJson?.get("answer"), strings)
     val expected = answerTextFor(playable, graded.detail?.get("expected"), strings)
     return buildJsonObject {
-        put("stepId", state.step.id)
-        put("stepType", state.step.type)
-        put("kind", state.step.kind.orEmpty())
+        put("stepId", playable.step.id)
+        put("stepType", playable.step.type)
+        put("kind", playable.step.kind.orEmpty())
         put("correct", graded.correct)
         put("answer", answer.orEmpty())
         put("expected", expected.orEmpty())
-        put("instruction", state.step.instruction?.get(host.explainLang).orEmpty())
+        put("instruction", playable.step.instruction?.get(host.explainLang).orEmpty())
         put("lang", host.explainLang)
         if (expand) put(AI_SLOT_PAYLOAD_EXPAND, true)
     }

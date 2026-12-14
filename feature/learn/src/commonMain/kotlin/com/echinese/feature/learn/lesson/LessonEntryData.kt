@@ -11,6 +11,7 @@ import com.echinese.core.model.course.SectionOutline
 import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.route.Route
 import com.echinese.engine.lesson.LessonResumeStats
+import com.echinese.engine.lesson.reportEmptyLesson
 import com.echinese.engine.lesson.resumeLesson
 import com.echinese.engine.lesson.ui.done.LearnedWord
 import kotlinx.coroutines.CancellationException
@@ -59,6 +60,8 @@ internal suspend fun loadLessonEntry(
     } catch (_: Exception) {
         return null
     } ?: return null
+    // P1-16：宿主识别出空课时时也上报一次，之后由 LessonEntry 直接显示空态（不创建空播放器）。
+    if (lesson.steps.isEmpty()) reportEmptyLesson(lesson.id)
     val target = PlayIds.parse(route.lessonId)
     // 课时与今天的播放都记下开始前的预计分数：完成页要显示「a → b」。
     val scoreFrom = if (target is PlayIds.Target.Lesson || target is PlayIds.Target.Today) {

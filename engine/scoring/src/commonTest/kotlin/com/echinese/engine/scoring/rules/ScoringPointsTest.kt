@@ -230,7 +230,8 @@ class ScoringPointsTest {
     fun perBlank每个空位一个点且得分0或1() {
         val spec = """{"answers":[["好"],["MA"]],"normalization":["trim","trim-lower"],"points":["bl_1","bl_2"]}"""
         val full = grade("per_blank", spec, """{"blanks":[" 好 ","ma"]}""")
-        assertEquals(1.0, full.score)
+        assertEquals(2.0, full.score)
+        assertEquals(2.0, full.max)
         assertEquals(
             """[{"pointId":"bl_1","outcome":"correct","score":1.0,"maxScore":1.0},""" +
                 """{"pointId":"bl_2","outcome":"correct","score":1.0,"maxScore":1.0}]""",
@@ -238,7 +239,8 @@ class ScoringPointsTest {
         )
 
         val partial = grade("per_blank", spec, """{"blanks":["好","x"]}""")
-        assertEquals(0.5, partial.score)
+        assertEquals(1.0, partial.score)
+        assertEquals(2.0, partial.max)
         assertEquals(
             """[{"pointId":"bl_1","outcome":"correct","score":1.0,"maxScore":1.0},""" +
                 """{"pointId":"bl_2","outcome":"incorrect","score":0.0,"maxScore":1.0}]""",

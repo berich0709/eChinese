@@ -58,6 +58,7 @@ internal fun FeedbackPanel(
     modifier: Modifier = Modifier,
 ) {
     val tone = feedbackTone(state.result) ?: return
+    val step = state.step ?: return
     val t = LocalTokens.current
     val s = LocalStrings.current
     val graded = state.result as? ScoreResult.Graded
@@ -90,7 +91,7 @@ internal fun FeedbackPanel(
     }
     val shape = RoundedCornerShape(topStart = t.radii.sheet, topEnd = t.radii.sheet)
     // 「这题不懂」只影响这一个插槽：换题自动归零。
-    var explainNow by remember(state.step.id) { mutableStateOf(false) }
+    var explainNow by remember(step.id) { mutableStateOf(false) }
 
     Box(
         modifier
@@ -113,7 +114,7 @@ internal fun FeedbackPanel(
                 Spacer(Modifier.width(t.spacing.sm))
                 EText(feedbackTitle(s, tone, state.index), style = TextStyles.H2, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
             }
-            val explanation = state.step.explanation?.get(host.explainLang)?.takeIf { it.isNotBlank() }
+            val explanation = step.explanation?.get(host.explainLang)?.takeIf { it.isNotBlank() }
             // 答对时讲解就是这道题的整句意思，紧跟在标题下；答错时先给正确答案，讲解放在答案下方。
             if (tone == FeedbackTone.Ok && explanation != null) ExplanationText(explanation)
             if (answer != null) {
@@ -128,17 +129,17 @@ internal fun FeedbackPanel(
             if (tone == FeedbackTone.Bad && explanation != null) ExplanationText(explanation)
             // 答错时在正确答案与讲解之后补「印尼学员常错」：有常错数据才显示，只显示第一条。
             if (tone == FeedbackTone.Bad) {
-                state.step.pitfalls.firstOrNull()?.let { PitfallBlock(it, host.explainLang) }
+                step.pitfalls.firstOrNull()?.let { PitfallBlock(it, host.explainLang) }
             }
             if (tone != FeedbackTone.Pending) {
-                val payload = remember(state.step.id, state.response, state.result, host.explainLang, explainNow) {
+                val payload = remember(step.id, state.response, state.result, host.explainLang, explainNow) {
                     feedbackAiPayload(state, host, s, explainNow)
                 }
                 if (payload != null) AiSlot(AiSlots.STEP_AFTER_ANSWER, payload)
                 FeedbackActions(
                     reportLabel = s["lesson.report_error"],
                     explainLabel = s["lesson.dont_get_it"],
-                    onReport = { host.event(EVENT_REPORT_ERROR, mapOf("stepId" to state.step.id)) },
+                    onReport = { host.event(EVENT_REPORT_ERROR, mapOf("stepId" to step.id)) },
                     onExplain = { explainNow = true },
                 )
             }

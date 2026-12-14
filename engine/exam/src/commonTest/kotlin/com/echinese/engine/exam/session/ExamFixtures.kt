@@ -39,7 +39,7 @@ internal class FakeExamPlugin(override val type: String) : StepPlugin<Unit, Json
     @Composable override fun Content(payload: Unit, state: StepUiState<JsonObject>, host: StepHost) {}
 }
 
-internal val EXAM_STEP_TYPES = listOf("single_choice", "reorder", "free_writing", "set_choice")
+internal val EXAM_STEP_TYPES = listOf("single_choice", "reorder", "free_writing", "set_choice", "fill_blank")
 
 internal fun examCatalog(): StepCatalog =
     StepCatalog(EXAM_STEP_TYPES.map { FakeExamPlugin(it) }, emptyList(), emptyList())

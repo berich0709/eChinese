@@ -33,6 +33,7 @@ import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.lessonSections
 import com.echinese.engine.lesson.ui.LocalLessonSectionLabels
+import com.echinese.engine.lesson.ui.LessonEmptyScreen
 import com.echinese.engine.lesson.ui.done.DoneNextLesson
 import com.echinese.engine.lesson.ui.done.LessonDoneScreen
 import com.echinese.engine.step.api.StepMode
@@ -76,16 +77,21 @@ class LessonEntry(
             skeleton = { LessonLoadingSkeleton() },
         ) {
             loaded?.let {
-                LessonFlowView(
-                    data = it,
-                    route = r,
-                    repos = repos,
-                    runtime = runtime,
-                    nav = nav,
-                    resume = resume,
-                    audio = audio,
-                    clock = clock,
-                )
+                if (lessonIsEmpty(it.lesson)) {
+                    // P1-16：没有可学步骤时不打开播放器，宿主直接显示空态并可返回。
+                    LessonEmptyScreen(onBack = { nav.back() })
+                } else {
+                    LessonFlowView(
+                        data = it,
+                        route = r,
+                        repos = repos,
+                        runtime = runtime,
+                        nav = nav,
+                        resume = resume,
+                        audio = audio,
+                        clock = clock,
+                    )
+                }
             }
         }
     }
@@ -325,3 +331,6 @@ private fun LessonFlowView(
 
 /** 书房错题本的 BookRoute id（feature:practice 的 MistakesBook 用同一个 id）。 */
 private const val MISTAKES_BOOK_ID = "mistakes"
+
+/** 课时步骤为空（内容解析后没有可学步骤）：宿主显示空态页，不创建空播放器。 */
+internal fun lessonIsEmpty(lesson: Lesson): Boolean = lesson.steps.isEmpty()

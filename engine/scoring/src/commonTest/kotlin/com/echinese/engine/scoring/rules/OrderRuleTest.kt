@@ -188,6 +188,28 @@ class OrderRuleTest {
     }
 
     @Test
+    fun `P1-10 作答带被忽略的标点元素仍判对`() {
+        assertEquals(
+            ScoreResult.Graded(1.0),
+            score(
+                """{"answers":[["我","爱","中文"]],"ignore_punctuation":true}""",
+                """{"order":["我","爱","中文","。"]}""",
+            ),
+        )
+    }
+
+    @Test
+    fun `P1-10 作答带被忽略的空格元素仍判对`() {
+        assertEquals(
+            ScoreResult.Graded(1.0),
+            score(
+                """{"answers":[["我","要","面条"]],"ignore_whitespace":true}""",
+                """{"order":["我","要"," ","面条"]}""",
+            ),
+        )
+    }
+
+    @Test
     fun 忽略空格后多余元素仍判错() {
         assertEquals(
             ScoreResult.Graded(0.0),

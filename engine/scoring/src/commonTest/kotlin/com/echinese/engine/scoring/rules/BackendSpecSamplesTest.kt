@@ -13,7 +13,8 @@ import kotlin.test.assertTrue
  * 对照测试：从后端 `packages/edu/specs/src/specs/{match,order,cloze,input}.test.ts` 与
  * `common.test.ts` 摘出的样例（输入 + 期望 outcome / score / maxScore），逐条跑本仓库的判分规则。
  *
- * 后端返回原始得分（0..maxScore）；本仓库规则按比例（0..1）返回，所以换算成「比例 × maxScore」比较。
+ * 后端返回原始得分（0..maxScore）；本仓库 Graded 用 score / max 表示（per_blank 是答对空数 / 空数，
+ * 其余规则是 0..1 比例 / 1），所以换算成「score / max × maxScore」比较。
  * 后端 outcome：满分 correct、大于 0 小于满分 partial、0 incorrect。
  */
 class BackendSpecSamplesTest {
@@ -43,15 +44,16 @@ class BackendSpecSamplesTest {
     fun 后端spec样例逐条一致() {
         samples.forEach { sample ->
             val graded = grade(sample)
+            val ratio = if (graded.max > 0.0) graded.score / graded.max else 0.0
             assertEquals(
                 sample.score.toDouble(),
-                graded.score * sample.maxScore,
+                ratio * sample.maxScore,
                 1e-9,
                 "${sample.name}：分数",
             )
             val outcome = when {
-                graded.score >= 1.0 -> "correct"
-                graded.score > 0.0 -> "partial"
+                ratio >= 1.0 -> "correct"
+                ratio > 0.0 -> "partial"
                 else -> "incorrect"
             }
             assertEquals(sample.outcome, outcome, "${sample.name}：outcome")

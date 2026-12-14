@@ -30,7 +30,7 @@ class PerBlankRuleTest {
     @Test
     fun 全部填空正确得满分() {
         assertEquals(
-            ScoreResult.Graded(1.0),
+            ScoreResult.Graded(4.0, max = 4.0),
             score(
                 """{"answers":[["bei"],["C"],["A"],["E"]]}""",
                 """{"blanks":["bei","C","A","E"]}""",
@@ -41,7 +41,7 @@ class PerBlankRuleTest {
     @Test
     fun 全部填空错误得零分() {
         assertEquals(
-            ScoreResult.Graded(0.0),
+            ScoreResult.Graded(0.0, max = 4.0),
             score(
                 """{"answers":[["bei"],["C"],["A"],["E"]]}""",
                 """{"blanks":["x","y","z","w"]}""",
@@ -50,9 +50,9 @@ class PerBlankRuleTest {
     }
 
     @Test
-    fun 部分填空正确按比例给分() {
+    fun 部分填空正确按答对空数给分() {
         assertEquals(
-            ScoreResult.Graded(0.5),
+            ScoreResult.Graded(2.0, max = 4.0),
             score(
                 """{"answers":[["bei"],["C"],["A"],["E"]]}""",
                 """{"blanks":["bei","C","x","y"]}""",
@@ -63,7 +63,7 @@ class PerBlankRuleTest {
     @Test
     fun 空数组作答得零分() {
         assertEquals(
-            ScoreResult.Graded(0.0),
+            ScoreResult.Graded(0.0, max = 2.0),
             score("""{"answers":[["bei"],["C"]]}""", """{"blanks":[]}"""),
         )
     }
@@ -71,7 +71,7 @@ class PerBlankRuleTest {
     @Test
     fun 缺少blanks字段得零分() {
         assertEquals(
-            ScoreResult.Graded(0.0),
+            ScoreResult.Graded(0.0, max = 2.0),
             score("""{"answers":[["bei"],["C"]]}""", "{}"),
         )
     }
@@ -84,7 +84,7 @@ class PerBlankRuleTest {
     @Test
     fun 一个空多个正确答案_命中任意一个即可() {
         assertEquals(
-            ScoreResult.Graded(1.0),
+            ScoreResult.Graded(2.0, max = 2.0),
             score(
                 """{"answers":[["bei","bei4"],["C","c"]]}""",
                 """{"blanks":["bei4","c"]}""",
@@ -95,7 +95,7 @@ class PerBlankRuleTest {
     @Test
     fun 一个空多个正确答案_都不命中算错() {
         assertEquals(
-            ScoreResult.Graded(0.0),
+            ScoreResult.Graded(0.0, max = 2.0),
             score(
                 """{"answers":[["bei","bei4"],["C","c"]]}""",
                 """{"blanks":["bei3","d"]}""",
@@ -106,7 +106,7 @@ class PerBlankRuleTest {
     @Test
     fun 额外字段被忽略() {
         assertEquals(
-            ScoreResult.Graded(1.0),
+            ScoreResult.Graded(2.0, max = 2.0),
             score(
                 """{"answers":[["bei"],["C"]],"note":"ignore"}""",
                 """{"blanks":["bei","C"],"elapsedMs":42}""",
@@ -117,9 +117,19 @@ class PerBlankRuleTest {
     @Test
     fun 少填的空按答错处理() {
         assertEquals(
-            ScoreResult.Graded(0.5),
+            ScoreResult.Graded(1.0, max = 2.0),
             score("""{"answers":[["bei"],["C"]]}""", """{"blanks":["bei"]}"""),
         )
+    }
+
+    @Test
+    fun `P1-9 per_blank 满分等于空数_得分等于答对空数`() {
+        val graded = raw(
+            """{"answers":[["bei"],["C"],["A"],["E"]]}""",
+            """{"blanks":["bei","C","x","y"]}""",
+        ) as ScoreResult.Graded
+        assertEquals(2.0, graded.score)
+        assertEquals(4.0, graded.max)
     }
 
     @Test

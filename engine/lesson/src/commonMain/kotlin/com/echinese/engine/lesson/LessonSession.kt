@@ -2,6 +2,7 @@ package com.echinese.engine.lesson
 
 import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.data.api.SpeechRepository
+import com.echinese.core.model.ParseIssues
 import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.play.Step
 import com.echinese.core.model.course.SectionKind
@@ -32,7 +33,8 @@ data class LessonState(
     val lessonId: String,
     val index: Int,
     val total: Int,
-    val resolution: Resolution,
+    /** 当前步骤的解析结果；空步骤（P1-16）时为 null，会话处于「本课暂无可学内容」态。 */
+    val resolution: Resolution?,
     val response: Any? = null,
     val phase: StepPhase = StepPhase.Answering,
     val result: ScoreResult? = null,
@@ -55,7 +57,13 @@ data class LessonState(
     /** 错题重做：不计连对（XP 由 mode = Review 关掉）。 */
     val retry: Boolean = false,
 ) {
-    val step: Step get() = (resolution as? Resolution.Playable)?.step ?: (resolution as Resolution.Unsupported).step
+    /** 空步骤保护（P1-16）：没有可学内容时界面显示空态，不读取 [step]。 */
+    val empty: Boolean get() = resolution == null
+    val step: Step? get() = when (val r = resolution) {
+        is Resolution.Playable -> r.step
+        is Resolution.Unsupported -> r.step
+        null -> null
+    }
     /** 进度：含 [progressBefore] 的整课位置，分母 = progressBefore + total。 */
     val progress: Float get() {
         val all = progressBefore + total
@@ -103,16 +111,14 @@ class LessonSession(
      */
     val sections: List<String> = lessonSections(lesson.steps),
     /** 见 [LessonState.progressBefore]。 */
-    progressBefore: Int = 0,
+    private val progressBefore: Int = 0,
     /** 见 [LessonState.retry]。 */
     val retry: Boolean = false,
     /** 跟读评测仓库：「我读对了」申诉（[event] 的 appeal）落库；为 null 时只记学习事件（B-5）。 */
     private val speech: SpeechRepository? = null,
 ) {
     private val steps = lesson.steps
-    private val _state = MutableStateFlow(
-        stateAt(0, LessonState(lesson.id, 0, steps.size, resolve(0), startedAtMs = clock.nowMs(), progressBefore = progressBefore, retry = retry)),
-    )
+    private val _state = MutableStateFlow(initialState())
     val state: StateFlow<LessonState> = _state
     private var stepStartedMs = clock.nowMs()
     /** 当前题提交后拿到的待出分票据（跟读评测 id），申诉时用；换题清空。 */
@@ -131,11 +137,44 @@ class LessonSession(
 
     private fun resolve(i: Int): Resolution = StepResolver.resolve(steps[i], catalog, mode)
 
+    /**
+     * P1-16：空步骤列表不能 resolve(0)（会 IndexOutOfBounds）。会话直接进入空态，
+     * 并把这次内容解析问题上报一次，宿主据此显示「本课暂无可学内容」。
+     */
+    private fun initialState(): LessonState {
+        val startedAtMs = clock.nowMs()
+        if (steps.isEmpty()) {
+            reportEmptyLesson(lesson.id)
+            return LessonState(
+                lessonId = lesson.id,
+                index = 0,
+                total = 0,
+                resolution = null,
+                startedAtMs = startedAtMs,
+                progressBefore = progressBefore,
+                retry = retry,
+            )
+        }
+        return stateAt(
+            0,
+            LessonState(
+                lessonId = lesson.id,
+                index = 0,
+                total = steps.size,
+                resolution = resolve(0),
+                startedAtMs = startedAtMs,
+                progressBefore = progressBefore,
+                retry = retry,
+            ),
+        )
+    }
+
     private fun stateAt(i: Int, base: LessonState) =
         base.copy(index = i, resolution = resolve(i), response = null, phase = StepPhase.Answering, result = null)
 
     fun onResponse(response: Any?) {
         val s = _state.value
+        if (s.empty) return
         if (s.phase == StepPhase.Answering) _state.value = s.copy(response = response)
     }
 
@@ -177,7 +216,8 @@ class LessonSession(
     fun event(kind: String, extra: Map<String, String> = emptyMap()) {
         if (mode == StepMode.Preview) return
         val s = _state.value
-        record(kind, s.step, null, s.result, extra)
+        val step = s.step ?: return
+        record(kind, step, null, s.result, extra)
         if (kind != EVENT_APPEAL) return
         val assessmentId = extra[EXTRA_ASSESSMENT_ID] ?: pendingTicket ?: return
         val index = extra[EXTRA_INDEX]?.toIntOrNull() ?: return
@@ -188,30 +228,33 @@ class LessonSession(
     /** 继续：进入下一个没被跳过的步骤；没有了就结束。 */
     fun next() {
         val s = _state.value
+        val step = s.step ?: return
         if (s.answerable && s.phase == StepPhase.Answering) return
-        if (!s.answerable) record("view", s.step, null, null)
+        if (!s.answerable) record("view", step, null, null)
         advance(s)
     }
 
     /** 「现在不方便听 / 说」：本课剩下的同类题都跳过，不计分不算错。 */
     fun skipCategory(category: String) {
         val current = _state.value
+        val step = current.step ?: return
         val s = current.copy(
             skippedCategories = current.skippedCategories + category,
-            answers = current.answers + LessonAnswer(current.step.id, null, null, skipped = true),
+            answers = current.answers + LessonAnswer(step.id, null, null, skipped = true),
         )
-        record("skip", s.step, null, null, mapOf("category" to category))
+        record("skip", step, null, null, mapOf("category" to category))
         advance(s)
     }
 
     private fun advance(s: LessonState) {
+        val step = s.step ?: return
         var i = s.index + 1
         while (i < steps.size && steps[i].skippable != null && steps[i].skippable in s.skippedCategories) i++
         stepStartedMs = clock.nowMs()
         pendingTicket = null
         _state.value = if (i >= steps.size) {
             s.copy(finished = true, phase = StepPhase.Checked, finishedAtMs = clock.nowMs()).also {
-                recordComplete(s.step, mapOf("stars" to it.stars.toString(), "xp" to it.xp.toString()))
+                recordComplete(step, mapOf("stars" to it.stars.toString(), "xp" to it.xp.toString()))
             }
         } else {
             stateAt(i, s)
@@ -274,6 +317,14 @@ class LessonSession(
         /** appeal 事件 extra：申诉的字序号（0 起）。 */
         const val EXTRA_INDEX = "index"
     }
+}
+
+/**
+ * P1-16：空步骤课时的解析问题。空会话上报一次；宿主在创建播放器前就识别出空课时时
+ * 也调用这里上报一次，避免内容问题因为提前拦截而丢失。
+ */
+fun reportEmptyLesson(lessonId: String) {
+    ParseIssues.report("Lesson[$lessonId].steps: empty")
 }
 
 /**

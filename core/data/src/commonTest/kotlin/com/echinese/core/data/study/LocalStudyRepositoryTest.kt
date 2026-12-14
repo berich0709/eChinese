@@ -4,6 +4,7 @@ import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.KnowledgeState
 import com.echinese.core.model.study.LessonStatus
 import com.echinese.core.model.study.MemoryState
+import com.echinese.core.model.EJson
 import com.echinese.core.model.course.SectionKind
 import com.echinese.core.model.study.TodayKind
 import com.echinese.core.platform.fake.FakeClock
@@ -43,6 +44,36 @@ class LocalStudyRepositoryTest {
         assertEquals(goal, repo.goal().value)
         // 新实例（模拟重启）从同一个 store 读回。
         assertEquals(goal, repository(store).goal().value)
+    }
+
+    @Test
+    fun `⑤ reload 读到旧目标后 setGoal 写入_旧值不覆盖新目标`() = runTest {
+        val base = MemoryStudyStore()
+        val oldGoal = Goal(level = 3, examDate = "2026-12-13", dailyMinutes = 15)
+        val newGoal = Goal(level = 3, dailyMinutes = 20, examDate = "2027-01-10")
+        base.put(KEY_GOAL, EJson.encodeToString(Goal.serializer(), oldGoal))
+        lateinit var repo: LocalStudyRepository
+        var armed = false
+        var injected = false
+        val store = object : StudyStore by base {
+            override fun get(key: String): String? {
+                val value = base.get(key)
+                if (armed && key == KEY_GOAL && !injected) {
+                    injected = true
+                    // 模拟「reload 读到旧目标后，setGoal 立刻写入新值」：Unconfined 让它在本次 get 内同步跑完。
+                    launch(UnconfinedTestDispatcher(testScheduler)) { repo.setGoal(newGoal) }
+                }
+                return value
+            }
+        }
+        repo = LocalStudyRepository(store, FakeCourses(), testSyllabus(), FakeClock(t), TimeZone.UTC)
+        assertEquals(oldGoal, repo.goal().value)
+        armed = true
+
+        base.notifyChanged()
+
+        assertEquals(newGoal, repo.goal().value)
+        assertEquals(newGoal, loadGoal(base))
     }
 
     @Test

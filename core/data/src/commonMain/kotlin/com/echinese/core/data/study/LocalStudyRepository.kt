@@ -16,7 +16,6 @@ import com.echinese.core.model.study.PaperResult
 import com.echinese.core.model.study.PlacementResult
 import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.model.course.SectionKind
-import com.echinese.core.model.syllabus.SyllabusLevel
 import com.echinese.core.model.study.TodayPlan
 import com.echinese.core.model.study.WeeklyPlan
 import com.echinese.core.model.study.WeeklyReport
@@ -24,7 +23,6 @@ import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -62,10 +60,13 @@ class LocalStudyRepository(
 
     private val content = StudyContentLoader(store, courses, syllabus)
 
-    private val _goal = MutableStateFlow(loadGoal(store))
-    private val _familiar = MutableStateFlow(loadStrings(store, KEY_FAMILIAR))
-    private val _favorites = MutableStateFlow(loadStrings(store, KEY_FAVORITES))
-    private val _sectionLog = MutableStateFlow(loadSectionLog(store))
+    /** ⑤：目标 / 已熟悉 / 收藏 / 环节记录的缓存带版本号，reload 与写入并发时旧版本不会覆盖新版本。 */
+    private val cache = StudyCache(
+        StudyCacheSnapshot(
+            goal = loadGoal(store), familiar = loadStrings(store, KEY_FAMILIAR),
+            favorites = loadStrings(store, KEY_FAVORITES), sectionLog = loadSectionLog(store),
+        ),
+    )
 
     init {
         // 学习数据也可能由同进程内的其它写入方改动（演示数据工具直接写 store）；
@@ -74,21 +75,29 @@ class LocalStudyRepository(
     }
 
     private fun reloadFromStore() {
-        _goal.value = loadGoal(store)
-        _familiar.value = loadStrings(store, KEY_FAMILIAR)
-        _favorites.value = loadStrings(store, KEY_FAVORITES)
-        _sectionLog.value = loadSectionLog(store)
+        // ⑤：reload 是 observe 的同步回调，不能挂起去拿 lock。先领版本号再读 store；
+        // 读的过程中若 setGoal 等已写入更新的版本，这次读到的旧值会被 replace 丢弃。
+        val version = cache.nextVersion()
+        val goal = loadGoal(store)
+        val familiar = loadStrings(store, KEY_FAMILIAR)
+        val favorites = loadStrings(store, KEY_FAVORITES)
+        val sectionLog = loadSectionLog(store)
+        cache.replace(
+            version,
+            StudyCacheSnapshot(goal = goal, familiar = familiar, favorites = favorites, sectionLog = sectionLog),
+        )
         bumpRevision()
     }
 
     // ── 目标 ──
 
-    override fun goal(): StateFlow<Goal?> = _goal.asStateFlow()
+    override fun goal(): StateFlow<Goal?> = cache.goalFlow
 
     override suspend fun setGoal(goal: Goal) {
         lock.withLock {
+            val version = cache.nextVersion()
             store.put(KEY_GOAL, EJson.encodeToString(Goal.serializer(), goal))
-            _goal.value = goal
+            cache.update(version) { it.copy(goal = goal) }
             bumpRevision()
         }
     }
@@ -110,13 +119,14 @@ class LocalStudyRepository(
 
     override suspend fun setFamiliar(pointId: String, familiar: Boolean) {
         val changed = lock.withLock {
-            val current = _familiar.value
+            val current = cache.familiar
             val updated = if (familiar) current + pointId else current - pointId
             if (updated == current) {
                 false
             } else {
-                _familiar.value = updated
+                val version = cache.nextVersion()
                 store.put(KEY_FAMILIAR, encodeStrings(updated))
+                cache.update(version) { it.copy(familiar = updated) }
                 true
             }
         }
@@ -136,8 +146,9 @@ class LocalStudyRepository(
             }
 
             val allDone = SectionKind.ALL.all { it in sectionsDone }
+            // P0-7：DONE 单调——远端合并只补了完成时间（不补 sectionsDone），再完成任一环节不能回退。
             val state = when {
-                allDone -> LessonStatus.DONE
+                current.state == LessonStatus.DONE || allDone -> LessonStatus.DONE
                 sectionsDone.isEmpty() -> LessonStatus.AVAILABLE
                 else -> LessonStatus.IN_PROGRESS
             }
@@ -151,7 +162,7 @@ class LocalStudyRepository(
                 sectionsDone = sectionsDone,
                 stars = stars,
                 state = state,
-                completedAt = if (allDone) current.completedAt ?: now else null,
+                completedAt = if (state == LessonStatus.DONE) current.completedAt ?: now else null,
             )
             saveLessonProgress(store, progress)
             progress
@@ -178,24 +189,25 @@ class LocalStudyRepository(
 
     // ── 收藏 ──
 
-    override fun favorites(): Flow<Set<String>> = _favorites.asStateFlow()
+    override fun favorites(): Flow<Set<String>> = cache.favoritesFlow
 
     override suspend fun setFavorite(pointId: String, on: Boolean) {
         lock.withLock {
-            val current = _favorites.value
+            val current = cache.favorites
             val updated = if (on) current + pointId else current - pointId
             if (updated == current) return@withLock
-            _favorites.value = updated
+            val version = cache.nextVersion()
             store.put(KEY_FAVORITES, encodeStrings(updated))
+            cache.update(version) { it.copy(favorites = updated) }
         }
     }
 
     // ── 定级 ──
 
     override suspend fun submitPlacement(paperId: String, attempts: List<Attempt>): PlacementResult {
-        val existing = _goal.value
+        val existing = cache.goal
         val paper = tryOrNull { courses.paper(paperId) }
-        val level = existing?.level ?: paper?.level ?: DEFAULT_LEVEL
+        val level = existing?.level ?: paper?.level ?: DEFAULT_STUDY_LEVEL
         // 快速测试的作答统一标成 placement；Q-06 ⑤：AttemptRecorder 已在播放时按事件写过这些作答
         // （id 不同），这里只用来计算起点课，不再写库，避免题型正确率重复计入。
         val stamped = attempts.map { attempt ->
@@ -216,7 +228,7 @@ class LocalStudyRepository(
         val goal = (existing ?: Goal(level = level)).copy(startLessonId = startLessonId)
         setGoal(goal)
 
-        val estimate = currentEstimate(goal) ?: emptyEstimate(level, content.level(level))
+        val estimate = currentEstimate(goal) ?: emptyEstimateFor(level, content.level(level), localDateString(clock.nowMs(), zone))
         val result = PlacementResult(
             estimate = estimate,
             startLessonId = startLessonId,
@@ -253,7 +265,7 @@ class LocalStudyRepository(
     // ── 预计分数 ──
 
     override fun scoreEstimate(): Flow<ScoreEstimate?> =
-        combine(revision, _goal) { _, goal -> goal }
+        combine(revision, cache.goalFlow) { _, goal -> goal }
             .map { goal -> goal?.let { currentEstimate(it) } }
             .distinctUntilChanged()
 
@@ -266,7 +278,7 @@ class LocalStudyRepository(
     // ── 今日 / 本周 / 记录 ──
 
     override suspend fun today(date: String): TodayPlan {
-        val goal = _goal.value
+        val goal = cache.goal
         val outline = content.outlineFor(goal?.level) ?: return TodayPlan(date = date, minutes = 0)
         val estimate = goal?.let { currentEstimate(it) }
         return buildTodayPlan(
@@ -285,7 +297,7 @@ class LocalStudyRepository(
     }
 
     override suspend fun weeklyPlan(): WeeklyPlan {
-        val goal = _goal.value
+        val goal = cache.goal
         val outline = content.outlineFor(goal?.level)
         val progress = outline?.let { content.progress(it) }.orEmpty()
         val estimate = goal?.let { currentEstimate(it) }
@@ -310,14 +322,14 @@ class LocalStudyRepository(
             from = start,
             to = end,
             attempts = store.all(),
-            completions = _sectionLog.value,
+            completions = cache.sectionLog,
             today = localDateOf(clock.nowMs(), zone),
             zone = zone,
         )
     }
 
     override suspend fun weeklyReport(week: String): WeeklyReport {
-        val goal = _goal.value
+        val goal = cache.goal
         val todayDate = localDateOf(clock.nowMs(), zone)
         // scoreTo 需要今天的快照（没有 collector 时也补一次）；基线多读周一前一天（B-22）。
         if (weekContains(week, todayDate)) goal?.let { currentEstimate(it) }
@@ -335,8 +347,8 @@ class LocalStudyRepository(
             level = goal?.let { content.level(it.level) },
             points = goal?.let { content.pointsUpTo(it.level) }.orEmpty(),
             attempts = store.all(),
-            completions = _sectionLog.value,
-            familiar = _familiar.value,
+            completions = cache.sectionLog,
+            familiar = cache.familiar,
             snapshots = snapshots,
             nowMs = clock.nowMs(),
             zone = zone,
@@ -355,7 +367,7 @@ class LocalStudyRepository(
         val estimate = computeScoreEstimate(
             level = level,
             points = content.pointsUpTo(goal.level),
-            states = knowledgeStates(attempts, _familiar.value, clock.nowMs()),
+            states = knowledgeStates(attempts, cache.familiar, clock.nowMs()),
             attempts = attempts,
             qtypeOfItem = content.qtypeIndex(attempts),
             at = localDateString(clock.nowMs(), zone),
@@ -364,34 +376,22 @@ class LocalStudyRepository(
         return estimate
     }
 
-    private fun emptyEstimate(level: Int, levelInfo: SyllabusLevel?): ScoreEstimate = ScoreEstimate(
-        level = level,
-        total = 0.0,
-        totalMax = (levelInfo?.totalMax ?: 0).toDouble(),
-        passLine = passLineOf(levelInfo),
-        isEstimate = true,
-        at = localDateString(clock.nowMs(), zone),
-    )
-
     private fun computeStates(): Map<String, KnowledgeState> =
-        knowledgeStates(store.all(), _familiar.value, clock.nowMs())
+        knowledgeStates(store.all(), cache.familiar, clock.nowMs())
 
     private fun rememberSectionCompletion(lessonId: String, sectionKind: String, atMs: Long) {
-        val current = _sectionLog.value
+        val current = cache.sectionLog
         if (current.any { it.lessonId == lessonId && it.sectionKind == sectionKind }) return
         val updated = current + SectionCompletion(lessonId = lessonId, sectionKind = sectionKind, atMs = atMs)
-        _sectionLog.value = updated
+        val version = cache.nextVersion()
         saveSectionLog(store, updated)
+        cache.update(version) { it.copy(sectionLog = updated) }
     }
 
     private fun bumpRevision() {
         revision.update { it + 1 }
     }
 
-    private companion object {
-        const val DEFAULT_LEVEL = 1
-        const val PLACEMENT_PASS_RATE = 0.8
-    }
 }
 
 /** 默认时钟只用于没有平台服务的单测 / 预览；生产环境由壳注入。 */

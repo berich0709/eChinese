@@ -72,6 +72,7 @@ internal fun LessonSnapshot(
     settings: UserSettings,
     audio: AudioPlayer?,
 ) {
+    if (state.empty) return
     val t = LocalTokens.current
     val s = LocalStrings.current
     val motion = LocalMotion.current
@@ -112,6 +113,7 @@ internal fun LessonSnapshot(
                         outcome = FallbackPolicy.forResolution(resolution, StepMode.Learn),
                         onSkip = {},
                     )
+                    null -> Unit
                 }
                 Spacer(Modifier.height(t.spacing.xxl))
             }
@@ -164,9 +166,10 @@ private fun SnapshotTopBar(progress: Float, closeLabel: String) {
 
 @Composable
 private fun SnapshotStepHeader(state: LessonState) {
-    val kind = state.step.kind
+    val step = state.step ?: return
+    val kind = step.kind
     if (kind != null) KindBadge(LocalStrings.current["lesson.kind.$kind"], icon = kindIcon(kind))
-    val instruction = state.step.instruction
+    val instruction = step.instruction
     if (instruction != null) EText(instruction[LocalStrings.current.lang], style = TextStyles.Question)
 }
 

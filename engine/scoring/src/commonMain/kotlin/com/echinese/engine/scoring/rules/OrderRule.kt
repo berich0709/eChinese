@@ -17,14 +17,14 @@ import kotlinx.serialization.json.JsonPrimitive
  *   或 none（默认：完全命中某一种可接受顺序才给分，保持既有判分不变）。
  *   多种可接受顺序时，position 以第一种为参考顺序（后端只有一个 correctOrder）。
  * - ignore_punctuation：可选，默认 false。为 true 时从每个元素中删掉标点字符，
- *   删除后为空的元素（例如单独的「。」）直接丢弃。
+ *   删除后为空的元素（例如单独的「。」）在作答与标准答案两侧都直接丢弃。
  * - ignore_whitespace：可选，默认 false。为 true 时从每个元素中删掉空白字符，
- *   删除后为空的元素（例如单独的空格）直接丢弃。
+ *   删除后为空的元素（例如单独的空格）在作答与标准答案两侧都直接丢弃。
  *
  * 作答结果：{"order": [...]}，元素与 answers 内层同构（组句是 token id，部首组字是部件 id）。
  * 顺序敏感、重复项敏感：全部命中才算对；position 模式按逐位置命中数给分。
  * 参数缺失、answers 为空或规范化后某种顺序为空时返回 Ungraded；
- * 作答缺失或不是数组时得 0 分。重复项、超过槽位数（与后端一致）得 0 分。
+ * 作答缺失或不是数组时得 0 分。两侧丢弃规范化后为空的元素后，重复项、超过槽位数（与后端一致）得 0 分。
  */
 object OrderRule : ScoringRule {
     override val type = "order"
@@ -43,9 +43,8 @@ object OrderRule : ScoringRule {
         val actual = raw?.mapNotNull(normalize)
         // 逐计分点（后端 order 只声明一个点 = 作答组件实例 id）：满分 = 槽位数，得分 = 位置正确数 / 全对。
         val pointScore: Double
-        // 规范化后为空的元素 / 重复项 / 超过槽位数都是非法作答（后端 readOrder 同样判 0）。
-        val valid = raw != null && actual != null &&
-            actual.size == raw.size && actual.size <= slots && actual.distinct().size == actual.size
+        // 规范化后为空的元素两侧都丢弃（P1-10）；重复项 / 超过槽位数才是非法作答（后端 readOrder 同样判 0）。
+        val valid = actual != null && actual.size <= slots && actual.distinct().size == actual.size
         if (!valid) {
             pointScore = 0.0
         } else if (byPosition(spec)) {
@@ -88,7 +87,7 @@ private class OrderNormalizer(
         var text = raw
         if (whitespace) text = text.filterNot { it.isWhitespace() }
         if (punctuation) text = text.filterNot { it in ORDER_PUNCTUATION }
-        return text.takeIf { it.isNotEmpty() || raw.isEmpty() }
+        return text.takeIf { it.isNotEmpty() }
     }
 }
 

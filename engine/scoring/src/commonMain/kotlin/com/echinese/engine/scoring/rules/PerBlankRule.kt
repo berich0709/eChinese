@@ -22,7 +22,9 @@ import kotlinx.serialization.json.put
  *   比不出数字时再按 normalization 比较字符串。
  *
  * 作答结果：{"blanks": [...]}，每个元素对应一个空填的内容。
- * 分数 = 答对的空数 / 空总数。参数缺失、answers 为空或某个空没有可接受答案时返回 Ungraded；
+ * 分数 = 答对的空数，满分 = 空总数（[ScoreResult.Graded.max] = 空数，部分得分按此）；
+ * 与考试引擎未作答时按空数计满分保持一致（P1-9）。
+ * 参数缺失、answers 为空或某个空没有可接受答案时返回 Ungraded；
  * 作答缺失的空按答错处理。
  *
  * detail：
@@ -62,7 +64,8 @@ object PerBlankRule : ScoringRule {
         val pointIds = spec.pointIds()?.takeIf { it.size == accepted.size }
         val points = pointIds?.mapIndexed { index, id -> booleanPoint(id, results[index]) }
         return ScoreResult.Graded(
-            results.count { it }.toDouble() / accepted.size,
+            score = results.count { it }.toDouble(),
+            max = accepted.size.toDouble(),
             detail = detail.withPoints(points),
         )
     }
