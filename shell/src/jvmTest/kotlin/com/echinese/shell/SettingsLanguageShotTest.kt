@@ -55,54 +55,55 @@ class SettingsLanguageShotTest {
     )
 
     @Test
-    fun settingsLanguageThai() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = AppGraph(fakePlatform(), configApi = ThaiConfigApi())
-        runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM), dailyMinutes = 10)) }
-        graph.nav.switchTab(TAB_ME)
-        setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
-        waitForIdle()
+    fun settingsLanguageThai() = withGraph(AppGraph(fakePlatform(), configApi = ThaiConfigApi())) { graph ->
+        runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+            runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM), dailyMinutes = 10)) }
+            graph.nav.switchTab(TAB_ME)
+            setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
+            waitForIdle()
 
-        // 配置先缓存后远端；等远端 AppConfig 带回 th 再操作设置页。
-        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
-            graph.repos.config.config.value.uiLangs.contains(MOCK_THAI_LANG)
+            // 配置先缓存后远端；等远端 AppConfig 带回 th 再操作设置页。
+            waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
+                graph.repos.config.config.value.uiLangs.contains(MOCK_THAI_LANG)
+            }
+            waitForText(ME_FOOTPRINT_TITLE)
+            onNode(hasScrollAction()).performScrollToNode(hasText(ME_SETTINGS_ROW))
+            waitForText(ME_SETTINGS_ROW)
+            onAllNodesWithText(ME_SETTINGS_ROW)[0].performClick()
+            waitForText(SETTINGS_TITLE)
+            onNode(hasScrollAction()).performScrollToNode(hasText(LANGUAGE_ROW))
+            waitForText(LANGUAGE_ROW)
+            onAllNodesWithText(LANGUAGE_ROW)[0].performClick()
+            waitForText(APP_LANGUAGE_ROW)
+            // 设置页「外观」组里也有「Bahasa aplikasi」；取最后一个（面板在页面之上、后组合）。
+            onAllNodesWithText(APP_LANGUAGE_ROW).onLast().performClick()
+            waitForText(THAI_NAME)
+
+            // 桌面测试里指针停在选项上会留下 hover 底色，截图前先移开。
+            onRoot().performMouseInput { moveTo(Offset(4f, 4f)) }
+            waitForIdle()
+            onRoot().captureRoboImage("build/outputs/roborazzi/settings_lang_th.png")
+
+            // 选中泰语：面板文案与底部 Tab 立即切换（LocalStrings 由 App 根重新提供）。
+            onAllNodesWithText(THAI_NAME)[0].performClick()
+            waitForText(thai["profile.lang.title"])
+
+            // 点遮罩关闭面板，返回「我的」（设置页是全屏页，先退一层才有底部 Tab 栏）。
+            onRoot().performMouseInput {
+                moveTo(Offset(4f, 4f))
+                press()
+                release()
+            }
+            waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
+                onAllNodesWithText(thai["profile.lang.title"]).fetchSemanticsNodes().isEmpty()
+            }
+            onNodeWithContentDescription(thai["profile.lang.back"]).performClick()
+            waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { tabLabels() == thaiTabs }
+            onAllNodes(isSelectable())[0].performClick()
+            waitForIdle()
+            waitForText(thai["learn.study.today.continue"].uppercase())
+            onRoot().captureRoboImage("build/outputs/roborazzi/home_tab_th.png")
         }
-        waitForText(ME_FOOTPRINT_TITLE)
-        onNode(hasScrollAction()).performScrollToNode(hasText(ME_SETTINGS_ROW))
-        waitForText(ME_SETTINGS_ROW)
-        onAllNodesWithText(ME_SETTINGS_ROW)[0].performClick()
-        waitForText(SETTINGS_TITLE)
-        onNode(hasScrollAction()).performScrollToNode(hasText(LANGUAGE_ROW))
-        waitForText(LANGUAGE_ROW)
-        onAllNodesWithText(LANGUAGE_ROW)[0].performClick()
-        waitForText(APP_LANGUAGE_ROW)
-        // 设置页「外观」组里也有「Bahasa aplikasi」；取最后一个（面板在页面之上、后组合）。
-        onAllNodesWithText(APP_LANGUAGE_ROW).onLast().performClick()
-        waitForText(THAI_NAME)
-
-        // 桌面测试里指针停在选项上会留下 hover 底色，截图前先移开。
-        onRoot().performMouseInput { moveTo(Offset(4f, 4f)) }
-        waitForIdle()
-        onRoot().captureRoboImage("build/outputs/roborazzi/settings_lang_th.png")
-
-        // 选中泰语：面板文案与底部 Tab 立即切换（LocalStrings 由 App 根重新提供）。
-        onAllNodesWithText(THAI_NAME)[0].performClick()
-        waitForText(thai["profile.lang.title"])
-
-        // 点遮罩关闭面板，返回「我的」（设置页是全屏页，先退一层才有底部 Tab 栏）。
-        onRoot().performMouseInput {
-            moveTo(Offset(4f, 4f))
-            press()
-            release()
-        }
-        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
-            onAllNodesWithText(thai["profile.lang.title"]).fetchSemanticsNodes().isEmpty()
-        }
-        onNodeWithContentDescription(thai["profile.lang.back"]).performClick()
-        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { tabLabels() == thaiTabs }
-        onAllNodes(isSelectable())[0].performClick()
-        waitForIdle()
-        waitForText(thai["learn.study.today.continue"].uppercase())
-        onRoot().captureRoboImage("build/outputs/roborazzi/home_tab_th.png")
     }
 
     private fun assertNotNullBundle() = runBlocking {

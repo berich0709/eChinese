@@ -29,6 +29,7 @@ import com.echinese.core.model.course.PlayIds
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.tabs.planTabs
 import io.github.takahirom.roborazzi.captureRoboImage
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -48,12 +49,16 @@ import kotlinx.coroutines.runBlocking
 @OptIn(ExperimentalTestApi::class)
 class AppFlowShotTest {
     private val strings = Strings(Langs.ID, Plugins.strings)
+    private val graphs = GraphScope()
+
+    @AfterTest
+    fun closeGraphs() = graphs.closeAll()
 
     @Test
     fun firstLaunchShowsWelcomeAndLoginCanBeClosed() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         EchineseDb.Schema.create(driver)
-        val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
+        val graph = graphs.track(AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver))
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
 
@@ -79,7 +84,7 @@ class AppFlowShotTest {
     fun secondLaunchGoesStraightToLearn() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         EchineseDb.Schema.create(driver)
-        val first = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
+        val first = graphs.track(AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver))
         runBlocking {
             first.onboarding.complete()
             first.repos.account.signIn(Session("u-demo", displayName = "Rina (demo)", orgIds = listOf("org-jaya")))
@@ -88,7 +93,7 @@ class AppFlowShotTest {
             )
         }
 
-        val second = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
+        val second = graphs.track(AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver))
         setContent { PhoneFrame { App(second, motionOverride = MotionLevel.Off) } }
         waitForIdle()
         assertTrue(
@@ -107,7 +112,7 @@ class AppFlowShotTest {
 
     @Test
     fun learnTabOpensCourseLesson() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = AppGraph(fakePlatform())
+        val graph = graphs.track(AppGraph(fakePlatform()))
         runBlocking {
             graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM), dailyMinutes = 10))
         }
@@ -133,7 +138,7 @@ class AppFlowShotTest {
     /** 4 个 Tab（含书房）都能切换；在「我的」把界面语言切成中文后 Tab 文案整体变成中文。 */
     @Test
     fun allTabsAndLanguageSwitch() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = AppGraph(fakePlatform())
+        val graph = graphs.track(AppGraph(fakePlatform()))
         runBlocking {
             graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM), dailyMinutes = 10))
         }
@@ -175,7 +180,7 @@ class AppFlowShotTest {
     fun newAccountWithoutGoalStartsFirstRun() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         EchineseDb.Schema.create(driver)
-        val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
+        val graph = graphs.track(AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver))
         runBlocking {
             graph.onboarding.complete()
             graph.repos.account.signIn(Session("u-new", displayName = "Akun Baru"))
@@ -193,7 +198,7 @@ class AppFlowShotTest {
     fun signOutReturnsToWelcome() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         EchineseDb.Schema.create(driver)
-        val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver)
+        val graph = graphs.track(AppGraph(fakePlatform(), mode = DataSourceMode.Demo, driver = driver))
         runBlocking {
             graph.onboarding.complete()
             graph.repos.account.signIn(Session("u-demo", displayName = "Rina"))

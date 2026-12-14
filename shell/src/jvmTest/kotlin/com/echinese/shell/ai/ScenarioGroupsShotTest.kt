@@ -21,11 +21,13 @@ import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.App
 import com.echinese.shell.AppGraph
 import com.echinese.shell.DataSourceMode
+import com.echinese.shell.GraphScope
 import com.echinese.shell.Plugins
 import com.echinese.shell.SHOT_WAIT_TIMEOUT_MILLIS
 import com.echinese.shell.seedDemoStudyHistory
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
+import kotlin.test.AfterTest
 import kotlin.test.Test
 
 /**
@@ -35,6 +37,10 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class ScenarioGroupsShotTest {
     private val strings = Strings(Langs.ID, Plugins.strings)
+    private val graphs = GraphScope()
+
+    @AfterTest
+    fun closeGraphs() = graphs.closeAll()
 
     @Test
     fun scenarioGroups() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
@@ -57,7 +63,7 @@ class ScenarioGroupsShotTest {
         EchineseDb.Schema.create(driver)
         val platform = fakePlatform()
         runBlocking { seedDemoStudyHistory(driver, platform) }
-        val graph = AppGraph(platform, mode = DataSourceMode.Demo, driver = driver)
+        val graph = graphs.track(AppGraph(platform, mode = DataSourceMode.Demo, driver = driver))
         runBlocking {
             graph.onboarding.complete()
             graph.repos.account.signIn(Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")))

@@ -29,37 +29,38 @@ import kotlin.test.assertEquals
 class SkinSunsetShotTest {
 
     @Test
-    fun skinSunset() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = AppGraph(fakePlatform())
-        graph.nav.switchTab(TAB_ME)
-        setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
-        waitForIdle()
+    fun skinSunset() = withGraph(AppGraph(fakePlatform())) { graph ->
+        runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+            graph.nav.switchTab(TAB_ME)
+            setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
+            waitForIdle()
 
-        // 配置先缓存后远端：等 MockConfigApi 的 sunset 定义到达再用设置页。
-        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
-            graph.repos.config.config.value.skins.contains(MockConfigApi.MOCK_SUNSET_SKIN_ID)
+            // 配置先缓存后远端：等 MockConfigApi 的 sunset 定义到达再用设置页。
+            waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
+                graph.repos.config.config.value.skins.contains(MockConfigApi.MOCK_SUNSET_SKIN_ID)
+            }
+            // 产品设计 v1 把主题入口挪进了设置页：先从我的页进设置，再滚动到「Tema」。
+            waitForText(FOOTPRINT_TITLE)
+            onNode(hasScrollAction()).performScrollToNode(hasText(SETTINGS_ROW))
+            waitForText(SETTINGS_ROW)
+            onAllNodesWithText(SETTINGS_ROW)[0].performClick()
+            waitForText(THEME_ROW)
+            onNode(hasScrollAction()).performScrollToNode(hasText(THEME_ROW))
+            waitForText(THEME_ROW)
+            onAllNodesWithText(THEME_ROW)[0].performClick()
+
+            // 服务端皮肤用 SkinSpec.name 显示，而不是内置的 profile.skin.<id> 文案键。
+            waitForText(MockConfigApi.MOCK_SUNSET_SKIN.name)
+            onAllNodesWithText(MockConfigApi.MOCK_SUNSET_SKIN.name)[0].performClick()
+            waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { graph.repos.settings.settings.value.skinId == MockConfigApi.MOCK_SUNSET_SKIN_ID }
+            waitForIdle()
+
+            // 桌面测试里指针停在选项上会留下 hover 底色，截图前先移开。
+            onRoot().performMouseInput { moveTo(Offset(4f, 4f)) }
+            waitForIdle()
+            assertEquals(MockConfigApi.MOCK_SUNSET_SKIN_ID, graph.repos.settings.settings.value.skinId)
+            onRoot().captureRoboImage("build/outputs/roborazzi/skin_sunset.png")
         }
-        // 产品设计 v1 把主题入口挪进了设置页：先从我的页进设置，再滚动到「Tema」。
-        waitForText(FOOTPRINT_TITLE)
-        onNode(hasScrollAction()).performScrollToNode(hasText(SETTINGS_ROW))
-        waitForText(SETTINGS_ROW)
-        onAllNodesWithText(SETTINGS_ROW)[0].performClick()
-        waitForText(THEME_ROW)
-        onNode(hasScrollAction()).performScrollToNode(hasText(THEME_ROW))
-        waitForText(THEME_ROW)
-        onAllNodesWithText(THEME_ROW)[0].performClick()
-
-        // 服务端皮肤用 SkinSpec.name 显示，而不是内置的 profile.skin.<id> 文案键。
-        waitForText(MockConfigApi.MOCK_SUNSET_SKIN.name)
-        onAllNodesWithText(MockConfigApi.MOCK_SUNSET_SKIN.name)[0].performClick()
-        waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { graph.repos.settings.settings.value.skinId == MockConfigApi.MOCK_SUNSET_SKIN_ID }
-        waitForIdle()
-
-        // 桌面测试里指针停在选项上会留下 hover 底色，截图前先移开。
-        onRoot().performMouseInput { moveTo(Offset(4f, 4f)) }
-        waitForIdle()
-        assertEquals(MockConfigApi.MOCK_SUNSET_SKIN_ID, graph.repos.settings.settings.value.skinId)
-        onRoot().captureRoboImage("build/outputs/roborazzi/skin_sunset.png")
     }
 
     private fun ComposeUiTest.waitForText(text: String) {

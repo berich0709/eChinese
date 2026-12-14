@@ -17,21 +17,24 @@ class CrashUserWiringTest {
     @Test
     fun `会话变化时同步崩溃上报用户 id`() = runTest {
         val crash = RecordingCrash()
-        val graph = AppGraph(
-            fakePlatform().copy(crash = crash),
-            mode = DataSourceMode.Demo,
-            scope = backgroundScope,
-        )
-        runCurrent()
-        assertEquals(listOf<String?>(null), crash.userIds)
+        withGraph(
+            AppGraph(
+                fakePlatform().copy(crash = crash),
+                mode = DataSourceMode.Demo,
+                scope = backgroundScope,
+            )
+        ) { graph ->
+            runCurrent()
+            assertEquals(listOf<String?>(null), crash.userIds)
 
-        graph.repos.account.signIn(Session("u-100"))
-        runCurrent()
-        assertEquals(listOf(null, "u-100"), crash.userIds)
+            graph.repos.account.signIn(Session("u-100"))
+            runCurrent()
+            assertEquals(listOf(null, "u-100"), crash.userIds)
 
-        graph.repos.account.signOut()
-        runCurrent()
-        assertEquals(listOf(null, "u-100", null), crash.userIds)
+            graph.repos.account.signOut()
+            runCurrent()
+            assertEquals(listOf(null, "u-100", null), crash.userIds)
+        }
     }
 
     private class RecordingCrash : CrashReporter {

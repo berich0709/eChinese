@@ -21,11 +21,13 @@ import com.echinese.core.model.study.Purpose
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.App
 import com.echinese.shell.AppGraph
+import com.echinese.shell.GraphScope
 import com.echinese.shell.Plugins
 import com.echinese.shell.SHOT_WAIT_TIMEOUT_MILLIS
 import com.echinese.shell.tabOrderFor
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -44,6 +46,10 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class TabsShotTest {
     private val strings = Strings(Langs.ID, Plugins.strings)
+    private val graphs = GraphScope()
+
+    @AfterTest
+    fun closeGraphs() = graphs.closeAll()
 
     @Test
     fun tabBarNew() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
@@ -113,7 +119,7 @@ class TabsShotTest {
 
     /** 演示内容只有 HSK 3：先把目标设好，首页才有分数、今天与知识库，不走首次使用引导。 */
     private fun graphWithGoal(): AppGraph {
-        val graph = AppGraph(fakePlatform())
+        val graph = graphs.track(AppGraph(fakePlatform()))
         runBlocking { graph.repos.study.setGoal(Goal(level = DEMO_LEVEL, purposes = listOf(Purpose.EXAM), dailyMinutes = 10)) }
         return graph
     }

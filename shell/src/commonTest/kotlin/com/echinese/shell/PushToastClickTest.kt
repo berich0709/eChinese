@@ -14,8 +14,7 @@ import kotlin.test.assertNull
 class PushToastClickTest {
 
     @Test
-    fun `route 能解析时提示条可点并跳转`() {
-        val graph = AppGraph(fakePlatform())
+    fun `route 能解析时提示条可点并跳转`() = withGraph(AppGraph(fakePlatform())) { graph ->
         val toast = PushToast(id = 1, title = "Waktunya review", route = "echinese://lesson/hsk2/u1/l1")
 
         val onClick = pushToastOnClick(graph, toast)
@@ -26,8 +25,7 @@ class PushToastClickTest {
     }
 
     @Test
-    fun `route 为空时提示条不可点`() {
-        val graph = AppGraph(fakePlatform())
+    fun `route 为空时提示条不可点`() = withGraph(AppGraph(fakePlatform())) { graph ->
 
         assertNull(pushToastOnClick(graph, PushToast(id = 1, title = "Waktunya review")))
         assertNull(pushToastOnClick(graph, PushToast(id = 2, title = "Waktunya review", route = "")))
@@ -36,8 +34,7 @@ class PushToastClickTest {
     }
 
     @Test
-    fun `route 解析失败时提示条不可点`() {
-        val graph = AppGraph(fakePlatform())
+    fun `route 解析失败时提示条不可点`() = withGraph(AppGraph(fakePlatform())) { graph ->
 
         // 未知 scheme / 未知路径 / 段数不对（内置 handler 都解析不了）。
         assertNull(pushToastOnClick(graph, PushToast(id = 1, title = "Info kelas", route = "https://example.com/lesson/hsk2/u1/l1")))

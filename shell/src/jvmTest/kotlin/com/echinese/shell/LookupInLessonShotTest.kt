@@ -27,25 +27,26 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class LookupInLessonShotTest {
     @Test
-    fun tapCharOpensLookup() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-        val graph = AppGraph(fakePlatform())
-        val full = sampleLesson
-        val stem = EJson.decodeFromString(StemBlock.serializer(), javaClass.classLoader.getResource("stems/hanzi_text.json")?.readText()
-            ?: """{"type":"hanzi_text","data":{"chars":[{"c":"喝","pinyin":"hē"},{"c":"茶","pinyin":"chá"}]}}""")
-        val step = full.steps.first { it.id == "st-choice-1" }.copy(stem = listOf(stem))
-        val lesson = Lesson("ls-lookup", steps = listOf(step))
-        setContent {
-            PhoneFrame {
-                ETheme(strings = Strings("id", Plugins.strings)) {
-                    val scope = rememberCoroutineScope()
-                    val session = remember { LessonSession(lesson, graph.catalog, graph.scoring, graph.repos.events, graph.platform.clock, scope) }
-                    val host = remember { LessonHost(session, graph.catalog, sampleDictionary, "id", MotionLevel.Off, graph.platform.audio, graph.platform.recorder, "all") }
-                    LessonScreen(session, graph.catalog, host, onClose = {}, onFinished = {})
+    fun tapCharOpensLookup() = withGraph(AppGraph(fakePlatform())) { graph ->
+        runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+            val full = sampleLesson
+            val stem = EJson.decodeFromString(StemBlock.serializer(), javaClass.classLoader.getResource("stems/hanzi_text.json")?.readText()
+                ?: """{"type":"hanzi_text","data":{"chars":[{"c":"喝","pinyin":"hē"},{"c":"茶","pinyin":"chá"}]}}""")
+            val step = full.steps.first { it.id == "st-choice-1" }.copy(stem = listOf(stem))
+            val lesson = Lesson("ls-lookup", steps = listOf(step))
+            setContent {
+                PhoneFrame {
+                    ETheme(strings = Strings("id", Plugins.strings)) {
+                        val scope = rememberCoroutineScope()
+                        val session = remember { LessonSession(lesson, graph.catalog, graph.scoring, graph.repos.events, graph.platform.clock, scope) }
+                        val host = remember { LessonHost(session, graph.catalog, sampleDictionary, "id", MotionLevel.Off, graph.platform.audio, graph.platform.recorder, "all") }
+                        LessonScreen(session, graph.catalog, host, onClose = {}, onFinished = {})
+                    }
                 }
             }
+            onAllNodesWithText("茶")[0].performClick()
+            waitForIdle()
+            onRoot().captureRoboImage("build/outputs/roborazzi/lookup_in_lesson.png")
         }
-        onAllNodesWithText("茶")[0].performClick()
-        waitForIdle()
-        onRoot().captureRoboImage("build/outputs/roborazzi/lookup_in_lesson.png")
     }
 }

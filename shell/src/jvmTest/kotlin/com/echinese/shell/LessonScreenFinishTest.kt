@@ -31,56 +31,57 @@ class LessonScreenFinishTest {
 
     @Test
     fun `P2 课时完成回调不在组合期直接调用`() =
-        runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-            val graph = AppGraph(fakePlatform())
-            val lesson = Lesson("ls-finished", steps = listOf(Step(id = "st-1", type = "not_registered_type")))
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-            val session = LessonSession(
-                lesson,
-                graph.catalog,
-                graph.scoring,
-                graph.repos.events,
-                graph.platform.clock,
-                scope,
-            )
-            session.next()
-            assertTrue(session.state.value.finished, "测试夹具：会话已经走到结束态")
-            val host = LessonHost(
-                session,
-                graph.catalog,
-                graph.repos.lookup,
-                "id",
-                MotionLevel.Off,
-                graph.platform.audio,
-                graph.platform.recorder,
-                "off",
-            )
+        withGraph(AppGraph(fakePlatform())) { graph ->
+            runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+                val lesson = Lesson("ls-finished", steps = listOf(Step(id = "st-1", type = "not_registered_type")))
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+                val session = LessonSession(
+                    lesson,
+                    graph.catalog,
+                    graph.scoring,
+                    graph.repos.events,
+                    graph.platform.clock,
+                    scope,
+                )
+                session.next()
+                assertTrue(session.state.value.finished, "测试夹具：会话已经走到结束态")
+                val host = LessonHost(
+                    session,
+                    graph.catalog,
+                    graph.repos.lookup,
+                    "id",
+                    MotionLevel.Off,
+                    graph.platform.audio,
+                    graph.platform.recorder,
+                    "off",
+                )
 
-            var calls = 0
-            var composedSibling = false
-            var composedWhenCallback: Boolean? = null
-            setContent {
-                PhoneFrame {
-                    ETheme(strings = Strings("id", Plugins.strings), motion = MotionLevel.Off) {
-                        LessonScreen(
-                            session,
-                            graph.catalog,
-                            host,
-                            onClose = {},
-                            onFinished = {
-                                calls += 1
-                                composedWhenCallback = composedSibling
-                            },
-                        )
-                        // 同一帧里排在 LessonScreen 后面的组合：组合期直接回调时这里还没执行。
-                        composedSibling = true
+                var calls = 0
+                var composedSibling = false
+                var composedWhenCallback: Boolean? = null
+                setContent {
+                    PhoneFrame {
+                        ETheme(strings = Strings("id", Plugins.strings), motion = MotionLevel.Off) {
+                            LessonScreen(
+                                session,
+                                graph.catalog,
+                                host,
+                                onClose = {},
+                                onFinished = {
+                                    calls += 1
+                                    composedWhenCallback = composedSibling
+                                },
+                            )
+                            // 同一帧里排在 LessonScreen 后面的组合：组合期直接回调时这里还没执行。
+                            composedSibling = true
+                        }
                     }
                 }
-            }
-            waitForIdle()
+                waitForIdle()
 
-            assertEquals(1, calls, "完成回调只调用一次")
-            assertEquals(true, composedWhenCallback, "完成回调必须在组合完成之后调用")
-            scope.cancel()
+                assertEquals(1, calls, "完成回调只调用一次")
+                assertEquals(true, composedWhenCallback, "完成回调必须在组合完成之后调用")
+                scope.cancel()
+            }
         }
 }

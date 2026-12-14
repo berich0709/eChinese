@@ -23,22 +23,23 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class SingleChoiceShotTest {
     private fun run(name: String, stepId: String, act: (androidx.compose.ui.test.ComposeUiTest.() -> Unit)? = null) =
-        runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
-            val graph = AppGraph(fakePlatform())
-            val full = sampleLesson
-            val lesson = full.copy(steps = full.steps.filter { it.id == stepId })
-            setContent {
-                PhoneFrame {
-                    ETheme(strings = Strings("id", Plugins.strings)) {
-                        val scope = rememberCoroutineScope()
-                        val session = remember { LessonSession(lesson, graph.catalog, graph.scoring, graph.repos.events, graph.platform.clock, scope) }
-                        val host = remember { LessonHost(session, graph.catalog, sampleDictionary, "id", MotionLevel.Off, graph.platform.audio, graph.platform.recorder, "new_words") }
-                        LessonScreen(session, graph.catalog, host, onClose = {}, onFinished = {})
+        withGraph(AppGraph(fakePlatform())) { graph ->
+            runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+                val full = sampleLesson
+                val lesson = full.copy(steps = full.steps.filter { it.id == stepId })
+                setContent {
+                    PhoneFrame {
+                        ETheme(strings = Strings("id", Plugins.strings)) {
+                            val scope = rememberCoroutineScope()
+                            val session = remember { LessonSession(lesson, graph.catalog, graph.scoring, graph.repos.events, graph.platform.clock, scope) }
+                            val host = remember { LessonHost(session, graph.catalog, sampleDictionary, "id", MotionLevel.Off, graph.platform.audio, graph.platform.recorder, "new_words") }
+                            LessonScreen(session, graph.catalog, host, onClose = {}, onFinished = {})
+                        }
                     }
                 }
+                act?.invoke(this)
+                onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
             }
-            act?.invoke(this)
-            onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
         }
 
     @Test fun idle() = run("choice_idle", "st-choice-1")

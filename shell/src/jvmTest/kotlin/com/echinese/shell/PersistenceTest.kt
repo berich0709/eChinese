@@ -8,6 +8,7 @@ import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.model.course.PlayIds
 import com.echinese.core.platform.fake.fakePlatform
 import kotlinx.coroutines.runBlocking
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -15,12 +16,17 @@ import kotlin.test.assertTrue
 
 /** 「重启」= 用同一个数据库再建一个 AppGraph：设置、学习记录、内容缓存都还在。 */
 class PersistenceTest {
+    private val graphs = GraphScope()
+
+    @AfterTest
+    fun closeGraphs() = graphs.closeAll()
+
     @Test
     fun settingsAndStudyRecordsSurviveRestart() = runBlocking {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         EchineseDb.Schema.create(driver)
 
-        val first = AppGraph(fakePlatform(), driver = driver)
+        val first = graphs.track(AppGraph(fakePlatform(), driver = driver))
         first.repos.settings.update { it.copy(uiLang = "zh", skinId = "sky") }
         // 引擎事件 → AttemptRecorder → attempt 表（W-05 起学习记录是唯一落点）。
         first.repos.events.record(
@@ -35,7 +41,7 @@ class PersistenceTest {
             ),
         )
 
-        val second = AppGraph(fakePlatform(), driver = driver)
+        val second = graphs.track(AppGraph(fakePlatform(), driver = driver))
         assertEquals("zh", second.repos.settings.settings.value.uiLang)
         assertEquals("sky", second.repos.settings.settings.value.skinId)
         val attempt = assertNotNull(second.db?.attemptQueries?.all("guest")?.executeAsList()?.singleOrNull(), "作答已落库")
@@ -48,10 +54,10 @@ class PersistenceTest {
     fun lessonCachedAfterFirstOpen() = runBlocking {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         EchineseDb.Schema.create(driver)
-        val first = AppGraph(fakePlatform(), driver = driver)
+        val first = graphs.track(AppGraph(fakePlatform(), driver = driver))
         val playId = PlayIds.lesson("L-3-04")
         val lesson = assertNotNull(first.repos.play.lesson(playId))
-        val second = AppGraph(fakePlatform(), driver = driver)
+        val second = graphs.track(AppGraph(fakePlatform(), driver = driver))
         assertTrue(
             second.db!!.contentBlobQueries.byKind("v2_lesson").executeAsList().isNotEmpty(),
             "课时已写入内容缓存",

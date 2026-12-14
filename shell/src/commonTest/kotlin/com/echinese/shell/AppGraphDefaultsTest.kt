@@ -17,8 +17,7 @@ import kotlin.test.assertTrue
 class AppGraphDefaultsTest {
 
     @Test
-    fun `Mock 模式启动未登录`() {
-        val graph = AppGraph(fakePlatform())
+    fun `Mock 模式启动未登录`() = withGraph(AppGraph(fakePlatform())) { graph ->
 
         assertNull(graph.repos.account.session.value)
         assertEquals("hsk2", graph.repos.settings.settings.value.currentCourseId)
@@ -26,8 +25,7 @@ class AppGraphDefaultsTest {
     }
 
     @Test
-    fun `演示模式启动也未登录且内容全开`() {
-        val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Demo)
+    fun `演示模式启动也未登录且内容全开`() = withGraph(AppGraph(fakePlatform(), mode = DataSourceMode.Demo)) { graph ->
 
         assertNull(graph.repos.account.session.value)
         assertNull(graph.repos.demo, "Z-3：演示模式不再内置演示数据工具")
@@ -37,21 +35,21 @@ class AppGraphDefaultsTest {
     }
 
     @Test
-    fun `P0-2 Real 模式不发放 dev-all 权益也不注入演示目标`() {
-        val graph = AppGraph(fakePlatform(), mode = DataSourceMode.Real)
-
-        assertNull(graph.repos.account.session.value)
-        // Demo 分支注入的是 HSK 1 演示目标；Real 不执行该分支（账号仓库自身的默认目标不受影响）。
-        assertNotEquals("HSK 1", graph.repos.account.goal.value?.targetLevel, "Real 模式不注入演示考试目标")
-        assertTrue(graph.repos.entitlements.entitlements.value.isEmpty(), "Real 模式不发放演示权益")
-        assertEquals("hsk2", graph.repos.settings.settings.value.currentCourseId)
-    }
+    fun `P0-2 Real 模式不发放 dev-all 权益也不注入演示目标`() =
+        withGraph(AppGraph(fakePlatform(), mode = DataSourceMode.Real)) { graph ->
+            assertNull(graph.repos.account.session.value)
+            // Demo 分支注入的是 HSK 1 演示目标；Real 不执行该分支（账号仓库自身的默认目标不受影响）。
+            assertNotEquals("HSK 1", graph.repos.account.goal.value?.targetLevel, "Real 模式不注入演示考试目标")
+            assertTrue(graph.repos.entitlements.entitlements.value.isEmpty(), "Real 模式不发放演示权益")
+            assertEquals("hsk2", graph.repos.settings.settings.value.currentCourseId)
+        }
 
     @Test
     fun `新用户没有学习记录`() = runTest {
-        val graph = AppGraph(fakePlatform())
+        withGraph(AppGraph(fakePlatform())) { graph ->
 
-        assertNull(graph.repos.study.goal().value)
-        assertFalse(graph.repos.study.hasAttempts().first())
+            assertNull(graph.repos.study.goal().value)
+            assertFalse(graph.repos.study.hasAttempts().first())
+        }
     }
 }

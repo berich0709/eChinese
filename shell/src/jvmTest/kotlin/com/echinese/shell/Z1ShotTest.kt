@@ -25,6 +25,7 @@ import com.echinese.core.model.study.Purpose
 import com.echinese.core.platform.fake.fakePlatform
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
+import kotlin.test.AfterTest
 import kotlin.test.Test
 
 /**
@@ -40,6 +41,10 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class Z1ShotTest {
     private val strings = Strings(Langs.ID, Plugins.strings)
+    private val graphs = GraphScope()
+
+    @AfterTest
+    fun closeGraphs() = graphs.closeAll()
 
     @Test
     fun studyroomHome() = screenshot("studyroom_home") { graph ->
@@ -127,7 +132,7 @@ class Z1ShotTest {
         EchineseDb.Schema.create(driver)
         val platform = fakePlatform()
         runBlocking { seedDemoStudyHistory(driver, platform) }
-        val graph = AppGraph(platform, mode = DataSourceMode.Demo, driver = driver)
+        val graph = graphs.track(AppGraph(platform, mode = DataSourceMode.Demo, driver = driver))
         runBlocking {
             graph.onboarding.complete()
             graph.repos.account.signIn(Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")))

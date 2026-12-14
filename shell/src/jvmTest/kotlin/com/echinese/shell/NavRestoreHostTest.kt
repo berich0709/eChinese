@@ -15,6 +15,7 @@ import com.echinese.shell.nav.NavState
 import com.echinese.shell.nav.restoreFromJson
 import com.echinese.shell.nav.saveToJson
 import kotlinx.coroutines.runBlocking
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -25,6 +26,10 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class NavRestoreHostTest {
+    private val graphs = GraphScope()
+
+    @AfterTest
+    fun closeGraphs() = graphs.closeAll()
 
     @Test
     fun `P1-14 已登录恢复到学习 Tab 二级页重建后仍在二级页`() =
@@ -55,7 +60,7 @@ class NavRestoreHostTest {
 
     /** 已登录 + 有目标（不走首次引导）+ 不走欢迎页（Mock 模式 welcomeEnabled = false）。 */
     private fun signedInGraph(): AppGraph {
-        val graph = AppGraph(fakePlatform())
+        val graph = graphs.track(AppGraph(fakePlatform()))
         runBlocking {
             graph.repos.account.signIn(Session("u-restore", displayName = "Restore"))
             graph.repos.study.setGoal(Goal(level = 3, purposes = listOf(Purpose.EXAM), dailyMinutes = 10))
