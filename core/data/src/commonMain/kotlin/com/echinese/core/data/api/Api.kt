@@ -62,6 +62,8 @@ interface AuthApi {
     suspend fun requestPasswordReset(email: String): Unit = throw AuthException(AuthError.Unsupported)
     /** POST /v1/me/deletion-request：注销账号（需要当前密码）；成功后会话全部失效，返回计划删除时间（ISO 8601）。 */
     suspend fun deleteAccount(session: Session, currentPassword: String): String = throw AuthException(AuthError.Unsupported)
+    /** 释放底层网络客户端（sop/28 RB-1）；默认什么都不做，Http 实现关闭 HttpClient。 */
+    fun close() {}
 }
 
 /** 账号接口的错误类型；界面只认这里，文案在各模块 Strings。 */
@@ -145,6 +147,8 @@ interface LearnContentApi {
     suspend fun knowledge(packId: String, contentVersion: String): kotlinx.serialization.json.JsonObject?
     /** …/versions/{v}/media/{assetId} 的完整地址（图片 / 音频直接用这个 URL 加载）。 */
     fun mediaUrl(packId: String, contentVersion: String, assetId: String): String
+    /** 释放底层网络客户端（sop/28 RB-1）；默认什么都不做，Http 实现关闭 HttpClient。 */
+    fun close() {}
 }
 
 /**
@@ -161,6 +165,8 @@ interface LearnProgressApi {
     suspend fun sendEvents(events: List<com.echinese.core.model.learn.LearnEvent>): com.echinese.core.model.learn.LearnEventResult
     /** GET /v1/learning/progress?courseId=；课程不存在返回 null。 */
     suspend fun progress(courseId: String): List<com.echinese.core.model.learn.LearnLessonProgress>?
+    /** 释放底层网络客户端（sop/28 RB-1）；默认什么都不做，Http 实现关闭 HttpClient。 */
+    fun close() {}
 }
 
 interface LearnerApi {

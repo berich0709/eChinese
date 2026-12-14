@@ -21,6 +21,7 @@
 - ③ P1-14：shell App.kt:123–125 `LaunchedEffect(session?.userId) { if (session != null) graph.nav.switchTab(LEARN_TAB) }` 首次组合就触发，把恢复出来的导航清掉。改为只在会话从「无 / 游客」变为「已登录」的那一次跳转（记住上一次的 userId），首次组合不跳。补宿主测试：已登录 + 恢复到学习 Tab 的二级页 → 重建后仍在二级页；已登录 + 恢复到「我的」Tab → 不被切走。
 - ④ P2：视频 AndroidVideoSession.kt:61 的 200ms ticker 在暂停 / 切后台后停止，播放时才跑；interactions/speaking 的 RecordContent.kt:192–230 用 DisposableEffect 在离开组合时 stop 录音；HlsVideoDownloader.kt:59 的 catch (Exception) 先重新抛出 CancellationException；engine/lesson 的 LessonScreen.kt:95–97 不在组合期直接调用 onFinished（改 LaunchedEffect），LessonSession.kt:220 最后的 record("complete") 用会话级作用域（不随播放器 Composable 离开而取消）。
 - ⑤ 不改功能与界面；六项门禁 + 两个推送变体 assembleDebug。
+- ⑥（评审补充，第 1 轮阻塞的处理）推送：放开 androidApp/src/fcm/**、androidApp/src/jpush/**，createPushService 改为接收 Context + 当前 Activity 绑定。HttpClient 关闭：Claude 已在 core/data api/Api.kt 的 AuthApi / LearnContentApi / LearnProgressApi 加默认空实现的 `fun close() {}`；Http* 实现里 override 关闭 client，LearnCourseContent / LearnReporting 把 close 转发出去，AppGraph.close() 调用。课时完成写入：放开 engine/lesson 的 LessonSession.kt 与 LessonRuntime.kt，**不改作用域归属**，最后的 record("complete") 用 `scope.launch(start = CoroutineStart.ATOMIC) { withContext(NonCancellable) { … } }` 保证播放器离开组合也写完；补测试：启动完成写入后立刻取消作用域，记录仍写入。
 
 ## 允许修改的路径
 
@@ -28,6 +29,15 @@
 - 允许：`androidApp/src/test/kotlin/com/echinese/app/**`
 - 允许：`androidApp/src/main/**`
 - 允许：`androidApp/src/test/**`
+- 允许：`androidApp/src/fcm/**`
+- 允许：`androidApp/src/jpush/**`
+- 允许：`androidApp/src/testFcm/**`
+- 允许：`core/data/src/commonMain/kotlin/com/echinese/core/data/net/**`
+- 允许：`core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**`
+- 允许：`core/data/src/commonTest/**`
+- 允许：`core/data/src/jvmTest/**`
+- 允许：`engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt`
+- 允许：`engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonRuntime.kt`
 - 允许：`shell/src/commonMain/**`
 - 允许：`shell/src/commonTest/**`
 - 允许：`shell/src/jvmTest/**`
@@ -40,7 +50,7 @@
 
 ## 要求
 
-1. ①–⑤
+1. ①–⑥
 
 ## 验收标准
 
