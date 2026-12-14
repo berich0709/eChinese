@@ -3,6 +3,7 @@ package com.echinese.app.push
 import android.content.Context
 import androidx.activity.ComponentActivity
 import com.echinese.app.BuildConfig
+import com.echinese.app.platform.ActivityBinding
 import com.echinese.core.platform.api.PushService
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
@@ -54,12 +55,17 @@ class FcmPushService internal constructor(
     private val permission: NotificationPermission,
 ) : PushService {
 
-    constructor(context: Context) : this(context, FirebaseConfig.fromBuildConfig())
+    constructor(context: Context, activityBinding: ActivityBinding<ComponentActivity>) :
+        this(context, FirebaseConfig.fromBuildConfig(), activityBinding)
 
-    private constructor(context: Context, config: FirebaseConfig) : this(
+    private constructor(
+        context: Context,
+        config: FirebaseConfig,
+        activityBinding: ActivityBinding<ComponentActivity>,
+    ) : this(
         config = config,
-        gateway = fcmGateway(context, config),
-        permission = notificationPermission(context, config.enabled),
+        gateway = fcmGateway(context.applicationContext, config),
+        permission = notificationPermission(activityBinding, config.enabled),
     )
 
     /** 推送通道（sop/23）：登记设备时一起上报，后端按它选发送适配器。 */

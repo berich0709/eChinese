@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * - 倍速用 [PlaybackParameters]；音频焦点由 ExoPlayer 处理（USAGE_MEDIA + handleAudioFocus=true）；
  * - TTS 初始化与语种检查异步完成，初始化期间收到的 TTS 请求会排队等待；
  * - 初始化失败、没有中文语音、找不到文件、网络播放失败都回到 [AudioState.Failed]，不崩溃；
- * - Activity 销毁时必须调用 [release]（MainActivity.onDestroy）。
+ * - 进程内只有一个实例（P0-1，由 EchineseApp 创建）；[release] 只在进程结束 / 测试时调用。
  */
 class AndroidAudioPlayer(context: Context, private val media: MediaInfra) : AudioPlayer {
     private val appContext = context.applicationContext

@@ -73,6 +73,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -90,7 +91,7 @@ class AppGraph(
     val platform: PlatformServices,
     mode: DataSourceMode = DataSourceMode.Mock,
     /** 本地数据库驱动（Android 壳传 AndroidSqliteDriver）；为 null 时全部用内存 Mock（截图测试、预览）。 */
-    driver: SqlDriver? = null,
+    private val driver: SqlDriver? = null,
     /** 配置 / 文案接口（Y-01）：默认演示实现；测试可注入带新语言（th）的配置。 */
     configApi: ConfigApi = MockConfigApi(),
     /** 应用级作用域（后台同步、待出分回填）；单测注入 TestScope 让推送协程可控。 */
@@ -106,17 +107,26 @@ class AppGraph(
 ) {
     /** 应用级协程作用域（后台同步、待出分回填）。 */
     val appScope: CoroutineScope = scope
+    /** close() 是否已经执行过（重复调用无副作用）。 */
+    private var closed = false
+
+    /** P0-1 ②：取消 appScope、关闭 SqlDriver 与三个 HttpClient（auth / learn / progress）；重复调用无副作用。 */
+    fun close() {
+        if (closed) return
+        closed = true
+        appScope.cancel()
+        learnContent?.close()
+        learnReporting.close()
+        authApi.close()
+        driver?.close()
+    }
     /** 本地数据库（模块设计 6.1）。 */
     val db: EchineseDb? = driver?.let(::createDatabase)
     /** 首次启动是否显示欢迎 / 选语言页；Mock 模式（单测、截图、预览）直接进 Tab。 */
     val welcomeEnabled: Boolean = mode != DataSourceMode.Mock
 
-    /*
-     * 账号（先于学习记录创建）：会话决定本机学习数据的归属（LocalOwner）。
-     * 所有模式启动都未登录（2026-12-02 产品负责人）：演示包不再默认登录原型用户 Rina；
-     * 演示包只额外给一个 HSK 1 演示目标，登录态一律来自持久化会话或登录页。
-     * 有数据库时会话与目标写 kv 表；目标也按 owner 分开。
-     */
+    // 账号（先于学习记录创建）：会话决定本机学习数据的归属（LocalOwner）；所有模式启动都未登录，
+    // 有数据库时会话与目标写 kv 表，目标按 owner 分开。
     private val defaultAccount: MockAccountRepository = MockAccountRepository(platform.clock, null).apply {
         if (mode == DataSourceMode.Demo) {
             goal.value = LearningGoal(purpose = "exam", targetLevel = "HSK 1", examDateMs = DEMO_EXAM_MS)
@@ -260,10 +270,7 @@ class AppGraph(
         strings = uiStrings,
     )
 
-    /**
-     * 登录 / 推送 token 登记的远端接口：ApiConfig 配了 baseUrl 就用真实后端（sop/22），
-     * 否则整套走 Mock（演示包）；壳与页面只依赖 AuthApi，不接触 Ktor 类型。
-     */
+    /** 登录 / 推送 token 登记的远端接口：配了后端用真实实现（sop/22），否则 Mock；壳只依赖 AuthApi。 */
     val authApi: AuthApi = if (apiConfig.enabled) createAuthApi(apiConfig) else MockAuthApi()
 
     /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
@@ -282,11 +289,7 @@ class AppGraph(
     val nav = NavState()
     val links = LinkRouter(builtInLinkHandlers())
 
-    /*
-     * 推送（需求池 17 / sop/23）：有会话时把推送 token 登记到服务端（带通道 provider：fcm / jpush），
-     * 前台收到的数据消息转成应用内 Toast。token 轮换由 onNewToken / onRegister（PushService.tokenChanges）
-     * 触发；同一 token 只登记一次。
-     */
+    // 推送（需求池 17 / sop/23）：有会话时登记 token（带 provider），前台数据消息转 Toast；同一 token 只登记一次。
     private val registeredPushTokens = mutableSetOf<String>()
     private var pushToastSeq = 0L
     private val _pushToast = MutableStateFlow<PushToast?>(null)
@@ -369,12 +372,8 @@ class AppGraph(
     private fun localOwner(): String = LocalOwner.of(accountRepository.session.value)
 
     /**
-     * 会话可能变了：让按 owner 读写的研究仓库重新读当前 owner 的目标 / 收藏 / 环节记录 / 作答派生流。
-     *
-     * 不做「owner 没变就跳过」的去重：同一次登录可能同时从 [PersistentAccountRepository.signIn]
-     * 和它的 delegate 会话流两个协程更新会话；去重会让先到的回调把通知吃掉、后到的回调直接返回，
-     * 调用方 `signIn` 返回时缓存还没刷新（AU-4 整机截图测试曾因此偶发读到空目标）。
-     * 重复通知只多一次内存重读，代价远小于漏刷新。
+     * 会话可能变了：让按 owner 读写的仓库重新读当前 owner 的目标 / 收藏 / 记录 / 作答派生流。
+     * 不做「owner 没变就跳过」的去重（登录时回调与 delegate 会话流会各通知一次，去重可能吃掉刷新，AU-4 曾踩到）。
      */
     private fun onOwnerMayHaveChanged() {
         if (!ownerWiringReady) return

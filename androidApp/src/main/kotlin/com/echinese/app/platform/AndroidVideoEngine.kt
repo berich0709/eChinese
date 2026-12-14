@@ -21,7 +21,8 @@ import kotlinx.coroutines.launch
  * Android 视频引擎（MD-2 ①）：创建 / 释放基于 ExoPlayer 的 session，提供 media3-ui-compose 的画面，
  * 并负责「同一时间只有一个 session 在播」与开头几秒的预取。
  *
- * [pauseAll] / [release] 不是 [VideoEngine] 契约的一部分，由 Android 壳在 onStop / onDestroy 调用。
+ * [pauseAll] / [release] 不是 [VideoEngine] 契约的一部分：MainActivity.onStop 调 [pauseAll]；
+ * 引擎是进程级单例，[release] 只在进程结束 / 测试时调用，Activity 重建不释放。
  */
 class AndroidVideoEngine(context: Context, private val media: MediaInfra) : VideoEngine {
     private val appContext = context.applicationContext
@@ -62,7 +63,7 @@ class AndroidVideoEngine(context: Context, private val media: MediaInfra) : Vide
         copy.forEach { it.pauseIfNeeded() }
     }
 
-    /** Activity onDestroy：释放所有 session 与预取协程。 */
+    /** 进程结束 / 测试：释放所有 session 与预取协程。 */
     fun release() {
         if (released) return
         released = true

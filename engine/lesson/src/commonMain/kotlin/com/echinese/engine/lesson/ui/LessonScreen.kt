@@ -93,7 +93,9 @@ fun LessonScreen(
 ) {
     val state by session.state.collectAsState()
     if (state.finished) {
-        onFinished(state)
+        // P2：完成回调延后到组合生效之后（LaunchedEffect），不在组合期直接调用，
+        // 避免导航 / 上报在组合过程中触发状态变更。
+        LaunchedEffect(Unit) { onFinished(state) }
         return
     }
     // 判分反馈：每次进入「已检查」播放一次（答对 / 连对 / 答错，考试模式没有对错反馈）。

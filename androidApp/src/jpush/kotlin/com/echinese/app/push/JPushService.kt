@@ -3,6 +3,7 @@ package com.echinese.app.push
 import android.content.Context
 import androidx.activity.ComponentActivity
 import cn.jpush.android.api.JPushInterface
+import com.echinese.app.platform.ActivityBinding
 import com.echinese.core.platform.api.PushService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -26,13 +27,18 @@ class JPushService internal constructor(
     private val registrationId: () -> String?,
 ) : PushService {
 
-    constructor(activity: ComponentActivity) : this(activity, JPushConfig.fromBuildConfig())
+    constructor(context: Context, activityBinding: ActivityBinding<ComponentActivity>) :
+        this(context, JPushConfig.fromBuildConfig(), activityBinding)
 
-    private constructor(activity: ComponentActivity, config: JPushConfig) : this(
-        context = activity,
+    private constructor(
+        context: Context,
+        config: JPushConfig,
+        activityBinding: ActivityBinding<ComponentActivity>,
+    ) : this(
+        context = context.applicationContext,
         config = config,
-        permission = notificationPermission(activity, config.enabled),
-        registrationId = { JPushInterface.getRegistrationID(activity) },
+        permission = notificationPermission(activityBinding, config.enabled),
+        registrationId = { JPushInterface.getRegistrationID(context.applicationContext) },
     )
 
     init {

@@ -80,6 +80,9 @@ class LearnCourseContent(
     /** 课程文档按 packId@contentVersion 单飞：没有缓存时同一门课只下载 / 转换一次。 */
     private val documentLocks = mutableMapOf<String, Mutex>()
 
+    /** P0-1 ②：关闭远端 HTTP 客户端（AppGraph.close 调用）。 */
+    fun close() { remote.close() }
+
     // ── 后端没有、委托给本地数据的部分 ──
 
     override suspend fun levels(): List<SyllabusLevel> = fallback.levels()

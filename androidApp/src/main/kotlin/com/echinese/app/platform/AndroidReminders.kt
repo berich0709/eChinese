@@ -1,13 +1,13 @@
 package com.echinese.app.platform
 
 import android.Manifest
-import android.app.Activity
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.ComponentActivity
 import com.echinese.core.platform.api.ReminderScheduler
 
 /**
@@ -22,11 +22,11 @@ import com.echinese.core.platform.api.ReminderScheduler
  * - 开机后由 [ReminderReceiver] 读 SharedPreferences 重排；
  * - [updateUiLang] 把当前界面语言镜像下来，通知文案按它取 strings（Receiver 里读得到）。
  *
- * 构造时传入 Activity 才能请求运行时权限；Receiver 里的重排不经过这个实例。
+ * 进程内只有一个实例（P0-1）；请求运行时权限时从 [ActivityBinding] 取当前 Activity。
  */
 class AndroidReminders(
     context: Context,
-    private val activity: Activity? = null,
+    private val activityBinding: ActivityBinding<ComponentActivity>? = null,
 ) : ReminderScheduler {
     private val appContext = context.applicationContext
 
@@ -69,7 +69,7 @@ class AndroidReminders(
 
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val current = activity ?: return
+        val current = activityBinding?.current ?: return
         val granted = appContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         if (granted) return

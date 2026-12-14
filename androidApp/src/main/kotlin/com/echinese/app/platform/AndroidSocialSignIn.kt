@@ -1,6 +1,6 @@
 package com.echinese.app.platform
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
@@ -25,7 +25,7 @@ import kotlinx.coroutines.CancellationException
  * [NoCredentialException] 返回 null，按钮的显隐只取决于 client id。
  */
 class AndroidSocialSignIn(
-    private val activity: Activity,
+    private val activityBinding: ActivityBinding<ComponentActivity>,
     private val crash: CrashReporter,
     private val clientId: String = BuildConfig.GOOGLE_WEB_CLIENT_ID,
 ) : SocialSignIn {
@@ -34,6 +34,8 @@ class AndroidSocialSignIn(
 
     override suspend fun signIn(provider: String): SocialCredential? {
         if (provider != PROVIDER || clientId.isBlank()) return null
+        // 当前没有前台 Activity（后台 / 重建间隙）时拿不到 Credential Manager 的界面，按取消处理。
+        val activity = activityBinding.current ?: return null
         return try {
             val request = GetCredentialRequest.Builder()
                 .addCredentialOption(

@@ -1,6 +1,7 @@
 package com.echinese.app.platform
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.media.MediaRecorder
 import android.os.Build
@@ -25,17 +26,35 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  *   必须在主线程调用（界面里通过 rememberCoroutineScope 调用）；
  * - 没有录音权限时 [start] 返回 false，不抛异常。
  *
- * Activity 销毁时必须调用 [release]（MainActivity.onDestroy）。
+ * 进程内只有一个实例（P0-1）；权限 launcher 在 [ActivityBinding.onBind] 里按当前 Activity 注册，
+ * Activity 解绑时自动 [release]。
  */
-class AndroidRecorder(private val activity: ComponentActivity) : Recorder {
+class AndroidRecorder(
+    context: Context,
+    private val binding: ActivityBinding<ComponentActivity>,
+) : Recorder {
+    private val appContext = context.applicationContext
     private var pendingPermission: CancellableContinuation<Boolean>? = null
+    private var permissionLauncher: ActivityResultLauncher<String>? = null
+    private var launcherActivity: ComponentActivity? = null
 
-    private val permissionLauncher: ActivityResultLauncher<String> =
-        activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            val pending = pendingPermission
-            pendingPermission = null
-            pending?.resume(granted)
+    init {
+        binding.onBind { activity ->
+            launcherActivity = activity
+            permissionLauncher = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                val pending = pendingPermission
+                pendingPermission = null
+                pending?.resume(granted)
+            }
         }
+        binding.onUnbind { activity ->
+            if (launcherActivity === activity) {
+                launcherActivity = null
+                permissionLauncher = null
+                release()
+            }
+        }
+    }
 
     private var recorder: MediaRecorder? = null
     private var outputFile: File? = null
@@ -49,10 +68,11 @@ class AndroidRecorder(private val activity: ComponentActivity) : Recorder {
     }
 
     override suspend fun hasPermission(): Boolean =
-        activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     override suspend fun requestPermission(): Boolean {
         if (hasPermission()) return true
+        val launcher = permissionLauncher ?: return false
         return suspendCancellableCoroutine { continuation ->
             // 同时只保留一个等待者：新的请求让旧的直接失败，避免弹窗回调丢失。
             pendingPermission?.resume(false)
@@ -60,14 +80,14 @@ class AndroidRecorder(private val activity: ComponentActivity) : Recorder {
             continuation.invokeOnCancellation {
                 if (pendingPermission === continuation) pendingPermission = null
             }
-            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            launcher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
 
     override suspend fun start(): Boolean {
         if (!hasPermission()) return false
         if (recorder != null) return false
-        val dir = File(activity.cacheDir, RECORDINGS_DIR)
+        val dir = File(appContext.cacheDir, RECORDINGS_DIR)
         if (!dir.isDirectory && !dir.mkdirs()) return false
         val file = File(dir, "${System.currentTimeMillis()}$RECORDING_SUFFIX")
         val created = createRecorder()
@@ -137,7 +157,7 @@ class AndroidRecorder(private val activity: ComponentActivity) : Recorder {
 
     private fun createRecorder(): MediaRecorder =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            MediaRecorder(activity)
+            MediaRecorder(appContext)
         } else {
             @Suppress("DEPRECATION")
             MediaRecorder()

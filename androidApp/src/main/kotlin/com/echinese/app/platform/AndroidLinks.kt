@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.ComponentActivity
 import com.echinese.core.platform.api.Links
 
 /**
@@ -13,14 +14,20 @@ import com.echinese.core.platform.api.Links
  *
  * 用 Application Context 时补 NEW_TASK；用户取消、没有应用都不崩溃。
  */
-class AndroidLinks(private val context: Context) : Links {
+class AndroidLinks(
+    context: Context,
+    private val activityBinding: ActivityBinding<ComponentActivity>,
+) : Links {
+    private val appContext = context.applicationContext
+
     override fun open(url: String): Boolean {
         val target = url.trim()
         if (target.isEmpty()) return false
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(target))
-        if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val host: Context = activityBinding.current ?: appContext
+        if (host !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
-            context.startActivity(intent)
+            host.startActivity(intent)
             true
         } catch (e: ActivityNotFoundException) {
             false

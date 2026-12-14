@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import com.echinese.core.designsystem.slot.LocalBackInterceptors
 import com.echinese.core.designsystem.slot.LocalVideoPositions
 import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.Skins
+import com.echinese.core.model.account.Session
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
@@ -119,9 +121,14 @@ fun App(
     // 视频全屏层挂在应用根部（MD-2 ③），与播放器同一窗口，系统栏 / 返回键才受控。
     val videoFullscreenHost = remember { ShellVideoFullscreenHost() }
 
-    // 登录成功后回到学习 Tab；目标页由 onboardingGate 决定是否自动压栈（快速测试卷由目标页自己打开）。
-    LaunchedEffect(session?.userId) {
-        if (session != null) graph.nav.switchTab(NavState.LEARN_TAB)
+    // P1-14：登录成功后回到学习 Tab 只在会话从「无 / 游客」变成「已登录」时发生一次。
+    // 首次组合（进程恢复出来的已登录会话、Activity 重建）不跳，避免把恢复出来的二级页 / 其他 Tab 清掉。
+    val signedIn = isSignedIn(session)
+    val previousSignedIn = remember { mutableStateOf(signedIn) }
+    LaunchedEffect(session?.userId, signedIn) {
+        val wasSignedIn = previousSignedIn.value
+        previousSignedIn.value = signedIn
+        if (shouldJumpToLearnTab(wasSignedIn, signedIn)) graph.nav.switchTab(NavState.LEARN_TAB)
     }
     // 推送（需求池 17）：进入首页且有会话时请求一次通知权限（Android 13+）；
     // FcmPushService 记住已经问过，用户拒绝后不再弹框。
@@ -219,6 +226,16 @@ internal fun showWelcomeGate(
     hasWelcomeScreen: Boolean,
     onboardingDone: Boolean,
 ): Boolean = welcomeEnabled && hasWelcomeScreen && !onboardingDone
+
+/** P1-14：已登录 = 有会话且不是游客。游客的本地会话不算已登录。 */
+internal fun isSignedIn(session: Session?): Boolean = session != null && !session.guest
+
+/**
+ * P1-14：只有会话从「无 / 游客」变成「已登录」的那一次才切到学习 Tab。
+ * 首次组合（[wasSignedIn] 由初始会话状态决定）与已登录账号之间切换都不跳。
+ */
+internal fun shouldJumpToLearnTab(wasSignedIn: Boolean, nowSignedIn: Boolean): Boolean =
+    !wasSignedIn && nowSignedIn
 
 /**
  * 前台推送 Toast 的点击动作（Z-13）：route 能解析成导航目标时返回跳转动作（Toast 据此可点），

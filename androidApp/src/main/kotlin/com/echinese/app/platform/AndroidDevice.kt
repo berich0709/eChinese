@@ -26,7 +26,7 @@ import java.util.Locale
  * - [appVersionCode]：`PackageInfo` 的版本号（API 28+ 用 longVersionCode）；
  * - [languageTag]：系统语言主标签（Q-09），只支持 zh / id / en，其余用印尼语。
  *
- * Activity 销毁时调用 [close] 取消网络回调。
+ * 进程内只有一个实例（P0-1，由 EchineseApp 创建）；[close] 在进程结束 / 测试时取消网络回调。
  */
 class AndroidDevice(context: Context) : DeviceProfile {
     private val appContext = context.applicationContext
@@ -82,7 +82,7 @@ class AndroidDevice(context: Context) : DeviceProfile {
         }
     }
 
-    /** Activity 销毁时取消网络回调；重复调用无副作用。 */
+    /** 取消网络回调（进程结束 / 测试）；重复调用无副作用。 */
     fun close() {
         if (closed) return
         closed = true

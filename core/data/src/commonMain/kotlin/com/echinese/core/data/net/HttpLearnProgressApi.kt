@@ -71,6 +71,11 @@ class HttpLearnProgressApi(
         perf: PerfLog = NoopPerfLog,
     ) : this(config, session, apiClient(config, engine), perf)
 
+    /** P0-1 ②：关闭底层 HttpClient（AppGraph.close 调用）。 */
+    override fun close() {
+        client.close()
+    }
+
     override suspend fun sendEvents(events: List<LearnEvent>): LearnEventResult {
         if (events.isEmpty()) return LearnEventResult()
         require(events.size <= LEARN_EVENT_BATCH_LIMIT) {

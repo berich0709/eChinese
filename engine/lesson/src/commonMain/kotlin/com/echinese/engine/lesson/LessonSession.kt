@@ -17,10 +17,14 @@ import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepResolver
 import com.echinese.engine.step.api.encodeResponse
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
 /** 课时播放器的界面状态（不可变，单向数据流）。 */
@@ -207,7 +211,7 @@ class LessonSession(
         pendingTicket = null
         _state.value = if (i >= steps.size) {
             s.copy(finished = true, phase = StepPhase.Checked, finishedAtMs = clock.nowMs()).also {
-                record("complete", s.step, null, null, mapOf("stars" to it.stars.toString(), "xp" to it.xp.toString()))
+                recordComplete(s.step, mapOf("stars" to it.stars.toString(), "xp" to it.xp.toString()))
             }
         } else {
             stateAt(i, s)
@@ -217,12 +221,36 @@ class LessonSession(
     /** 错题再练：用本课答错的步骤组成一节新课。 */
     fun retryLesson(): Lesson = lesson.copy(id = lesson.id + "#retry", steps = steps.filter { it.id in _state.value.wrongStepIds })
 
-    private fun record(kind: String, step: Step, response: kotlinx.serialization.json.JsonObject?, result: ScoreResult?, extra: Map<String, String> = emptyMap()) {
+    private fun record(kind: String, step: Step, response: JsonObject?, result: ScoreResult?, extra: Map<String, String> = emptyMap()) {
         if (mode == StepMode.Preview) return
+        scope.launch { learning.record(eventFor(kind, step, response, result, extra)) }
+    }
+
+    /**
+     * P2 ④：完成写入用 ATOMIC 启动并切到 NonCancellable：播放器 Composable 离开组合时
+     * rememberCoroutineScope 会被取消，但已经启动 / 排队的 complete 事件仍要写完。
+     * 作用域归属不变（仍用会话传入的 [scope]）。
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun recordComplete(step: Step, extra: Map<String, String>) {
+        if (mode == StepMode.Preview) return
+        val event = eventFor("complete", step, null, null, extra)
+        scope.launch(start = CoroutineStart.ATOMIC) {
+            withContext(NonCancellable) { learning.record(event) }
+        }
+    }
+
+    private fun eventFor(
+        kind: String,
+        step: Step,
+        response: JsonObject?,
+        result: ScoreResult?,
+        extra: Map<String, String>,
+    ): LearningEvent {
         val now = clock.nowMs()
         // 契约 repos：环节与题目来源随事件带上，作答桥接据此写 Attempt.context.sectionKind / tag。
-        val extra = extra + listOfNotNull(step.section?.let { "section" to it }, step.tag?.let { "tag" to it })
-        val event = LearningEvent(
+        val allExtra = extra + listOfNotNull(step.section?.let { "section" to it }, step.tag?.let { "tag" to it })
+        return LearningEvent(
             id = "${lesson.id}:${step.id}:$kind:$now",
             atMs = now,
             kind = kind,
@@ -234,9 +262,8 @@ class LessonSession(
             result = result,
             durationMs = now - stepStartedMs,
             knowledge = step.knowledge,
-            extra = if (extra.isEmpty()) null else kotlinx.serialization.json.JsonObject(extra.mapValues { kotlinx.serialization.json.JsonPrimitive(it.value) }),
+            extra = if (allExtra.isEmpty()) null else JsonObject(allExtra.mapValues { kotlinx.serialization.json.JsonPrimitive(it.value) }),
         )
-        scope.launch { learning.record(event) }
     }
 
     companion object {

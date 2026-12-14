@@ -10,6 +10,7 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import java.io.IOException
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CancellationException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +57,9 @@ internal class HlsVideoDownloader(context: Context, private val media: MediaInfr
                     manager.addDownload(request)
                 }
                 awaitDownload(manager, id)
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                // P2：协程取消（离开页面 / 进程回收）必须原样抛出，不能当成普通下载失败吞掉。
+                if (isDownloadCancellation(error)) throw error
                 // 单个视频失败只跳过；断网、清单坏、超时都走这里。
                 false
             } finally {
@@ -131,3 +134,6 @@ internal class HlsVideoDownloader(context: Context, private val media: MediaInfr
         const val POLL_MS = 500L
     }
 }
+
+/** 下载异常分类（P2）：协程取消重新抛出，其它异常按「这次没下载成功」处理。 */
+internal fun isDownloadCancellation(error: Exception): Boolean = error is CancellationException

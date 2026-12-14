@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import com.echinese.app.platform.ActivityBinding
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -25,18 +26,41 @@ internal object DisabledNotificationPermission : NotificationPermission {
     override suspend fun request(): Boolean = false
 }
 
-/** 只有 Activity 才能弹系统权限框；非 Activity 上下文（例如以后的 Application 初始化）自动降级为不弹。 */
-internal fun notificationPermission(context: Context, enabled: Boolean): NotificationPermission {
+/**
+ * 只有 Activity 才能弹系统权限框（P0-1）：推送服务在 Application 里创建，权限实现通过
+ * [ActivityBinding] 取当前 Activity；没有绑定 Activity 时不弹框。
+ */
+internal fun notificationPermission(
+    binding: ActivityBinding<ComponentActivity>,
+    enabled: Boolean,
+): NotificationPermission {
     if (!enabled) return DisabledNotificationPermission
-    val activity = context as? ComponentActivity ?: return DisabledNotificationPermission
-    return AndroidNotificationPermission(activity)
+    return BoundNotificationPermission(binding)
+}
+
+/** 进程级推送：Activity 绑定时注册 launcher，解绑时丢弃（不持有已销毁的 Activity）。 */
+private class BoundNotificationPermission(
+    private val binding: ActivityBinding<ComponentActivity>,
+) : NotificationPermission {
+    private var current: AndroidNotificationPermission? = null
+
+    init {
+        binding.onBind { activity -> current = AndroidNotificationPermission(activity) }
+        binding.onUnbind { activity -> if (current?.activity === activity) current = null }
+    }
+
+    override suspend fun request(): Boolean {
+        val permission = current ?: return false
+        if (binding.current !== permission.activity) return false
+        return permission.request()
+    }
 }
 
 /**
- * 必须在 Activity STARTED 之前创建（壳在 MainActivity.onCreate 里创建推送服务），否则注册 launcher 会崩。
+ * 必须在 Activity STARTED 之前创建（[ActivityBinding] 的 onBind 回调里创建），否则注册 launcher 会崩。
  * 问过一次（含拒绝）就不再问：首页每次进入都会调用一次 requestPermission。
  */
-private class AndroidNotificationPermission(private val activity: ComponentActivity) : NotificationPermission {
+private class AndroidNotificationPermission(val activity: ComponentActivity) : NotificationPermission {
     private val preferences = activity.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
     private var pending: CancellableContinuation<Boolean>? = null
 

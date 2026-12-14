@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * - 用 USAGE_ASSISTANCE_SONIFICATION 的独立音频流，不打断课程音频（[AndroidAudioPlayer]）；
  * - 首次解码完成前的播放请求直接忽略（SoundPool 未加载时播放是静音的），不会抛异常；
- * - Activity 销毁时必须调用 [release]（MainActivity.onDestroy）。
+ * - 进程内只有一个实例（P0-1，由 EchineseApp 创建）；[release] 只在进程结束 / 测试时调用。
  */
 class AndroidSounds(context: Context) : SoundEffects {
     private val appContext = context.applicationContext

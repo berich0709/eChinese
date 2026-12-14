@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +53,10 @@ import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepUiState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -193,6 +199,26 @@ private fun RecordingPanel(response: RecordResponse?, host: StepHost) {
     var recording by remember { mutableStateOf(false) }
     var errorKey by remember { mutableStateOf<String?>(null) }
     var level by remember { mutableFloatStateOf(0f) }
+
+    // P2：离开组合（换题 / 关闭课时 / 退出）时还在录音就停掉，释放麦克风。
+    // stop 用不挂在组合作用域上的作用域执行：rememberCoroutineScope 会随组合一起取消，launch 就来不及跑。
+    val recordingOnLeave by rememberUpdatedState(recording)
+    val stopScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Unconfined) }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (shouldStopRecordingOnDispose(recordingOnLeave)) {
+                stopScope.launch {
+                    try {
+                        host.recorder.stop()
+                    } finally {
+                        stopScope.cancel()
+                    }
+                }
+            } else {
+                stopScope.cancel()
+            }
+        }
+    }
 
     // 录音期间订阅音量流；停止后立刻归零，避免下一题残留。
     LaunchedEffect(recording) {
@@ -350,3 +376,6 @@ private fun PendingNote() {
         EText(str("speaking.record.pending"), style = TextStyles.Body, color = t.colors.muted, maxLines = 1)
     }
 }
+
+/** P2：离开组合时还在录音才需要主动 stop；没在录音就不必打扰录音器。 */
+internal fun shouldStopRecordingOnDispose(recording: Boolean): Boolean = recording

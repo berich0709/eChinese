@@ -2,6 +2,7 @@ package com.echinese.shell
 
 import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.api.ContentApi
+import com.echinese.core.data.api.LearnProgressApi
 import com.echinese.core.data.content.NoopPerfLog
 import com.echinese.core.data.content.PerfLog
 import com.echinese.core.data.db.EchineseDb
@@ -41,9 +42,11 @@ class LearnReporting(
     private val scope: CoroutineScope,
     /** 调试包上传结果日志（tag EchinesePerf，release 壳传 [NoopPerfLog]）。 */
     private val perf: PerfLog = NoopPerfLog,
+    /** 单测可注入；默认按 [apiConfig] 创建（未配置后端时为 null）。 */
+    progressApi: LearnProgressApi? = null,
 ) {
     private val queue: LearnEventQueue = db?.let { DbLearnEventQueue(it) } ?: MemoryLearnEventQueue()
-    private val api = if (apiConfig.enabled) createLearnProgressApi(apiConfig, session, perf) else null
+    private val api = progressApi ?: if (apiConfig.enabled) createLearnProgressApi(apiConfig, session, perf) else null
     private val uploader = api?.let {
         LearnEventUploader(it, queue, owner, { session()?.guest == false }, perf)
     }
@@ -62,6 +65,10 @@ class LearnReporting(
 
     private val progressSync = api?.let { LearnProgressSync(it, ::courseIds, study, session) }
 
+    /** P0-1 ②：关闭上报 / 进度共用的 HTTP 客户端（AppGraph.close 调用）。 */
+    fun close() {
+        api?.close()
+    }
 
     /** 登录 / 切换账号：课级进度 + 待发队列。 */
     fun onSignedIn() {

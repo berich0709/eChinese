@@ -50,6 +50,11 @@ class HttpAuthApi(
     /** 生产 / 单测都从引擎创建客户端；引擎负责传输（OkHttp / MockEngine）。 */
     constructor(config: ApiConfig, engine: HttpClientEngine) : this(config, apiClient(config, engine))
 
+    /** P0-1 ②：关闭底层 HttpClient（AppGraph.close 调用）。 */
+    override fun close() {
+        client.close()
+    }
+
     override suspend fun exchangeExternal(provider: String, idToken: String): Session =
         throw AuthException(AuthError.Unsupported)
 

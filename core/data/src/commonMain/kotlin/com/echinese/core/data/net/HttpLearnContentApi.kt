@@ -39,6 +39,11 @@ class HttpLearnContentApi(
     /** 生产 / 单测都从引擎创建客户端；引擎负责传输（OkHttp / MockEngine）。 */
     constructor(config: ApiConfig, engine: HttpClientEngine) : this(config, apiClient(config, engine))
 
+    /** P0-1 ②：关闭底层 HttpClient（AppGraph.close 调用）。 */
+    override fun close() {
+        client.close()
+    }
+
     /** manifest 在 entry 校验和缓存里都会用到，进程内只取一次。 */
     private val manifests = mutableMapOf<String, JsonObject>()
 

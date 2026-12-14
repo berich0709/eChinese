@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.update
  *   DefaultMediaSourceFactory 按扩展名 / MIME 选 HlsMediaSource；
  * - 音频焦点：USAGE_MEDIA + AUDIO_CONTENT_TYPE_MOVIE + handleAudioFocus=true；
  * - 倍速 [PlaybackParameters]；clipStart / clipEnd 用 [MediaItem.ClippingConfiguration]；
- * - 状态每 200ms 更新 position / buffered（seek 与播放时进度条要连续）；
+ * - 状态每 200ms 更新 position / buffered（只在真正播放时轮询；暂停 / 切后台 / 播完 / 释放即停，P2）；
  * - 首帧回调把 firstFrameRendered 置 true，共享层据此撤掉封面；
  * - 同一时间只有一个 session 出声：开始播放时通过 [onStartedPlaying] 让引擎暂停其它 session。
  */
@@ -56,7 +56,7 @@ internal class AndroidVideoSession(
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
-            if (released) return
+            if (!positionTickerShouldRun(player.isPlaying, released)) return
             publishPosition()
             handler.postDelayed(this, TICK_MS)
         }
@@ -72,8 +72,6 @@ internal class AndroidVideoSession(
         player.playWhenReady = autoPlay
         player.prepare()
         if (autoPlay) onStartedPlaying(this)
-        handler.removeCallbacks(ticker)
-        handler.post(ticker)
     }
 
     override fun play() {
@@ -86,6 +84,7 @@ internal class AndroidVideoSession(
     override fun pause() {
         if (released) return
         player.pause()
+        stopPositionTicker()
         _state.update {
             if (it.phase == VideoState.Phase.Playing || it.phase == VideoState.Phase.Buffering) {
                 it.copy(phase = VideoState.Phase.Paused)
@@ -117,7 +116,7 @@ internal class AndroidVideoSession(
     override fun release() {
         if (released) return
         released = true
-        handler.removeCallbacks(ticker)
+        stopPositionTicker()
         runCatching {
             player.removeListener(listener)
             player.release()
@@ -142,7 +141,10 @@ internal class AndroidVideoSession(
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
-                Player.STATE_BUFFERING -> _state.update { it.copy(phase = VideoState.Phase.Buffering) }
+                Player.STATE_BUFFERING -> {
+                    stopPositionTicker()
+                    _state.update { it.copy(phase = VideoState.Phase.Buffering) }
+                }
                 Player.STATE_READY -> {
                     val duration = durationMs()
                     _state.update {
@@ -152,8 +154,10 @@ internal class AndroidVideoSession(
                         )
                     }
                     publishPosition()
+                    syncPositionTicker()
                 }
                 Player.STATE_ENDED -> {
+                    stopPositionTicker()
                     val duration = durationMs()
                     _state.update {
                         it.copy(
@@ -163,11 +167,13 @@ internal class AndroidVideoSession(
                         )
                     }
                 }
-                Player.STATE_IDLE -> Unit
+                Player.STATE_IDLE -> stopPositionTicker()
             }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            // P2：暂停 / 切后台（pauseAll）/ 缓冲 / 播放结束都会走到这里：不播放就不轮询。
+            syncPositionTicker()
             if (player.playbackState != Player.STATE_READY) return
             _state.update { it.copy(phase = if (isPlaying) VideoState.Phase.Playing else VideoState.Phase.Paused) }
         }
@@ -181,6 +187,7 @@ internal class AndroidVideoSession(
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            stopPositionTicker()
             _state.update {
                 it.copy(
                     phase = VideoState.Phase.Failed,
@@ -216,6 +223,20 @@ internal class AndroidVideoSession(
         return source.clipEndMs?.let { (it - source.clipStartMs).coerceAtLeast(0L) } ?: 0L
     }
 
+    /** 200ms 位置轮询只在真正播放时跑（P2）；暂停、切后台、缓冲、结束、释放都停。 */
+    private fun syncPositionTicker() {
+        if (positionTickerShouldRun(player.isPlaying, released)) {
+            handler.removeCallbacks(ticker)
+            handler.post(ticker)
+        } else {
+            stopPositionTicker()
+        }
+    }
+
+    private fun stopPositionTicker() {
+        handler.removeCallbacks(ticker)
+    }
+
     private companion object {
         const val TICK_MS = 200L
         const val MIN_SPEED = 0.25f
@@ -223,3 +244,10 @@ internal class AndroidVideoSession(
         const val PLAYBACK_FAILED = "playback_failed"
     }
 }
+
+/**
+ * 播放位置轮询的开关（P2）：只有真正在播放且播放器未释放时才跑；
+ * 暂停 / 切后台 / 播放结束 / 释放后都不再每 200ms 唤醒一次。
+ */
+internal fun positionTickerShouldRun(isPlaying: Boolean, released: Boolean): Boolean =
+    isPlaying && !released
