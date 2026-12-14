@@ -2502,6 +2502,18 @@ t(id="RB-6", ms="M21", title="性能：缓存按 id 查询并淘汰旧版本；�
                "shell/src/commonMain/**", "shell/src/commonTest/**", "androidApp/src/main/**"],
   accept=["./ci.sh 六项 0"])
 
+
+t(id="RB-7", ms="M21", title="同版本重发在进程内生效：清单内存缓存可失效、重发标记在下载成功后才消费", module=DATA, pkg="", pre=["RB-6"],
+  goal="修评审 P0-6（CT-9 合并后 Claude 复核仍存在）：后端同一 contentVersion 重发内容（contentHash 变了）时，App 不重启也能拿到新内容；下载失败不丢重发标记。",
+  ctx=[RB28,
+       "现状（main bbfd8568）：core/data net/HttpLearnContentApi.kt:43 `manifests = mutableMapOf<String, JsonObject>()`，:73–79 manifest() 命中就返回、永不失效；entry()（:83）用这份旧清单里的 entry hash 校验新 entry → 重发后必然 hash 不匹配。learn/LearnCourseContent.kt:143–148 等处 `document()` 会消费 republished 标记（标记在下载前就被消费，下载失败后本进程不再重试）。",
+       "① LearnContentApi 实现提供强制刷新：manifest(packId, version, force) 或 invalidate(packId, version)（若要改 core/data api/Api.kt 的 LearnContentApi 接口，在报告里写明，Claude 负责契约；优先用实现内部的 invalidate，不改接口）。重发路径（republished / force）先使该 key 的清单缓存失效再取。",
+       "② 重发标记在**新包下载并校验成功写入缓存之后**才消费；失败时保留标记，下一次读取或下一轮目录刷新再试。",
+       "③ 测试（MockEngine）：同版本先返回清单 A / entry A，目录 contentHash 变化后返回清单 B / entry B → 不重建实例也能读到 B；B 的 entry 下载失败一次 → 标记保留、第二次成功后读到 B。"],
+  reqs=["①–③"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/net/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
