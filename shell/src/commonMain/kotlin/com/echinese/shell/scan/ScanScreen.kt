@@ -56,6 +56,8 @@ internal data class ScanUiState(
     val input: String = "",
     val busy: Boolean = false,
     val error: Boolean = false,
+    /** 平台壳没有扫码能力（P0-3）：提示「暂不支持扫码」，手动输入仍可用。 */
+    val unsupported: Boolean = false,
     val messageKey: String? = null,
 ) {
     /** 输入为空时「加入」禁用；处理中也不允许重复提交。 */
@@ -104,7 +106,7 @@ internal fun ScanScreen(
             )
             Spacer(Modifier.height(28.dp))
             EText(
-                text = strings["scan.hint"],
+                text = strings[if (state.unsupported) "scan.unsupported" else "scan.hint"],
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp),
                 style = TextStyles.Body,
                 color = t.colors.onBrand,

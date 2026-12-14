@@ -61,11 +61,15 @@ class ScanEntry(
         suspend fun scanByCamera() {
             if (state.busy) return
             state = state.copy(busy = true, error = false, messageKey = null)
-            val scanned = scanner.scan()
-            if (scanned == null) {
-                state = state.copy(busy = false)
-            } else {
-                handle(scanned)
+            when (val result = scanResultOf(scanner.scan())) {
+                // 用户取消：留在本页等手动输入。
+                ScanResult.Cancelled -> state = state.copy(busy = false)
+                // 平台壳没有扫码能力：显示「暂不支持扫码」，不解析任何内容。
+                ScanResult.Unsupported -> state = state.copy(busy = false, unsupported = true)
+                is ScanResult.Code -> {
+                    state = state.copy(unsupported = false)
+                    handle(result.raw)
+                }
             }
         }
 

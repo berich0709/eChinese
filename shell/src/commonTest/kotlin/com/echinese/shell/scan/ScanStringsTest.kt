@@ -12,5 +12,8 @@ class ScanStringsTest {
         assertTrue(ScanStrings.id.containsKey("scan.hint"))
         assertTrue(ScanStrings.en.containsKey("scan.invalid"))
         assertTrue(ScanStrings.zh.containsKey("scan.manual_title"))
+        assertTrue(ScanStrings.id.containsKey("scan.unsupported"))
+        assertTrue(ScanStrings.en.containsKey("scan.unsupported"))
+        assertTrue(ScanStrings.zh.containsKey("scan.unsupported"))
     }
 }

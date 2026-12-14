@@ -20,15 +20,14 @@ import com.echinese.app.platform.AndroidSounds
 import com.echinese.app.platform.AndroidVideoEngine
 import com.echinese.app.platform.BuglyCrashReporter
 import com.echinese.app.platform.MediaInfra
+import com.echinese.app.platform.productionPlatformServices
 import com.echinese.app.push.createPushService
 import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.api.LearnBundle
 import com.echinese.core.data.content.NoopPerfLog
 import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
-import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.AppGraph
-import com.echinese.shell.DataSourceMode
 import com.tencent.bugly.crashreport.CrashReport
 import java.io.File
 import java.io.IOException
@@ -86,7 +85,9 @@ class EchineseApp : Application() {
         video = AndroidVideoEngine(this, media)
         val push = createPushService(this, activityBinding)
         return AppGraph(
-            fakePlatform().copy(
+            // P0-3：生产壳的每个平台服务都显式给出正式实现（扫码 / 埋点用明确禁用的安全实现），
+            // 不再从 core:platform 的测试替身起步。
+            productionPlatformServices(
                 audio = audio,
                 recorder = recorder,
                 device = device,
@@ -101,7 +102,8 @@ class EchineseApp : Application() {
                 push = push,
                 media = mediaCache,
             ),
-            mode = DataSourceMode.Demo,
+            // P0-2：发布模式由构建参数 DATA_MODE 决定（debug 默认 demo、release 默认 real；不认识按 real）。
+            mode = dataSourceModeFrom(BuildConfig.DATA_MODE),
             driver = AndroidSqliteDriver(EchineseDb.Schema, applicationContext, DB_NAME),
             // API_BASE_URL 为空时整套走 Mock；配了就走自有后端（sop/22），Origin 用于写请求的 CSRF 校验。
             apiConfig = ApiConfig(BuildConfig.API_BASE_URL, BuildConfig.API_ORIGIN),
