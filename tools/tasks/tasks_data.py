@@ -2414,6 +2414,94 @@ t(id="CT-9", ms="M19", title="对接后端 v5：课程包 v5 / 课程文档 v2 /
                "shell/src/commonMain/kotlin/com/echinese/shell/**", "shell/src/commonTest/**"],
   accept=["./ci.sh 六项 0（test 必须全量）", "报告列出每种组件的 points 对照结果"])
 
+
+RB28 = "依据：docs/sop/28-代码评审与修复计划.md（必读第 1 节核实结果）。只修卡里列出的问题，不顺手重构；每条修复配回归测试，测试名写明对应评审编号（如 P0-1）。"
+
+t(id="RB-1", ms="M21", title="生命周期：AppGraph 进程级 + 可关闭；导航恢复不被重置；播放 / 录音 / 下载 / 课时完成的作用域", module=APP, pkg="", pre=["CT-9"],
+  goal="修评审 P0-1、P1-14 与 P2 生命周期细节：Activity 重建（转屏以外的字号、语言、density、进程恢复）不再产生多份 AppGraph 与后台任务；重建后导航停在原页面；离开页面时播放器 ticker、录音、下载正确停止。",
+  ctx=[RB28,
+       "P0-1：androidApp/src/main/kotlin/com/echinese/app/MainActivity.kt:113 每个 Activity 实例 lazy 一份 AppGraph；onDestroy（:302）只释放媒体；shell AppGraph.kt:97 默认 scope = CoroutineScope(SupervisorJob() + Dispatchers.Default) 从不 cancel；AndroidSqliteDriver、Ktor 客户端都不关闭。",
+       "① AppGraph 改由 EchineseApp（Application，已在 manifest 注册）持有，进程内只有一份；只依赖 applicationContext 的服务（数据库驱动、网络、媒体缓存、推送服务、提醒、崩溃上报等）在 Application 创建；必须拿 Activity 的（录音权限、社交登录、分享、通知权限 launcher 等）改成 AppGraph 里可替换的「当前 Activity 绑定」，Activity onCreate 时绑定、onDestroy 时解绑，不让 AppGraph 持有已销毁的 Activity。",
+       "② AppGraph 增加 close()：cancel appScope、关闭 SqlDriver、关闭 HttpClient（auth / learn / progress）。Application 不会销毁，close() 供测试与将来多进程使用；单测验证 close 后作用域已取消、driver 已关闭。",
+       "③ P1-14：shell App.kt:123–125 `LaunchedEffect(session?.userId) { if (session != null) graph.nav.switchTab(LEARN_TAB) }` 首次组合就触发，把恢复出来的导航清掉。改为只在会话从「无 / 游客」变为「已登录」的那一次跳转（记住上一次的 userId），首次组合不跳。补宿主测试：已登录 + 恢复到学习 Tab 的二级页 → 重建后仍在二级页；已登录 + 恢复到「我的」Tab → 不被切走。",
+       "④ P2：视频 AndroidVideoSession.kt:61 的 200ms ticker 在暂停 / 切后台后停止，播放时才跑；interactions/speaking 的 RecordContent.kt:192–230 用 DisposableEffect 在离开组合时 stop 录音；HlsVideoDownloader.kt:59 的 catch (Exception) 先重新抛出 CancellationException；engine/lesson 的 LessonScreen.kt:95–97 不在组合期直接调用 onFinished（改 LaunchedEffect），LessonSession.kt:220 最后的 record(\"complete\") 用会话级作用域（不随播放器 Composable 离开而取消）。",
+       "⑤ 不改功能与界面；六项门禁 + 两个推送变体 assembleDebug。"],
+  reqs=["①–⑤"],
+  extra_allow=["androidApp/src/main/**", "androidApp/src/test/**", "shell/src/commonMain/**", "shell/src/commonTest/**", "shell/src/jvmTest/**",
+               "interactions/speaking/src/commonMain/**", "interactions/speaking/src/commonTest/**",
+               "engine/lesson/src/commonMain/**", "engine/lesson/src/commonTest/**"],
+  accept=["./ci.sh 六项 0", "③ 的宿主测试通过"])
+
+t(id="RB-2", ms="M21", title="发布模式由构建决定：release 默认真实模式；测试替身不进正式包", module=APP, pkg="", pre=["RB-1"],
+  goal="修评审 P0-2、P0-3：正式包不再固定演示模式、不再发放全部权益；扫码、埋点不再用测试替身。",
+  ctx=[RB28,
+       "P0-2：MainActivity.kt:130 写死 mode = DataSourceMode.Demo；Demo 模式注入演示考试目标（AppGraph.kt:121–126）并发放 ALL_SCOPE 权益（AppGraph.kt:236–241）。P0-3：MainActivity.kt:115 fakePlatform().copy(...) 漏了 scanner、analytics，落到 FakeScanner（固定返回演示链接）和 RecordingAnalytics（内存 List 永不清理）。",
+       "① BuildConfig 新键 DATA_MODE（local.properties 或环境变量；取值 demo / real）。**构建脚本由 Claude 改**（build-logic 已加，见下），本卡只读取 BuildConfig.DATA_MODE：debug 默认 demo、release 默认 real；值不认识按 real。MainActivity / EchineseApp 按它传 DataSourceMode。",
+       "② Real 模式下：不注入演示目标、不发放 ALL_SCOPE（权益为空 = 现状的 MockEntitlementRepository()）。**注意产品决定「演示阶段全部内容开放」**：权益拦截本身还没接入（评审 P1-17，随付费排期），所以 Real 模式下用户实际体验不变，只是不再发放演示权益。",
+       "③ 新增 androidApp/platform 的 DisabledScanner（start 返回「暂不支持」结果，扫码页据此显示「暂不支持扫码」三语提示，不返回任何链接）与 NoopAnalytics（丢弃事件，不占内存）；生产壳不再从 fakePlatform() 起步，PlatformServices 的每个字段都显式给出生产实现。core:platform 的 fake 包只给测试用。",
+       "④ 单测：release 配置解析为 real；Real 模式无 dev-all 权益、无演示目标；生产 PlatformServices 里没有 Fake* 类型（反射检查类名）。"],
+  reqs=["①–④"],
+  extra_allow=["androidApp/src/main/**", "androidApp/src/test/**", "shell/src/commonMain/**", "shell/src/commonTest/**",
+               "feature/practice/src/commonMain/kotlin/com/echinese/feature/practice/scan/**", "shell/src/commonMain/kotlin/com/echinese/shell/scan/**"],
+  accept=["./ci.sh 六项 0"])
+
+t(id="RB-3", ms="M21", title="数据正确性：已完成不回退；per_blank 满分；排序题忽略标点；空步骤不崩", module=DATA, pkg="", pre=["RB-2"],
+  goal="修评审 P0-7、P1-9、P1-10、P1-16。",
+  ctx=[RB28,
+       "① P0-7：core/data study/LessonProgressMerge.kt 合并远端完成只写 state=DONE、completedAt，不补 sectionsDone；之后 LocalStudyRepository.kt:128–156 的 completeSection 按 sectionsDone 重算状态，把 DONE 打回 IN_PROGRESS、completedAt 置空。改为 DONE 单调：已完成的课再完成任意环节，state 仍 DONE、completedAt 保持最早的完成时间（可以更新 sectionsDone / stars）。测试：远端合并 DONE → 本地完成一个环节 → 仍 DONE、completedAt 不变；周报 / 连续天数不受影响。",
+       "② P1-9：engine/scoring PerBlankRule.kt:61 作答时 Graded.max 恒为 1，而 engine/exam DefaultExamSession.kt:274–281 未作答时 max 按空数，分部归一后「答错」与「留空」分母不同。统一约定：per_blank 的 max = 空数（score = 答对空数，部分得分按此）。同步检查课时引擎与上报（CT-9 的 points）不受影响；测试：同一题「全错」与「留空」在分部总分里分母一致。",
+       "③ P1-10：OrderRule.kt:41–45 先丢弃作答里规范化为空的元素，又用 actual.size != raw.size 判非法，导致带被忽略标点 / 空格的正确作答得 0。按原任务卡：规范化后为空的元素两侧（作答与标准答案）都丢弃，再比较。补反向测试：作答带被忽略的标点 / 空格 → 判对。",
+       "④ P1-16：engine/lesson LessonSession.kt:108–111 构造时 resolve(0)，空步骤列表 IndexOutOfBounds。在 LessonSession 入口拦截：空列表 → 会话直接进入「本课暂无可学内容」态（三语文案，提供返回），并上报一次解析问题；课时宿主（feature/learn）显示该空态。测试：空步骤不崩溃、显示空态。"],
+  reqs=["①–④"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/study/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
+               "engine/scoring/src/commonMain/**", "engine/scoring/src/commonTest/**", "engine/exam/src/commonMain/**", "engine/exam/src/commonTest/**",
+               "engine/lesson/src/commonMain/**", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**",
+               "feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**"],
+  accept=["./ci.sh 六项 0"])
+
+t(id="RB-4", ms="M21", title="设置页：未接线的选项先隐藏；接上语速、自动发音、仅 Wi-Fi 下载", module=PRF, pkg="", pre=["RB-3"], ui=True,
+  goal="修评审 P1-11：设置页不再出现「看起来生效、实际没接」的选项。",
+  ctx=[RB28,
+       "产品决定（12-15）：语速（audioRate）、自动发音（autoplayAudio）、仅 Wi-Fi 下载（wifiOnlyDownload）这次接上；深色模式（darkMode）、字号（fontScale）、繁简（script）、视频清晰度（videoQuality）、复习提醒（reviewReminder）先隐藏（SettingsGroups.kt / SettingsScreen.kt 里不渲染这几行；字段与持久化保留，不删契约）。",
+       "① 语速：AudioPlayer.play 的 speed 默认取 UserSettings.audioRate（题干音频、字词卡读音、例句；跟读示范也用）；单步的慢速按钮仍按 0.6 覆盖。",
+       "② 自动发音：autoplayAudio=true 时，字词卡与带音频题干的步骤出现时自动播一次（引擎 / 题干块读取设置，经现有设置仓库或 StepHost 已有能力传入，不新增契约；没有现成通道就在 shell 的课时宿主里处理）。",
+       "③ 仅 Wi-Fi 下载：wifiOnlyDownload=true 时，MediaPrefetch 的所有预取（含打开课时的本课 / 下一课）都传 wifiOnly=true；false 时按现状。",
+       "④ 截图：设置页（隐藏后）一张；单测：三项设置各自生效（假 AudioPlayer 记录 speed / 自动播放调用；假 MediaCache 记录 wifiOnly）。"],
+  reqs=["①–④"],
+  extra_allow=["feature/profile/src/commonMain/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**",
+               "shell/src/commonMain/**", "shell/src/commonTest/**",
+               "engine/step/src/commonMain/kotlin/com/echinese/engine/step/stem/**", "engine/step/src/commonTest/**",
+               "interactions/cards/src/commonMain/kotlin/com/echinese/interactions/cards/wordcard/**", "interactions/cards/src/commonTest/**",
+               "engine/lesson/src/commonMain/**", "engine/lesson/src/commonTest/**"],
+  accept=["./ci.sh 六项 0", "截图：设置页"])
+
+t(id="RB-5", ms="M21", title="考试：草稿持久化、交卷失败可重试、按时钟计时、开考预检", module=EXF, pkg="", pre=["RB-4"], ui=True,
+  goal="修评审 P0-4、P0-5、P1-15：退出考试不丢作答（与文案一致）；交卷写库失败不丢成绩；计时不受卡顿 / 后台影响；含不支持题型的试卷不开考。",
+  ctx=[RB28,
+       "① P0-4：feature/exam run/PaperEntry.kt:104 的 ExamSession 只在 remember 里，:180 ConfirmKind.Exit 直接 nav.back()；ExamStrings.kt:279「已作答的部分会保存，计时不会停」。实现草稿：作答、当前位置、开考时刻（墙钟）按 owner 存本机 kv（每份试卷一份，交卷后删除）；重新进入同一试卷时恢复作答与位置，剩余时间 = 时限 − (现在 − 开考时刻)，已超时则直接自动交卷。Activity 重建同样恢复。练习模式（exit_practice「练习进度不会保存」）保持不存。",
+       "② P0-5：PaperEntry.kt:116–147 submitPaperResult 返回 false 只置 resultFailed。改为：显示「成绩保存失败」+「重试」（三语）；同时把成绩写进本地待提交（kv），下次打开备考页自动补写并提示。",
+       "③ P1-15：DefaultExamSession.kt:182–196 只扣传入的 elapsedSec。改为基于注入的 Clock 记录截止时间（deadline），每次 tick 用 deadline − now 现算剩余；主线程卡顿、切后台都不影响。",
+       "④ P1-15：ExamRuntime.kt:30 开考前调用 StepResolver.preflight / FallbackPolicy.forExam；有不支持的题型时 open 返回预检失败，宿主显示「这份试卷需要新版 App」并不开考。",
+       "⑤ 测试：退出后重进恢复作答与剩余时间；超时后重进自动交卷；交卷写库失败显示重试且待提交被补写；时钟前进 10 分钟（不 tick）后剩余时间正确；含未注册题型的试卷被拦。截图：交卷失败态、预检失败态。"],
+  reqs=["①–⑤"],
+  extra_allow=["feature/exam/src/commonMain/**", "feature/exam/src/commonTest/**", "feature/exam/src/jvmTest/**",
+               "engine/exam/src/commonMain/**", "engine/exam/src/commonTest/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/study/**", "core/data/src/commonTest/**"],
+  accept=["./ci.sh 六项 0", "截图 2 张"])
+
+t(id="RB-6", ms="M21", title="性能：缓存按 id 查询并淘汰旧版本；数据层不在主线程读写；减少通知风暴", module=DATA, pkg="", pre=["RB-5"],
+  goal="修评审 P1-12、P1-13：低端机上打开课时、看视频时不卡顿、不 ANR。",
+  ctx=[RB28,
+       "① P1-12：core/data content/ContentCache.kt:78–79 rows() 用 queries.byKind(kind).executeAsList().filter { it.id == id }，每次读写都把同类整份 JSON 读出。在 ContentBlob.sq 加按 (kind, id) 的查询（以及按 kind 只取 id/version 的轻量查询），read / put / latestVersion / setPinned 改用它；byKind 只留给清空 / 淘汰。",
+       "② P1-12：ContentBlob.sq:36–41 的淘汰查询从未调用；learn 课程包缓存 id 带 contentVersion，升级后旧版本永久累积。App 启动后（后台）执行：同一 packId 只保留当前目录版本与正在使用（pinned）的版本，其余删除；content_blob 总量超过上限（如 50MB 或 2000 行）按最旧淘汰。",
+       "③ P1-13：数据层注入 CoroutineDispatcher（默认 Dispatchers.IO 等价的平台调度器；common 里用 expect/actual 或从 AppGraph 传入），StudyStore / LocalStudyRepository / VersionedCache / ContentCache 的读写与 Flow.map 用 withContext / flowOn 切到它，主线程不做 SQLite IO。",
+       "④ P1-13：DbStudyStore.kt:94–99 每次写都同步通知、LocalStudyRepository.kt:65–82 全量重读。改为：只有「学习键」（目标、收藏、练熟、环节、作答）变化才通知学习仓库；同一事务 / 一批写入合并成一次通知。视频续播（StudyVideoPositions.kt:16–17）改存非学习键前缀（不触发学习重读），写入降到每 15 秒一次 + 暂停 / 离开时各一次（VideoPlayer.kt:126–138）。",
+       "⑤ 测试：读一个 id 只查一行（假 driver 计数或查询日志）；淘汰后旧版本行被删、pinned 保留；视频进度写入不触发学习仓库 revision 变化；主线程检查（单测里用 StandardTestDispatcher 断言 IO 在注入的调度器上）。真机由 Claude 用 EchinesePerf 与 StrictMode 验证。"],
+  reqs=["①–⑤"],
+  extra_allow=["core/data/src/commonMain/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**", "core/data/src/androidMain/**",
+               "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/components/video/**",
+               "shell/src/commonMain/**", "shell/src/commonTest/**", "androidApp/src/main/**"],
+  accept=["./ci.sh 六项 0"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):

@@ -37,11 +37,14 @@ android {
     // 极光 SDK 从 manifest 占位符读 AppKey（AppKey 不是密钥；Master Secret 只给后端，不进 App）
     defaultConfig { manifestPlaceholders += mapOf("JPUSH_PKGNAME" to "\${applicationId}", "JPUSH_APPKEY" to secret("JPUSH_APPKEY"), "JPUSH_CHANNEL" to "developer") }
     buildTypes {
+        // 数据模式（sop/28 RB-2）：DATA_MODE=demo|real（local.properties / 环境变量）；没配时 debug=demo、release=real
         debug {
             // 开发版与旧版 eChinese（com.echinese.app）共存，互不覆盖
             applicationIdSuffix = ".v2dev"
+            buildConfigField("String", "DATA_MODE", "\"${secret("DATA_MODE").ifBlank { "demo" }}\"")
         }
         release {
+            buildConfigField("String", "DATA_MODE", "\"${secret("DATA_MODE").ifBlank { "real" }}\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
