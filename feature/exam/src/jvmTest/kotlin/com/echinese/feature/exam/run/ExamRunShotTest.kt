@@ -39,6 +39,7 @@ import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.play.Paper
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.Recorder
+import com.echinese.core.platform.fake.FakeClock
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.engine.exam.api.ExamSession
 import com.echinese.engine.exam.runtime.ExamRuntime
@@ -184,6 +185,7 @@ class ExamRunShotTest {
         val audio: AudioPlayer,
         val recorder: Recorder,
         val choice: ShotChoice,
+        val clock: FakeClock,
     )
 
     private fun newSession(): ShotSession {
@@ -194,7 +196,7 @@ class ExamRunShotTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val session = runtime.open(samplePaper(), practice = false, scope = scope)
         session.onResponse("pq1", "B")
-        return ShotSession(session, catalog, platform.audio, platform.recorder, choice)
+        return ShotSession(session, catalog, platform.audio, platform.recorder, choice, platform.clock as FakeClock)
     }
 
     private fun shot(name: String, harness: ShotSession) {
@@ -300,7 +302,8 @@ class ExamRunShotTest {
     @Test
     fun examRunLastMinute() {
         val harness = newSession()
-        harness.session.tick(1755)
+        harness.clock.now += 1_755_000
+        harness.session.tick()
         shot("exam_run_last_minute", harness)
     }
 

@@ -21,6 +21,7 @@ import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.components.shelf.BookPageUi
 import com.echinese.core.designsystem.components.shelf.BookRowUi
 import com.echinese.core.designsystem.components.shelf.BookTemplate
+import com.echinese.core.designsystem.components.overlay.Toast
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -43,6 +44,7 @@ import com.echinese.feature.exam.prep.mockRows
 import com.echinese.feature.exam.prep.showReport
 import com.echinese.feature.exam.run.PaperModeSheet
 import com.echinese.feature.exam.run.paperRoute
+import com.echinese.feature.exam.run.syncPendingPaperResults
 import kotlinx.coroutines.flow.first
 
 /*
@@ -60,13 +62,17 @@ internal data class PapersBookUiState(
     val level: Int = 0,
     val estimate: ScoreEstimate? = null,
     val papers: List<MockPaperUi> = emptyList(),
+    /** 打开本页时补写成功的待提交成绩条数（>0 时提示一次）。 */
+    val pendingSynced: Int = 0,
 )
 
 /** 读取模考书需要的数据：目标级别决定试卷，预计分数取当前值。 */
 internal class PapersBookModel(private val repos: Repositories) {
     suspend fun load(): PapersBookUiState {
+        // RB-5（P0-5）：打开备考页先补写上次交卷失败的待提交成绩，成功后从待提交里删掉。
+        val synced = syncPendingPaperResults(repos)
         val level = repos.study.goal().value?.level
-            ?: return PapersBookUiState(loaded = true, goalMissing = true)
+            ?: return PapersBookUiState(loaded = true, goalMissing = true, pendingSynced = synced)
         val papers = loadOrNull { repos.courses.papers(level, PAPER_KIND_MOCK) }.orEmpty()
         val estimate = loadOrNull { repos.study.scoreEstimate().first() }
         return PapersBookUiState(
@@ -74,6 +80,7 @@ internal class PapersBookModel(private val repos: Repositories) {
             level = level,
             estimate = estimate,
             papers = mockRows(papers),
+            pendingSynced = synced,
         )
     }
 }
@@ -141,6 +148,7 @@ internal fun PapersBookPage(book: BookSpec, state: PapersBookUiState, nav: Navig
     val s = LocalStrings.current
     // 点开的试卷 id；非 null 时显示模式选择面板。
     var pickingPaperId by remember(book.id) { mutableStateOf<String?>(null) }
+    var showPendingToast by remember(state.pendingSynced) { mutableStateOf(state.pendingSynced > 0) }
     val guide: (@Composable () -> Unit)? = if (state.goalMissing) {
         { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PrepGoalGuide(Modifier, nav) } }
     } else {
@@ -173,6 +181,13 @@ internal fun PapersBookPage(book: BookSpec, state: PapersBookUiState, nav: Navig
                     nav.go(paperRoute(pickedId, mode))
                 },
                 onDismiss = { pickingPaperId = null },
+            )
+        }
+        if (showPendingToast) {
+            Toast(
+                message = s["exam.result.pending_saved"],
+                visible = true,
+                onDismiss = { showPendingToast = false },
             )
         }
     }

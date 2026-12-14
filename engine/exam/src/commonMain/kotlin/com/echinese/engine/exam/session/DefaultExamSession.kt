@@ -2,7 +2,6 @@ package com.echinese.engine.exam.session
 
 import com.echinese.core.data.api.LearningEvents
 import com.echinese.core.model.Registry
-import com.echinese.core.model.play.ScoringSpec
 import com.echinese.core.model.play.Step
 import com.echinese.core.model.play.Group
 import com.echinese.core.model.play.Paper
@@ -14,13 +13,11 @@ import com.echinese.core.model.ext.TimerState
 import com.echinese.core.model.ext.TimingPolicy
 import com.echinese.core.model.learning.EventContext
 import com.echinese.core.model.learning.LearningEvent
-import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.platform.api.Clock
 import com.echinese.engine.exam.api.ExamResult
 import com.echinese.engine.exam.api.ExamSession
 import com.echinese.engine.exam.api.ExamState
 import com.echinese.engine.exam.api.ItemMark
-import com.echinese.engine.exam.api.SectionResult
 import com.echinese.engine.exam.api.SheetCell
 import com.echinese.engine.exam.navigation.FreeNavigation
 import com.echinese.engine.exam.timing.UntimedTiming
@@ -29,14 +26,10 @@ import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepCatalog
 import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepResolver
-import com.echinese.engine.step.api.encodeResponse
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
-import kotlin.math.roundToInt
 
 /**
  * 考试会话的默认实现：按 [Paper] 的分部 → 题组 → 题目顺序播放。
@@ -86,7 +79,7 @@ class DefaultExamSession(
         }
     }
 
-    private val startedAtMs: Long = clock.nowMs()
+    private var startedAtMs: Long = clock.nowMs()
     private val _state = MutableStateFlow(
         ExamState(
             paperId = paper.id,
@@ -97,6 +90,12 @@ class DefaultExamSession(
         ),
     )
     override val state: StateFlow<ExamState> = _state
+
+    /**
+     * P1-15：当前计时器的墙钟截止时刻。剩余时间始终用 `deadline - clock.nowMs()` 现算，
+     * 不依赖界面每秒传入的 elapsedSec；主线程卡顿或切后台后回来，计时也不会偏离真实时间。
+     */
+    private var deadlineAtMs: Long = startedAtMs + _state.value.timer.remaining.coerceAtLeast(0) * 1000L
 
     private val _result = MutableStateFlow<ExamResult?>(null)
     override val result: StateFlow<ExamResult?> = _result
@@ -142,17 +141,21 @@ class DefaultExamSession(
     }
 
     override fun go(to: Position): Boolean {
-        val s = _state.value
         indexOfPosition[to] ?: return false
-        if (to == s.position) return true
+        if (to == _state.value.position) return true
+        // 翻页前先把当前计时按墙钟结算，离开分部时那段时间才算在当前分部上（P1-15）。
+        settleClock()
+        val s = _state.value
         // 交卷后是回看（成绩报告解析），不受翻页策略限制
         if (!s.finished && !navigationPolicy.canGo(s.position, to, s.submittedSections)) return false
-        val timer = if (s.finished || to.section == s.position.section) {
+        val switchSection = !s.finished && to.section != s.position.section
+        val timer = if (!switchSection) {
             s.timer
         } else {
             paper.sections.getOrNull(to.section)?.let { timingPolicy.onSectionEnter(s.timer, it) } ?: s.timer
         }
         _state.value = s.copy(position = to, timer = timer)
+        if (switchSection) resetDeadline(timer)
         return true
     }
 
@@ -179,35 +182,126 @@ class DefaultExamSession(
         _state.value = s.copy(audioPlays = s.audioPlays + (groupId to ((s.audioPlays[groupId] ?: 0) + 1)))
     }
 
+    @Suppress("UNUSED_PARAMETER")
     override fun tick(elapsedSec: Int) {
+        settleClock()
+    }
+
+    /**
+     * RB-5（P0-4）草稿恢复：把原开考时刻、作答、位置和进度放回会话，并按 [timer] 的剩余秒数
+     * 从当前时刻重新起算截止时刻。调用方负责把草稿里的计时器快照按墙钟差调整到恢复时刻；
+     * 恢复后仍需调 [tick]，到点的试卷或分部会自动交。
+     */
+    fun restore(
+        startedAtMs: Long,
+        position: Position,
+        responses: Map<String, Any>,
+        flagged: Set<String> = emptySet(),
+        submittedSections: Set<Int> = emptySet(),
+        audioPlays: Map<String, Int> = emptyMap(),
+        timer: TimerState = _state.value.timer,
+    ) {
         val s = _state.value
-        if (s.finished || s.timer.paused) return
-        when (val outcome = timingPolicy.tick(s.timer, elapsedSec.coerceAtLeast(0))) {
-            is TimerOutcome.Running -> _state.value = s.copy(timer = outcome.state)
+        if (s.finished) return
+        val validPosition = position.takeIf { it in indexOfPosition } ?: s.position
+        _state.value = s.copy(
+            position = validPosition,
+            responses = responses.filterKeys { it in positionOfItem },
+            flagged = flagged.filterTo(LinkedHashSet()) { it in positionOfItem },
+            submittedSections = submittedSections.filterTo(LinkedHashSet()) { it in paper.sections.indices },
+            audioPlays = audioPlays.filterKeys { it in groupById },
+            timer = timer,
+            startedAtMs = startedAtMs,
+        )
+        this.startedAtMs = startedAtMs
+        deadlineAtMs = clock.nowMs() + timer.remaining.coerceAtLeast(0) * 1000L
+    }
+
+    /** 按墙钟把当前计时器结算到现在，超时则自动交分部 / 交卷。 */
+    private fun settleClock() {
+        when (val outcome = applyClock()) {
+            is TimerOutcome.SectionExpired -> advanceSection()
+            is TimerOutcome.PaperExpired -> submit()
+            else -> Unit
+        }
+    }
+
+    /**
+     * 用截止时刻算出现在还剩几秒，把差值交给计时策略扣减并给出超时类型。
+     * 暂停或已交卷时不动；不计时试卷的剩余时间始终为 0，不会超时。
+     */
+    private fun applyClock(): TimerOutcome? {
+        val s = _state.value
+        if (s.finished || s.timer.paused) return null
+        val remaining = remainingSeconds(clock.nowMs())
+        val elapsed = (s.timer.remaining - remaining).coerceAtLeast(0)
+        return when (val outcome = timingPolicy.tick(s.timer, elapsed)) {
+            is TimerOutcome.Running -> {
+                _state.value = s.copy(timer = outcome.state)
+                null
+            }
             is TimerOutcome.SectionExpired -> {
                 _state.value = s.copy(timer = outcome.state)
-                submitSection()
+                outcome
             }
             is TimerOutcome.PaperExpired -> {
                 _state.value = s.copy(timer = outcome.state)
-                submit()
+                outcome
             }
         }
+    }
+
+    /** 现在离截止时刻还有多少秒；向上取整，避免最后一个整秒提前变成 0。 */
+    private fun remainingSeconds(now: Long): Int {
+        val left = deadlineAtMs - now
+        return if (left <= 0L) 0 else ((left + 999L) / 1000L).toInt()
+    }
+
+    /** 换计时器（进入新分部 / 暂停后继续）时，从当前剩余秒数重新起算截止时刻。 */
+    private fun resetDeadline(timer: TimerState) {
+        deadlineAtMs = clock.nowMs() + timer.remaining.coerceAtLeast(0) * 1000L
     }
 
     override fun pause() {
         val s = _state.value
         if (!s.practice || s.finished || s.timer.paused || !timingPolicy.pausable(s.practice)) return
-        _state.value = s.copy(timer = s.timer.copy(paused = true))
+        when (val outcome = applyClock()) {
+            is TimerOutcome.SectionExpired -> {
+                advanceSection()
+                return
+            }
+            is TimerOutcome.PaperExpired -> {
+                submit()
+                return
+            }
+            else -> Unit
+        }
+        val current = _state.value
+        if (current.finished) return
+        _state.value = current.copy(timer = current.timer.copy(paused = true))
     }
 
     override fun resume() {
         val s = _state.value
         if (s.finished || !s.timer.paused) return
-        _state.value = s.copy(timer = s.timer.copy(paused = false))
+        val timer = s.timer.copy(paused = false)
+        _state.value = s.copy(timer = timer)
+        resetDeadline(timer)
     }
 
     override fun submitSection() {
+        if (_state.value.finished) return
+        // 手动交分部前也按墙钟结算：这里到点的那部分时间属于当前分部，不能带到下一分部。
+        val outcome = applyClock()
+        if (outcome is TimerOutcome.PaperExpired) {
+            submit()
+            return
+        }
+        advanceSection()
+    }
+
+    /** 锁定当前分部并进入下一个分部；最后一个分部时交卷。不做计时结算。 */
+    private fun advanceSection() {
         val s = _state.value
         if (s.finished) return
         val current = s.position.section
@@ -228,76 +322,25 @@ class DefaultExamSession(
             submittedSections = submitted,
             timer = timer,
         )
+        resetDeadline(timer)
     }
 
     override fun submit() {
         val s = _state.value
         if (s.finished) return
         val now = clock.nowMs()
-        val scored = positions.map { position ->
-            val step = item(position)
-            ScoredItem(position, step, scoreItem(position, step, s.responses[step.id]))
-        }
-        val sectionResults = paper.sections.mapIndexed { index, section ->
-            sectionResult(section, scored.filter { it.position.section == index })
-        }
-        val total = sectionResults.sumOf { it.score }
-        val passLine = paper.scoring.passLine
-        val examResult = ExamResult(
-            paperId = paper.id,
-            total = total,
-            totalMax = paper.scoring.totalMax,
-            passed = passLine?.let { total >= it },
-            sections = sectionResults,
-            items = scored.associate { it.step.id to it.result },
-            pendingItemIds = scored.filter { it.result is ScoreResult.Pending }.map { it.step.id },
-            durationSec = ((now - s.startedAtMs).coerceAtLeast(0) / 1000L).toInt(),
+        val examResult = examResult(
+            paper = paper,
+            positions = positions,
+            responses = s.responses,
+            resolve = ::resolve,
+            scoring = scoring,
+            nowMs = now,
+            startedAtMs = s.startedAtMs,
         )
         _state.value = s.copy(finished = true, finishedAtMs = now)
         _result.value = examResult
         recordSubmit(now)
-    }
-
-    private fun scoreItem(position: Position, step: Step, response: Any?): ScoreResult {
-        if (response == null) {
-            val scoring = step.scoring ?: return ScoreResult.Ungraded
-            return ScoreResult.Graded(score = 0.0, max = unansweredMax(scoring))
-        }
-        val playable = resolve(position) as? Resolution.Playable ?: return ScoreResult.Ungraded
-        return scoring.score(playable.step.scoring, encodeResponse(playable.plugin, response))
-    }
-
-    /**
-     * 未作答题的满分，必须和该题判分规则一致，否则分部得分率的分母会被低估：
-     * 规则参数里有 max 用 max；填空 / 多空题（per_blank）按空数（answers 的长度）；其余按 1。
-     */
-    private fun unansweredMax(scoring: ScoringSpec): Double {
-        val explicit = (scoring.spec["max"] as? JsonPrimitive)?.content?.toDoubleOrNull()
-        if (explicit != null && explicit > 0.0) return explicit
-        if (scoring.rule == PER_BLANK_RULE) {
-            val blanks = (scoring.spec["answers"] as? JsonArray)?.size ?: 0
-            if (blanks > 0) return blanks.toDouble()
-        }
-        return DEFAULT_ITEM_MAX
-    }
-
-    private fun sectionResult(section: Section, items: List<ScoredItem>): SectionResult {
-        val graded = items.mapNotNull { it.result as? ScoreResult.Graded }
-        val correct = graded.count { it.correct }
-        val configuredMax = paper.scoring.sectionMax[section.id]
-        val score = if (configuredMax == null) {
-            correct
-        } else {
-            val maxSum = graded.sumOf { it.max }
-            if (maxSum <= 0.0) 0 else (graded.sumOf { it.score } / maxSum * configuredMax).roundToInt()
-        }
-        return SectionResult(
-            sectionId = section.id,
-            score = score,
-            max = configuredMax ?: items.size,
-            correct = correct,
-            count = items.size,
-        )
     }
 
     private fun recordSubmit(now: Long) {
@@ -311,12 +354,3 @@ class DefaultExamSession(
         scope.launch { learning.record(event) }
     }
 }
-
-/** 判分中间结果：原始位置 + 原步骤 + 逐题判分。 */
-private data class ScoredItem(val position: Position, val step: Step, val result: ScoreResult)
-
-/** 填空 / 多空题的判分规则名；只有它的 answers 表示「每个空的可接受答案」。 */
-private const val PER_BLANK_RULE = "per_blank"
-
-/** 规则没有提供满分的题目按一题一分计。 */
-private const val DEFAULT_ITEM_MAX = 1.0

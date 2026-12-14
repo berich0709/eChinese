@@ -46,6 +46,7 @@ import com.echinese.feature.exam.sheet.AnswerSheet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
 /**
@@ -70,8 +71,15 @@ class PaperEntry(
     override fun Content(route: Route, nav: Navigator) {
         val paperRoute = route as Route.PaperRoute
         val scope = rememberCoroutineScope()
-        val load by produceState(initialValue = ExamPaperLoad(), key1 = paperRoute.paperId) {
-            value = ExamPaperLoad(paper = loadPaper(repos.play, paperRoute.paperId), done = true)
+        val practice = paperModeOf(paperRoute.mode) == PAPER_MODE_PRACTICE
+        val load by produceState(
+            initialValue = ExamPaperLoad(),
+            key1 = paperRoute.paperId,
+            key2 = practice,
+        ) {
+            val paper = loadPaper(repos.play, paperRoute.paperId)
+            val draft = if (paper != null && !practice) loadPaperDraft(repos, paper.id) else null
+            value = ExamPaperLoad(paper = paper, draft = draft, done = true)
         }
         ExamLoadingReveal(loaded = load.done, skeleton = { ExamLoadingSkeleton() }) {
             val paper = load.paper
@@ -79,7 +87,7 @@ class PaperEntry(
                 // 取卷失败：保持原来的空背景，不崩溃（不把失败当成一直在加载）。
                 Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg))
             } else {
-                ExamPaperContent(paperRoute, paper, exams, scope, nav, repos)
+                ExamPaperContent(paperRoute, paper, load.draft, exams, scope, nav, repos)
             }
         }
     }
@@ -88,6 +96,7 @@ class PaperEntry(
 /** 取卷期间的状态：完成前即使 paper 为空也还在加载，不能把空值当成失败。 */
 private data class ExamPaperLoad(
     val paper: Paper? = null,
+    val draft: String? = null,
     val done: Boolean = false,
 )
 
@@ -95,31 +104,58 @@ private data class ExamPaperLoad(
 private fun ExamPaperContent(
     paperRoute: Route.PaperRoute,
     loaded: Paper,
+    draftJson: String?,
     exams: ExamRuntime,
     scope: CoroutineScope,
     nav: Navigator,
     repos: Repositories,
 ) {
     val practice = paperModeOf(paperRoute.mode) == PAPER_MODE_PRACTICE
-    val session = remember(loaded, practice, exams, scope) { exams.open(loaded, practice, scope) }
+    // RB-5（P1-15）：开考前预检；有不支持的题型就不 open。
+    val unsupported = remember(loaded, exams) { exams.preflight(loaded) }
+    if (unsupported.isNotEmpty()) {
+        InterceptBack { nav.back() }
+        ExamPreflightFailedScreen(onBack = { nav.back() })
+        return
+    }
+    val draft = remember(draftJson) { decodePaperDraft(draftJson) }
+    val session = remember(loaded, practice, exams, scope, draft) {
+        exams.open(loaded, practice, scope).also { opened ->
+            if (!practice && draft != null) {
+                restorePaperSession(opened, loaded, draft, exams.catalog, exams.platform.clock.nowMs())
+            }
+        }
+    }
     LaunchedEffect(session) {
         while (!session.state.value.finished) {
-            delay(1000)
             session.tick()
+            delay(1000)
         }
     }
     var sheetOpen by remember(session) { mutableStateOf(false) }
     var confirm by remember(session) { mutableStateOf<ConfirmSpec?>(null) }
     val state by session.state.collectAsState()
     val result by session.result.collectAsState()
-    // 交卷：写成绩成功后离开本页去报告；写失败时停在已交卷的作答页（可关闭），不重复提交。
+    // RB-5（P0-4）：作答 / 位置变化后去抖合并写草稿；练习模式不存。
+    LaunchedEffect(session, practice, state.responses, state.position, state.finished) {
+        if (practice || state.finished) return@LaunchedEffect
+        delay(DRAFT_SAVE_DEBOUNCE_MS)
+        savePaperDraft(repos, loaded, session.state.value, exams.catalog, exams.platform.clock.nowMs())
+    }
+    val flushDraft: suspend () -> Unit = {
+        val current = session.state.value
+        if (!practice && !current.finished) {
+            savePaperDraft(repos, loaded, current, exams.catalog, exams.platform.clock.nowMs())
+        }
+    }
+    // 交卷：写成绩成功后离开本页去报告；写失败时停在已交卷的作答页并盖重试层，成绩同时进待提交。
     var resultSubmitting by remember(session) { mutableStateOf(false) }
     var resultFailed by remember(session) { mutableStateOf(false) }
-    LaunchedEffect(result) {
+    var resultAttempt by remember(session) { mutableStateOf(0) }
+    LaunchedEffect(result, resultAttempt) {
         val examResult = result ?: return@LaunchedEffect
-        if (resultSubmitting || resultFailed) return@LaunchedEffect
         resultSubmitting = true
-        val submitted = submitPaperResult(
+        val submitted = submitPaperResultWithPending(
             repos = repos,
             paper = loaded,
             result = examResult,
@@ -177,9 +213,22 @@ private fun ExamPaperContent(
                             confirm = null
                             sheetOpen = false
                             when (spec.kind) {
-                                ConfirmKind.Exit -> nav.back()
+                                ConfirmKind.Exit -> scope.launch {
+                                    flushDraft()
+                                    nav.back()
+                                }
                                 ConfirmKind.SubmitSection -> session.submitSection()
                                 ConfirmKind.Submit -> session.submit()
+                            }
+                        },
+                    )
+                }
+                if (examResult != null && resultFailed) {
+                    ExamResultSaveFailedOverlay(
+                        onRetry = {
+                            if (!resultSubmitting) {
+                                resultFailed = false
+                                resultAttempt += 1
                             }
                         },
                     )
@@ -292,6 +341,9 @@ internal fun ExamLoadingSkeleton(modifier: Modifier = Modifier) {
 
 /** 加载超过这个时间才显示骨架（与课时页一致）。 */
 private const val EXAM_SKELETON_DELAY_MS = 150L
+
+/** 作答 / 位置变化后合并写入草稿的等待时间（连续切换不逐次写库）。 */
+private const val DRAFT_SAVE_DEBOUNCE_MS = 400L
 
 /** 取试卷（内容模型 → 播放协议由唯一容器负责）；失败时返回 null，页面显示空背景而不是崩溃。 */
 internal suspend fun loadPaper(play: PlayRepository, paperId: String): Paper? = try {

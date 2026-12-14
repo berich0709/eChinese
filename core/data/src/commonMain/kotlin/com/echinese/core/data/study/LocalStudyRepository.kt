@@ -1,7 +1,6 @@
 package com.echinese.core.data.study
 
 import com.echinese.core.data.api.CourseRepository
-import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.EJson
 import com.echinese.core.model.study.Attempt
@@ -50,7 +49,7 @@ class LocalStudyRepository(
     private val syllabus: SyllabusRepository,
     private val clock: Clock = defaultStudyClock(),
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
-) : StudyRepository, PaperHistory, LessonProgressMerger {
+) : PaperDraftRepository(store), PaperHistory, LessonProgressMerger {
 
     /** 本机学习数据每变化一次 +1：知识状态、预计分数、课进度的流据此重算。 */
     private val revision = MutableStateFlow(0L)

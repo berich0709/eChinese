@@ -74,11 +74,13 @@ class DefaultExamSessionTest {
         assertEquals("listening", session.state.value.timer.activeKey)
         assertEquals(1800, session.state.value.timer.remaining)
 
-        session.tick(10)
+        harness.clock.now += 10_000
+        session.tick()
         assertEquals(1790, session.state.value.timer.remaining)
         assertEquals("listening", session.state.value.timer.activeKey)
 
-        session.tick(1790)
+        harness.clock.now += 1_790_000
+        session.tick()
         val state = session.state.value
         assertEquals(Position(1, 0, 0), state.position)
         assertEquals("reading", state.timer.activeKey)
@@ -91,13 +93,16 @@ class DefaultExamSessionTest {
         val harness = harness(examplePaper())
         val session = harness.session
 
-        session.tick(1800)
+        harness.clock.now += 1_800_000
+        session.tick()
         assertEquals(Position(1, 0, 0), session.state.value.position)
-        session.tick(2400)
+        harness.clock.now += 2_400_000
+        session.tick()
         assertEquals(Position(2, 0, 0), session.state.value.position)
         assertFalse(session.state.value.finished)
 
-        session.tick(1500)
+        harness.clock.now += 1_500_000
+        session.tick()
         assertTrue(session.state.value.finished)
         assertEquals(0, session.result.value?.total)
     }
@@ -108,12 +113,13 @@ class DefaultExamSessionTest {
         val session = harness.session
         assertEquals(60, session.state.value.timer.remaining)
 
-        session.tick(10)
+        harness.clock.now += 10_000
+        session.tick()
         assertEquals(50, session.state.value.timer.remaining)
         assertFalse(session.state.value.finished)
 
-        harness.clock.now += 65_000
-        session.tick(50)
+        harness.clock.now += 55_000
+        session.tick()
         assertTrue(session.state.value.finished)
         val result = session.result.value ?: error("expected result")
         assertEquals(65, result.durationSec)
@@ -125,17 +131,20 @@ class DefaultExamSessionTest {
         val practice = harness(examplePaper(), practice = true)
         practice.session.pause()
         assertTrue(practice.session.state.value.timer.paused)
-        practice.session.tick(30)
+        practice.clock.now += 30_000
+        practice.session.tick()
         assertEquals(1800, practice.session.state.value.timer.remaining)
 
         practice.session.resume()
-        practice.session.tick(30)
+        practice.clock.now += 30_000
+        practice.session.tick()
         assertEquals(1770, practice.session.state.value.timer.remaining)
 
         val exam = harness(examplePaper(), practice = false)
         exam.session.pause()
         assertFalse(exam.session.state.value.timer.paused)
-        exam.session.tick(30)
+        exam.clock.now += 30_000
+        exam.session.tick()
         assertEquals(1770, exam.session.state.value.timer.remaining)
     }
 
@@ -370,6 +379,7 @@ class DefaultExamSessionTest {
 
         assertEquals("paper", session.state.value.timer.activeKey)
         assertEquals(0, session.state.value.timer.remaining)
+        harness.clock.now += 999_999_000L
         session.tick(999_999)
         assertFalse(session.state.value.finished)
         assertTrue(session.go(Position(2, 0, 0)))

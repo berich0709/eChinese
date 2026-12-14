@@ -1,6 +1,7 @@
 package com.echinese.feature.exam.run
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.model.EJson
 import com.echinese.core.model.play.Step
 import com.echinese.core.model.play.Paper
 import com.echinese.core.model.score.ScoreResult
@@ -15,7 +16,16 @@ import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepResolver
 import com.echinese.engine.step.api.encodeResponse as encodePluginResponse
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 
 /*
  * V-16：交卷 → repos 成绩。
@@ -38,13 +48,137 @@ internal suspend fun submitPaperResult(
     catalog: StepCatalog,
 ): Boolean {
     val attempts = paper.recordedAttempts(result, state, catalog)
+    return trySubmitPaper(repos, paper.id, attempts, state.startedAtMs, finishedAtOf(state))
+}
+
+/**
+ * RB-5（P0-5）：交卷写成绩；失败时把成绩放进本机待提交，下次打开备考页补写。
+ * 交卷后删除考试草稿（练习模式不动考试草稿）；成功后清掉同卷的待提交记录。
+ */
+internal suspend fun submitPaperResultWithPending(
+    repos: Repositories,
+    paper: Paper,
+    result: ExamResult,
+    state: ExamState,
+    catalog: StepCatalog,
+): Boolean {
+    val attempts = paper.recordedAttempts(result, state, catalog)
+    val startedAt = state.startedAtMs
+    val finishedAt = finishedAtOf(state)
+    val pending = PendingPaperResult(paper.id, attempts, startedAt, finishedAt)
+    if (!state.practice) withContext(NonCancellable) { clearPaperDraft(repos, paper.id) }
     return try {
-        repos.study.submitPaper(paper.id, attempts, state.startedAtMs, finishedAtOf(state))
+        repos.study.submitPaper(paper.id, attempts, startedAt, finishedAt)
+        withContext(NonCancellable) { clearPendingPaperResult(repos, paper.id) }
         true
+    } catch (e: CancellationException) {
+        // 页面被关掉时结果也不能丢：先落待提交再继续取消。
+        withContext(NonCancellable) {
+            persistPendingPaperResult(repos, pending)
+        }
+        throw e
+    } catch (_: Exception) {
+        persistPendingPaperResult(repos, pending)
+        false
+    }
+}
+
+/** 本机待提交的一次交卷：补写时直接按原交卷时刻提交同一批作答（Attempt id 幂等）。 */
+internal data class PendingPaperResult(
+    val paperId: String,
+    val attempts: List<Attempt>,
+    val startedAtMs: Long,
+    val finishedAtMs: Long,
+)
+
+internal fun encodePendingPaperResult(pending: PendingPaperResult): String = try {
+    buildJsonObject {
+        put("paperId", pending.paperId)
+        put("startedAtMs", pending.startedAtMs)
+        put("finishedAtMs", pending.finishedAtMs)
+        put("attempts", EJson.encodeToJsonElement(ListSerializer(Attempt.serializer()), pending.attempts))
+    }.toString()
+} catch (_: Exception) {
+    ""
+}
+
+internal fun decodePendingPaperResult(json: String): PendingPaperResult? {
+    if (json.isBlank()) return null
+    val obj = runCatching { EJson.parseToJsonElement(json) as? JsonObject }.getOrNull() ?: return null
+    val paperId = (obj["paperId"] as? JsonPrimitive)?.contentOrNull ?: return null
+    val startedAtMs = (obj["startedAtMs"] as? JsonPrimitive)?.longOrNull ?: return null
+    val finishedAtMs = (obj["finishedAtMs"] as? JsonPrimitive)?.longOrNull ?: return null
+    val attemptsJson = obj["attempts"] as? JsonArray ?: return null
+    val attempts = runCatching {
+        EJson.decodeFromJsonElement(ListSerializer(Attempt.serializer()), attemptsJson)
+    }.getOrNull() ?: return null
+    return PendingPaperResult(
+        paperId = paperId,
+        attempts = attempts,
+        startedAtMs = startedAtMs,
+        finishedAtMs = finishedAtMs,
+    )
+}
+
+/**
+ * RB-5（P0-5）：打开备考页时补写待提交成绩。逐条尝试，成功就删除那条，失败的留到下次。
+ * 返回本次补写成功的条数。
+ */
+internal suspend fun syncPendingPaperResults(repos: Repositories): Int {
+    val pending = try {
+        repos.study.pendingPaperResults()
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
-        false
+        return 0
+    }
+    var synced = 0
+    for ((paperId, json) in pending) {
+        val item = decodePendingPaperResult(json) ?: continue
+        val saved = trySubmitPaper(repos, paperId, item.attempts, item.startedAtMs, item.finishedAtMs)
+        if (saved) {
+            clearPendingPaperResult(repos, paperId)
+            synced++
+        }
+    }
+    return synced
+}
+
+internal suspend fun clearPaperDraft(repos: Repositories, paperId: String) {
+    ignoreStorageFailure { repos.study.putPaperDraft(paperId, null) }
+}
+
+private suspend fun clearPendingPaperResult(repos: Repositories, paperId: String) {
+    ignoreStorageFailure { repos.study.putPendingPaperResult(paperId, null) }
+}
+
+private suspend fun persistPendingPaperResult(repos: Repositories, pending: PendingPaperResult) {
+    val json = encodePendingPaperResult(pending)
+    if (json.isNotEmpty()) ignoreStorageFailure { repos.study.putPendingPaperResult(pending.paperId, json) }
+}
+
+private suspend fun trySubmitPaper(
+    repos: Repositories,
+    paperId: String,
+    attempts: List<Attempt>,
+    startedAtMs: Long,
+    finishedAtMs: Long,
+): Boolean = try {
+    repos.study.submitPaper(paperId, attempts, startedAtMs, finishedAtMs)
+    true
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    false
+}
+
+private suspend fun ignoreStorageFailure(block: suspend () -> Unit) {
+    try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // 本机存储失败不影响考试主流程。
     }
 }
 

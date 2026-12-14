@@ -6,6 +6,7 @@ import com.echinese.core.model.study.LessonProgress
 import com.echinese.core.model.study.PaperResult
 import com.echinese.core.model.study.PlacementResult
 import com.echinese.core.model.study.ScoreEstimate
+import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 
@@ -24,6 +25,8 @@ internal const val SCORE_KEY_PREFIX = "score:"
 internal const val LESSON_PROGRESS_PREFIX = "study.lesson_progress/"
 internal const val PAPER_RESULT_PREFIX = "study.paper_result/"
 internal const val PAPER_RESULT_PREV_PREFIX = "study.paper_result_prev/"
+internal const val KEY_PAPER_DRAFTS = "study.paper_drafts"
+internal const val KEY_PENDING_PAPER_RESULTS = "study.pending_paper_results"
 
 internal fun lessonProgressKey(lessonId: String): String = LESSON_PROGRESS_PREFIX + lessonId
 
@@ -33,6 +36,18 @@ internal fun paperResultKey(paperId: String): String = PAPER_RESULT_PREFIX + pap
 internal fun paperResultPrevKey(paperId: String): String = PAPER_RESULT_PREV_PREFIX + paperId
 
 internal fun scoreKey(date: String): String = SCORE_KEY_PREFIX + date
+
+private val StringMapSerializer = MapSerializer(String.serializer(), String.serializer())
+
+/** 一卷一份草稿（paperId → 草稿 JSON）；坏数据降级为空表。 */
+internal fun loadStringMap(store: StudyStore, key: String): Map<String, String> {
+    val raw = store.get(key) ?: return emptyMap()
+    return runCatching { EJson.decodeFromString(StringMapSerializer, raw) }.getOrDefault(emptyMap())
+}
+
+internal fun saveStringMap(store: StudyStore, key: String, values: Map<String, String>) {
+    store.put(key, EJson.encodeToString(StringMapSerializer, values))
+}
 
 /**
  * 是不是学习记录的 kv（清空学习记录时只删这些，设置 / 会话 / 断点不动）。
