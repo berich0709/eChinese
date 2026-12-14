@@ -90,6 +90,8 @@ internal class LearnPackUpdater(
     suspend fun prefetch(course: LearnCatalogCourse): Boolean {
         val version = course.contentVersion?.takeIf { it.isNotBlank() } ?: return false
         return try {
+            // P0-6：同版本重发时远端实现里可能缓存着旧清单；先失效再取，否则新 entry 会按旧 hash 校验失败。
+            remote.invalidateManifestCache(course.packId, version)
             val manifest = remote.manifest(course.packId, version)
             if (!manifest.supportsLearnClient()) return false
             val documentId = manifest.manifestDocumentId() ?: return false

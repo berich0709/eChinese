@@ -5,6 +5,7 @@ import com.echinese.core.data.api.LearnContentApi
 import com.echinese.core.data.learn.LEARN_ARTIFACT_ENTRY
 import com.echinese.core.data.learn.LEARN_ARTIFACT_KNOWLEDGE
 import com.echinese.core.data.learn.LearnContentException
+import com.echinese.core.data.learn.LearnManifestInvalidator
 import com.echinese.core.data.learn.hasLearnArtifact
 import com.echinese.core.data.learn.learnArtifactHash
 import com.echinese.core.data.learn.sha256Hex
@@ -34,7 +35,7 @@ import kotlinx.serialization.json.JsonObject
 class HttpLearnContentApi(
     private val config: ApiConfig,
     private val client: HttpClient,
-) : LearnContentApi {
+) : LearnContentApi, LearnManifestInvalidator {
 
     /** 生产 / 单测都从引擎创建客户端；引擎负责传输（OkHttp / MockEngine）。 */
     constructor(config: ApiConfig, engine: HttpClientEngine) : this(config, apiClient(config, engine))
@@ -44,8 +45,13 @@ class HttpLearnContentApi(
         client.close()
     }
 
-    /** manifest 在 entry 校验和缓存里都会用到，进程内只取一次。 */
+    /** manifest 在 entry 校验和缓存里都会用到，进程内只取一次；重发时由 [invalidateManifest] 失效（P0-6）。 */
     private val manifests = mutableMapOf<String, JsonObject>()
+
+    /** P0-6：重发路径先失效该 key 的清单，下一次 manifest 才会重新取，entry 也按新清单的 hash 校验。 */
+    override fun invalidateManifest(packId: String, contentVersion: String) {
+        manifests.remove(key(packId, contentVersion))
+    }
 
     override suspend fun catalog(subject: String): List<LearnCatalogCourse> {
         val result = mutableListOf<LearnCatalogCourse>()

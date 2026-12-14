@@ -93,16 +93,16 @@ internal class LearnCatalogCache(
         return adoptLocal(bundled.course)
     }
 
-    /** 重发标记只能被消费一次：第一个拿到它的调用重拉课程包，后面的调用用新缓存。 */
-    internal suspend fun consumeRepublish(meta: CatalogMeta): Boolean = state.withLock {
-        val current = metas[meta.course.courseId]
-        if (meta.republished || current?.republished == true) {
-            if (current != null && current.republished) {
-                metas[meta.course.courseId] = current.copy(republished = false)
-            }
-            true
-        } else {
-            false
+    /** 重发标记是否还在（只读）：新包下载、校验并写入缓存成功之前不消费（P0-6）。 */
+    internal suspend fun republishPending(meta: CatalogMeta): Boolean = state.withLock {
+        meta.republished || metas[meta.course.courseId]?.republished == true
+    }
+
+    /** 重发包已下载并写入缓存：清掉标记；下载失败时不调用，下一次读取或下一轮目录刷新再试。 */
+    internal suspend fun consumeRepublish(courseId: String) {
+        state.withLock {
+            val current = metas[courseId] ?: return@withLock
+            if (current.republished) metas[courseId] = current.copy(republished = false)
         }
     }
 

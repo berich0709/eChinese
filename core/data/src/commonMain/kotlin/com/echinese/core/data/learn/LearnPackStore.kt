@@ -54,6 +54,8 @@ internal class LearnPackStore(
         val key = key(packId, contentVersion)
         val started = TimeSource.Monotonic.markNow()
         if (!force) manifests.value[key]?.let { return it }
+        // P0-6：重发（同版本 hash 变了）时先让实现里的清单缓存失效再取，否则 entry 仍按旧清单 hash 校验。
+        if (force) api.invalidateManifestCache(packId, contentVersion)
         val cached = if (force) {
             null
         } else {

@@ -147,7 +147,7 @@ class LearnCourseContent(
         val meta = catalog.meta(courseId, awaitValidation = knownVersion != null)
         val version = versionInt(meta)
         if (knownVersion == version && !meta.republished) return null
-        // document() 会消费 republished 标记，字词快照要用同一份「是否重发」。
+        // document() 会在新包下载成功后消费 republished 标记，字词快照要用同一份「是否重发」。
         val republished = meta.republished
         val sourced = document(meta)
         val document = sourced.value
@@ -272,7 +272,7 @@ class LearnCourseContent(
 
     /**
      * 课程文档：内存命中直接返回；没有缓存时按 pack 单飞下载并转换，网络不在 state 锁里。
-     * 重发（同版本 hash 变了）时跳过内存与包缓存重新拉，并且只消费一次标记。
+     * 重发（同版本 hash 变了）时跳过内存与包缓存重新拉；标记在新包下载、校验并写入缓存成功后才消费。
      */
     private suspend fun document(meta: CatalogMeta): SourcedContent<CourseDocument> {
         val course = meta.course
@@ -280,10 +280,10 @@ class LearnCourseContent(
             ?: throw LearnContentException("course ${course.courseId} has no published content version")
         val key = "${course.packId}@$version"
         if (!meta.republished) state.withLock { documents[key] }?.let { return it }
-
         val lock = state.withLock { documentLocks.getOrPut(key) { Mutex() } }
         return lock.withLock {
-            val force = catalog.consumeRepublish(meta)
+            // P0-6：重发标记要等新清单 / entry 下载、校验并写入缓存成功后才消费；失败时保留，下次读取再试。
+            val force = catalog.republishPending(meta)
             if (!force) state.withLock { documents[key] }?.let { return@withLock it }
 
             val manifest = packs.manifest(course.packId, version, force = force)
@@ -311,6 +311,7 @@ class LearnCourseContent(
             }
             val sourced = SourcedContent(document, entry.source)
             state.withLock { documents[key] = sourced }
+            if (force) catalog.consumeRepublish(course.courseId)
             sourced
         }
     }

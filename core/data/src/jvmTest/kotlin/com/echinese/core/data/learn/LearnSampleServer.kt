@@ -32,6 +32,8 @@ internal class LearnSampleServer(private val pageSize: Int = 100) {
     /** 指定版本时用这份 entry 代替样例（必须与 manifestOverride 的 entry 制品 hash 一致）。 */
     var entryOverride: String? = null
     var manifestOverride: String? = null
+    /** 接下来 N 次 entry 请求返回 404（模拟新 entry 下载失败一次）。 */
+    var entryFailures: Int = 0
     /** false 时 knowledge 返回 404（模拟没有引用字词的课程）。 */
     var knowledgeAvailable: Boolean = true
 
@@ -97,10 +99,16 @@ internal class LearnSampleServer(private val pageSize: Int = 100) {
         else -> null
     }
 
-    private fun entry(packId: String, version: String): String? = when {
-        version == contentVersion && entryOverride != null -> entryOverride
-        version == LearnSamples.VERSION -> sample(packId, "entry")
-        else -> null
+    private fun entry(packId: String, version: String): String? {
+        if (entryFailures > 0 && version == contentVersion) {
+            entryFailures--
+            return null
+        }
+        return when {
+            version == contentVersion && entryOverride != null -> entryOverride
+            version == LearnSamples.VERSION -> sample(packId, "entry")
+            else -> null
+        }
     }
 
     private fun knowledge(packId: String, version: String): String? {
