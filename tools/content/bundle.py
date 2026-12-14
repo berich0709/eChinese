@@ -83,14 +83,20 @@ def main():
         _, manifest = fetch(prefix)
         _, entry = fetch(prefix + "/entry")
         m = json.loads(manifest)
+        # v5：校验值在 artifacts[role].hash；v4：entryHash / knowledge.hash（兼容本机旧后端）
+        arts = {x["role"]: x for x in m.get("artifacts", [])}
+        entry_hash = arts.get("entry", {}).get("hash") or m.get("entryHash")
         digest = "sha256:" + hashlib.sha256(entry).hexdigest()
-        if digest != m.get("entryHash"):
-            sys.exit(f"{pack}@{ver} entry 校验失败：{digest} != {m.get('entryHash')}")
+        if digest != entry_hash:
+            sys.exit(f"{pack}@{ver} entry 校验失败：{digest} != {entry_hash}")
         open(os.path.join(d, "manifest.json"), "wb").write(manifest)
         open(os.path.join(d, "entry.json"), "wb").write(entry)
         size = len(manifest) + len(entry)
-        if m.get("knowledge"):
+        if "knowledge" in arts or m.get("knowledge"):
             _, knowledge = fetch(prefix + "/knowledge")
+            k_hash = arts.get("knowledge", {}).get("hash") or (m.get("knowledge") or {}).get("hash")
+            if k_hash and "sha256:" + hashlib.sha256(knowledge).hexdigest() != k_hash:
+                sys.exit(f"{pack}@{ver} knowledge 校验失败")
             open(os.path.join(d, "knowledge.json"), "wb").write(knowledge)
             size += len(knowledge)
         total += size

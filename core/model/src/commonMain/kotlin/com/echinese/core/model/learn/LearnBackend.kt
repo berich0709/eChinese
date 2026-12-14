@@ -34,9 +34,33 @@ data class LearnEvent(
     val type: String,
     /** 只有 activity_answered 有：后端题目 id（q_…）。 */
     val questionId: String? = null,
-    /** 只有 activity_answered 有：correct / incorrect / partial。 */
+    /** 旧版（后端事件 v1）的整题结果；后端 12-13 起不再接受，新代码用 [points]。 */
     val outcome: String? = null,
+    /**
+     * 只有 activity_answered 有（后端事件 v2）：逐计分点结果，1–64 个，pointId 不重复。
+     * pointId：choice / input / order = 作答组件实例 id（ci_…）；cloze = 每个空位（bl_…）；match = 每个左项（ct_…）。
+     */
+    val points: List<LearnScorePoint> = emptyList(),
+    /** 只有 activity_answered 有：本题作答用时（毫秒，0–86_400_000，不含暂停），没有就不报。 */
+    val durationMs: Long? = null,
 )
+
+/** 一个计分点的结果。[outcome] 见 [LearnEventOutcome]；0 ≤ [score] ≤ [maxScore]。 */
+@Serializable
+data class LearnScorePoint(
+    val pointId: String,
+    val outcome: String,
+    val score: Double,
+    val maxScore: Double,
+)
+
+object LearnEventOutcome {
+    const val CORRECT = "correct"
+    const val INCORRECT = "incorrect"
+    const val PARTIAL = "partial"
+    /** 等远程判分（写作题），本地判分不会产出。 */
+    const val PENDING = "pending"
+}
 
 object LearnEventType {
     const val LESSON_STARTED = "lesson_started"
