@@ -8,6 +8,7 @@ import com.echinese.core.model.EJson
 import com.echinese.core.model.Langs
 import com.echinese.core.model.learn.LearnCatalogCourse
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
@@ -29,6 +30,7 @@ import kotlin.test.assertTrue
  * - 有目录缓存时 courses() 立即返回，远端目录刷新在后台跑。
  */
 class LearnCourseContentConcurrencyTest {
+    private val testIo = Dispatchers.Unconfined
 
     @Test
     fun 同一课程并发校验只发一次网络() = runTest {
@@ -111,14 +113,14 @@ class LearnCourseContentConcurrencyTest {
 
             // 1. 预热：写 content_blob（目录 / 课程包 / 转换产物），模拟上一次启动的本地缓存。
             val warm = content(FakeLearnApi(), db, slots)
-            val warmRepo = CachedCourseRepository(warm, db)
+            val warmRepo = CachedCourseRepository(warm, db, io = testIo)
             val outline = warmRepo.outline(LearnSamples.HSK1)
             val lesson = warmRepo.lesson(lessonId)
 
             // 2. 冷启动：新实例读同一份数据库；catalogCourse 挂起 10 秒（虚拟时间）。
             val api = FakeLearnApi().apply { delayMs = 10_000 }
             val cold = content(api, db, slots, scope = backgroundScope)
-            val repo = CachedCourseRepository(cold, db, scope = backgroundScope)
+            val repo = CachedCourseRepository(cold, db, scope = backgroundScope, io = testIo)
             assertEquals(outline, repo.outline(LearnSamples.HSK1))
             assertEquals(lesson, repo.lesson(lessonId))
             runCurrent()
@@ -147,13 +149,13 @@ class LearnCourseContentConcurrencyTest {
         withDatabase { db ->
             val slots = mapOf("1/exam" to LearnSamples.HSK1)
             val warmApi = FakeLearnApi()
-            val warmRepo = CachedCourseRepository(content(warmApi, db, slots), db)
+            val warmRepo = CachedCourseRepository(content(warmApi, db, slots), db, io = testIo)
             val outline = warmRepo.outline(LearnSamples.HSK1)
             assertEquals(learnVersionInt(LearnSamples.VERSION), outline.version)
 
             val api = FakeLearnApi().apply { contentVersion = "0.2.0" }
             val cold = content(api, db, slots, scope = backgroundScope)
-            val repo = CachedCourseRepository(cold, db, scope = backgroundScope)
+            val repo = CachedCourseRepository(cold, db, scope = backgroundScope, io = testIo)
             assertEquals(outline.version, repo.outline(LearnSamples.HSK1).version, "先返回旧缓存")
             advanceTimeBy(1)
             runCurrent()
@@ -177,6 +179,7 @@ class LearnCourseContentConcurrencyTest {
         localSlots = slots,
         uiLang = { Langs.ZH },
         scope = scope,
+        io = testIo,
     )
 
     /** 直接回放 resources/learn-v5 样例的远端；[delayMs] 模拟慢网络，[active] 统计并发请求数。 */

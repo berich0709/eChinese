@@ -2,9 +2,12 @@ package com.echinese.core.data.content
 
 import com.echinese.core.data.db.Content_blob
 import com.echinese.core.data.db.EchineseDb
+import com.echinese.core.data.dataIoDispatcher
 import com.echinese.core.model.EJson
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 
 /*
@@ -18,24 +21,26 @@ internal fun defaultCacheClock(): Clock = Clock { kotlin.time.Clock.System.now()
 internal class ContentCache(
     private val db: EchineseDb,
     private val clock: Clock,
+    private val io: CoroutineDispatcher = dataIoDispatcher(),
 ) {
     private val queries get() = db.contentBlobQueries
 
-    fun <T> read(kind: String, id: String, serializer: KSerializer<T>): T? {
-        val row = selectedRow(kind, id) ?: return null
-        val value = runCatching { EJson.decodeFromString(serializer, row.json) }.getOrNull() ?: return null
+    suspend fun <T> read(kind: String, id: String, serializer: KSerializer<T>): T? = withContext(io) {
+        val row = selectedRow(kind, id) ?: return@withContext null
+        val value = runCatching { EJson.decodeFromString(serializer, row.json) }.getOrNull()
+            ?: return@withContext null
         queries.touch(clock.nowMs(), id, row.version)
-        return value
+        value
     }
 
-    fun <T> put(
+    suspend fun <T> put(
         kind: String,
         id: String,
         version: Int,
         value: T,
         serializer: KSerializer<T>,
         pinned: Boolean = false,
-    ) {
+    ) = withContext(io) {
         val json = EJson.encodeToString(serializer, value)
         val keyVersion = version.toLong()
         val existing = queries.get(id, keyVersion).executeAsOneOrNull()
@@ -53,38 +58,40 @@ internal class ContentCache(
     }
 
     /** 已缓存的最新版本（用于向 ContentApi 传 knownVersion；固定中的旧版本不算）。 */
-    fun latestVersion(kind: String, id: String): Int? = rows(kind, id).maxOfOrNull { it.version }?.toInt()
+    suspend fun latestVersion(kind: String, id: String): Int? = withContext(io) {
+        rows(kind, id).maxOfOrNull { it.version }?.toInt()
+    }
 
     /** 固定当前正在使用的版本；固定后即使缓存里已有新版本，读取仍返回被固定的旧版本。 */
-    fun setPinned(kind: String, id: String, pinned: Boolean) {
+    suspend fun setPinned(kind: String, id: String, pinned: Boolean) = withContext(io) {
         val rows = rows(kind, id)
-        if (rows.isEmpty()) return
+        if (rows.isEmpty()) return@withContext
         if (!pinned) {
             rows.filter { it.pinned != 0L }.forEach { setRowPinned(it, 0L) }
-            return
+            return@withContext
         }
         val target = rows.filter { it.pinned != 0L }.maxByOrNull { it.version }
             ?: rows.maxByOrNull { it.version }
-            ?: return
+            ?: return@withContext
         rows.filter { it.version != target.version && it.pinned != 0L }.forEach { setRowPinned(it, 0L) }
         setRowPinned(target, 1L)
     }
 
     private fun selectedRow(kind: String, id: String): Content_blob? {
         val rows = rows(kind, id)
-        return rows.filter { it.pinned != 0L }.maxByOrNull { it.version } ?: rows.maxByOrNull { it.version }
+        return rows.firstOrNull { it.pinned != 0L } ?: rows.firstOrNull()
     }
 
     private fun rows(kind: String, id: String): List<Content_blob> =
-        queries.byKind(kind).executeAsList().filter { it.id == id }
+        queries.byKindAndId(kind, id).executeAsList()
 
     private fun setRowPinned(row: Content_blob, pinned: Long) {
         queries.put(row.id, row.kind, row.version, row.json, row.hash, pinned, clock.nowMs())
     }
 
     /** 清掉某类内容的全部版本（PF-2：新课程包下载后让旧转换产物失效）。 */
-    fun clear(kind: String) {
-        queries.byKind(kind).executeAsList().forEach { queries.remove(it.id, it.version) }
+    suspend fun clear(kind: String) = withContext(io) {
+        queries.versionsByKind(kind).executeAsList().forEach { queries.remove(it.id, it.version) }
     }
 }
 

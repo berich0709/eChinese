@@ -6,6 +6,7 @@ import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.data.content.ContentCache
 import com.echinese.core.data.content.defaultCacheClock
 import com.echinese.core.data.content.fetchOrNull
+import com.echinese.core.data.dataIoDispatcher
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.data.learn.LEARN_CONVERSION_REV
 import com.echinese.core.model.course.CourseLesson
@@ -17,6 +18,7 @@ import com.echinese.core.model.syllabus.KnowledgePointSerializer
 import com.echinese.core.model.course.PaperSummary
 import com.echinese.core.model.course.PaperContent
 import com.echinese.core.model.syllabus.SyllabusLevel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,9 +68,10 @@ private const val POINTS_MAX_PAGES = 100
 class CachedSyllabusRepository(
     private val api: ContentApi,
     db: EchineseDb? = null,
+    io: CoroutineDispatcher = dataIoDispatcher(),
 ) : SyllabusRepository {
 
-    private val cache = db?.let { ContentCache(it, defaultCacheClock()) }
+    private val cache = db?.let { ContentCache(it, defaultCacheClock(), io) }
     private val pointsSerializer = ListSerializer(KnowledgePointSerializer)
     private val pointLists = MutableStateFlow<Map<String, List<KnowledgePoint>>>(emptyMap())
     private val pointIndex = MutableStateFlow<Map<String, KnowledgePoint>>(emptyMap())
@@ -108,13 +111,13 @@ class CachedSyllabusRepository(
 
     private fun pointsKey(level: Int, kind: String?): String = "$level:${kind ?: "*"}"
 
-    private fun readPoints(key: String): List<KnowledgePoint>? {
+    private suspend fun readPoints(key: String): List<KnowledgePoint>? {
         val stored = cache?.read(KIND_POINTS, key, pointsSerializer) ?: return null
         rememberPoints(key, stored)
         return stored
     }
 
-    private fun writePoints(key: String, points: List<KnowledgePoint>) {
+    private suspend fun writePoints(key: String, points: List<KnowledgePoint>) {
         rememberPoints(key, points)
         val version = points.maxOfOrNull { it.version } ?: 1
         cache?.put(KIND_POINTS, key, version, points, pointsSerializer)
@@ -164,9 +167,10 @@ class CachedCourseRepository(
     scope: CoroutineScope? = null,
     /** 调试包耗时日志（tag EchinesePerf，release 壳传 [NoopPerfLog]）。 */
     perf: PerfLog = NoopPerfLog,
+    io: CoroutineDispatcher = dataIoDispatcher(),
 ) : CourseRepository {
 
-    private val cache = db?.let { ContentCache(it, defaultCacheClock()) }
+    private val cache = db?.let { ContentCache(it, defaultCacheClock(), io) }
     private val outlineCache = VersionedCache(
         kind = KIND_OUTLINE,
         label = "outline",
@@ -177,6 +181,7 @@ class CachedCourseRepository(
         keyOf = { convertedCacheKey(it) },
         scope = scope,
         perf = perf,
+        io = io,
     )
     private val lessonCache = VersionedCache(
         kind = KIND_LESSON,
@@ -188,6 +193,7 @@ class CachedCourseRepository(
         keyOf = { convertedCacheKey(it) },
         scope = scope,
         perf = perf,
+        io = io,
     )
     private val paperCache = VersionedCache(
         kind = KIND_PAPER,
@@ -198,6 +204,7 @@ class CachedCourseRepository(
         versionOf = { it.version },
         scope = scope,
         perf = perf,
+        io = io,
     )
 
     override suspend fun courses(): List<CourseSummary> = api.courses()

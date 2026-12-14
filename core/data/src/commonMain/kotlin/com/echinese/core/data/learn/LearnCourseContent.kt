@@ -6,6 +6,7 @@ import com.echinese.core.data.content.NoopPerfLog
 import com.echinese.core.data.content.PerfLog
 import com.echinese.core.data.content.SourcedContent
 import com.echinese.core.data.content.SourceReportingContentApi
+import com.echinese.core.data.dataIoDispatcher
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.model.EJson
 import com.echinese.core.model.LangCode
@@ -23,6 +24,7 @@ import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.syllabus.SyllabusLevel
 import com.echinese.core.platform.api.MediaAsset
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -60,11 +62,13 @@ class LearnCourseContent(
     perf: PerfLog = NoopPerfLog,
     /** 安装包里的同一套课程（PF-2）：第一次打开直接读包，网络只在后台校验；null = 只走缓存 / 网络。 */
     bundle: BundledLearnContentApi? = null,
+    /** 内容缓存读写用的调度器（默认平台 IO；单测可注入测试调度器）。 */
+    io: CoroutineDispatcher = dataIoDispatcher(),
 ) : ContentApi, LearnCourseIndex, SourceReportingContentApi {
 
-    private val packs = LearnPackStore(remote, db, bundle, perf)
+    private val packs = LearnPackStore(remote, db, bundle, perf, io = io)
     private val updater = LearnPackUpdater(remote, packs)
-    private val catalog = LearnCatalogCache(remote, LearnCatalogStore(db), scope, perf, bundle, updater::prefetch)
+    private val catalog = LearnCatalogCache(remote, LearnCatalogStore(db, io = io), scope, perf, bundle, updater::prefetch)
     /** 只保护内存表；网络请求与转换都不在锁里。 */
     private val state = Mutex()
     /** 课程文档与它的最初来源（安装包 / 本机缓存 / 网络）；仓库层日志按这个来源记，不记成 memory。 */
@@ -322,7 +326,6 @@ class LearnCourseContent(
         val version = meta.course.contentVersion.orEmpty()
         return { assetId -> remote.mediaUrl(packId, version, assetId) }
     }
-
     private suspend fun loadKnowledge(meta: CatalogMeta, force: Boolean = meta.republished): Map<String, KnowledgeEntry> {
         val course = meta.course
         val version = course.contentVersion ?: return emptyMap()
@@ -336,9 +339,7 @@ class LearnCourseContent(
             emptyMap()
         }
     }
-
     // ── 索引 ──
-
     private suspend fun findCourseOfLesson(lessonId: String): String? {
         state.withLock { lessonCourses[lessonId] }?.let { return it }
         var failure: Exception? = null
@@ -360,7 +361,6 @@ class LearnCourseContent(
         failure?.let { throw it }
         return null
     }
-
     private suspend fun indexAllItems() {
         for (courseId in distinctSlotCourseIds()) {
             // 目录 / 文档的加载在锁外；转换全部课很耗 CPU，放在 state 锁外，
@@ -385,7 +385,6 @@ class LearnCourseContent(
             if (items.isNotEmpty()) state.withLock { itemIndex.putAll(items) }
         }
     }
-
     // ── 选课表 ──
 
     private fun slots(): List<Slot> = (remoteSlots() + localSlots).mapNotNull { (key, courseId) ->

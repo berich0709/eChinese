@@ -19,11 +19,11 @@ internal fun ownerKeyPrefix(owner: String): String =
 internal fun ownerScopedKey(owner: String, key: String): String = ownerKeyPrefix(owner) + key
 
 /**
- * [raw] 是不是 [owner] 的学习记录键（`study.*` / `score:*`）：
+ * [raw] 是不是 [owner] 的按 owner 隔离的键（`study.*` / `score:*` / 视频续播位置）：
  * 游客只看不带前缀的老键，账号只看 `u/<owner>/` 前缀下的键。
  */
-internal fun isOwnerStudyKey(raw: String, owner: String): Boolean {
+internal fun isOwnerScopedKey(raw: String, owner: String): Boolean {
     val prefix = ownerKeyPrefix(owner)
-    if (prefix.isEmpty()) return isStudyKey(raw)
-    return raw.startsWith(prefix) && isStudyKey(raw.removePrefix(prefix))
+    if (prefix.isEmpty()) return isOwnedKey(raw)
+    return raw.startsWith(prefix) && isOwnedKey(raw.removePrefix(prefix))
 }

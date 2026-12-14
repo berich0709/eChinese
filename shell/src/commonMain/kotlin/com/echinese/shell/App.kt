@@ -88,6 +88,7 @@ fun App(
     // 首次流程只看这个账号在本机有没有目标（study.goal）：没有目标就进目标页，
     // 定级测试与结果页由目标页（GoalPlanEntry）自己串起来；有目标直接进学习页。
     val studyGoal by graph.repos.study.goal().collectAsState()
+    val studyReady by graph.studyReady.collectAsState()
     val hasGoal = studyGoal != null
     // 每日学习提醒：设置变化就重排本机通知；桌面 / 测试环境注入的是 NoopReminders。
     LaunchedEffect(settings.reminderMinuteOfDay) {
@@ -117,8 +118,8 @@ fun App(
     val aiSlotHost = remember(graph) {
         ShellAiSlotHost(graph.ai, graph.repos.config, graph.repos.settings, graph.platform.analytics)
     }
-    // 视频续播位置（MD-2 ④）：同一份按 owner 隔离的本机 kv。
-    val videoPositions = remember(graph) { graph.videoPositions() }
+    // 视频续播位置（MD-2 ④）：同一份按 owner 隔离的本机 kv；换账号后换一份实例（P1-13 异步落库按 owner 丢弃）。
+    val videoPositions = remember(graph, session?.userId) { graph.videoPositions() }
     // 视频全屏层挂在应用根部（MD-2 ③），与播放器同一窗口，系统栏 / 返回键才受控。
     val videoFullscreenHost = remember { ShellVideoFullscreenHost() }
 
@@ -138,15 +139,16 @@ fun App(
     }
     // 首次流程：这个账号在本机还没有目标时自动进目标页；目标页的「继续」自己接定级测试说明页。
     // 未登录（游客）时 OnboardingGate 返回 null，不打扰学习。
-    LaunchedEffect(showWelcome, session?.userId, hasGoal, navSnapshot.top) {
-        if (showWelcome) return@LaunchedEffect
+    LaunchedEffect(showWelcome, session?.userId, studyReady, hasGoal, navSnapshot.top) {
+        if (showWelcome || !studyReady) return@LaunchedEffect
         when (onboardingGate.next(session?.userId, hasGoal, navSnapshot.top)) {
             OnboardingStep.Goal -> graph.nav.go(Route.GoalRoute(onboarding = true))
             null -> Unit
         }
     }
     // 老用户补问学习目的：目标里还没有目的时首次打开直接进学习目的页；选过或跳过之后记一笔，不再问。
-    LaunchedEffect(session?.userId, studyGoal, navSnapshot.top) {
+    LaunchedEffect(session?.userId, studyReady, studyGoal, navSnapshot.top) {
+        if (!studyReady) return@LaunchedEffect
         val top = navSnapshot.top
         if (!needsPurposePrompt(studyGoal, session?.userId, top, asked = purposeAsked.asked())) {
             return@LaunchedEffect

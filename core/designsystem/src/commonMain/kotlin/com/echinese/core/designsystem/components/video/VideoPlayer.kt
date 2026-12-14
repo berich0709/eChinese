@@ -93,17 +93,20 @@ fun VideoPlayer(
     // 加载：续播位置按 source.id 取；重试时从中断的位置继续并自动播放。
     // 开头几秒的预取由调用方（讲解卡的视频块）在步骤出现时调用 engine.preload。
     LaunchedEffect(session, source, loadAttempt) {
-        val saved = positions?.get(source.id)?.coerceAtLeast(0L) ?: 0L
+        val saved = positions?.let { p ->
+            if (p is SuspendVideoPositions) p.getSuspending(source.id) else p.get(source.id)
+        }?.coerceAtLeast(0L) ?: 0L
         session.load(source, saved, options.autoPlay || loadAttempt > 0)
     }
 
     // 播放器状态 → 对外事件 + 续播位置。Progress 每 5 秒最多一次；Completed 只发一次。
+    // P1-13：续播位置播放中每 15 秒写一次，暂停 / 结束时各写一次（离开组合时由 DisposableEffect 再写一次）。
     LaunchedEffect(session, source.id) {
         var started = false
         var completed = false
         var lastBucket = Long.MIN_VALUE
         var lastError: String? = null
-        var lastSaved = Long.MIN_VALUE
+        var lastSaved = -1L
         session.state.collect { current ->
             if (!started && (current.firstFrameRendered || current.phase == VideoState.Phase.Playing)) {
                 started = true
@@ -129,10 +132,13 @@ fun VideoPlayer(
                     currentEvent(VideoEvent.Progress(current.positionMs, current.durationMs))
                 }
             }
+            // 播放开始先把锚点放在当前位置，之后每 15 秒才落一次库。
+            if (current.phase == VideoState.Phase.Playing && lastSaved < 0L) lastSaved = current.positionMs
             if (current.durationMs > 0L && current.positionMs != lastSaved) {
                 val due = current.phase == VideoState.Phase.Paused ||
                     current.phase == VideoState.Phase.Ended ||
-                    (current.phase == VideoState.Phase.Playing && abs(current.positionMs - lastSaved) >= VIDEO_PROGRESS_STEP_MS)
+                    (current.phase == VideoState.Phase.Playing &&
+                        abs(current.positionMs - lastSaved) >= VIDEO_POSITION_SAVE_INTERVAL_MS)
                 if (due) {
                     lastSaved = current.positionMs
                     positions?.put(source.id, savedVideoPosition(current.positionMs, current.durationMs))

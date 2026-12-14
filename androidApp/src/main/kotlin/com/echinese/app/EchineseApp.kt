@@ -29,6 +29,7 @@ import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.shell.AppGraph
 import com.tencent.bugly.crashreport.CrashReport
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 import java.io.IOException
 
@@ -113,6 +114,8 @@ class EchineseApp : Application() {
             bundle = learnBundle(),
             // PF-1 ⑤：调试包把学习页 / 内容缓存耗时打到 Logcat（tag EchinesePerf），release 完全不打。
             perfLog = if (BuildConfig.DEBUG) AndroidPerfLog() else NoopPerfLog,
+            // P1-13：数据层的 SQLite / 缓存读写放 IO 线程，主线程不做数据库 IO。
+            ioDispatcher = Dispatchers.IO,
         )
     }
 

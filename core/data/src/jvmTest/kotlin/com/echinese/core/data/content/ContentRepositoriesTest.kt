@@ -7,6 +7,7 @@ import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.course.PaperContent
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.Page
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
@@ -33,7 +34,7 @@ class ContentRepositoriesTest {
     fun 首读走接口并写缓存_二读命中缓存不再请求() = runTest {
         withDatabase { db ->
             val api = MockContentApi()
-            val repo = CachedCourseRepository(api, db)
+            val repo = CachedCourseRepository(api, db, io = Dispatchers.Unconfined)
 
             val first = repo.outline("hsk3")
             assertEquals(1, first.version)
@@ -51,7 +52,7 @@ class ContentRepositoriesTest {
         withDatabase { db ->
             val delegate = MockContentApi()
             val api = SlowCourseApi(delegate)
-            val first = CachedCourseRepository(api, db)
+            val first = CachedCourseRepository(api, db, io = Dispatchers.Unconfined)
             assertEquals(1, first.outline("hsk3").version)
 
             delegate.version = 2
@@ -61,7 +62,7 @@ class ContentRepositoriesTest {
 
             // 冷启动（新实例）：读缓存的 version 1 立即返回；10 秒的网络校验在后台跑。
             api.delayMs = 10_000
-            val restarted = CachedCourseRepository(api, db, scope = backgroundScope)
+            val restarted = CachedCourseRepository(api, db, scope = backgroundScope, io = Dispatchers.Unconfined)
             assertEquals(1, restarted.outline("hsk3").version, "有缓存时先返回缓存，不等网络")
             advanceTimeBy(10_001)
             runCurrent()
@@ -78,14 +79,14 @@ class ContentRepositoriesTest {
     fun 后台校验挂起时再读缓存不排队() = runTest {
         withDatabase { db ->
             val api = SlowCourseApi()
-            val warm = CachedCourseRepository(api, db)
+            val warm = CachedCourseRepository(api, db, io = Dispatchers.Unconfined)
             assertEquals(1, warm.outline("hsk3").version)
             assertEquals(1, warm.lesson("L-3-04").version)
             assertEquals(1, warm.paper("quick-hsk3").version)
 
             api.delayMs = 10_000
             api.resetCounters()
-            val cold = CachedCourseRepository(api, db, scope = backgroundScope)
+            val cold = CachedCourseRepository(api, db, scope = backgroundScope, io = Dispatchers.Unconfined)
             // 先读一遍：命中的缓存立即返回，同时三个后台校验各自发出、卡在 10 秒的网络里。
             assertEquals(1, cold.outline("hsk3").version)
             assertEquals(1, cold.lesson("L-3-04").version)
@@ -111,7 +112,7 @@ class ContentRepositoriesTest {
         withDatabase { db ->
             val api = SlowCourseApi(MockContentApi())
             api.delayMs = 10_000
-            val repo = CachedCourseRepository(api, db)
+            val repo = CachedCourseRepository(api, db, io = Dispatchers.Unconfined)
             val results = List(5) { async { repo.outline("hsk3") } }.awaitAll()
             assertEquals(List(5) { 1 }, results.map { it.version })
             assertEquals(1, api.courseCalls, "同一 courseId 的并发读取应合并成一次网络")
@@ -122,7 +123,7 @@ class ContentRepositoriesTest {
     fun lesson和paper也按版本缓存() = runTest {
         withDatabase { db ->
             val api = MockContentApi()
-            val repo = CachedCourseRepository(api, db)
+            val repo = CachedCourseRepository(api, db, io = Dispatchers.Unconfined)
 
             assertEquals(1, repo.lesson("L-3-04").version)
             assertEquals(1, repo.paper("quick-hsk3").version)
@@ -132,7 +133,7 @@ class ContentRepositoriesTest {
             assertEquals(callsAfterFirst, api.calls, "第二次读命中内存缓存")
 
             api.version = 2
-            val restarted = CachedCourseRepository(api, db, scope = backgroundScope)
+            val restarted = CachedCourseRepository(api, db, scope = backgroundScope, io = Dispatchers.Unconfined)
             assertEquals(1, restarted.lesson("L-3-04").version, "有缓存先显示")
             assertEquals(1, restarted.paper("quick-hsk3").version, "有缓存先显示")
             advanceTimeBy(10_001)
@@ -146,10 +147,10 @@ class ContentRepositoriesTest {
     fun 接口异常时退回缓存() = runTest {
         withDatabase { db ->
             val api = MockContentApi()
-            CachedCourseRepository(api, db).outline("hsk3")
+            CachedCourseRepository(api, db, io = Dispatchers.Unconfined).outline("hsk3")
 
             api.failNext = 1
-            val restarted = CachedCourseRepository(api, db, scope = backgroundScope)
+            val restarted = CachedCourseRepository(api, db, scope = backgroundScope, io = Dispatchers.Unconfined)
             assertEquals(1, restarted.outline("hsk3").version, "网络失败时用缓存")
             advanceTimeBy(1)
             runCurrent()
@@ -161,7 +162,7 @@ class ContentRepositoriesTest {
     fun 没有缓存且接口异常时抛出() = runTest {
         withDatabase { db ->
             val api = MockContentApi().apply { failNext = 1 }
-            val repo = CachedCourseRepository(api, db)
+            val repo = CachedCourseRepository(api, db, io = Dispatchers.Unconfined)
             assertFailsWith<IllegalStateException> { repo.outline("hsk3") }
         }
     }
@@ -169,12 +170,12 @@ class ContentRepositoriesTest {
     @Test
     fun db为空时只用内存缓存() = runTest {
         val api = MockContentApi()
-        val courses = CachedCourseRepository(api, null)
+        val courses = CachedCourseRepository(api, null, io = Dispatchers.Unconfined)
         val first = courses.outline("hsk3")
         assertEquals(first, courses.outline("hsk3"))
         assertEquals(1, api.calls)
 
-        val syllabus = CachedSyllabusRepository(api, null)
+        val syllabus = CachedSyllabusRepository(api, null, io = Dispatchers.Unconfined)
         assertEquals(33, syllabus.points(level = 3, kind = null).first().size)
     }
 
@@ -182,7 +183,7 @@ class ContentRepositoriesTest {
     fun points先发缓存再发新数据() = runTest {
         withDatabase { db ->
             val api = MutablePointsApi(pages = listOf(word("W-A")))
-            val repo = CachedSyllabusRepository(api, db)
+            val repo = CachedSyllabusRepository(api, db, io = Dispatchers.Unconfined)
 
             assertEquals(listOf("W-A"), repo.points(level = 3, kind = null).first().map { it.id })
             assertEquals(1, db.contentBlobQueries.byKind(KIND_POINTS).executeAsList().size)
@@ -200,7 +201,7 @@ class ContentRepositoriesTest {
     fun pointsByIds保持传入顺序并跳过找不到的() = runTest {
         withDatabase { db ->
             val api = MockContentApi()
-            val repo = CachedSyllabusRepository(api, db)
+            val repo = CachedSyllabusRepository(api, db, io = Dispatchers.Unconfined)
             val ids = listOf("W-老师", "missing-point", "G-1-是字句-01", "W-你好", "W-老师")
             assertEquals(
                 listOf("W-老师", "G-1-是字句-01", "W-你好", "W-老师"),
@@ -213,7 +214,7 @@ class ContentRepositoriesTest {
     fun points按级别和类别读缓存() = runTest {
         withDatabase { db ->
             val api = MockContentApi()
-            val repo = CachedSyllabusRepository(api, db)
+            val repo = CachedSyllabusRepository(api, db, io = Dispatchers.Unconfined)
 
             val words = repo.points(level = 3, kind = "word").first()
             assertEquals(13, words.size)
@@ -231,7 +232,7 @@ class ContentRepositoriesTest {
     @Test
     fun 空id列表与找不到的考点() = runTest {
         withDatabase { db ->
-            val repo = CachedSyllabusRepository(MockContentApi(), db)
+            val repo = CachedSyllabusRepository(MockContentApi(), db, io = Dispatchers.Unconfined)
             assertTrue(repo.pointsByIds(emptyList()).isEmpty())
             assertTrue(repo.pointsByIds(listOf("missing-a", "missing-b")).isEmpty())
         }

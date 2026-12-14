@@ -8,6 +8,7 @@ import com.echinese.core.model.EJson
 import com.echinese.core.model.course.SectionKind
 import com.echinese.core.model.study.TodayKind
 import com.echinese.core.platform.fake.FakeClock
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -30,7 +31,7 @@ class LocalStudyRepositoryTest {
     private val outline = testOutline(courseId, listOf("L-3-04", "L-3-05"))
 
     private fun repository(store: StudyStore = MemoryStudyStore(), clock: FakeClock = FakeClock(t)): LocalStudyRepository =
-        LocalStudyRepository(store, FakeCourses(mapOf(courseId to outline)), testSyllabus(), clock, TimeZone.UTC)
+        LocalStudyRepository(store, FakeCourses(mapOf(courseId to outline)), testSyllabus(), clock, TimeZone.UTC, io = Dispatchers.Unconfined)
 
     @Test
     fun goal初次为空_写入后持久化() = runTest {
@@ -66,7 +67,7 @@ class LocalStudyRepositoryTest {
                 return value
             }
         }
-        repo = LocalStudyRepository(store, FakeCourses(), testSyllabus(), FakeClock(t), TimeZone.UTC)
+        repo = LocalStudyRepository(store, FakeCourses(), testSyllabus(), FakeClock(t), TimeZone.UTC, io = UnconfinedTestDispatcher(testScheduler))
         assertEquals(oldGoal, repo.goal().value)
         armed = true
 

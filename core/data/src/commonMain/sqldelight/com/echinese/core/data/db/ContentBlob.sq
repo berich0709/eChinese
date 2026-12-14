@@ -32,6 +32,26 @@ UPDATE content_blob SET lastAccess = ? WHERE id = ? AND version = ?;
 byKind:
 SELECT * FROM content_blob WHERE kind = ? ORDER BY lastAccess DESC;
 
+-- 按 (kind, id) 取行：read / put / latestVersion / setPinned 用它，不再扫描同类的全部 JSON。
+byKindAndId:
+SELECT * FROM content_blob WHERE kind = ? AND id = ? ORDER BY pinned DESC, version DESC;
+
+-- 轻量列表：只取 id / version / pinned，不读 json；启动淘汰与清空用。
+versionsByKind:
+SELECT id, version, pinned FROM content_blob WHERE kind = ?;
+
+-- 淘汰统计（不读 json）；参数是不参与淘汰的 kind（课程目录元数据很小，优先保留）。
+evictableCount:
+SELECT COUNT(*) FROM content_blob WHERE kind != ?;
+
+evictableBytes:
+SELECT COALESCE(SUM(LENGTH(CAST(json AS BLOB))), 0) FROM content_blob WHERE kind != ?;
+
+-- 启动淘汰：按 lastAccess 从旧到新，只取 id / version / 字节数。
+oldestUnpinnedLight:
+SELECT id, version, LENGTH(CAST(json AS BLOB)) AS bytes FROM content_blob
+WHERE pinned = 0 AND kind != ? ORDER BY lastAccess ASC LIMIT ?;
+
 -- 按 lastAccess 从旧到新列出未固定内容，调用方按存储上限决定淘汰多少条。
 oldestUnpinned:
 SELECT * FROM content_blob WHERE pinned = 0 ORDER BY lastAccess ASC LIMIT ?;

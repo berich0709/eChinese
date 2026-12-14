@@ -1,13 +1,16 @@
 package com.echinese.core.data.content
 
+import com.echinese.core.data.dataIoDispatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -34,6 +37,7 @@ internal class VersionedCache<T>(
     private val keyOf: (String) -> String = { it },
     private val scope: CoroutineScope? = null,
     private val perf: PerfLog = NoopPerfLog,
+    private val io: CoroutineDispatcher = dataIoDispatcher(),
 ) {
     /** 只保护下面的簿记集合；缓存读写、网络请求都不持这把锁。 */
     private val state = Mutex()
@@ -57,7 +61,7 @@ internal class VersionedCache<T>(
 
         // 2. content_blob 命中：直接返回；网络校验在后台跑。
         val key = keyOf(id)
-        cache?.read(kind, key, serializer)?.let { cached ->
+        cache?.let { withContext(io) { it.read(kind, key, serializer) } }?.let { cached ->
             memory.update { it + (id to cached) }
             perf.log("$label $id ${ContentSources.LOCAL} ${started.elapsedNow().inWholeMilliseconds}ms")
             scheduleValidation(id, cached, fetch)
@@ -92,7 +96,7 @@ internal class VersionedCache<T>(
             }
 
             val fresh = fetch(null) ?: throw IllegalStateException("no content for $kind:$id")
-            cache?.put(kind, key, versionOf(fresh.value), fresh.value, serializer)
+            cache?.let { withContext(io) { it.put(kind, key, versionOf(fresh.value), fresh.value, serializer) } }
             memory.update { it + (id to fresh.value) }
             state.withLock { validated += id }
             pending.complete(fresh.value)
@@ -114,7 +118,7 @@ internal class VersionedCache<T>(
      * 新课程包下载成功后调用，下一次进入页面按新内容重新转换；当前页面已经拿到的对象不受影响。
      */
     suspend fun clear() {
-        cache?.clear(kind)
+        cache?.let { withContext(io) { it.clear(kind) } }
         state.withLock {
             memory.value = emptyMap()
             validated.clear()
@@ -145,7 +149,9 @@ internal class VersionedCache<T>(
                 val fresh = fetch(versionOf(cached)) ?: return@launch
                 // 校验期间前台可能已经拿到新内容；内存值变了就不再拿旧版本的结果覆盖。
                 if (memory.value[id] != cached) return@launch
-                cache?.put(kind, keyOf(id), versionOf(fresh.value), fresh.value, serializer)
+                cache?.let {
+                    withContext(io) { it.put(kind, keyOf(id), versionOf(fresh.value), fresh.value, serializer) }
+                }
                 memory.update { it + (id to fresh.value) }
                 perf.log("$label $id ${fresh.source} ${started.elapsedNow().inWholeMilliseconds}ms refresh")
             } catch (e: CancellationException) {

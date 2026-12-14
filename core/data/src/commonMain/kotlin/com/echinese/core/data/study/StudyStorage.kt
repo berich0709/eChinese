@@ -28,6 +28,11 @@ internal const val PAPER_RESULT_PREV_PREFIX = "study.paper_result_prev/"
 internal const val KEY_PAPER_DRAFTS = "study.paper_drafts"
 internal const val KEY_PENDING_PAPER_RESULTS = "study.pending_paper_results"
 
+/**
+ * 视频续播位置（P1-13）：不属于学习键，写入不通知学习仓库；仍按 owner 隔离并随「清空学习记录」清理。
+ */
+const val VIDEO_POSITION_PREFIX = "video.position/"
+
 internal fun lessonProgressKey(lessonId: String): String = LESSON_PROGRESS_PREFIX + lessonId
 
 internal fun paperResultKey(paperId: String): String = PAPER_RESULT_PREFIX + paperId
@@ -50,11 +55,25 @@ internal fun saveStringMap(store: StudyStore, key: String, values: Map<String, S
 }
 
 /**
- * 是不是学习记录的 kv（清空学习记录时只删这些，设置 / 会话 / 断点不动）。
+ * 是不是学习记录的 kv 键（`study.*` / `score:*`）。
  * 这里的 [key] 是调用方使用的逻辑键；落库时非游客的键会由 [ownerScopedKey] 加 `u/<owner>/` 前缀。
  */
 internal fun isStudyKey(key: String): Boolean =
     key.startsWith("study.") || key.startsWith(SCORE_KEY_PREFIX)
+
+/** 按 owner 隔离、随「清空学习记录」一起清理的键：学习数据 + 视频续播位置（设置 / 会话 / 断点不动）。 */
+internal fun isOwnedKey(key: String): Boolean = isStudyKey(key) || key.startsWith(VIDEO_POSITION_PREFIX)
+
+/**
+ * 只有学习键（目标、收藏、练熟、环节、作答）变化才通知学习仓库（P1-13）。
+ * 作答走 attempt 表，写入时直接通知；这里只管 kv 键。
+ */
+internal fun isLearningKey(key: String): Boolean =
+    key == KEY_GOAL ||
+        key == KEY_FAVORITES ||
+        key == KEY_FAMILIAR ||
+        key == KEY_SECTION_LOG ||
+        key.startsWith(LESSON_PROGRESS_PREFIX)
 
 internal fun loadGoal(store: StudyStore): Goal? =
     store.get(KEY_GOAL)?.let { raw ->

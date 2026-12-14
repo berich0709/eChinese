@@ -21,14 +21,15 @@ import kotlinx.coroutines.launch
  *
  * 会话是整机一份（同一时刻只有一个登录账号）；目标跟着本机学习数据的归属走：
  * 游客用不带前缀的 `goal`，登录账号用 `u/<owner>/goal`，换账号时切到新账号自己的目标。
- * 归属变化后同步调用 [onOwnerChanged]，让按 owner 读写的研究仓库立即刷新（不必等下一次写入）。
+ * 归属变化后调用并等待 [onOwnerChanged]，让按 owner 读写的研究仓库立即刷新（不必等下一次写入）；
+ * 挂起实现可以在数据层调度器上完成刷新，串行调用方（登录 / 登出）会等它完成（P1-13）。
  */
 class PersistentAccountRepository(
     private val db: EchineseDb,
     private val delegate: AccountRepository,
     scope: CoroutineScope,
-    /** 本机学习数据归属（[LocalOwner]）变化后的同步回调。 */
-    private val onOwnerChanged: () -> Unit = {},
+    /** 本机学习数据归属（[LocalOwner]）变化后的回调；挂起实现可在数据层调度器上刷新后返回。 */
+    private val onOwnerChanged: suspend () -> Unit = {},
 ) : AccountRepository {
     private val _session = MutableStateFlow(read(KEY_SESSION, Session.serializer()) ?: delegate.session.value)
     private val _goal = MutableStateFlow(readGoal() ?: delegate.goal.value)
@@ -42,7 +43,11 @@ class PersistentAccountRepository(
         scope.launch { delegate.session.drop(1).collect { setSession(it) } }
     }
 
-    override suspend fun startGuest(): Session = delegate.startGuest().also(::setSession)
+    override suspend fun startGuest(): Session {
+        val session = delegate.startGuest()
+        setSession(session)
+        return session
+    }
 
     override suspend fun signIn(session: Session) {
         delegate.signIn(session)
@@ -60,7 +65,7 @@ class PersistentAccountRepository(
         db.kvQueries.put(goalKey(), EJson.encodeToString(LearningGoal.serializer(), goal))
     }
 
-    private fun setSession(session: Session?) {
+    private suspend fun setSession(session: Session?) {
         _session.value = session
         if (session == null) db.kvQueries.remove(KEY_SESSION)
         else db.kvQueries.put(KEY_SESSION, EJson.encodeToString(Session.serializer(), session))

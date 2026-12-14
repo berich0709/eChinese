@@ -42,6 +42,11 @@ interface StudyStore {
      */
     fun observe(listener: () -> Unit): () -> Unit = { }
     /**
+     * 把一批写入合并到同一事务、只通知一次（P1-13）。
+     * 默认实现直接执行；数据库与内存实现会推迟到整批写完再通知。
+     */
+    fun <T> transaction(block: () -> T): T = block()
+    /**
      * 会话（学习数据归属）变化后调用：让依赖 [observe] 的仓库（目标 / 收藏 / 环节记录 /
      * 作答派生流）丢掉上一个 owner 的内存缓存并重新读当前 owner 的数据。
      */
@@ -55,6 +60,8 @@ class DbStudyStore(
 ) : StudyStore {
 
     private val listeners = mutableListOf<() -> Unit>()
+    private var batchDepth = 0
+    private var batchNotify = false
 
     override fun put(attempt: Attempt) {
         // pointIds 列是逗号分隔的快照（主考点在前）；json 列存整条 Attempt，字段以后扩展不用迁移。
@@ -68,7 +75,7 @@ class DbStudyStore(
             EJson.encodeToString(Attempt.serializer(), attempt),
             owner(),
         )
-        notifyChanged()
+        signalChanged()
     }
 
     override fun all(): List<Attempt> = db.attemptQueries.all(owner()).executeAsList().mapNotNull { row ->
@@ -93,9 +100,8 @@ class DbStudyStore(
 
     override fun put(key: String, value: String) {
         db.kvQueries.put(scoped(key), value)
-        // score:<日期> 快照只被 scoreHistory 读取，没有 Flow 依赖它；通知反而会让
-        // 「重算并覆盖当天快照」与监听回流互相触发，所以快照写入不通知。
-        if (!key.startsWith(SCORE_KEY_PREFIX)) notifyChanged()
+        // 只有学习键（目标 / 收藏 / 练熟 / 环节）变化才通知；score 快照、设置、视频续播位置不通知。
+        if (isLearningKey(key)) signalChanged()
     }
 
     override fun clear() {
@@ -103,20 +109,39 @@ class DbStudyStore(
         db.transaction {
             db.attemptQueries.deleteAll(current)
             db.kvQueries.all().executeAsList()
-                .filter { isOwnerStudyKey(it.key, current) }
+                .filter { isOwnerScopedKey(it.key, current) }
                 .forEach { db.kvQueries.remove(it.key) }
         }
-        notifyChanged()
+        signalChanged()
     }
 
     override fun observe(listener: () -> Unit): () -> Unit = addListener(listeners, listener)
+
+    override fun <T> transaction(block: () -> T): T {
+        if (batchDepth > 0) return block()
+        batchDepth = 1
+        var committed = false
+        try {
+            val result = db.transactionWithResult { block() }
+            committed = true
+            return result
+        } finally {
+            batchDepth = 0
+            if (committed && batchNotify) notifyChanged()
+            batchNotify = false
+        }
+    }
 
     override fun notifyChanged() {
         listeners.toList().forEach { it() }
     }
 
+    private fun signalChanged() {
+        if (batchDepth > 0) batchNotify = true else notifyChanged()
+    }
+
     /** 学习键按 owner 加前缀；设置 / 会话 / 断点等整机共用的键保持原样。 */
-    private fun scoped(key: String): String = if (isStudyKey(key)) ownerScopedKey(owner(), key) else key
+    private fun scoped(key: String): String = if (isOwnedKey(key)) ownerScopedKey(owner(), key) else key
 
     /**
      * 行 → Attempt：优先解 json 列；json 坏掉时从各列降级还原（判分结果可能丢失），
@@ -158,6 +183,8 @@ class MemoryStudyStore(
     private val attempts = LinkedHashMap<String, Entry>()
     private val values = mutableMapOf<String, String>()
     private val listeners = mutableListOf<() -> Unit>()
+    private var batchDepth = 0
+    private var batchNotify = false
 
     init {
         val initialOwner = owner()
@@ -167,7 +194,7 @@ class MemoryStudyStore(
     override fun put(attempt: Attempt) {
         if (attempt.id !in attempts) {
             attempts[attempt.id] = Entry(owner(), attempt)
-            notifyChanged()
+            signalChanged()
         }
     }
 
@@ -200,23 +227,39 @@ class MemoryStudyStore(
 
     override fun put(key: String, value: String) {
         values[scoped(key)] = value
-        if (!key.startsWith(SCORE_KEY_PREFIX)) notifyChanged()
+        if (isLearningKey(key)) signalChanged()
     }
 
     override fun clear() {
         val current = owner()
         attempts.entries.removeAll { it.value.owner == current }
-        values.keys.filter { isOwnerStudyKey(it, current) }.forEach { values.remove(it) }
-        notifyChanged()
+        values.keys.filter { isOwnerScopedKey(it, current) }.forEach { values.remove(it) }
+        signalChanged()
     }
 
     override fun observe(listener: () -> Unit): () -> Unit = addListener(listeners, listener)
+
+    override fun <T> transaction(block: () -> T): T {
+        if (batchDepth > 0) return block()
+        batchDepth = 1
+        try {
+            return block()
+        } finally {
+            batchDepth = 0
+            if (batchNotify) notifyChanged()
+            batchNotify = false
+        }
+    }
 
     override fun notifyChanged() {
         listeners.toList().forEach { it() }
     }
 
-    private fun scoped(key: String): String = if (isStudyKey(key)) ownerScopedKey(owner(), key) else key
+    private fun signalChanged() {
+        if (batchDepth > 0) batchNotify = true else notifyChanged()
+    }
+
+    private fun scoped(key: String): String = if (isOwnedKey(key)) ownerScopedKey(owner(), key) else key
 }
 
 /** 注册监听并返回取消函数；监听器在通知时复制，允许在回调里取消。 */

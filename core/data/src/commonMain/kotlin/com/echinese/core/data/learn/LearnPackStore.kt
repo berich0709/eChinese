@@ -7,8 +7,10 @@ import com.echinese.core.data.content.NoopPerfLog
 import com.echinese.core.data.content.PerfLog
 import com.echinese.core.data.content.SourcedContent
 import com.echinese.core.data.content.defaultCacheClock
+import com.echinese.core.data.dataIoDispatcher
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.platform.api.Clock
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonObject
@@ -40,8 +42,9 @@ internal class LearnPackStore(
     private val bundle: BundledLearnContentApi? = null,
     private val perf: PerfLog = NoopPerfLog,
     clock: Clock = defaultCacheClock(),
+    io: CoroutineDispatcher = dataIoDispatcher(),
 ) {
-    private val cache = db?.let { ContentCache(it, clock) }
+    private val cache = db?.let { ContentCache(it, clock, io) }
     private val manifests = MutableStateFlow<Map<String, JsonObject>>(emptyMap())
     private val entries = MutableStateFlow<Map<String, JsonObject>>(emptyMap())
     private val knowledge = MutableStateFlow<Map<String, JsonObject?>>(emptyMap())
@@ -54,7 +57,7 @@ internal class LearnPackStore(
         val cached = if (force) {
             null
         } else {
-            cache?.read(KIND_LEARN_MANIFEST, cacheId(KIND_LEARN_MANIFEST, packId, contentVersion), JsonObject.serializer())
+            cache?.read(KIND_LEARN_MANIFEST, learnPackCacheId(KIND_LEARN_MANIFEST, packId, contentVersion), JsonObject.serializer())
                 ?.takeIf { it.supportsLearnClient() }
         }
         val bundled = if (!force && cached == null) {
@@ -68,7 +71,7 @@ internal class LearnPackStore(
             }
             cache?.put(
                 KIND_LEARN_MANIFEST,
-                cacheId(KIND_LEARN_MANIFEST, packId, contentVersion),
+                learnPackCacheId(KIND_LEARN_MANIFEST, packId, contentVersion),
                 versionOf(contentVersion),
                 it,
                 JsonObject.serializer(),
@@ -95,7 +98,7 @@ internal class LearnPackStore(
         val cached = if (force) {
             null
         } else {
-            cache?.read(KIND_LEARN_ENTRY, cacheId(KIND_LEARN_ENTRY, packId, contentVersion), JsonObject.serializer())
+            cache?.read(KIND_LEARN_ENTRY, learnPackCacheId(KIND_LEARN_ENTRY, packId, contentVersion), JsonObject.serializer())
                 ?.takeIf { it.supportsLearnClientDocument() }
         }
         val bundled = if (!force && cached == null) {
@@ -106,7 +109,7 @@ internal class LearnPackStore(
         val value = cached ?: bundled ?: api.entry(packId, contentVersion).also {
             cache?.put(
                 KIND_LEARN_ENTRY,
-                cacheId(KIND_LEARN_ENTRY, packId, contentVersion),
+                learnPackCacheId(KIND_LEARN_ENTRY, packId, contentVersion),
                 versionOf(contentVersion),
                 it,
                 JsonObject.serializer(),
@@ -129,7 +132,7 @@ internal class LearnPackStore(
             knowledge.update { it + (key to null) }
             cache?.put(
                 KIND_LEARN_KNOWLEDGE,
-                cacheId(KIND_LEARN_KNOWLEDGE, packId, contentVersion),
+                learnPackCacheId(KIND_LEARN_KNOWLEDGE, packId, contentVersion),
                 versionOf(contentVersion),
                 JsonObject(emptyMap()),
                 JsonObject.serializer(),
@@ -140,7 +143,7 @@ internal class LearnPackStore(
         val cached = if (force) {
             null
         } else {
-            cache?.read(KIND_LEARN_KNOWLEDGE, cacheId(KIND_LEARN_KNOWLEDGE, packId, contentVersion), JsonObject.serializer())
+            cache?.read(KIND_LEARN_KNOWLEDGE, learnPackCacheId(KIND_LEARN_KNOWLEDGE, packId, contentVersion), JsonObject.serializer())
                 ?.takeIf { it.supportsLearnClientKnowledge() }
         }
         if (cached != null) {
@@ -162,7 +165,7 @@ internal class LearnPackStore(
         val fresh = api.knowledge(packId, contentVersion)
         cache?.put(
             KIND_LEARN_KNOWLEDGE,
-            cacheId(KIND_LEARN_KNOWLEDGE, packId, contentVersion),
+            learnPackCacheId(KIND_LEARN_KNOWLEDGE, packId, contentVersion),
             versionOf(contentVersion),
             fresh ?: JsonObject(emptyMap()),
             JsonObject.serializer(),
@@ -173,33 +176,33 @@ internal class LearnPackStore(
     }
 
     /** 后台下载完并校验过的包写进内存 + content_blob（PF-2 ②）；下次读取直接命中。 */
-    internal fun storeManifest(packId: String, contentVersion: String, value: JsonObject) {
+    internal suspend fun storeManifest(packId: String, contentVersion: String, value: JsonObject) {
         manifests.update { it + (key(packId, contentVersion) to value) }
         cache?.put(
             KIND_LEARN_MANIFEST,
-            cacheId(KIND_LEARN_MANIFEST, packId, contentVersion),
+            learnPackCacheId(KIND_LEARN_MANIFEST, packId, contentVersion),
             versionOf(contentVersion),
             value,
             JsonObject.serializer(),
         )
     }
 
-    internal fun storeEntry(packId: String, contentVersion: String, value: JsonObject) {
+    internal suspend fun storeEntry(packId: String, contentVersion: String, value: JsonObject) {
         entries.update { it + (key(packId, contentVersion) to value) }
         cache?.put(
             KIND_LEARN_ENTRY,
-            cacheId(KIND_LEARN_ENTRY, packId, contentVersion),
+            learnPackCacheId(KIND_LEARN_ENTRY, packId, contentVersion),
             versionOf(contentVersion),
             value,
             JsonObject.serializer(),
         )
     }
 
-    internal fun storeKnowledge(packId: String, contentVersion: String, value: JsonObject?) {
+    internal suspend fun storeKnowledge(packId: String, contentVersion: String, value: JsonObject?) {
         knowledge.update { it + (key(packId, contentVersion) to value) }
         cache?.put(
             KIND_LEARN_KNOWLEDGE,
-            cacheId(KIND_LEARN_KNOWLEDGE, packId, contentVersion),
+            learnPackCacheId(KIND_LEARN_KNOWLEDGE, packId, contentVersion),
             versionOf(contentVersion),
             value ?: JsonObject(emptyMap()),
             JsonObject.serializer(),
@@ -214,9 +217,22 @@ internal class LearnPackStore(
 
     private fun key(packId: String, contentVersion: String): String = "$packId@$contentVersion"
 
-    /** content_blob 的主键是 (id, version)：同一个课程包的三种产物必须用不同 id，否则互相覆盖。 */
-    private fun cacheId(kind: String, packId: String, contentVersion: String): String =
-        "$kind:$packId@$contentVersion"
-
     private fun versionOf(contentVersion: String): Int = learnVersionInt(contentVersion)
+}
+
+/**
+ * content_blob 的主键是 (id, version)：同一个课程包的三种产物必须用不同 id，否则互相覆盖。
+ * 同一 packId 的旧 contentVersion 由启动淘汰（ContentCacheMaintenance）清掉。
+ */
+internal fun learnPackCacheId(kind: String, packId: String, contentVersion: String): String =
+    "$kind:$packId@$contentVersion"
+
+/** 从课程包缓存 id 还原 (packId, contentVersion)；不是这个格式（旧缓存）返回 null。 */
+internal fun parseLearnPackCacheId(kind: String, id: String): Pair<String, String>? {
+    val prefix = "$kind:"
+    if (!id.startsWith(prefix)) return null
+    val rest = id.removePrefix(prefix)
+    val at = rest.lastIndexOf('@')
+    if (at <= 0 || at == rest.length - 1) return null
+    return rest.substring(0, at) to rest.substring(at + 1)
 }

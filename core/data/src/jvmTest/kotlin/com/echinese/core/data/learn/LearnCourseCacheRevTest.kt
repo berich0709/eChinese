@@ -107,7 +107,7 @@ class LearnCourseCacheRevTest {
     }
 
     /** 模拟旧版缓存：键由 [keyOf] 决定（裸 id = 没有 rev；convertedCacheKey(旧 rev) = rev 不同）。 */
-    private fun seedStale(
+    private suspend fun seedStale(
         db: EchineseDb,
         keyOf: (String) -> String,
         outline: CourseOutline,

@@ -29,6 +29,12 @@ internal const val VIDEO_COMPLETE_RATIO: Float = 0.9f
 /** 播放进度事件的间隔：契约要求每秒最多一次，这里每 5 秒报一次，避免学习事件过密。 */
 internal const val VIDEO_PROGRESS_STEP_MS: Long = 5_000L
 
+/**
+ * 续播位置的落库间隔（P1-13）：播放中每 15 秒写一次，暂停 / 结束 / 离开组合时另外各写一次，
+ * 不再每 5 秒同步写一次 `StudyStore`。
+ */
+internal const val VIDEO_POSITION_SAVE_INTERVAL_MS: Long = 15_000L
+
 internal val VIDEO_SPEEDS: List<Float> = listOf(0.75f, 1f, 1.25f, 1.5f)
 
 /** 0..1 的播放进度；时长未知时为 0。 */

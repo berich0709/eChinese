@@ -157,4 +157,41 @@ class DbStudyStoreTest {
             assertEquals(listOf(SectionKind.QUIZ), progress.sectionsDone)
         }
     }
+
+    @Test
+    fun P1_13_只有学习键写入才通知_视频位置与设置不通知() = withDatabase { db ->
+        val store = DbStudyStore(db)
+        var notifications = 0
+        store.observe { notifications++ }
+
+        store.put("video.position/video_a", "12000")
+        store.put("app.config", "{}")
+        store.put("ui.strings.id", "{}")
+        store.put(scoreKey("2026-11-21"), "{}")
+        assertEquals(0, notifications, "非学习键不通知学习仓库")
+
+        store.put(KEY_GOAL, "{}")
+        store.put(KEY_FAVORITES, "[]")
+        store.put(KEY_FAMILIAR, "[]")
+        store.put(KEY_SECTION_LOG, "[]")
+        assertEquals(4, notifications)
+    }
+
+    @Test
+    fun P1_13_同一事务的多条写入只通知一次() = withDatabase { db ->
+        val store = DbStudyStore(db)
+        var notifications = 0
+        store.observe { notifications++ }
+
+        store.transaction {
+            store.put(attempt("a", listOf("W-1"), t, true))
+            store.put(attempt("b", listOf("W-2"), t + 1, true))
+            store.put(KEY_GOAL, "{}")
+            store.put(KEY_FAVORITES, "[]")
+        }
+
+        assertEquals(1, notifications, "同一事务的多条写入合并成一次通知")
+        assertEquals(2, store.all().size, "事务里的作答都已写入")
+        assertEquals("{}", store.get(KEY_GOAL))
+    }
 }

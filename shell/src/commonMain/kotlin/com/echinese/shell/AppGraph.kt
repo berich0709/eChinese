@@ -18,10 +18,12 @@ import com.echinese.core.data.api.UiStringsRepository
 import com.echinese.core.data.config.CachedAppConfig
 import com.echinese.core.data.config.CachedUiStrings
 import com.echinese.core.data.content.CachedCourseRepository
+import com.echinese.core.data.content.ContentCacheMaintenance
 import com.echinese.core.data.content.CachedSyllabusRepository
 import com.echinese.core.data.content.MockContentApi
 import com.echinese.core.data.content.NoopPerfLog
 import com.echinese.core.data.content.PerfLog
+import com.echinese.core.data.dataIoDispatcher
 import com.echinese.core.data.learn.BundledLearnContentApi
 import com.echinese.core.data.learn.LearnCourseContent
 import com.echinese.core.data.net.createLearnContentApi
@@ -70,6 +72,7 @@ import com.echinese.shell.links.builtInLinkHandlers
 import com.echinese.shell.nav.NavState
 import app.cash.sqldelight.db.SqlDriver
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -82,6 +85,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** 数据来源：真实后端、单测用 Mock（协议示例）、真机演示（演示内容与演示目标）。 */
 enum class DataSourceMode { Real, Mock, Demo }
@@ -104,6 +108,8 @@ class AppGraph(
     bundle: LearnBundle? = null,
     /** 调试包耗时日志（Log 标签 EchinesePerf）：Android 壳只在 DEBUG 传实现，正式包传 [NoopPerfLog]。 */
     val perfLog: PerfLog = NoopPerfLog,
+    /** 数据层读写调度器：Android 壳传 Dispatchers.IO；单测 / 预览默认后台线程。 */
+    private val ioDispatcher: CoroutineDispatcher = dataIoDispatcher(),
 ) {
     /** 平台服务；AudioPlayer 的普通播放语速取用户设置（P1-11 ①）。 */
     val platform: PlatformServices = services.copy(audio = RateAudioPlayer(services.audio) { settingsRepository.settings.value.audioRate })
@@ -125,7 +131,6 @@ class AppGraph(
     val db: EchineseDb? = driver?.let(::createDatabase)
     /** 首次启动是否显示欢迎 / 选语言页；Mock 模式（单测、截图、预览）直接进 Tab。 */
     val welcomeEnabled: Boolean = mode != DataSourceMode.Mock
-
     // 账号（先于学习记录创建）：会话决定本机学习数据的归属（LocalOwner）；所有模式启动都未登录，
     // 有数据库时会话与目标写 kv 表，目标按 owner 分开。
     private val defaultAccount: MockAccountRepository = MockAccountRepository(platform.clock, null).apply {
@@ -142,7 +147,6 @@ class AppGraph(
     private var ownerWiringReady = false
     /** 上一次的账号归属；变了才算「登录 / 切换账号」（PF-2 ⑦ 的检查时机）。 */
     private var lastSessionOwner: String? = null
-
     /*
      * 内容与学习记录（唯一实现）：学习记录本机优先。
      * 配了服务器地址时课程内容走后端（docs/sop/24：选课表 + 课程包），考纲 / 试卷仍用本地演示数据；
@@ -162,13 +166,14 @@ class AppGraph(
             scope = appScope,
             perf = perfLog,
             bundle = bundle?.let { BundledLearnContentApi(it, apiConfig.baseUrl) },
+            io = ioDispatcher,
         )
     } else {
         null
     }
     private val content: ContentApi = learnContent ?: MockContentApi()
-    private val syllabus = CachedSyllabusRepository(content, db)
-    private val courses = CachedCourseRepository(content, db, appScope, perfLog)
+    private val syllabus = CachedSyllabusRepository(content, db, ioDispatcher)
+    private val courses = CachedCourseRepository(content, db, appScope, perfLog, ioDispatcher)
     /** PF-2 ⑦：后台检查课程新版本的时机；下载成功后清掉旧转换缓存，下一次进入页面显示新内容。 */
     private val contentUpdates = ContentUpdateSchedule(
         clock = platform.clock,
@@ -176,10 +181,12 @@ class AppGraph(
         check = { learnContent?.checkForUpdates() ?: false },
         onUpdated = { courses.invalidateCachedContent() },
     )
+    /** P1-12：启动后台清理旧课程包版本与超出上限的内容缓存。 */
+    private val contentMaintenance = db?.let { ContentCacheMaintenance(it, io = ioDispatcher) }
     /** 学习记录存储：学习仓库本机优先读写（有数据库时持久化）；读写都带当前 owner。 */
     private val store: StudyStore =
         db?.let { DbStudyStore(it, ::localOwner) } ?: MemoryStudyStore(owner = ::localOwner)
-    fun videoPositions() = StudyVideoPositions(store)
+    fun videoPositions() = StudyVideoPositions(store, scope = appScope, io = ioDispatcher, owner = ::localOwner)
     /**
      * 服务端配置与界面文案（Y-01）：先读本机缓存（kv 表），再拉远端并写回。
      * ui.strings.<lang> 与 app.config 都不在 StudyStore.clear() 清空的学习记录范围内，清进度不丢语言。
@@ -194,7 +201,9 @@ class AppGraph(
         override val config: StateFlow<AppConfig> = appConfigState
     }
     /** zone 用 LocalStudyRepository 的默认值（设备时区）：shell 不直接依赖 kotlinx-datetime。 */
-    private val study = LocalStudyRepository(store, courses, syllabus, platform.clock)
+    private val study = LocalStudyRepository(store, courses, syllabus, platform.clock, io = ioDispatcher, scope = appScope)
+    /** 启动快照读完之前 App 不判断首次引导，避免把「还没读完」当成没有目标（P1-13）。 */
+    val studyReady: StateFlow<Boolean> = study.ready
     /** 后端学习记录（CT-3）：队列 / 上传 / 课级进度同步都在 LearnReporting 里组装。 */
     private val learnReporting = LearnReporting(
         db = db,
@@ -226,7 +235,6 @@ class AppGraph(
     val reviewItems: ReviewItemSource = contentPlay
     /** P23 模考报告要「和上次比」：本机学习仓库同时保存最近两次交卷成绩。 */
     val paperHistory: PaperHistory = study
-
     /*
      * 设置 / 权益：整机共用，不分账号（语言、皮肤、提醒等换账号不重置）。
      */
@@ -251,10 +259,8 @@ class AppGraph(
         } else {
             MockEntitlementRepository()
         }
-
     /** 欢迎页是否已经离开（onboarding/done）：退出登录时清除，App 回到欢迎页。 */
     val onboarding: OnboardingStore = createOnboardingStore(db)
-
     /** 唯一的仓库容器：页面与引擎只用它。 */
     val repos: Repositories = Repositories(
         syllabus = syllabus,
@@ -270,10 +276,8 @@ class AppGraph(
         config = configRepository,
         strings = uiStrings,
     )
-
     /** 登录 / 推送 token 登记的远端接口：配了后端用真实实现（sop/22），否则 Mock；壳只依赖 AuthApi。 */
     val authApi: AuthApi = if (apiConfig.enabled) createAuthApi(apiConfig) else MockAuthApi()
-
     /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
     val resume: LessonResumeStore = db?.let { DbResumeStore(it, ::localOwner) } ?: MockResumeStore()
     val catalog = StepCatalog(Plugins.steps, Plugins.stems, Plugins.options)
@@ -289,12 +293,10 @@ class AppGraph(
     /** 导航状态：App 渲染它，平台壳的系统返回键调 [NavState]。 */
     val nav = NavState()
     val links = LinkRouter(builtInLinkHandlers())
-
     // 推送（需求池 17 / sop/23）：有会话时登记 token（带 provider），前台数据消息转 Toast；同一 token 只登记一次。
     private val registeredPushTokens = mutableSetOf<String>()
     private var pushToastSeq = 0L
     private val _pushToast = MutableStateFlow<PushToast?>(null)
-
     /** 前台推送提示；界面显示后调用 [dismissPushToast] 收起。 */
     val pushToast: StateFlow<PushToast?> = _pushToast.asStateFlow()
 
@@ -309,6 +311,7 @@ class AppGraph(
         ownerWiringReady = true
         // PF-2 ⑦：冷启动后台检查课程新版本（不等结果）。
         contentUpdates.coldStart()
+        appScope.launch { contentMaintenance?.prune() }
         // PF-2 ④：引导里级别 / 目的确定或变化时，后台把那一格课程读进内存，不阻塞导航。
         appScope.prewarmCourseOnGoal(repos.study.goal(), repos.courses) { learnContent != null }
         appScope.launch {
@@ -352,23 +355,19 @@ class AppGraph(
             }
         }
     }
-
     /** 收起当前推送提示（Toast 到时或用户关闭）。 */
     fun dismissPushToast() {
         _pushToast.value = null
     }
-
     /** 收起「登录已过期」提示（Toast 到时或用户关闭）。 */
     fun dismissSessionExpired() {
         _sessionExpired.value = false
     }
-
     /** App 回到前台（窗口重新获得焦点）：把待发的学习记录发一次；距上次 ≥30 分钟时后台检查新版本。 */
     fun onAppForeground() {
         learnReporting.onForeground()
         contentUpdates.foreground()
     }
-
     /** 当前会话对应的本机学习数据归属：游客 / 未登录 = guest，登录账号 = userId。 */
     private fun localOwner(): String = LocalOwner.of(accountRepository.session.value)
 
@@ -376,9 +375,10 @@ class AppGraph(
      * 会话可能变了：让按 owner 读写的仓库重新读当前 owner 的目标 / 收藏 / 记录 / 作答派生流。
      * 不做「owner 没变就跳过」的去重（登录时回调与 delegate 会话流会各通知一次，去重可能吃掉刷新，AU-4 曾踩到）。
      */
-    private fun onOwnerMayHaveChanged() {
+    private suspend fun onOwnerMayHaveChanged() {
         if (!ownerWiringReady) return
-        store.notifyChanged()
+        // P1-13：归属变化后的全量重读放到数据层调度器上，调用方（signIn 等）等它完成再返回。
+        withContext(ioDispatcher) { store.notifyChanged() }
     }
 
     private suspend fun registerPushToken(token: String?) {
