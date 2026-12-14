@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  * CT-6：后端课程包转换出来的每一步都要能被 shell 的 StepPlugin 注册表识别。
  *
  * core:data 的转换是 internal，按模块规则 core:data 也不能依赖 shell；所以这里用 LearnCourseContent
- * 的公开入口把一份最小的后端课程文档（组件 payload 形状取自 resources/learn 的真实样例）跑完整管道：
+ * 的公开入口把一份最小的后端课程文档（组件 payload 形状取自 resources/learn-v5 的真实样例）跑完整管道：
  * 选课 → 拉 entry → 组件适配 → Item.toStep() → StepResolver。课程包 contentVersion 故意设成 1.0.0
  * （learnVersionInt = 1_000_000，正是真机上误写进 Item.version 的值）：如果版本再退回课程包版本，
  * 每一步都会变成 Resolution.Unsupported（「需要更新 App」），这个测试会立刻失败。
@@ -77,7 +77,7 @@ class LearnStepRegistryTest {
         assertEquals(items.size, resolutions.filterIsInstance<Resolution.Playable>().size)
     }
 
-    /** 课程文档的组件 payload 形状取自 resources/learn 的真实两门课，覆盖 9 种已适配组件。 */
+    /** 课程文档的组件 payload 形状取自 resources/learn-v5 的真实两门课，覆盖 9 种已适配组件。 */
     private inner class FakeLearnContentApi : LearnContentApi {
         private val course = LearnCatalogCourse(
             courseId = courseId,
@@ -98,6 +98,7 @@ class LearnStepRegistryTest {
         override suspend fun entry(packId: String, contentVersion: String): JsonObject = entryDocument()
 
         override suspend fun knowledge(packId: String, contentVersion: String): JsonObject? = buildJsonObject {
+            put("schemaVersion", JsonPrimitive(2))
             put(
                 "entries",
                 buildJsonObject {
@@ -137,31 +138,49 @@ class LearnStepRegistryTest {
                     )
                 },
             )
+            put("media", buildJsonArray {})
         }
 
         override fun mediaUrl(packId: String, contentVersion: String, assetId: String): String =
             "https://cdn.test/v1/delivery/packs/$packId/versions/$contentVersion/media/$assetId"
     }
 
-    /** 与真实课程包同形的清单：结构版本必须是当前客户端支持的 4 / 1，entryHash 等字段一并带上。 */
+    /** 与真实课程包同形的清单：结构版本必须是当前客户端支持的 5 / 2（v5 制品清单 + documentId）。 */
     private fun manifestDocument(): JsonObject = buildJsonObject {
-        put("schemaVersion", JsonPrimitive(4))
+        put("schemaVersion", JsonPrimitive(5))
+        put("kind", JsonPrimitive("course"))
+        put("visibility", JsonPrimitive("public"))
         put("packId", JsonPrimitive(packId))
+        put("documentId", JsonPrimitive(courseId))
         put("contentVersion", JsonPrimitive(contentVersion))
-        put("contentSchemaVersion", JsonPrimitive(1))
+        put("contentSchemaVersion", JsonPrimitive(2))
         put("subject", JsonPrimitive("zh"))
-        put("courseId", JsonPrimitive(courseId))
-        put("entry", JsonPrimitive("entry.json"))
-        put("entryHash", JsonPrimitive("sha256:" + "0".repeat(64)))
+        put("components", buildJsonArray {})
+        put(
+            "artifacts",
+            buildJsonArray {
+                add(artifact("entry", "entry.json"))
+                add(artifact("knowledge", "knowledge.json"))
+            },
+        )
+        put("media", buildJsonArray {})
         put("hashAlgorithm", JsonPrimitive("sha256"))
         put("hash", JsonPrimitive("sha256:" + "0".repeat(64)))
     }
 
+    private fun artifact(role: String, path: String): JsonObject = buildJsonObject {
+        put("role", JsonPrimitive(role))
+        put("path", JsonPrimitive(path))
+        put("hash", JsonPrimitive("sha256:" + "0".repeat(64)))
+        put("bytes", JsonPrimitive(1))
+    }
+
     private fun entryDocument(): JsonObject = buildJsonObject {
         put("id", JsonPrimitive(courseId))
+        put("kind", JsonPrimitive("course"))
         put("subject", JsonPrimitive("zh"))
         put("contentVersion", JsonPrimitive(contentVersion))
-        put("contentSchemaVersion", JsonPrimitive(1))
+        put("contentSchemaVersion", JsonPrimitive(2))
         put(
             "outline",
             buildJsonArray {

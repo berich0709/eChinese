@@ -36,21 +36,28 @@ object OrderRule : ScoringRule {
         )
         val accepted = acceptedOrders(spec, normalize) ?: return ScoreResult.Ungraded
         // 约定：detail.expected 放第一种可接受顺序，插件据此展示正确答案
-        val detail = (spec["answers"] as? JsonArray)?.firstOrNull()?.let { JsonObject(mapOf("expected" to it)) }
-        val raw = response["order"] as? JsonArray ?: return ScoreResult.Graded(0.0, detail = detail)
-        val actual = raw.mapNotNull(normalize)
-        // 规范化后为空的元素 / 重复项 / 超过槽位数都是非法作答（后端 readOrder 同样判 0）。
+        val expected = (spec["answers"] as? JsonArray)?.firstOrNull()
+        val pointIds = spec.pointIds()
         val slots = accepted.first().size
-        if (actual.size != raw.size || actual.size > slots || actual.distinct().size != actual.size) {
-            return ScoreResult.Graded(0.0, detail = detail)
-        }
-        val score = if (byPosition(spec)) {
-            val correctPositions = actual.indices.count { actual[it] == accepted.first()[it] }
-            correctPositions.toDouble() / slots
+        val raw = response["order"] as? JsonArray
+        val actual = raw?.mapNotNull(normalize)
+        // 逐计分点（后端 order 只声明一个点 = 作答组件实例 id）：满分 = 槽位数，得分 = 位置正确数 / 全对。
+        val pointScore: Double
+        // 规范化后为空的元素 / 重复项 / 超过槽位数都是非法作答（后端 readOrder 同样判 0）。
+        val valid = raw != null && actual != null &&
+            actual.size == raw.size && actual.size <= slots && actual.distinct().size == actual.size
+        if (!valid) {
+            pointScore = 0.0
+        } else if (byPosition(spec)) {
+            pointScore = actual!!.indices.count { actual[it] == accepted.first()[it] }.toDouble()
         } else {
-            if (actual in accepted) 1.0 else 0.0
+            pointScore = if (actual!! in accepted) slots.toDouble() else 0.0
         }
-        return ScoreResult.Graded(score, detail = detail)
+        val maxScore = slots.toDouble()
+        val points = pointIds?.let { ids -> listOf(scorePoint(ids.first(), pointScore, maxScore)) }
+        val detail = expected?.let { JsonObject(mapOf("expected" to it)) }?.withPoints(points)
+        val ratio = if (slots == 0) 0.0 else pointScore / slots
+        return ScoreResult.Graded(ratio, detail = detail)
     }
 
     private fun acceptedOrders(spec: JsonObject, normalize: (JsonElement) -> String?): List<List<String>>? {

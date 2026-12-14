@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 
 /**
  * CT-5：填空占位符改用不着正则的手工扫描（安卓的 ICU 不接受未配对的 `}`，桌面 JVM 会放过它）。
- * 用 resources/learn 的真实 cloze 题干断言空位 id 顺序与数量，再覆盖三个边界：
+ * 用 resources/learn-v5 的真实 cloze 题干断言空位 id 顺序与数量，再覆盖三个边界：
  * 未闭合占位、嵌套大括号、空题干。
  */
 class LearnClozeStemTest {

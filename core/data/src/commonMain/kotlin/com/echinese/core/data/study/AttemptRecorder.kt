@@ -66,15 +66,15 @@ class AttemptRecorder(
             return
         }
 
-        val finished = lock.withLock {
+        lock.withLock {
             discardingStalePlays()
             // 先记后端上报事件：engine:lesson 没有单独的「开始课」事件，第一条事件就是开始。
             val completed = learnReporter?.record(event) == true
+            // 整课完成时立刻触发上传：播放器走完最后一步的同一帧会离开组合、取消自己的协程，
+            // 本地落库若先被取消就再也走不到上传；上传在应用级作用域里跑，不跟随这次取消。
+            if (completed) learnReporter?.uploadAfterLesson()
             handlePlaybackEvent(event)
-            completed
         }
-        // 下课上传不在锁里做：网络慢时不阻塞后续作答的本地落库。
-        if (finished) learnReporter?.uploadAfterLesson()
     }
 
     /** 作答 / 跳题 / 展示 / 完成 → 本机学习记录（与上报无关的原有逻辑）。 */

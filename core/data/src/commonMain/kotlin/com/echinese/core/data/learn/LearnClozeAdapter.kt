@@ -50,6 +50,7 @@ internal object LearnClozeAdapter : LearnComponentAdapter {
         val text = stem.replace("\r\n", "\n")
         val sentence = mutableListOf<JsonObject>()
         val blanks = mutableListOf<ClozeBlank>()
+        val blankIds = mutableListOf<String>()
         val candidates = mutableListOf<JsonObject>()
         val used = mutableSetOf<String>()
         for (part in clozeStemParts(text)) {
@@ -59,6 +60,7 @@ internal object LearnClozeAdapter : LearnComponentAdapter {
                     val blank = declared[part.id] ?: return null
                     if (!used.add(part.id)) return null
                     sentence += blankSentencePart(blanks.size, blank)
+                    blankIds += part.id
                     if (!blank.input) {
                         blank.candidates.forEach { (candidateId, candidateText) ->
                             candidates += candidateJson(candidateId, candidateText)
@@ -90,6 +92,8 @@ internal object LearnClozeAdapter : LearnComponentAdapter {
                 "normalization",
                 buildJsonArray { blanks.forEach { add(JsonPrimitive(it.normalization)) } },
             )
+            // 后端 cloze 的计分点是每个空位 bl_…（与 answers 同序）。
+            put("points", buildJsonArray { blankIds.forEach { add(JsonPrimitive(it)) } })
         }
         return context.item(type = "fill_blank", payload = body, scoring = ScoringSpec(rule = "per_blank", spec = spec))
     }

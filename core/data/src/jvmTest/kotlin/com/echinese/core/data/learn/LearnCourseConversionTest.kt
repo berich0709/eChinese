@@ -16,7 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * 后端课程文档 → 现有课程结构 / 播放步骤的转换（resources/learn 的真实两门课）。
+ * 后端课程文档 → 现有课程结构 / 播放步骤的转换（resources/learn-v5 的真实两门课）。
  * 覆盖每种本卡已适配组件的 payload 与 scoring、题组共享材料、未知组件降级。
  */
 class LearnCourseConversionTest {
@@ -117,7 +117,7 @@ class LearnCourseConversionTest {
         val imageStem = image.stem.single()
         assertEquals("image", imageStem.type)
         val imageUrl = ((imageStem.data["image"] as JsonObject)["url"] as JsonPrimitive).content
-        assertTrue("/packs/${LearnSamples.PACK1}/versions/0.1.0/media/media_06c99b23" in imageUrl)
+        assertTrue("/packs/${LearnSamples.PACK1}/versions/0.1.0/media/media_b43c53c7" in imageUrl)
         assertEquals("两个同学在教室门口互相打招呼", localized(imageStem.data["alt"])?.get(Langs.ZH))
         assertEquals("早上在学校见到同学，我们说「你好」。", localized(imageStem.data["caption"])?.get(Langs.ZH))
 
@@ -180,7 +180,7 @@ class LearnCourseConversionTest {
         val wordStep = lesson.sections[0].items.first { it.id == "ci_h1l1c1e00000" }
         assertEquals("word_card", wordStep.type)
         val word = EJson.decodeFromJsonElement(Word.serializer(), wordStep.payload["word"] as JsonObject)
-        assertEquals("ke_i16rzv84t1fq", word.id)
+        assertEquals("ke_aqpudlcmk7tf", word.id)
         assertEquals("你", word.hanzi)
         assertEquals("nǐ", word.pinyin)
         assertEquals("称说话的对方（一个人）。", word.meaning[Langs.ZH])
@@ -258,7 +258,7 @@ class LearnCourseConversionTest {
         val image = item.stem.single()
         assertEquals("image", image.type)
         val url = ((image.data["image"] as JsonObject)["url"] as JsonPrimitive).content
-        assertTrue("/versions/0.1.0/media/media_60c76095" in url)
+        assertTrue("/versions/0.1.0/media/media_a4c91faa" in url)
     }
 
     @Test

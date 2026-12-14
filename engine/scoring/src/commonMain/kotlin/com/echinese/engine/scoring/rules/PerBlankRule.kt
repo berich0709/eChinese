@@ -58,7 +58,13 @@ object PerBlankRule : ScoringRule {
             put("expected", answers)
             put("results", JsonArray(results.map(::JsonPrimitive)))
         }
-        return ScoreResult.Graded(results.count { it }.toDouble() / accepted.size, detail = detail)
+        // 逐计分点（后端 cloze 每个空位一个 bl_ / input 一个 ci_）：每个空 1 分，对错如实记录。
+        val pointIds = spec.pointIds()?.takeIf { it.size == accepted.size }
+        val points = pointIds?.mapIndexed { index, id -> booleanPoint(id, results[index]) }
+        return ScoreResult.Graded(
+            results.count { it }.toDouble() / accepted.size,
+            detail = detail.withPoints(points),
+        )
     }
 
     private fun isCorrect(

@@ -2,6 +2,8 @@ package com.echinese.shell
 
 import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.api.ContentApi
+import com.echinese.core.data.content.NoopPerfLog
+import com.echinese.core.data.content.PerfLog
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.data.learn.DbLearnEventQueue
 import com.echinese.core.data.learn.LearnCourseIndex
@@ -37,10 +39,14 @@ class LearnReporting(
     private val session: () -> Session?,
     clock: Clock,
     private val scope: CoroutineScope,
+    /** 调试包上传结果日志（tag EchinesePerf，release 壳传 [NoopPerfLog]）。 */
+    private val perf: PerfLog = NoopPerfLog,
 ) {
     private val queue: LearnEventQueue = db?.let { DbLearnEventQueue(it) } ?: MemoryLearnEventQueue()
-    private val api = if (apiConfig.enabled) createLearnProgressApi(apiConfig, session) else null
-    private val uploader = api?.let { LearnEventUploader(it, queue, owner) { session()?.guest == false } }
+    private val api = if (apiConfig.enabled) createLearnProgressApi(apiConfig, session, perf) else null
+    private val uploader = api?.let {
+        LearnEventUploader(it, queue, owner, { session()?.guest == false }, perf)
+    }
 
     /** 学习事件上报器；没有后端课程来源时为 null（演示内容 / 未配服务器）。 */
     val reporter: LearnEventReporter? = (content as? LearnCourseIndex)?.let { index ->
@@ -50,6 +56,7 @@ class LearnReporting(
             owner = owner,
             clock = clock,
             uploader = uploader,
+            uploadScope = scope,
         )
     }
 

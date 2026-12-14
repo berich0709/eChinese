@@ -64,6 +64,40 @@ class DbLearnEventQueueTest {
         }
     }
 
+    @Test
+    fun 旧格式没有points的作答直接丢弃且不重发() = runTest {
+        withDatabase { db ->
+            val queue = DbLearnEventQueue(db)
+            // 直接写一条旧版（后端事件 v1）格式的 activity_answered：没有 points、只有 outcome。
+            db.learnEventQueries.enqueue(
+                "u-a",
+                "old-answer",
+                """{"eventId":"old-answer","courseId":"cr_a","lessonId":"ls_a","contentVersion":"0.1.0",""" +
+                    """"occurredAt":"2026-12-09T01:02:03Z","type":"activity_answered","questionId":"q_x","outcome":"correct"}""",
+            )
+            queue.enqueue("u-a", event("new"))
+
+            assertEquals(listOf("new"), queue.pending("u-a", 10).map { it.eventId })
+            assertEquals(1, queue.count("u-a"))
+        }
+    }
+
+    @Test
+    fun 没有points的作答不入队() = runTest {
+        withDatabase { db ->
+            val queue = DbLearnEventQueue(db)
+            queue.enqueue(
+                "u-a",
+                event("empty").copy(
+                    type = LearnEventType.ACTIVITY_ANSWERED,
+                    questionId = "q_x",
+                    outcome = "correct",
+                ),
+            )
+            assertEquals(0, queue.count("u-a"))
+        }
+    }
+
     private fun event(id: String) = LearnEvent(
         eventId = id,
         courseId = "cr_a",

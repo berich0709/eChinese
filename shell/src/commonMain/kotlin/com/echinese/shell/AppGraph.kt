@@ -196,6 +196,7 @@ class AppGraph(
         session = { accountRepository.session.value },
         clock = platform.clock,
         scope = appScope,
+        perf = perfLog,
     )
     /** Q-06 ④：备考页的模考行要看到本机交卷成绩（PaperHistory），不只内容里的 lastResult。 */
     private val coursesWithResults = PaperResultOverlay(courses, study)

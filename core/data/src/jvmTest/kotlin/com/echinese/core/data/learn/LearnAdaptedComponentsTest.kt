@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 /**
  * CT-2 四个适配器：match / order / cloze / input → 现有 match / reorder / fill_blank 插件。
- * 用 resources/learn 的真实样例（2026-12-09 预发服务器）跑一遍转换，断言 payload 形状与 scoring 与后端判分规则对齐。
+ * 用 resources/learn-v5 的真实样例（2026-12-14 预发服务器）跑一遍转换，断言 payload 形状与 scoring 与后端判分规则对齐。
  */
 class LearnAdaptedComponentsTest {
 

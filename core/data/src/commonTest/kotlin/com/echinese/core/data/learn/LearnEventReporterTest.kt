@@ -7,14 +7,19 @@ import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
- * 引擎事件 → 后端学习记录（CT-3 ②）：三类事件、只报后端课、游客不报、
- * 讲解卡不上报、outcome 三档。
+ * 引擎事件 → 后端学习记录（CT-3 ② / CT-9 ⑤⑦）：三类事件、只报后端课、游客不报、
+ * 讲解卡不上报、activity_answered 逐计分点（不再发 outcome）、没有 points 不入队。
  */
 class LearnEventReporterTest {
 
@@ -58,7 +63,13 @@ class LearnEventReporterTest {
             ),
             events.map { it.type },
         )
-        assertEquals(listOf("correct", "incorrect", "partial"), events.filter { it.type == LearnEventType.ACTIVITY_ANSWERED }.map { it.outcome })
+        assertEquals(
+            listOf("correct", "incorrect", "partial"),
+            events.filter { it.type == LearnEventType.ACTIVITY_ANSWERED }
+                .map { it.points.single().outcome },
+        )
+        assertTrue(events.filter { it.type == LearnEventType.ACTIVITY_ANSWERED }.all { it.outcome == null })
+        assertTrue(events.filter { it.type == LearnEventType.ACTIVITY_ANSWERED }.all { it.points.single().pointId == "pt-1" })
         assertTrue(events.all { it.courseId == "cr_course" && it.lessonId == "ls_lesson" && it.contentVersion == "0.1.0" })
         assertEquals(1, events.count { it.type == LearnEventType.LESSON_STARTED })
         assertEquals(Instant.fromEpochMilliseconds(t).toString(), events.first().occurredAt)
@@ -98,6 +109,48 @@ class LearnEventReporterTest {
 
         val events = queue.pending("u-1", 10).map { it.event }
         assertEquals(listOf(LearnEventType.LESSON_STARTED), events.map { it.type })
+    }
+
+    @Test
+    fun 没有逐计分点的判分结果不报作答() = runTest {
+        val (reporter, queue) = reporter()
+        reporter.record(
+            event(kind = "answer", itemId = "q_h1l1q1000000", result = ScoreResult.Graded(score = 1.0, max = 1.0)),
+        )
+        reporter.record(
+            event(
+                kind = "answer",
+                itemId = "q_h1l1q2000000",
+                result = graded(1.0, 1.0, points = emptyList()),
+            ),
+        )
+
+        assertEquals(
+            listOf(LearnEventType.LESSON_STARTED),
+            queue.pending("u-1", 10).map { it.event.type },
+        )
+    }
+
+    @Test
+    fun 作答用时随事件上报并截到24小时上限() = runTest {
+        val (reporter, queue) = reporter()
+        reporter.record(
+            event(kind = "answer", itemId = "q_h1l1q1000000", atMs = t, durationMs = 1500, result = graded(1.0, 1.0)),
+        )
+        reporter.record(
+            event(
+                kind = "answer",
+                itemId = "q_h1l1q2000000",
+                atMs = t + 1,
+                durationMs = 30L * 24 * 60 * 60 * 1000,
+                result = graded(0.0, 1.0),
+            ),
+        )
+
+        val answers = queue.pending("u-1", 10).map { it.event }.filter { it.type == LearnEventType.ACTIVITY_ANSWERED }
+        assertEquals(1500L, answers[0].durationMs)
+        assertEquals(24L * 60 * 60 * 1000, answers[1].durationMs)
+        assertNull(queue.pending("u-1", 10).first { it.event.type == LearnEventType.LESSON_STARTED }.event.durationMs)
     }
 
     @Test
@@ -153,6 +206,7 @@ class LearnEventReporterTest {
         itemId: String? = null,
         atMs: Long = t,
         result: ScoreResult? = null,
+        durationMs: Long? = null,
         retry: Boolean = false,
         knowledge: List<String> = emptyList(),
     ): LearningEvent = LearningEvent(
@@ -165,10 +219,33 @@ class LearnEventReporterTest {
         ),
         itemId = itemId,
         result = result,
+        durationMs = durationMs,
         knowledge = knowledge,
     )
 
-    private fun graded(score: Double, max: Double): ScoreResult.Graded = ScoreResult.Graded(score = score, max = max)
+    private fun graded(
+        score: Double,
+        max: Double,
+        points: List<JsonObject>? = null,
+    ): ScoreResult.Graded {
+        val outcome = when {
+            max > 0.0 && score >= max -> "correct"
+            score <= 0.0 -> "incorrect"
+            else -> "partial"
+        }
+        val list = points ?: listOf(point("pt-1", outcome, score, max))
+        val detail = buildJsonObject {
+            put("points", JsonArray(list))
+        }
+        return ScoreResult.Graded(score = score, max = max, detail = detail)
+    }
+
+    private fun point(id: String, outcome: String, score: Double, maxScore: Double): JsonObject = buildJsonObject {
+        put("pointId", id)
+        put("outcome", outcome)
+        put("score", score)
+        put("maxScore", maxScore)
+    }
 
     private class FakeIndex(
         private val refs: Map<String, LearnLessonRef>,

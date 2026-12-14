@@ -67,6 +67,8 @@ internal object LearnOrderAdapter : LearnComponentAdapter {
                 },
             )
             put("partialCredit", if (payload.string("partialCredit") == "none") "none" else "position")
+            // 后端 order 的计分点是作答组件实例 id（整题一个点，满分 = 顺序槽位数）。
+            put("points", buildJsonArray { add(JsonPrimitive(component.id)) })
         }
         return context.item(type = "reorder", payload = body, scoring = ScoringSpec(rule = "order", spec = spec))
     }

@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
  * CT-6：Item.version 是题型 payload 版本（后端 ComponentInstance.version），不是课程包 contentVersion。
  *
  * StepCatalog 按 Step.version 对插件的最高版本；把课程包版本（0.1.0 → 1000，真机曾误写成 1_000_000）
- * 写进 Item.version 会让每一步都降级成「需要更新 App」。这里用 resources/learn 的真实样例
+ * 写进 Item.version 会让每一步都降级成「需要更新 App」。这里用 resources/learn-v5 的真实样例
  * （2026-12-09 预发服务器）逐步骤对照后端文档里的组件版本，并锁住课程 / 课时的版本仍是课程包版本。
  * 步骤 type → shell Plugins.kt 注册表的识别由 shell 的 LearnStepRegistryTest 做（core:data 不能依赖 shell）。
  */

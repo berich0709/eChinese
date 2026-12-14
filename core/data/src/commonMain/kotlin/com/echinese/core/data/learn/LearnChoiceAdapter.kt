@@ -47,14 +47,19 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
             .distinct()
             .filter { it in knownIds }
         return when (payload.string("mode")) {
-            "single" -> single(options, correctIds, context)
-            "multiple" -> multiple(payload, options, correctIds, context)
-            "binary" -> binary(rawOptions, language, lang, correctIds, context)
+            "single" -> single(options, correctIds, component.id, context)
+            "multiple" -> multiple(payload, options, correctIds, component.id, context)
+            "binary" -> binary(rawOptions, language, lang, correctIds, component.id, context)
             else -> null
         }
     }
 
-    private fun single(options: List<JsonObject>, correctIds: List<String>, context: LearnAdapterContext): Item? {
+    private fun single(
+        options: List<JsonObject>,
+        correctIds: List<String>,
+        componentId: String,
+        context: LearnAdapterContext,
+    ): Item? {
         if (correctIds.size != 1) return null
         val payload = buildJsonObject {
             put("layout", "list")
@@ -63,7 +68,13 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
         return context.item(
             type = "single_choice",
             payload = payload,
-            scoring = ScoringSpec(rule = "exact", spec = buildJsonObject { put("answer", correctIds.first()) }),
+            scoring = ScoringSpec(
+                rule = "exact",
+                spec = buildJsonObject {
+                    put("answer", correctIds.first())
+                    put("points", buildJsonArray { add(JsonPrimitive(componentId)) })
+                },
+            ),
         )
     }
 
@@ -71,6 +82,7 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
         payload: JsonObject,
         options: List<JsonObject>,
         correctIds: List<String>,
+        componentId: String,
         context: LearnAdapterContext,
     ): Item? {
         if (correctIds.isEmpty()) return null
@@ -87,6 +99,8 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
                 spec = buildJsonObject {
                     put("answer", buildJsonArray { correctIds.forEach { add(JsonPrimitive(it)) } })
                     put("mode", if (proportional) "proportional" else "all_or_nothing")
+                    // 后端 choice 的计分点是作答组件实例 id（多选按正确项数给部分分）。
+                    put("points", buildJsonArray { add(JsonPrimitive(componentId)) })
                 },
             ),
         )
@@ -97,6 +111,7 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
         language: String,
         lang: LangCode,
         correctIds: List<String>,
+        componentId: String,
         context: LearnAdapterContext,
     ): Item? {
         if (correctIds.size != 1) return null
@@ -116,7 +131,13 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
         val answer = correctIds.first() == ids[trueIndex]
         return context.item(
             type = "true_false",
-            scoring = ScoringSpec(rule = "exact", spec = buildJsonObject { put("answer", JsonPrimitive(answer)) }),
+            scoring = ScoringSpec(
+                rule = "exact",
+                spec = buildJsonObject {
+                    put("answer", JsonPrimitive(answer))
+                    put("points", buildJsonArray { add(JsonPrimitive(componentId)) })
+                },
+            ),
         )
     }
 

@@ -16,24 +16,27 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
 /*
- * 后端课程文档（~/code/learn 的 packages/edu/model/src/document.ts，contentSchemaVersion 1）的解析模型。
+ * 后端课程文档（~/code/learn 的 packages/edu/model/src/document.ts，contentSchemaVersion 2 / ADR 0023）的解析模型。
  *
  * 只放在 core:data 内部：界面与壳拿到的是 core:model 的 CourseOutline / CourseLesson / Item。
  * 解析一律宽松：不认识的字段忽略（EJson.ignoreUnknownKeys），不认识的项 / 组件类型被跳过，
  * 结构错误由调用方转成整课失败（学习页错误态）。
+ * v2 顶层多了 kind = "course"；题允许 targets（考生包会剥掉，解析时忽略）；hints 缺省按空数组读回。
+ * 不兼容 v1 文档：缓存里的 v1 文档由 LearnPackStore 当作不支持丢弃后重拉。
  */
 
 /** 整门课的课程文档（GET …/entry）。[contentVersion] 只在已发布快照上出现。 */
 @Serializable
 internal data class CourseDocument(
     val id: String,
+    val kind: String = "course",
     val subject: String = "zh",
     val title: LocalizedText = LocalizedText.Empty,
     val goals: List<GoalDocument> = emptyList(),
     val sourceLocale: String = "zh-Hans",
     val translationLocales: List<String> = emptyList(),
     val explanationStrategy: String = "chinese-with-native-support",
-    val contentSchemaVersion: Int = 1,
+    val contentSchemaVersion: Int = 2,
     val contentVersion: String? = null,
     @Serializable(with = CourseOutlineNodeListSerializer::class)
     val outline: List<CourseOutlineNode> = emptyList(),
@@ -128,6 +131,7 @@ internal data class QuestionDocument(
     val stem: StemDocument? = null,
     val materials: List<ComponentInstance> = emptyList(),
     val answer: ComponentInstance,
+    /** v2 的考查点（targets）不进课程包 / 播放，解析时忽略；hints 在课程包里缺省为空。 */
     val hints: List<HintDocument> = emptyList(),
     val explanation: LocalizedText? = null,
     val title: String? = null,

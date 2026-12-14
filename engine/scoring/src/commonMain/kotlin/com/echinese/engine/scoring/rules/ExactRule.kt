@@ -20,9 +20,11 @@ object ExactRule : ScoringRule {
 
     override fun score(spec: JsonObject, response: JsonObject): ScoreResult {
         val expected = spec["answer"] ?: return ScoreResult.Ungraded
-        val detail = JsonObject(mapOf("expected" to expected))
-        val actual = response["answer"] ?: return ScoreResult.Graded(0.0, detail = detail)
-        return ScoreResult.Graded(if (matches(spec, expected, actual)) 1.0 else 0.0, detail = detail)
+        val actual = response["answer"]
+        val correct = actual != null && matches(spec, expected, actual)
+        val points = spec.pointIds()?.let { ids -> listOf(booleanPoint(ids.first(), correct)) }
+        val detail = JsonObject(mapOf("expected" to expected)).withPoints(points)
+        return ScoreResult.Graded(if (correct) 1.0 else 0.0, detail = detail)
     }
 
     private fun matches(spec: JsonObject, expected: JsonElement, actual: JsonElement): Boolean {

@@ -4,12 +4,16 @@ import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.api.AuthError
 import com.echinese.core.data.api.AuthException
 import com.echinese.core.data.api.LearnProgressApi
+import com.echinese.core.data.content.NoopPerfLog
+import com.echinese.core.data.content.PerfLog
 import com.echinese.core.data.learn.LEARN_EVENT_BATCH_LIMIT
 import com.echinese.core.model.EJson
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.learn.LearnEvent
 import com.echinese.core.model.learn.LearnEventResult
+import com.echinese.core.model.learn.LearnEventType
 import com.echinese.core.model.learn.LearnLessonProgress
+import com.echinese.core.model.learn.LearnScorePoint
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -31,6 +35,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
@@ -41,7 +46,9 @@ import kotlin.time.Instant
  * - 身份：从当前会话取 Cookie，与 HttpAuthApi 的带法完全一致；未登录 / 游客 / 没有 Cookie 直接抛
  *   [AuthException]（不请求服务端）。所有写请求带 Origin（后端 CSRF 校验）。
  * - 上报：POST /v1/learning/events/batch，一批 ≤100；请求体是后端信封（schemaVersion / eventType / payload），
- *   客户端模型 [LearnEvent] 在这里转换。
+ *   客户端模型 [LearnEvent] 在这里转换：
+ *   lesson_started / lesson_completed = schemaVersion 1 + payload {}；
+ *   activity_answered = schemaVersion 2 + payload {questionId, points[1..64], durationMs?}（不再发 outcome）。
  * - 200 返回 accepted / duplicates；409 / 422 解析 Problem Details 的 errors[].eventId 放进 rejected
  *   （与 accepted / duplicates 一样可以从队列删除）；401 / 网络错误抛异常，队列保留重试。
  * - 进度：GET /v1/learning/progress?courseId=，404 返回 null（课程不存在），时间由 ISO 转毫秒。
@@ -52,11 +59,17 @@ class HttpLearnProgressApi(
     private val config: ApiConfig,
     private val session: () -> Session?,
     private val client: HttpClient,
+    /** 调试包日志：被拒事件逐条记 eventId 与后端 code（release 壳传 [NoopPerfLog]）。 */
+    private val perf: PerfLog = NoopPerfLog,
 ) : LearnProgressApi {
 
     /** 生产 / 单测都从引擎创建客户端；引擎负责传输（OkHttp / MockEngine）。 */
-    constructor(config: ApiConfig, session: () -> Session?, engine: HttpClientEngine) :
-        this(config, session, apiClient(config, engine))
+    constructor(
+        config: ApiConfig,
+        session: () -> Session?,
+        engine: HttpClientEngine,
+        perf: PerfLog = NoopPerfLog,
+    ) : this(config, session, apiClient(config, engine), perf)
 
     override suspend fun sendEvents(events: List<LearnEvent>): LearnEventResult {
         if (events.isEmpty()) return LearnEventResult()
@@ -77,7 +90,11 @@ class HttpLearnProgressApi(
                 when (response.status.value) {
                     HTTP_UNAUTHORIZED -> throw AuthException(AuthError.Unauthenticated, problemCode(text))
                     HTTP_CONFLICT, HTTP_UNPROCESSABLE -> {
-                        val rejected = problemEventIds(text)
+                        val rejections = problemRejections(text)
+                        rejections.forEach { rejection ->
+                            perf.log("learn upload rejected ${rejection.eventId} ${rejection.code ?: "unknown"}")
+                        }
+                        val rejected = rejections.map { it.eventId }.distinct()
                         if (rejected.isEmpty()) {
                             // 后端没给出可定位的坏事件：整批保留，下次重试（不因为解析失败丢数据）。
                             throw AuthException(AuthError.Server, problemCode(text))
@@ -128,17 +145,29 @@ class HttpLearnProgressApi(
     }
 
     private fun LearnEvent.toDto(): LearnEventWireDto = LearnEventWireDto(
-        schemaVersion = EVENT_SCHEMA_VERSION,
+        schemaVersion = if (type == LearnEventType.ACTIVITY_ANSWERED) {
+            ACTIVITY_ANSWERED_EVENT_SCHEMA_VERSION
+        } else {
+            EVENT_SCHEMA_VERSION
+        },
         eventId = eventId,
         courseId = courseId,
         lessonId = lessonId,
         contentVersion = contentVersion,
         occurredAt = occurredAt,
         eventType = type,
-        payload = if (questionId != null && outcome != null) {
+        payload = if (type == LearnEventType.ACTIVITY_ANSWERED && questionId != null) {
             buildJsonObject {
                 put("questionId", questionId)
-                put("outcome", outcome)
+                put(
+                    "points",
+                    buildJsonArray {
+                        points.forEach { add(EJson.encodeToJsonElement(LearnScorePoint.serializer(), it)) }
+                    },
+                )
+                durationMs?.takeIf { it >= 0L }?.coerceAtMost(ACTIVITY_ANSWERED_MAX_DURATION_MS)?.let { ms ->
+                    put("durationMs", ms)
+                }
             }
         } else {
             JsonObject(emptyMap())
@@ -177,14 +206,19 @@ class HttpLearnProgressApi(
         return (root["code"] as? JsonPrimitive)?.takeIf { it.isString }?.content
     }
 
-    private fun problemEventIds(text: String): List<String> {
+    private fun problemRejections(text: String): List<RejectedEvent> {
         val root = runCatching { EJson.parseToJsonElement(text) }.getOrNull() as? JsonObject ?: return emptyList()
         val errors = root["errors"] as? JsonArray ?: return emptyList()
         return errors.mapNotNull { entry ->
-            val id = ((entry as? JsonObject)?.get("eventId") as? JsonPrimitive)?.takeIf { it.isString }?.content
-            id?.takeIf { it.isNotBlank() }
-        }.distinct()
+            val error = entry as? JsonObject ?: return@mapNotNull null
+            val id = (error["eventId"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+                ?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val code = (error["code"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            RejectedEvent(id, code)
+        }
     }
+
+    private data class RejectedEvent(val eventId: String, val code: String?)
 
     private fun parseIsoMs(value: String?): Long? =
         value?.let { runCatching { Instant.parse(it).toEpochMilliseconds() }.getOrNull() }
@@ -193,6 +227,8 @@ class HttpLearnProgressApi(
         const val PATH_EVENTS = "v1/learning/events/batch"
         const val PATH_PROGRESS = "v1/learning/progress"
         const val EVENT_SCHEMA_VERSION = 1
+        const val ACTIVITY_ANSWERED_EVENT_SCHEMA_VERSION = 2
+        const val ACTIVITY_ANSWERED_MAX_DURATION_MS = 24L * 60 * 60 * 1000
         const val HTTP_UNAUTHORIZED = 401
         const val HTTP_NOT_FOUND = 404
         const val HTTP_CONFLICT = 409
@@ -202,8 +238,11 @@ class HttpLearnProgressApi(
 }
 
 /** 按配置创建后端学习记录接口；Cookie 从当前会话实时取（登录 / 换账号后不用重建）。 */
-fun createLearnProgressApi(config: ApiConfig, session: () -> Session?): LearnProgressApi =
-    HttpLearnProgressApi(config, session, apiClient(config, defaultApiEngine()))
+fun createLearnProgressApi(
+    config: ApiConfig,
+    session: () -> Session?,
+    perf: PerfLog = NoopPerfLog,
+): LearnProgressApi = HttpLearnProgressApi(config, session, apiClient(config, defaultApiEngine()), perf)
 
 // ── 后端 wire 模型（只在这里用；客户端模型是 core:model 的 LearnEvent / LearnLessonProgress） ──
 

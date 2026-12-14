@@ -1,7 +1,6 @@
 package com.echinese.core.data.learn
 
 import java.security.MessageDigest
-import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -30,7 +29,7 @@ class Sha256Test {
     @Test
     fun 真实课程包的entryhash与manifest一致() {
         val entry = LearnSamples.bytes("${LearnSamples.PACK1}-entry.json")
-        val manifestHash = (LearnSamples.manifest(LearnSamples.PACK1)["entryHash"] as JsonPrimitive).content
+        val manifestHash = LearnSamples.artifactHash(LearnSamples.PACK1, "entry")
         assertEquals(manifestHash, "sha256:" + sha256Hex(entry))
     }
 

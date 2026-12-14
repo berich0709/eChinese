@@ -3,14 +3,20 @@ package com.echinese.core.data.learn
 import com.echinese.core.data.study.defaultStudyClock
 import com.echinese.core.model.account.LocalOwner
 import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.EJson
 import com.echinese.core.model.learn.LearnEvent
+import com.echinese.core.model.learn.LearnEventOutcome
 import com.echinese.core.model.learn.LearnEventType
+import com.echinese.core.model.learn.LearnScorePoint
 import com.echinese.core.model.learning.LearningEvent
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonArray
 import kotlin.random.Random
 import kotlin.time.Instant
 
@@ -24,8 +30,9 @@ import kotlin.time.Instant
  *
  * 映射（docs/sop/24 第 3.4 节）：
  * - 第一次收到某节课的事件 → lesson_started（引擎没有单独的 start 事件）；
- * - 判分过的后端题（itemId 以 q_ 开头、ScoreResult.Graded）→ activity_answered，
- *   outcome：满分 correct / 0 分 incorrect / 其余 partial；讲解卡、字词卡（view）不上报；
+ * - 判分过的后端题（itemId 以 q_ 开头、ScoreResult.Graded）→ activity_answered（后端事件 v2）：
+ *   payload 带逐计分点 points（来自判分结果 detail.points，由 scoring 规则按适配器写进 spec 的后端点 id 产出），
+ *   不再带旧 outcome；没有判分结果或 points 为空的作答不入队；讲解卡、字词卡（view）不上报；
  * - 整课播放的 complete → lesson_completed（错题重做是 lessonId#retry，不算第二次完成）。
  *
  * occurredAt 用事件时间转 UTC ISO（带 Z）；eventId 用随机 UUID；contentVersion 用课程包的 semver 原文。
@@ -37,6 +44,11 @@ class LearnEventReporter(
     private val clock: Clock = defaultStudyClock(),
     private val uploader: LearnEventUploader? = null,
     private val newEventId: () -> String = ::randomEventId,
+    /**
+     * 下课上传用的应用级作用域（壳传 AppGraph.appScope）。播放器走完最后一步的同一帧会离开组合、
+     * 取消自己的协程；上传跟着播放器协程跑会被一起取消，队列要等回前台才发出去。null 时在当前协程上传（单测）。
+     */
+    private val uploadScope: CoroutineScope? = null,
 ) {
     private val lock = Mutex()
 
@@ -100,24 +112,56 @@ class LearnEventReporter(
 
     /** 下课 / 完成课之后调用：把队列尽快发出去。 */
     suspend fun uploadAfterLesson() {
-        uploader?.upload()
+        val uploader = uploader ?: return
+        val scope = uploadScope
+        if (scope == null) {
+            uploader.upload()
+            return
+        }
+        scope.launch {
+            try {
+                uploader.upload()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // 上传失败队列原样保留；下一次回前台 / 登录 / 下课再试。
+            }
+        }
     }
 
     private fun answeredEvent(event: LearningEvent, ref: LearnLessonRef): LearnEvent? {
         val itemId = event.itemId?.takeIf { it.startsWith(BACKEND_QUESTION_PREFIX) } ?: return null
         val graded = event.result as? ScoreResult.Graded ?: return null
-        val outcome = when {
-            graded.max > 0.0 && graded.score >= graded.max -> OUTCOME_CORRECT
-            graded.score <= 0.0 -> OUTCOME_INCORRECT
-            else -> OUTCOME_PARTIAL
-        }
+        val points = reportablePoints(graded) ?: return null
+        // ⑧：作答用时（毫秒），后端上限 24 小时；没有就不报。
+        val durationMs = event.durationMs?.takeIf { it >= 0L }?.coerceAtMost(MAX_DURATION_MS)
         return eventOf(
             ref = ref,
             atMs = event.atMs,
             type = LearnEventType.ACTIVITY_ANSWERED,
             questionId = itemId,
-            outcome = outcome,
+            points = points,
+            durationMs = durationMs,
         )
+    }
+
+    /** 从判分结果 detail.points 取逐计分点结果；空 / 超过 64 个 / 字段不合法时整条作答不上报。 */
+    private fun reportablePoints(graded: ScoreResult.Graded): List<LearnScorePoint>? {
+        val array = graded.detail?.get("points") as? JsonArray ?: return null
+        if (array.isEmpty() || array.size > MAX_POINTS) return null
+        val points = ArrayList<LearnScorePoint>(array.size)
+        val seen = mutableSetOf<String>()
+        for (element in array) {
+            val point = runCatching {
+                EJson.decodeFromJsonElement(LearnScorePoint.serializer(), element)
+            }.getOrNull() ?: return null
+            if (point.pointId.isBlank() || !seen.add(point.pointId)) return null
+            if (point.outcome !in REPORTABLE_OUTCOMES) return null
+            if (!point.score.isFinite() || !point.maxScore.isFinite()) return null
+            if (point.score < 0.0 || point.maxScore < 0.0 || point.score > point.maxScore) return null
+            points += point
+        }
+        return points
     }
 
     private fun startedEvent(ref: LearnLessonRef, atMs: Long): LearnEvent =
@@ -128,7 +172,8 @@ class LearnEventReporter(
         atMs: Long,
         type: String,
         questionId: String? = null,
-        outcome: String? = null,
+        points: List<LearnScorePoint> = emptyList(),
+        durationMs: Long? = null,
     ): LearnEvent = LearnEvent(
         eventId = newEventId(),
         courseId = ref.courseId,
@@ -137,7 +182,8 @@ class LearnEventReporter(
         occurredAt = utcIso(atMs),
         type = type,
         questionId = questionId,
-        outcome = outcome,
+        points = points,
+        durationMs = durationMs,
     )
 
     /** 入队失败不打断课堂学习；返回是否写入成功。 */
@@ -167,9 +213,14 @@ class LearnEventReporter(
         const val RETRY_SUFFIX = "#retry"
 
         const val BACKEND_QUESTION_PREFIX = "q_"
-        const val OUTCOME_CORRECT = "correct"
-        const val OUTCOME_INCORRECT = "incorrect"
-        const val OUTCOME_PARTIAL = "partial"
+        const val MAX_POINTS = 64
+        const val MAX_DURATION_MS = 24L * 60 * 60 * 1000
+        val REPORTABLE_OUTCOMES = setOf(
+            LearnEventOutcome.CORRECT,
+            LearnEventOutcome.INCORRECT,
+            LearnEventOutcome.PARTIAL,
+            LearnEventOutcome.PENDING,
+        )
     }
 }
 

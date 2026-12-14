@@ -3,6 +3,7 @@ package com.echinese.core.data.learn
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.model.EJson
 import com.echinese.core.model.learn.LearnEvent
+import com.echinese.core.model.learn.LearnEventType
 
 /*
  * 学习记录上报队列（CT-3）：事件先写本机，登录后由 LearnEventUploader 批量发送。
@@ -34,6 +35,8 @@ class DbLearnEventQueue(
 ) : LearnEventQueue {
 
     override suspend fun enqueue(owner: String, event: LearnEvent) {
+        // 没有逐计分点（判分结果缺失）的作答不入队；旧格式事件见 pending 的丢弃逻辑。
+        if (event.isUnsupportedQueueEntry()) return
         val json = EJson.encodeToString(LearnEvent.serializer(), event)
         db.transaction {
             db.learnEventQueries.enqueue(owner, event.eventId, json)
@@ -49,7 +52,11 @@ class DbLearnEventQueue(
         val broken = mutableListOf<String>()
         for (row in rows) {
             val event = runCatching { EJson.decodeFromString(LearnEvent.serializer(), row.json) }.getOrNull()
-            if (event == null) broken += row.eventId else result += QueuedLearnEvent(row.eventId, event)
+            if (event == null || event.isUnsupportedQueueEntry()) {
+                broken += row.eventId
+            } else {
+                result += QueuedLearnEvent(row.eventId, event)
+            }
         }
         if (broken.isNotEmpty()) remove(owner, broken)
         return result
@@ -71,6 +78,7 @@ class MemoryLearnEventQueue(
     private val queues = mutableMapOf<String, LinkedHashMap<String, LearnEvent>>()
 
     override suspend fun enqueue(owner: String, event: LearnEvent) {
+        if (event.isUnsupportedQueueEntry()) return
         val queue = queues.getOrPut(owner) { LinkedHashMap() }
         queue[event.eventId] = event
         while (queue.size > limit) {
@@ -81,7 +89,11 @@ class MemoryLearnEventQueue(
 
     override suspend fun pending(owner: String, limit: Int): List<QueuedLearnEvent> {
         if (limit <= 0) return emptyList()
-        return queues[owner].orEmpty().entries.take(limit).map { QueuedLearnEvent(it.key, it.value) }
+        val queue = queues[owner] ?: return emptyList()
+        // 旧格式（后端事件 v1：没有 points）的 activity_answered 直接丢弃，不换内容重发同一个 eventId。
+        val discarded = queue.entries.filter { it.value.isUnsupportedQueueEntry() }.map { it.key }
+        discarded.forEach { queue.remove(it) }
+        return queue.entries.take(limit).map { QueuedLearnEvent(it.key, it.value) }
     }
 
     override suspend fun remove(owner: String, eventIds: Collection<String>) {
@@ -92,3 +104,7 @@ class MemoryLearnEventQueue(
 
     override suspend fun count(owner: String): Int = queues[owner]?.size ?: 0
 }
+
+/** 不能上报 / 不能留在队列里的作答：后端事件 v2 起 activity_answered 必须带逐计分点。 */
+private fun LearnEvent.isUnsupportedQueueEntry(): Boolean =
+    type == LearnEventType.ACTIVITY_ANSWERED && points.isEmpty()

@@ -203,10 +203,29 @@ class CachedCourseRepository(
     override suspend fun courses(): List<CourseSummary> = api.courses()
 
     override suspend fun outline(courseId: String): CourseOutline =
-        outlineCache.get(courseId) { known -> api.course(courseId, known) }
+        outlineCache.get(courseId) { known -> sourcedCourse(courseId, known) }
 
     override suspend fun lesson(lessonId: String): CourseLesson =
-        lessonCache.get(lessonId) { known -> api.lesson(lessonId, known) }
+        lessonCache.get(lessonId) { known -> sourcedLesson(lessonId, known) }
+
+    /** 下层能报告来源时按实际来源记（安装包 / 本机 / 内存），其余实现按 network 记。 */
+    private suspend fun sourcedCourse(courseId: String, knownVersion: Int?): SourcedContent<CourseOutline>? {
+        val api = api
+        return if (api is SourceReportingContentApi) {
+            api.courseWithSource(courseId, knownVersion)
+        } else {
+            api.course(courseId, knownVersion)?.let { SourcedContent(it, ContentSources.NETWORK) }
+        }
+    }
+
+    private suspend fun sourcedLesson(lessonId: String, knownVersion: Int?): SourcedContent<CourseLesson>? {
+        val api = api
+        return if (api is SourceReportingContentApi) {
+            api.lessonWithSource(lessonId, knownVersion, capabilities = null)
+        } else {
+            api.lesson(lessonId, knownVersion)?.let { SourcedContent(it, ContentSources.NETWORK) }
+        }
+    }
 
     override suspend fun items(ids: List<String>): List<Item> = api.items(ids)
 
@@ -223,5 +242,5 @@ class CachedCourseRepository(
     override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = api.papers(level, kind)
 
     override suspend fun paper(paperId: String): PaperContent =
-        paperCache.get(paperId) { api.paper(paperId) }
+        paperCache.get(paperId) { api.paper(paperId)?.let { SourcedContent(it, ContentSources.NETWORK) } }
 }

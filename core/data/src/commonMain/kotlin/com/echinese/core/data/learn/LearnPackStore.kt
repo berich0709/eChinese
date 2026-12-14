@@ -2,8 +2,10 @@ package com.echinese.core.data.learn
 
 import com.echinese.core.data.api.LearnContentApi
 import com.echinese.core.data.content.ContentCache
+import com.echinese.core.data.content.ContentSources
 import com.echinese.core.data.content.NoopPerfLog
 import com.echinese.core.data.content.PerfLog
+import com.echinese.core.data.content.SourcedContent
 import com.echinese.core.data.content.defaultCacheClock
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.platform.api.Clock
@@ -18,8 +20,9 @@ import kotlin.time.TimeSource
  * - 后端课程包按「packId@contentVersion」不可变，缓存键就是这两段，永久有效；
  * - 存 content_blob 的三个 kind（learn_manifest / learn_entry / learn_knowledge），
  *   进程内再存一份内存，避免同一节课重复读库；
- * - 安装包里的 manifest 结构版本不支持（schemaVersion ≠ 4 / contentSchemaVersion ≠ 1）时当作没有，
- *   继续用缓存或网络；
+ * - 缓存 / 安装包里的旧格式（v4 清单、v1 课程文档、v1 字词快照）一律视为不支持、丢弃后重新拉取：
+ *   manifest 必须是 v5 课程包，entry 必须是课程文档 v2，knowledge 必须是 schemaVersion = 2；
+ * - 课程没有 knowledge 制品（artifacts 里没有 role = knowledge）时不请求字词快照；
  * - 没网时读缓存 / 安装包；都没有时把异常交给上层（学习页错误态）。
  *
  * PF-1 ④：网络请求不由 LearnCourseContent 的全局锁串行化，内存表是 StateFlow（原子替换），
@@ -76,17 +79,30 @@ internal class LearnPackStore(
         return value
     }
 
-    /** 整门课课程文档；HTTP 实现已经校验 sha256 = manifest.entryHash。 */
-    suspend fun entry(packId: String, contentVersion: String, force: Boolean = false): JsonObject {
+    /** 整门课课程文档；HTTP 实现已经校验 sha256 = manifest.artifacts[role=entry].hash。 */
+    suspend fun entry(packId: String, contentVersion: String, force: Boolean = false): JsonObject =
+        entrySourced(packId, contentVersion, force).value
+
+    /** 整门课课程文档 + 本次实际来源（内存 / 本机缓存 / 安装包 / 网络），仓库层 outline / lesson 日志用。 */
+    suspend fun entrySourced(
+        packId: String,
+        contentVersion: String,
+        force: Boolean = false,
+    ): SourcedContent<JsonObject> {
         val key = key(packId, contentVersion)
         val started = TimeSource.Monotonic.markNow()
-        if (!force) entries.value[key]?.let { return it }
+        if (!force) entries.value[key]?.let { return SourcedContent(it, ContentSources.MEMORY) }
         val cached = if (force) {
             null
         } else {
             cache?.read(KIND_LEARN_ENTRY, cacheId(KIND_LEARN_ENTRY, packId, contentVersion), JsonObject.serializer())
+                ?.takeIf { it.supportsLearnClientDocument() }
         }
-        val bundled = if (!force && cached == null) bundle?.entryOrNull(packId, contentVersion) else null
+        val bundled = if (!force && cached == null) {
+            bundle?.entryOrNull(packId, contentVersion)?.takeIf { it.supportsLearnClientDocument() }
+        } else {
+            null
+        }
         val value = cached ?: bundled ?: api.entry(packId, contentVersion).also {
             cache?.put(
                 KIND_LEARN_ENTRY,
@@ -98,7 +114,7 @@ internal class LearnPackStore(
         }
         entries.update { it + (key to value) }
         perf.log("entry $key ${source(cached, bundled)} ${started.elapsedNow().inWholeMilliseconds}ms")
-        return value
+        return SourcedContent(value, source(cached, bundled))
     }
 
     /** 字词快照；课程没有引用字词时返回 null（404 / 安装包里没有），缓存里用空对象标记「已知没有」。 */
@@ -107,10 +123,25 @@ internal class LearnPackStore(
         val started = TimeSource.Monotonic.markNow()
         val known = knowledge.value
         if (!force && known.containsKey(key)) return known[key]
+        // 有没有字词快照看 manifest.artifacts 有没有 role = knowledge；没有就不请求 /knowledge。
+        val manifest = manifests.value[key] ?: manifest(packId, contentVersion, force)
+        if (!manifest.hasLearnArtifact(LEARN_ARTIFACT_KNOWLEDGE)) {
+            knowledge.update { it + (key to null) }
+            cache?.put(
+                KIND_LEARN_KNOWLEDGE,
+                cacheId(KIND_LEARN_KNOWLEDGE, packId, contentVersion),
+                versionOf(contentVersion),
+                JsonObject(emptyMap()),
+                JsonObject.serializer(),
+            )
+            perf.log("knowledge $key none ${started.elapsedNow().inWholeMilliseconds}ms")
+            return null
+        }
         val cached = if (force) {
             null
         } else {
             cache?.read(KIND_LEARN_KNOWLEDGE, cacheId(KIND_LEARN_KNOWLEDGE, packId, contentVersion), JsonObject.serializer())
+                ?.takeIf { it.supportsLearnClientKnowledge() }
         }
         if (cached != null) {
             val value = cached.takeUnless { it.isEmpty() }
@@ -118,7 +149,11 @@ internal class LearnPackStore(
             perf.log("knowledge $key local ${started.elapsedNow().inWholeMilliseconds}ms")
             return value
         }
-        val bundled = if (!force) bundle?.knowledgeOrNull(packId, contentVersion) else null
+        val bundled = if (!force) {
+            bundle?.knowledgeOrNull(packId, contentVersion)?.takeIf { it.supportsLearnClientKnowledge() }
+        } else {
+            null
+        }
         if (bundled != null) {
             knowledge.update { it + (key to bundled) }
             perf.log("knowledge $key bundle ${started.elapsedNow().inWholeMilliseconds}ms")
@@ -172,9 +207,9 @@ internal class LearnPackStore(
     }
 
     private fun source(cached: JsonObject?, bundled: JsonObject?): String = when {
-        cached != null -> "local"
-        bundled != null -> "bundle"
-        else -> "network"
+        cached != null -> ContentSources.LOCAL
+        bundled != null -> ContentSources.BUNDLE
+        else -> ContentSources.NETWORK
     }
 
     private fun key(packId: String, contentVersion: String): String = "$packId@$contentVersion"

@@ -179,7 +179,7 @@ class LearnCourseContentConcurrencyTest {
         scope = scope,
     )
 
-    /** 直接回放 resources/learn 样例的远端；[delayMs] 模拟慢网络，[active] 统计并发请求数。 */
+    /** 直接回放 resources/learn-v5 样例的远端；[delayMs] 模拟慢网络，[active] 统计并发请求数。 */
     private class FakeLearnApi : com.echinese.core.data.api.LearnContentApi {
         var delayMs: Long = 0
         var active: Int = 0

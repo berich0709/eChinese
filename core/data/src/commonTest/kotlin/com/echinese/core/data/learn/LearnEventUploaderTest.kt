@@ -1,6 +1,7 @@
 package com.echinese.core.data.learn
 
 import com.echinese.core.data.api.LearnProgressApi
+import com.echinese.core.data.content.PerfLog
 import com.echinese.core.model.learn.LearnEvent
 import com.echinese.core.model.learn.LearnEventResult
 import com.echinese.core.model.learn.LearnEventType
@@ -108,6 +109,43 @@ class LearnEventUploaderTest {
         uploader.upload()
 
         assertEquals(0, api.calls)
+        assertEquals(1, queue.count("u-1"))
+    }
+
+    @Test
+    fun 上传结果打计数日志() = runTest {
+        val logs = mutableListOf<String>()
+        val perf = PerfLog { logs += it }
+        val api = FakeApi(
+            response = { sent ->
+                LearnEventResult(
+                    accepted = sent.take(1).map { it.eventId },
+                    duplicates = sent.drop(1).map { it.eventId },
+                )
+            },
+        )
+        val queue = MemoryLearnEventQueue()
+        queue.enqueue("u-1", event("e-1"))
+        queue.enqueue("u-1", event("e-2"))
+        val uploader = LearnEventUploader(api, queue, owner = { "u-1" }, perf = perf)
+
+        uploader.upload()
+
+        assertEquals(listOf("learn upload sent=2 accepted=1 duplicates=1 rejected=0"), logs)
+        assertEquals(0, queue.count("u-1"))
+    }
+
+    @Test
+    fun 上传异常打失败日志() = runTest {
+        val logs = mutableListOf<String>()
+        val api = FakeApi(response = { throw IOException("offline") })
+        val queue = MemoryLearnEventQueue()
+        queue.enqueue("u-1", event("e-1"))
+        val uploader = LearnEventUploader(api, queue, owner = { "u-1" }, perf = { logs += it })
+
+        uploader.upload()
+
+        assertEquals(listOf("learn upload failed IOException"), logs)
         assertEquals(1, queue.count("u-1"))
     }
 

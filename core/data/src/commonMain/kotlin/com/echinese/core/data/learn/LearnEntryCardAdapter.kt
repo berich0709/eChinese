@@ -19,7 +19,7 @@ internal object LearnEntryCardAdapter : LearnComponentAdapter {
     override fun toItem(component: ComponentInstance, context: LearnAdapterContext): Item? {
         val (entryId, partId) = entryRef(component.payload["entry"]) ?: return null
         val snapshot = KnowledgeSnapshot(context.knowledge)
-        val word = snapshot.word(entryId, partId, context.mediaUrl) ?: return null
+        val word = snapshot.word(entryId, partId, context.mediaUrl, context.uiLang()) ?: return null
         val payload = buildJsonObject {
             put("word", EJson.encodeToJsonElement(Word.serializer(), word))
         }

@@ -3,7 +3,7 @@ package com.echinese.core.data.learn
 /*
  * SHA-256（FIPS 180-4）纯 Kotlin 实现。
  *
- * 课程包 entry 的完整性校验要求 sha256(bytes) == manifest.entryHash（docs/sop/24 第 2 节）；
+ * 课程包的制品完整性校验要求 sha256(bytes) == manifest.artifacts[role].hash（docs/sop/24 第 2 节）；
  * commonMain 里没有 java.security / 加密依赖（不加依赖、不在 commonMain 用平台 API），
  * 所以在这里实现一份只用于内容校验的小工具（约 80 行，输入是几十 KB 的课程 JSON）。
  */

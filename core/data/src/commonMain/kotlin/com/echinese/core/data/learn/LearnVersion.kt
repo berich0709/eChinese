@@ -7,7 +7,7 @@ package com.echinese.core.data.learn
  * v2_outline / v2_lesson 的缓存键带上它（见 content/ContentRepositories.kt 的 convertedCacheKey），
  * App 升级后转换逻辑变了、课程 contentVersion 没变，旧转换产物也不会继续被使用。
  */
-internal const val LEARN_CONVERSION_REV = 2
+internal const val LEARN_CONVERSION_REV = 3
 
 /*
  * 后端内容版本是 semver（如 0.1.0）；core:model 的 version 是 Int。

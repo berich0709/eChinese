@@ -35,3 +35,6 @@ data class LearnLessonRef(
 /** 后端内容 id 的固定前缀（docs/sop/24；后端 contentId 规则）。 */
 internal const val BACKEND_COURSE_PREFIX = "cr_"
 internal const val BACKEND_LESSON_PREFIX = "ls_"
+/** 后端内容 id v2 新增前缀（ADR 0023 / packages/edu/model/src/id.ts）：试卷 pp_ / 试卷部分 pt_。 */
+internal const val BACKEND_PAPER_PREFIX = "pp_"
+internal const val BACKEND_PAPER_PART_PREFIX = "pt_"

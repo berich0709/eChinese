@@ -45,12 +45,12 @@ internal class VersionedCache<T>(
     private val validating = mutableSetOf<String>()
     private val validated = mutableSetOf<String>()
 
-    suspend fun get(id: String, fetch: suspend (knownVersion: Int?) -> T?): T {
+    suspend fun get(id: String, fetch: suspend (knownVersion: Int?) -> SourcedContent<T>?): T {
         val started = TimeSource.Monotonic.markNow()
 
         // 1. 内存命中：直接返回，不等任何锁。
         memory.value[id]?.let { value ->
-            perf.log("$label $id memory ${started.elapsedNow().inWholeMilliseconds}ms")
+            perf.log("$label $id ${ContentSources.MEMORY} ${started.elapsedNow().inWholeMilliseconds}ms")
             scheduleValidation(id, value, fetch)
             return value
         }
@@ -59,7 +59,7 @@ internal class VersionedCache<T>(
         val key = keyOf(id)
         cache?.read(kind, key, serializer)?.let { cached ->
             memory.update { it + (id to cached) }
-            perf.log("$label $id local ${started.elapsedNow().inWholeMilliseconds}ms")
+            perf.log("$label $id ${ContentSources.LOCAL} ${started.elapsedNow().inWholeMilliseconds}ms")
             scheduleValidation(id, cached, fetch)
             return cached
         }
@@ -71,7 +71,7 @@ internal class VersionedCache<T>(
     private suspend fun loadFromNetwork(
         id: String,
         key: String,
-        fetch: suspend (knownVersion: Int?) -> T?,
+        fetch: suspend (knownVersion: Int?) -> SourcedContent<T>?,
         started: TimeMark,
     ): T {
         val (pending, owner) = state.withLock {
@@ -87,17 +87,17 @@ internal class VersionedCache<T>(
             // 排队期间别的请求可能已经写好了缓存（比如另一个入口先完成了加载）。
             memory.value[id]?.let { value ->
                 pending.complete(value)
-                perf.log("$label $id memory ${started.elapsedNow().inWholeMilliseconds}ms")
+                perf.log("$label $id ${ContentSources.MEMORY} ${started.elapsedNow().inWholeMilliseconds}ms")
                 return value
             }
 
             val fresh = fetch(null) ?: throw IllegalStateException("no content for $kind:$id")
-            cache?.put(kind, key, versionOf(fresh), fresh, serializer)
-            memory.update { it + (id to fresh) }
+            cache?.put(kind, key, versionOf(fresh.value), fresh.value, serializer)
+            memory.update { it + (id to fresh.value) }
             state.withLock { validated += id }
-            pending.complete(fresh)
-            perf.log("$label $id network ${started.elapsedNow().inWholeMilliseconds}ms")
-            return fresh
+            pending.complete(fresh.value)
+            perf.log("$label $id ${fresh.source} ${started.elapsedNow().inWholeMilliseconds}ms")
+            return fresh.value
         } catch (e: CancellationException) {
             pending.completeExceptionally(e)
             throw e
@@ -126,7 +126,7 @@ internal class VersionedCache<T>(
     private suspend fun scheduleValidation(
         id: String,
         cached: T,
-        fetch: suspend (knownVersion: Int?) -> T?,
+        fetch: suspend (knownVersion: Int?) -> SourcedContent<T>?,
     ) {
         val background = scope ?: return
         val start = state.withLock {
@@ -145,9 +145,9 @@ internal class VersionedCache<T>(
                 val fresh = fetch(versionOf(cached)) ?: return@launch
                 // 校验期间前台可能已经拿到新内容；内存值变了就不再拿旧版本的结果覆盖。
                 if (memory.value[id] != cached) return@launch
-                cache?.put(kind, keyOf(id), versionOf(fresh), fresh, serializer)
-                memory.update { it + (id to fresh) }
-                perf.log("$label $id network ${started.elapsedNow().inWholeMilliseconds}ms refresh")
+                cache?.put(kind, keyOf(id), versionOf(fresh.value), fresh.value, serializer)
+                memory.update { it + (id to fresh.value) }
+                perf.log("$label $id ${fresh.source} ${started.elapsedNow().inWholeMilliseconds}ms refresh")
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

@@ -15,6 +15,8 @@ import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.TodayPlan
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +26,7 @@ import kotlin.test.assertTrue
 
 /**
  * 课程来源 LearnCourseContent：选课表、结构转换、缓存命中 / 离线 / 内容变化。
- * 后端接口用 MockEngine 回放 resources/learn 的真实样例。
+ * 后端接口用 MockEngine 回放 resources/learn-v5 的真实样例。
  */
 class LearnCourseContentTest {
 
@@ -279,19 +281,27 @@ class LearnCourseContentTest {
         uiLang = { Langs.ZH },
     )
 
-    /** 新版本：内容改标题、重算 entryHash，manifest / catalog 都指向 0.2.0。 */
+    /** 新版本：内容改标题、重算 entry 制品 hash，manifest / catalog 都指向 0.2.0。 */
     private fun switchToVersion(server: LearnSampleServer, version: String) {
         val entry = LearnSamples.text("${LearnSamples.PACK1}-entry.json")
             .replace("HSK 1 · 问候与自我介绍", "HSK 1 · 问候与自我介绍（$version）")
             .replace("\"contentVersion\":\"0.1.0\"", "\"contentVersion\":\"$version\"")
         val hash = "sha256:" + sha256Hex(entry.encodeToByteArray())
         val originalManifest = LearnSamples.manifest(LearnSamples.PACK1)
+        val artifacts = (originalManifest["artifacts"] as JsonArray).map { element ->
+            val obj = element as JsonObject
+            if ((obj["role"] as? JsonPrimitive)?.content == "entry") {
+                JsonObject(obj + ("hash" to JsonPrimitive(hash)))
+            } else {
+                obj
+            }
+        }
         val manifest = EJson.encodeToString(
-            kotlinx.serialization.json.JsonObject.serializer(),
-            kotlinx.serialization.json.JsonObject(
+            JsonObject.serializer(),
+            JsonObject(
                 originalManifest + mapOf(
                     "contentVersion" to JsonPrimitive(version),
-                    "entryHash" to JsonPrimitive(hash),
+                    "artifacts" to JsonArray(artifacts),
                 ),
             ),
         )

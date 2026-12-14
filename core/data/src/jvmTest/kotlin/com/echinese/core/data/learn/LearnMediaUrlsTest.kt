@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * CT-4 / CT-8：课程里的媒体清单从真实样例（resources/learn）转出来的步骤里取，
+ * CT-4 / CT-8：课程里的媒体清单从真实样例（resources/learn-v5）转出来的步骤里取，
  * 图片（讲解卡里的 image）和字词卡读音 / 例句读音都要有，并且分好类型（image / audio），
  * 按课 / 单元按 url 去重。图片选项与题干音频的类型由构造的步骤单独覆盖。
  */
@@ -32,9 +32,9 @@ class LearnMediaUrlsTest {
     fun 课时媒体清单包含图片与字词读音且类型正确() = runTest {
         withDatabase { db ->
             val content = content(db)
-            val image = asset(LearnSamples.PACK1, "media_06c99b23-ee8e-465f-a2a5-9f5416b4238b", MediaAsset.Kind.IMAGE)
-            val wordAudio = asset(LearnSamples.PACK1, "media_aaeb9c5b-84fd-481f-b0cd-2b35ffb35ffc", MediaAsset.Kind.AUDIO)
-            val exampleAudio = asset(LearnSamples.PACK1, "media_681eff95-6078-4558-a0e5-d93179fe9e69", MediaAsset.Kind.AUDIO)
+            val image = asset(LearnSamples.PACK1, "media_b43c53c7-1f7b-4bb5-ad48-f45ad6174da2", MediaAsset.Kind.IMAGE)
+            val wordAudio = asset(LearnSamples.PACK1, "media_c02ad2f1-11a3-4845-8aff-f737c582243b", MediaAsset.Kind.AUDIO)
+            val exampleAudio = asset(LearnSamples.PACK1, "media_6b17a834-7f54-40e2-89dd-f84c3877cd82", MediaAsset.Kind.AUDIO)
 
             // 第 1 课：讲解卡里的图片；第 2 课：字词卡「谢谢」的读音与例句读音。
             assertEquals(listOf(image), content.mediaUrls("ls_h1l100000000"))
@@ -50,8 +50,8 @@ class LearnMediaUrlsTest {
     fun 题目材料里的图片和音频按类型收集() = runTest {
         withDatabase { db ->
             val content = content(db)
-            val audio = asset(LearnSamples.PACK2, "media_85558521-74bb-46d0-88ee-f4c82e81f690", MediaAsset.Kind.AUDIO)
-            val image = asset(LearnSamples.PACK2, "media_60c76095-8fb0-4826-8c2e-498bd0b4c46d", MediaAsset.Kind.IMAGE)
+            val audio = asset(LearnSamples.PACK2, "media_0980833f-0bf4-436c-9713-b80a9084b66d", MediaAsset.Kind.AUDIO)
+            val image = asset(LearnSamples.PACK2, "media_a4c91faa-4acf-4c2f-a6c3-47769104f422", MediaAsset.Kind.IMAGE)
             // HSK 2 第 1 课：字词卡的读音（knowledge 里的 audio）+ 图片题的材料图片。
             assertEquals(listOf(audio, image), content.mediaUrls("ls_h2l100000000"))
         }

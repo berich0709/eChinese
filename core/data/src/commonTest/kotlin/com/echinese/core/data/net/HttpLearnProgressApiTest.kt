@@ -3,11 +3,13 @@ package com.echinese.core.data.net
 import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.api.AuthError
 import com.echinese.core.data.api.AuthException
+import com.echinese.core.data.content.PerfLog
 import com.echinese.core.model.EJson
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.learn.LearnEvent
 import com.echinese.core.model.learn.LearnEventResult
 import com.echinese.core.model.learn.LearnEventType
+import com.echinese.core.model.learn.LearnScorePoint
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -49,7 +51,8 @@ class HttpLearnProgressApiTest {
         occurredAt = "2026-12-09T01:02:03Z",
         type = LearnEventType.ACTIVITY_ANSWERED,
         questionId = "q_h1l1q1000000",
-        outcome = "correct",
+        points = listOf(LearnScorePoint("ci_h1l1q1a00000", "correct", 1.0, 1.0)),
+        durationMs = 1234,
     )
 
     @Test
@@ -73,7 +76,7 @@ class HttpLearnProgressApiTest {
         assertEquals("http://127.0.0.1:5173", seen.headers[HttpHeaders.Origin])
         val body = seen.jsonBody()
         val sent = body["events"]!!.jsonArray.single().jsonObject
-        assertEquals(1, sent["schemaVersion"]?.jsonPrimitive?.content?.toInt())
+        assertEquals(2, sent["schemaVersion"]?.jsonPrimitive?.content?.toInt())
         assertEquals("e-1", sent["eventId"]?.jsonPrimitive?.content)
         assertEquals("cr_a", sent["courseId"]?.jsonPrimitive?.content)
         assertEquals("ls_a", sent["lessonId"]?.jsonPrimitive?.content)
@@ -82,7 +85,13 @@ class HttpLearnProgressApiTest {
         assertEquals("activity_answered", sent["eventType"]?.jsonPrimitive?.content)
         val payload = sent["payload"]!!.jsonObject
         assertEquals("q_h1l1q1000000", payload["questionId"]?.jsonPrimitive?.content)
-        assertEquals("correct", payload["outcome"]?.jsonPrimitive?.content)
+        assertTrue("outcome" !in payload, "作答事件 v2 不再发 outcome")
+        val point = payload["points"]!!.jsonArray.single().jsonObject
+        assertEquals("ci_h1l1q1a00000", point["pointId"]?.jsonPrimitive?.content)
+        assertEquals("correct", point["outcome"]?.jsonPrimitive?.content)
+        assertEquals("1.0", point["score"]?.jsonPrimitive?.content)
+        assertEquals("1.0", point["maxScore"]?.jsonPrimitive?.content)
+        assertEquals("1234", payload["durationMs"]?.jsonPrimitive?.content)
     }
 
     @Test
@@ -95,12 +104,24 @@ class HttpLearnProgressApiTest {
 
         api.sendEvents(
             listOf(
-                event("e-1").copy(type = LearnEventType.LESSON_STARTED, questionId = null, outcome = null),
-                event("e-2").copy(type = LearnEventType.LESSON_COMPLETED, questionId = null, outcome = null),
+                event("e-1").copy(
+                    type = LearnEventType.LESSON_STARTED,
+                    questionId = null,
+                    points = emptyList(),
+                    durationMs = null,
+                ),
+                event("e-2").copy(
+                    type = LearnEventType.LESSON_COMPLETED,
+                    questionId = null,
+                    points = emptyList(),
+                    durationMs = null,
+                ),
             ),
         )
 
         val events = seen.jsonBody()["events"]!!.jsonArray
+        assertEquals(1, events[0].jsonObject["schemaVersion"]?.jsonPrimitive?.content?.toInt())
+        assertEquals(1, events[1].jsonObject["schemaVersion"]?.jsonPrimitive?.content?.toInt())
         assertEquals("lesson_started", events[0].jsonObject["eventType"]?.jsonPrimitive?.content)
         assertTrue(events[0].jsonObject["payload"]!!.jsonObject.isEmpty())
         assertEquals("lesson_completed", events[1].jsonObject["eventType"]?.jsonPrimitive?.content)
@@ -138,6 +159,49 @@ class HttpLearnProgressApiTest {
         assertEquals(listOf("e-1"), result.rejected)
         assertTrue(result.accepted.isEmpty())
         assertTrue(result.duplicates.isEmpty())
+    }
+
+    @Test
+    fun 逐计分点不存在时422里的eventId按errors剔除() = runTest {
+        val api = createApi {
+            problem(
+                HttpStatusCode.UnprocessableEntity,
+                """{"type":"about:blank","title":"Unprocessable Entity","status":422,"code":"validation_failed",""" +
+                    """"errors":[{"code":"point_not_found","eventId":"e-bad","path":"points.0.pointId"}, """ +
+                    """{"code":"point_not_found","eventId":"e-bad2","path":"points.0.pointId"}]}""",
+            )
+        }
+
+        val result = api.sendEvents(listOf(event("e-bad"), event("e-bad2")))
+
+        assertEquals(listOf("e-bad", "e-bad2"), result.rejected)
+        assertTrue(result.accepted.isEmpty())
+        assertTrue(result.duplicates.isEmpty())
+    }
+
+    @Test
+    fun 被拒事件逐条记eventId和后端code() = runTest {
+        val logs = mutableListOf<String>()
+        val api = createApi(
+            perf = PerfLog { logs += it },
+        ) {
+            problem(
+                HttpStatusCode.UnprocessableEntity,
+                """{"type":"about:blank","title":"Unprocessable Entity","status":422,"code":"validation_failed",""" +
+                    """"errors":[{"code":"point_not_found","eventId":"e-1","path":"points.0.pointId"},""" +
+                    """{"code":"question_not_found","eventId":"e-2"}]}""",
+            )
+        }
+
+        api.sendEvents(listOf(event("e-1"), event("e-2")))
+
+        assertEquals(
+            listOf(
+                "learn upload rejected e-1 point_not_found",
+                "learn upload rejected e-2 question_not_found",
+            ),
+            logs,
+        )
     }
 
     @Test
@@ -246,8 +310,9 @@ class HttpLearnProgressApiTest {
     // ---- helpers ----
 
     private fun createApi(
+        perf: PerfLog = com.echinese.core.data.content.NoopPerfLog,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
-    ): HttpLearnProgressApi = HttpLearnProgressApi(config, { session }, MockEngine(handler))
+    ): HttpLearnProgressApi = HttpLearnProgressApi(config, { session }, MockEngine(handler), perf)
 
     private suspend fun capture(request: HttpRequestData): Captured = Captured(
         method = request.method,

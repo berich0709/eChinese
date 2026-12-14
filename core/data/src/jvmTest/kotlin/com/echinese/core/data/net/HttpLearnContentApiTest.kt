@@ -4,7 +4,9 @@ import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.learn.LearnContentException
 import com.echinese.core.data.learn.LearnSamples
 import com.echinese.core.data.learn.LearnSampleServer
+import com.echinese.core.model.EJson
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -13,7 +15,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 后端内容接口的 HTTP 实现：MockEngine 回放 resources/learn 的真实响应。 */
+/** 后端内容接口的 HTTP 实现：MockEngine 回放 resources/learn-v5 的真实响应。 */
 class HttpLearnContentApiTest {
 
     private val config = ApiConfig(baseUrl = "https://api.test")
@@ -55,7 +57,8 @@ class HttpLearnContentApiTest {
 
         val manifest = api.manifest(LearnSamples.PACK1, LearnSamples.VERSION)
         assertEquals(LearnSamples.PACK1, (manifest["packId"] as JsonPrimitive).content)
-        assertTrue((manifest["entryHash"] as JsonPrimitive).content.startsWith("sha256:"))
+        assertEquals(5, (manifest["schemaVersion"] as JsonPrimitive).content.toInt())
+        assertTrue(LearnSamples.artifactHash(LearnSamples.PACK1, "entry").startsWith("sha256:"))
 
         val entry = api.entry(LearnSamples.PACK1, LearnSamples.VERSION)
         assertEquals(LearnSamples.HSK1, (entry["id"] as JsonPrimitive).content)
@@ -72,6 +75,15 @@ class HttpLearnContentApiTest {
         }
         val api = HttpLearnContentApi(config, server.engine)
         assertFailsWith<LearnContentException> { api.entry(LearnSamples.PACK1, LearnSamples.VERSION) }
+    }
+
+    @Test
+    fun knowledge的sha256与manifest不一致时抛异常() = runTest {
+        val server = LearnSampleServer().apply {
+            manifestOverride = manifestWithArtifactHash("knowledge", "sha256:" + "0".repeat(64))
+        }
+        val api = HttpLearnContentApi(config, server.engine)
+        assertFailsWith<LearnContentException> { api.knowledge(LearnSamples.PACK1, LearnSamples.VERSION) }
     }
 
     @Test
@@ -96,5 +108,19 @@ class HttpLearnContentApiTest {
         val knowledge = api.knowledge(LearnSamples.PACK1, LearnSamples.VERSION)
         assertTrue(knowledge is JsonObject)
         assertTrue((knowledge["entries"] as? JsonObject)?.isNotEmpty() == true)
+    }
+
+    private fun manifestWithArtifactHash(role: String, hash: String): String {
+        val original = LearnSamples.manifest(LearnSamples.PACK1)
+        val artifacts = (original["artifacts"] as JsonArray).map { element ->
+            val obj = element as JsonObject
+            if ((obj["role"] as? JsonPrimitive)?.content == role) {
+                JsonObject(obj + ("hash" to JsonPrimitive(hash)))
+            } else {
+                obj
+            }
+        }
+        val updated = JsonObject(original + ("artifacts" to JsonArray(artifacts)))
+        return EJson.encodeToString(JsonObject.serializer(), updated)
     }
 }

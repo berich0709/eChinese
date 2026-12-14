@@ -2,7 +2,11 @@ package com.echinese.core.data.net
 
 import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.api.LearnContentApi
+import com.echinese.core.data.learn.LEARN_ARTIFACT_ENTRY
+import com.echinese.core.data.learn.LEARN_ARTIFACT_KNOWLEDGE
 import com.echinese.core.data.learn.LearnContentException
+import com.echinese.core.data.learn.hasLearnArtifact
+import com.echinese.core.data.learn.learnArtifactHash
 import com.echinese.core.data.learn.sha256Hex
 import com.echinese.core.model.EJson
 import com.echinese.core.model.learn.LearnCatalogCourse
@@ -16,16 +20,15 @@ import io.ktor.http.isSuccess
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 
 /*
  * 后端（~/code/learn）学习端内容接口的 HTTP 实现（docs/sop/24 第 2 节）。
  *
  * - 匿名只读，不带 Cookie / Origin；
  * - catalog 翻完 cursor 页；catalogCourse 404 返回 null；
- * - entry 先用 manifest 的 entryHash 校验 sha256，不一致抛 [LearnContentException]（整课失败，不播半坏内容）；
- * - knowledge 404 返回 null（课程没有引用字词）；
+ * - entry / knowledge 用 manifest.artifacts[role].hash 校验 sha256，不一致抛 [LearnContentException]
+ *   （整课失败，不播半坏内容）；
+ * - 有没有字词快照看 manifest.artifacts 有没有 role = knowledge，没有时不请求；404 返回 null；
  * - mediaUrl 只拼地址，真正的字节由图片 / 音频加载器取。
  */
 class HttpLearnContentApi(
@@ -79,8 +82,8 @@ class HttpLearnContentApi(
 
     override suspend fun entry(packId: String, contentVersion: String): JsonObject {
         val manifest = manifest(packId, contentVersion)
-        val expected = (manifest["entryHash"] as? JsonPrimitive)?.contentOrNull
-            ?: throw LearnContentException("manifest $packId@$contentVersion missing entryHash")
+        val expected = manifest.learnArtifactHash(LEARN_ARTIFACT_ENTRY)
+            ?: throw LearnContentException("manifest $packId@$contentVersion missing entry artifact hash")
         val response = client.get(endpoint("v1/delivery/packs/$packId/versions/$contentVersion/entry"))
         val text = requireSuccess(response).bodyAsText()
         val actual = "sha256:" + sha256Hex(text.encodeToByteArray())
@@ -91,9 +94,18 @@ class HttpLearnContentApi(
     }
 
     override suspend fun knowledge(packId: String, contentVersion: String): JsonObject? {
+        val manifest = manifest(packId, contentVersion)
+        if (!manifest.hasLearnArtifact(LEARN_ARTIFACT_KNOWLEDGE)) return null
         val response = client.get(endpoint("v1/delivery/packs/$packId/versions/$contentVersion/knowledge"))
         if (response.status.value == HTTP_NOT_FOUND) return null
-        return decode(requireSuccess(response).bodyAsText(), JsonObject.serializer())
+        val text = requireSuccess(response).bodyAsText()
+        val expected = manifest.learnArtifactHash(LEARN_ARTIFACT_KNOWLEDGE)
+            ?: throw LearnContentException("manifest $packId@$contentVersion missing knowledge artifact hash")
+        val actual = "sha256:" + sha256Hex(text.encodeToByteArray())
+        if (!actual.equals(expected, ignoreCase = true)) {
+            throw LearnContentException("knowledge hash mismatch for $packId@$contentVersion: $actual != $expected")
+        }
+        return decode(text, JsonObject.serializer())
     }
 
     override fun mediaUrl(packId: String, contentVersion: String, assetId: String): String =

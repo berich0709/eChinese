@@ -47,11 +47,14 @@ internal object LearnMatchAdapter : LearnComponentAdapter {
         // 后端 pairs 必须一对一；重复左项 / 右项会让 set 判分与网页端不一致。
         if (pairs.map { it.first }.distinct().size != pairs.size) return null
         if (pairs.map { it.second }.distinct().size != pairs.size) return null
+        // 后端 match 新规则：每个左项都要有对应的 pair，否则视为不合法题目（降级跳过）。
+        if (leftIds.any { leftId -> pairs.none { it.first == leftId } }) return null
         val body = buildJsonObject {
             put("layout", "pairs")
             put("left", JsonArray(left))
             put("right", JsonArray(right))
         }
+        val pointIds = left.mapNotNull { it.string("id") }
         val spec = buildJsonObject {
             put(
                 "answer",
@@ -67,6 +70,8 @@ internal object LearnMatchAdapter : LearnComponentAdapter {
                 },
             )
             put("mode", if (payload.string("partialCredit") == "none") "all_or_nothing" else "matched")
+            // 后端 match 的计分点是每个左项 ct_…（按 left 顺序，每行 1 分）。
+            put("points", buildJsonArray { pointIds.forEach { add(JsonPrimitive(it)) } })
         }
         return context.item(type = "match", payload = body, scoring = ScoringSpec(rule = "set", spec = spec))
     }

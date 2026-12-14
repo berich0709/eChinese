@@ -55,6 +55,16 @@ class LearnEventQueueTest {
         assertEquals(listOf("keep"), queue.pending("u-a", 10).map { it.eventId })
     }
 
+    @Test
+    fun 没有points的作答不入队() = runTest {
+        val queue = MemoryLearnEventQueue()
+        queue.enqueue(
+            "u-a",
+            event("empty").copy(type = LearnEventType.ACTIVITY_ANSWERED, questionId = "q_x", outcome = "correct"),
+        )
+        assertEquals(0, queue.count("u-a"))
+    }
+
     private fun event(id: String) = LearnEvent(
         eventId = id,
         courseId = "cr_a",

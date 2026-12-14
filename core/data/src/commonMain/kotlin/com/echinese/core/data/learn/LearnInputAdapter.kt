@@ -48,6 +48,8 @@ internal object LearnInputAdapter : LearnComponentAdapter {
             )
             put("normalization", buildJsonArray { add(JsonPrimitive(normalization)) })
             if (mode == "number") put("numeric", true)
+            // 后端 input 的计分点是作答组件实例 id（一个点，满分 1）。
+            put("points", buildJsonArray { add(JsonPrimitive(component.id)) })
         }
         return context.item(type = "fill_blank", payload = body, scoring = ScoringSpec(rule = "per_blank", spec = spec))
     }

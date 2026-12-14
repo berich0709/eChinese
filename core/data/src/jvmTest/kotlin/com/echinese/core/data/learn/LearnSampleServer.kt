@@ -18,7 +18,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 用 resources/learn 的真实样例回放后端接口（MockEngine）：catalog 分页、catalogCourse、
+ * 用 resources/learn-v5 的真实样例回放后端接口（MockEngine）：catalog 分页、catalogCourse、
  * manifest / entry / knowledge。可切换离线、内容版本、contentHash 与 entry 内容，
  * 用于缓存、版本变化、hash 校验等单测。
  */
@@ -29,7 +29,7 @@ internal class LearnSampleServer(private val pageSize: Int = 100) {
     var contentVersion: String = LearnSamples.VERSION
     /** catalog 里所有课程的 contentHash（null = 用样例里的 hash）。 */
     var contentHash: String? = null
-    /** 指定版本时用这份 entry 代替样例（必须与 manifestOverride 的 entryHash 一致）。 */
+    /** 指定版本时用这份 entry 代替样例（必须与 manifestOverride 的 entry 制品 hash 一致）。 */
     var entryOverride: String? = null
     var manifestOverride: String? = null
     /** false 时 knowledge 返回 404（模拟没有引用字词的课程）。 */

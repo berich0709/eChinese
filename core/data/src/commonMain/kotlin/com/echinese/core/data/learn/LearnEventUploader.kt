@@ -1,6 +1,8 @@
 package com.echinese.core.data.learn
 
 import com.echinese.core.data.api.LearnProgressApi
+import com.echinese.core.data.content.NoopPerfLog
+import com.echinese.core.data.content.PerfLog
 import com.echinese.core.model.account.LocalOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -19,6 +21,8 @@ class LearnEventUploader(
     private val queue: LearnEventQueue,
     private val owner: () -> String,
     private val isLoggedIn: () -> Boolean = { true },
+    /** 调试包上传结果日志（tag EchinesePerf，release 壳传 [NoopPerfLog]）。 */
+    private val perf: PerfLog = NoopPerfLog,
 ) {
     private val lock = Mutex()
 
@@ -36,10 +40,15 @@ class LearnEventUploader(
                     api.sendEvents(pending.map { it.event })
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
                     // 可重试：队列原样保留，下一次触发再发。
+                    perf.log("learn upload failed ${failure::class.simpleName ?: "Exception"}")
                     return@withLock
                 }
+                perf.log(
+                    "learn upload sent=${pending.size} accepted=${result.accepted.size} " +
+                        "duplicates=${result.duplicates.size} rejected=${result.rejected.size}",
+                )
                 val delivered = (result.accepted + result.duplicates + result.rejected).toSet()
                 val inBatch = pending.map { it.eventId }.filter { it in delivered }
                 if (inBatch.isEmpty()) return@withLock

@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -29,7 +30,7 @@ import kotlin.test.assertTrue
 /**
  * PF-2：安装包优先（第一次打开不用先下载）、后台更新、课中不换版本。
  *
- * 安装包用 jvmTest/resources/learn 下的真实预发样例（catalog / manifest / entry / knowledge）；
+ * 安装包用 jvmTest/resources/learn-v5 下的真实预发样例（catalog / manifest / entry / knowledge）；
  * 网络请求走虚拟时间，验证「没有缓存 + 网络每个请求 10 秒」时仍然 100ms 内从安装包返回。
  */
 class LearnBundledContentTest {
@@ -53,6 +54,33 @@ class LearnBundledContentTest {
         assertEquals(0, remote.catalogCompleted, "安装包命中时不应等 10 秒网络")
         advanceUntilIdle()
         assertTrue(logs.any { "bundle" in it }, "EchinesePerf 日志要标出命中安装包：$logs")
+    }
+
+    @Test
+    fun 仓库层大纲和课时日志按下层实际来源记bundle() = runTest {
+        val remote = SlowSampleApi()
+        val logs = mutableListOf<String>()
+        val outlineContent = content(remote, db = null, scope = backgroundScope)
+        val outlineRepo = CachedCourseRepository(outlineContent, perf = { logs += it })
+        val summary = outlineRepo.courseForLevel(1, Purpose.EXAM) ?: error("bundle 里应该有 HSK 1")
+        outlineRepo.outline(summary.id)
+
+        assertTrue(
+            logs.any { it.startsWith("outline ${LearnSamples.HSK1} bundle ") },
+            "outline 日志要按下层来源记 bundle：$logs",
+        )
+
+        // 大纲已经把课程文档读进内存，课时日志仍按文档最初来源（安装包）记。
+        outlineRepo.lesson(lessonId)
+
+        assertTrue(
+            logs.any { it.startsWith("lesson $lessonId bundle ") },
+            "lesson 日志要按下层来源记 bundle：$logs",
+        )
+        assertFalse(
+            logs.any { it.startsWith("outline ${LearnSamples.HSK1} network ") },
+            "安装包内容不要记成 network：$logs",
+        )
     }
 
     @Test
@@ -121,7 +149,7 @@ class LearnBundledContentTest {
             assertEquals(learnVersionInt(LearnSamples.VERSION), repo.outline(LearnSamples.HSK1).version)
 
             remote.publish("0.2.0", schemaVersion = 3)
-            assertFalse(content.checkForUpdates(), "manifest.schemaVersion ≠ 4 时丢弃更新")
+            assertFalse(content.checkForUpdates(), "manifest.schemaVersion ≠ 5 时丢弃更新")
             assertEquals(learnVersionInt(LearnSamples.VERSION), repo.outline(LearnSamples.HSK1).version)
         }
     }
@@ -170,7 +198,7 @@ class LearnBundledContentTest {
         bundle = BundledLearnContentApi(sampleBundle(), "https://api.test", Dispatchers.Unconfined),
     )
 
-    /** resources/learn 的真实样例当安装包：catalog.json + <packId>@<version>/{manifest,entry,knowledge}.json。 */
+    /** resources/learn-v5 的真实样例当安装包：catalog.json + <packId>@<version>/{manifest,entry,knowledge}.json。 */
     private fun sampleBundle(): LearnBundle = LearnBundle { path ->
         val name = when {
             path == "catalog.json" -> path
@@ -180,7 +208,7 @@ class LearnBundledContentTest {
             else -> null
         }
         name?.let { resource ->
-            LearnSamples::class.java.getResourceAsStream("/learn/$resource")?.use { it.readBytes().decodeToString() }
+            LearnSamples::class.java.getResourceAsStream("/learn-v5/$resource")?.use { it.readBytes().decodeToString() }
         }
     }
 
@@ -240,15 +268,24 @@ class LearnBundledContentTest {
         private var entryJson: JsonObject = sampleEntry(LearnSamples.VERSION)
         private var knowledgeJson: JsonObject? = sampleKnowledge()
 
-        fun publish(version: String, schemaVersion: Int = 4, contentSchemaVersion: Int = 1) {
+        fun publish(version: String, schemaVersion: Int = 5, contentSchemaVersion: Int = 2) {
             val text = LearnSamples.text("${LearnSamples.PACK1}-entry.json")
                 .replace("\"contentVersion\":\"${LearnSamples.VERSION}\"", "\"contentVersion\":\"$version\"")
                 .replace("HSK 1 · 问候与自我介绍", "HSK 1 · 问候与自我介绍（$version）")
             val hash = "sha256:" + sha256Hex(text.encodeToByteArray())
+            val original = LearnSamples.manifest(LearnSamples.PACK1)
+            val artifacts = (original["artifacts"] as JsonArray).map { element ->
+                val obj = element as JsonObject
+                if ((obj["role"] as? JsonPrimitive)?.content == "entry") {
+                    JsonObject(obj + ("hash" to JsonPrimitive(hash)))
+                } else {
+                    obj
+                }
+            }
             manifestJson = JsonObject(
-                LearnSamples.manifest(LearnSamples.PACK1) + mapOf(
+                original + mapOf(
                     "contentVersion" to JsonPrimitive(version),
-                    "entryHash" to JsonPrimitive(hash),
+                    "artifacts" to JsonArray(artifacts),
                     "schemaVersion" to JsonPrimitive(schemaVersion),
                     "contentSchemaVersion" to JsonPrimitive(contentSchemaVersion),
                 ),
