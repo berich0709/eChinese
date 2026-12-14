@@ -2449,7 +2449,7 @@ t(id="RB-2", ms="M21", title="发布模式由构建决定：release 默认真实
                "feature/practice/src/commonMain/kotlin/com/echinese/feature/practice/scan/**", "shell/src/commonMain/kotlin/com/echinese/shell/scan/**"],
   accept=["./ci.sh 六项 0"])
 
-t(id="RB-3", ms="M21", title="数据正确性：已完成不回退；per_blank 满分；排序题忽略标点；空步骤不崩", module=DATA, pkg="", pre=["RB-2"],
+t(id="RB-3", ms="M21", title="数据正确性：已完成不回退；per_blank 满分；排序题忽略标点；空步骤不崩", module=DATA, pkg="", pre=["FX-3"],
   goal="修评审 P0-7、P1-9、P1-10、P1-16。",
   ctx=[RB28,
        "① P0-7：core/data study/LessonProgressMerge.kt 合并远端完成只写 state=DONE、completedAt，不补 sectionsDone；之后 LocalStudyRepository.kt:128–156 的 completeSection 按 sectionsDone 重算状态，把 DONE 打回 IN_PROGRESS、completedAt 置空。改为 DONE 单调：已完成的课再完成任意环节，state 仍 DONE、completedAt 保持最早的完成时间（可以更新 sectionsDone / stars）。测试：远端合并 DONE → 本地完成一个环节 → 仍 DONE、completedAt 不变；周报 / 连续天数不受影响。",
@@ -2516,6 +2516,18 @@ t(id="RB-7", ms="M21", title="同版本重发在进程内生效：清单内存�
        "③ 测试（MockEngine）：同版本先返回清单 A / entry A，目录 contentHash 变化后返回清单 B / entry B → 不重建实例也能读到 B；B 的 entry 下载失败一次 → 标记保留、第二次成功后读到 B。"],
   reqs=["①–③"],
   extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/net/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0"])
+
+
+t(id="FX-3", ms="M21", title="测试里用完的 AppGraph 一律关闭：避免后台协程在全量测试中累积导致偶发超时", module=SH, pkg="", pre=["RB-2"],
+  goal="12-15 02:16 预检全量测试时 Z1ShotTest.waitForText 在 10 秒仍超时，单独跑和只跑 shell 都通过。测试里新建的 AppGraph 从不 close（RB-1 已提供 close()），appScope 的后台协程（内容刷新、上报、续期）在同一 JVM 里不断累积，负载高时拖慢后面的测试。",
+  ctx=[RB28,
+       "① shell/src/jvmTest、shell/src/commonTest 里所有 new AppGraph(...) 的测试（grep -rln \"AppGraph(\" 约 30 个文件），在测试结束时调用 graph.close()：截图测试用 try/finally 或 @AfterTest；有共用构造函数（如 demoGraph()、signedInGraph()）的，在构造处登记、统一在 @AfterTest 关闭。",
+       "② 新增一个测试辅助（如 shell/src/jvmTest 的 GraphScope.kt：`fun <T> withGraph(graph: AppGraph, block: (AppGraph) -> T): T`），减少重复。",
+       "③ 不改被测代码；不延长超时；不加 sleep。",
+       "④ 验证：`./gradlew :shell:jvmTest :shell:testDebugUnitTest` 连跑 3 次，以及**全量** `./ci.sh test` 连跑 2 次，贴退出码。"],
+  reqs=["①–④"],
+  extra_allow=["shell/src/jvmTest/**", "shell/src/commonTest/**"],
   accept=["./ci.sh 六项 0"])
 
 for _x in T:
