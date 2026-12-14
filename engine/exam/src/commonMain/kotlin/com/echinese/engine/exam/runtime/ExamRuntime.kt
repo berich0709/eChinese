@@ -9,7 +9,9 @@ import com.echinese.engine.exam.navigation.builtInNavigation
 import com.echinese.engine.exam.session.DefaultExamSession
 import com.echinese.engine.exam.timing.builtInTiming
 import com.echinese.engine.scoring.api.ScoringEngine
+import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepCatalog
+import com.echinese.engine.step.api.StepResolver
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -25,6 +27,13 @@ class ExamRuntime(
 ) {
     private val timing = Registry(builtInTiming())
     private val navigation = Registry(builtInNavigation())
+
+    /**
+     * 开考前预检（sop/28 RB-5，评审 P1-15）：按考试模式检查整卷每一题，返回本客户端不支持的题（题型未注册、
+     * payload 版本过高、不支持考试模式等）。非空时宿主不要 [open]，显示「这份试卷需要新版 App」。
+     */
+    fun preflight(paper: Paper): List<Resolution.Unsupported> =
+        StepResolver.preflight(paper.sections.flatMap { section -> section.groups.flatMap { it.items } }, catalog)
 
     /** [practice]：练习模式（分部练）可暂停；考试模式不行。[scope] 用页面的协程作用域，离开页面即取消。 */
     fun open(paper: Paper, practice: Boolean, scope: CoroutineScope): ExamSession =

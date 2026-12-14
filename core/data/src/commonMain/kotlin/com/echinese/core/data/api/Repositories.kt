@@ -112,6 +112,19 @@ interface StudyRepository {
 
     /** 本机是否已有作答（新手引导据此判断老用户；新用户没有作答）。 */
     fun hasAttempts(): Flow<Boolean> = flowOf(false)
+
+    /*
+     * 试卷草稿与待提交成绩（sop/28 RB-5，评审 P0-4 / P0-5）。按当前 owner 存本机；内容是考试板块自己定义的 JSON，
+     * 仓库不解析。默认实现不存（测试 / 预览），LocalStudyRepository 存进 kv。
+     */
+    /** 读一份试卷的草稿；没有返回 null。 */
+    suspend fun paperDraft(paperId: String): String? = null
+    /** 写 / 覆盖草稿；[json] 为 null 时删除（交卷后调用）。 */
+    suspend fun putPaperDraft(paperId: String, json: String?) {}
+    /** 交卷写成绩失败时先存这里，下次打开备考页补写。返回 paperId → 成绩 JSON。 */
+    suspend fun pendingPaperResults(): Map<String, String> = emptyMap()
+    /** 写 / 删一条待提交成绩（[json] 为 null 时删除）。 */
+    suspend fun putPendingPaperResult(paperId: String, json: String?) {}
 }
 
 /** 跟读评测。 */

@@ -19,6 +19,7 @@
 - ② P0-5：PaperEntry.kt:116–147 submitPaperResult 返回 false 只置 resultFailed。改为：显示「成绩保存失败」+「重试」（三语）；同时把成绩写进本地待提交（kv），下次打开备考页自动补写并提示。
 - ③ P1-15：DefaultExamSession.kt:182–196 只扣传入的 elapsedSec。改为基于注入的 Clock 记录截止时间（deadline），每次 tick 用 deadline − now 现算剩余；主线程卡顿、切后台都不影响。
 - ④ P1-15：ExamRuntime.kt:30 开考前调用 StepResolver.preflight / FallbackPolicy.forExam；有不支持的题型时 open 返回预检失败，宿主显示「这份试卷需要新版 App」并不开考。
+- ⑥（评审补充，第 1 轮阻塞的处理）契约 Claude 已加（只读）：engine/exam runtime/ExamRuntime.kt 的 `preflight(paper): List<Resolution.Unsupported>`（宿主先调它，非空就不 open，显示预检失败态）；core/data api/Repositories.kt 的 StudyRepository 默认方法 paperDraft / putPaperDraft / pendingPaperResults / putPendingPaperResult（JSON 由考试板块自己定义；LocalStudyRepository 在 core/data study 里实现，存 kv、按 owner 分开）。三语文案：exam.preflight.title「这份试卷需要新版 App」/ Ujian ini memerlukan versi aplikasi terbaru / This test needs a newer app version；exam.result.save_failed「成绩保存失败」/ Gagal menyimpan nilai / Couldn't save your score；exam.result.retry「重试」/ Coba lagi / Retry。截图名：exam_preflight_failed、exam_result_save_failed。
 - ⑤ 测试：退出后重进恢复作答与剩余时间；超时后重进自动交卷；交卷写库失败显示重试且待提交被补写；时钟前进 10 分钟（不 tick）后剩余时间正确；含未注册题型的试卷被拦。截图：交卷失败态、预检失败态。
 
 ## 允许修改的路径
