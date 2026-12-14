@@ -69,13 +69,15 @@ class MediaPrefetch(
     private val media: MediaCache,
     private val scope: CoroutineScope,
     private val autoDownloadNextUnit: () -> Boolean,
+    /** 设置页「视频只在 Wi-Fi 下载」（UserSettings.wifiOnlyDownload）：打开课时也按它限制网络。 */
+    private val wifiOnlyDownload: () -> Boolean = { false },
 ) {
     private val triggered = mutableSetOf<String>()
     private val lock = Mutex()
 
     fun onLessonOpened(lessonId: String) {
         launchOnce("lesson:$lessonId") {
-            prefetch(source.lessonMedia(lessonId).distinctBy { it.url }, wifiOnly = false)
+            prefetch(source.lessonMedia(lessonId).distinctBy { it.url }, wifiOnly = wifiOnlyDownload(), includeVideo = false)
         }
     }
 
@@ -83,17 +85,18 @@ class MediaPrefetch(
         if (!autoDownloadNextUnit()) return
         launchOnce("unit:$lessonId") {
             // 自动下载只在 Wi-Fi 下进行（docs/sop/24 第 3.5 节 / 设置页「自动下载下一单元」）。
-            prefetch(source.nextUnitMedia(lessonId).distinctBy { it.url }, wifiOnly = true)
+            prefetch(source.nextUnitMedia(lessonId).distinctBy { it.url }, wifiOnly = true, includeVideo = true)
         }
     }
 
     /**
-     * 视频整段体积大，只在调用方要求 Wi-Fi（完成课时后的下一单元）时预取；
+     * 视频整段体积大，只有 [includeVideo]（完成课时后的下一单元）才预取；
      * 打开课时只预取图片 / 音频——当前视频的开头几秒由 VideoPlayer 经 engine.preload 预热。
+     * [wifiOnly] 来自设置「视频只在 Wi-Fi 下载」：打开课时也按它限制网络，但不因此改预取的媒体种类。
      */
-    private suspend fun prefetch(assets: List<MediaAsset>, wifiOnly: Boolean): Int {
+    private suspend fun prefetch(assets: List<MediaAsset>, wifiOnly: Boolean, includeVideo: Boolean): Int {
         if (assets.isEmpty()) return 0
-        val targets = if (wifiOnly) assets else assets.filterNot { it.kind == MediaAsset.Kind.VIDEO }
+        val targets = if (includeVideo) assets else assets.filterNot { it.kind == MediaAsset.Kind.VIDEO }
         return media.prefetchAssets(targets, wifiOnly)
     }
 
@@ -128,9 +131,10 @@ internal fun wireMediaPrefetch(
     autoDownloadNextUnit: () -> Boolean,
     play: PlayRepository,
     events: LearningEvents,
+    wifiOnlyDownload: () -> Boolean = { false },
 ): MediaPrefetchWiring {
     val prefetch = content?.let {
-        MediaPrefetch(LearnLessonMediaSource(it, courses), media, scope, autoDownloadNextUnit)
+        MediaPrefetch(LearnLessonMediaSource(it, courses), media, scope, autoDownloadNextUnit, wifiOnlyDownload)
     } ?: return MediaPrefetchWiring(play, events)
     return MediaPrefetchWiring(
         PrefetchingPlayRepository(play, prefetch, content),

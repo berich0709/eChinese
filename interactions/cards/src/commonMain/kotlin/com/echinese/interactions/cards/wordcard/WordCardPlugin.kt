@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,8 @@ import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import com.echinese.engine.step.stem.text.HanziTextChar
+import com.echinese.engine.step.stem.LocalAutoplayAudio
+import com.echinese.engine.step.stem.autoplayAudioOnce
 import com.echinese.engine.step.stem.lookup.LocalLookupController
 import com.echinese.engine.step.stem.text.HanziTextRow
 import com.echinese.engine.step.stem.text.HanziTextSize
@@ -90,6 +93,9 @@ object WordCardPlugin : StepPlugin<WordCardPayload, Unit> {
         val partOfSpeech = word.partOfSpeech?.get(host.explainLang)?.trim().orEmpty()
         val hskLevel = word.hskLevel?.trim().orEmpty()
         val examples = word.examples.filter { it.chars.isNotEmpty() }
+        val autoplay = LocalAutoplayAudio.current
+        val audio = word.audio
+        LaunchedEffect(audio) { autoplayAudioOnce(autoplay, host.audio, audio) }
 
         ECard(
             modifier = Modifier.fillMaxWidth(),

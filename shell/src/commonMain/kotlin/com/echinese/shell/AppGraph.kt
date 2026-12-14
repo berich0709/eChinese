@@ -88,7 +88,7 @@ enum class DataSourceMode { Real, Mock, Demo }
 
 /** 手写的依赖图（不引入 KSP / 依赖注入框架：构建快、运行时零开销）；Android 与 iOS 共用，平台服务由各自的壳传进来。 */
 class AppGraph(
-    val platform: PlatformServices,
+    services: PlatformServices,
     mode: DataSourceMode = DataSourceMode.Mock,
     /** 本地数据库驱动（Android 壳传 AndroidSqliteDriver）；为 null 时全部用内存 Mock（截图测试、预览）。 */
     private val driver: SqlDriver? = null,
@@ -105,11 +105,12 @@ class AppGraph(
     /** 调试包耗时日志（Log 标签 EchinesePerf）：Android 壳只在 DEBUG 传实现，正式包传 [NoopPerfLog]。 */
     val perfLog: PerfLog = NoopPerfLog,
 ) {
+    /** 平台服务；AudioPlayer 的普通播放语速取用户设置（P1-11 ①）。 */
+    val platform: PlatformServices = services.copy(audio = RateAudioPlayer(services.audio) { settingsRepository.settings.value.audioRate })
     /** 应用级协程作用域（后台同步、待出分回填）。 */
     val appScope: CoroutineScope = scope
     /** close() 是否已经执行过（重复调用无副作用）。 */
     private var closed = false
-
     /** P0-1 ②：取消 appScope、关闭 SqlDriver 与三个 HttpClient（auth / learn / progress）；重复调用无副作用。 */
     fun close() {
         if (closed) return
@@ -217,7 +218,7 @@ class AppGraph(
     private val recorder = AttemptRecorder(study, platform.clock, ::localOwner, learnReporter = learnReporting.reporter)
     private val mediaWiring = wireMediaPrefetch(
         learnContent, courses, platform.media, appScope,
-        { settingsRepository.settings.value.autoDownloadNextUnit }, contentPlay, recorder,
+        { settingsRepository.settings.value.autoDownloadNextUnit }, contentPlay, recorder, { settingsRepository.settings.value.wifiOnlyDownload },
     )
     /** 点字查词：查考纲考点。 */
     private val lookup = SyllabusLookup(syllabus)

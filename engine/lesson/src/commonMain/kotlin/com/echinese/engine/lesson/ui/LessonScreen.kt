@@ -71,6 +71,8 @@ import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.fallback.FallbackPolicy
 import com.echinese.engine.step.kit.LocalFeedbackCues
+import com.echinese.engine.step.stem.LocalAutoplayAudio
+import com.echinese.engine.step.stem.LocalAutoplayAudioSetting
 import com.echinese.engine.step.stem.lookup.LocalLookupController
 import com.echinese.engine.step.stem.lookup.LookupPanelHost
 import com.echinese.engine.step.stem.lookup.rememberLookupController
@@ -156,6 +158,8 @@ fun LessonScreen(
     CompositionLocalProvider(
         LocalLookupController provides lookup,
         LocalAiSlotSheet provides aiSlotSheet,
+        // P1-11 ②：只有真正的课时步骤才自动播放发音（完成时的静态快照不在这个作用域里）。
+        LocalAutoplayAudio provides LocalAutoplayAudioSetting.current,
     ) {
     Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize()) {

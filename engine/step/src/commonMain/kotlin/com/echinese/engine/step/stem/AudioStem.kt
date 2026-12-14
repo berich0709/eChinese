@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +39,8 @@ object AudioStem : StemRenderer {
     override fun Render(block: StemBlock, host: StepHost) {
         val ref = block.data["audio"]?.let { runCatching { EJson.decodeFromJsonElement(MediaRef.serializer(), it) }.getOrNull() } ?: return
         val slow = (block.data["slow"] as? JsonPrimitive)?.content != "false"
+        val autoplay = LocalAutoplayAudio.current
+        LaunchedEffect(ref) { autoplayAudioOnce(autoplay, host.audio, ref) }
         val t = LocalTokens.current
         val c = t.colors
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.Bottom) {

@@ -24,7 +24,7 @@ class MediaPrefetchTest {
             ),
         )
         val media = RecordingMedia()
-        val prefetch = MediaPrefetch(source, media, this) { true }
+        val prefetch = MediaPrefetch(source, media, this, autoDownloadNextUnit = { true })
 
         prefetch.onLessonOpened("ls_1")
         prefetch.onLessonOpened("ls_1")
@@ -39,7 +39,7 @@ class MediaPrefetchTest {
     fun 完成课时在自动下载打开时用WiFi预取下一单元() = runTest {
         val source = FakeSource(unit = listOf(MediaAsset("https://cdn.test/u.mp3", MediaAsset.Kind.AUDIO)))
         val media = RecordingMedia()
-        val prefetch = MediaPrefetch(source, media, this) { true }
+        val prefetch = MediaPrefetch(source, media, this, autoDownloadNextUnit = { true })
 
         prefetch.onLessonCompleted("ls_1")
         prefetch.onLessonCompleted("ls_1")
@@ -53,7 +53,7 @@ class MediaPrefetchTest {
     fun 关闭自动下载下一单元时完成课时不下载() = runTest {
         val source = FakeSource(unit = listOf(MediaAsset("https://cdn.test/u.png", MediaAsset.Kind.IMAGE)))
         val media = RecordingMedia()
-        val prefetch = MediaPrefetch(source, media, this) { false }
+        val prefetch = MediaPrefetch(source, media, this, autoDownloadNextUnit = { false })
 
         prefetch.onLessonCompleted("ls_1")
         advanceUntilIdle()
@@ -68,7 +68,7 @@ class MediaPrefetchTest {
         val audio = MediaAsset("https://cdn.test/a.mp3", MediaAsset.Kind.AUDIO)
         val source = FakeSource(lesson = listOf(audio, video))
         val media = RecordingMedia()
-        val prefetch = MediaPrefetch(source, media, this) { true }
+        val prefetch = MediaPrefetch(source, media, this, autoDownloadNextUnit = { true })
 
         prefetch.onLessonOpened("ls_1")
         advanceUntilIdle()
@@ -82,7 +82,7 @@ class MediaPrefetchTest {
         val audio = MediaAsset("https://cdn.test/u.mp3", MediaAsset.Kind.AUDIO)
         val source = FakeSource(unit = listOf(video, audio))
         val media = RecordingMedia()
-        val prefetch = MediaPrefetch(source, media, this) { true }
+        val prefetch = MediaPrefetch(source, media, this, autoDownloadNextUnit = { true })
 
         prefetch.onLessonCompleted("ls_1")
         advanceUntilIdle()
@@ -94,7 +94,7 @@ class MediaPrefetchTest {
     fun 取地址失败后下次完成课时还能重试() = runTest {
         val source = FakeSource(unit = listOf(MediaAsset("https://cdn.test/u.png", MediaAsset.Kind.IMAGE)), failTimes = 1)
         val media = RecordingMedia()
-        val prefetch = MediaPrefetch(source, media, this) { true }
+        val prefetch = MediaPrefetch(source, media, this, autoDownloadNextUnit = { true })
 
         prefetch.onLessonCompleted("ls_1")
         advanceUntilIdle()
@@ -103,6 +103,68 @@ class MediaPrefetchTest {
         prefetch.onLessonCompleted("ls_1")
         advanceUntilIdle()
         assertEquals(listOf(MediaCacheCall(source.unit, true)), media.calls)
+    }
+
+    @Test
+    fun `P1-11 仅WiFi下载打开时打开课时的预取也要求WiFi`() = runTest {
+        val lesson = listOf(
+            MediaAsset("https://cdn.test/a.png", MediaAsset.Kind.IMAGE),
+            MediaAsset("https://cdn.test/b.mp3", MediaAsset.Kind.AUDIO),
+            MediaAsset("https://cdn.test/v.mp4", MediaAsset.Kind.VIDEO),
+        )
+        val source = FakeSource(lesson = lesson)
+        val media = RecordingMedia()
+        val prefetch = MediaPrefetch(
+            source,
+            media,
+            this,
+            autoDownloadNextUnit = { true },
+            wifiOnlyDownload = { true },
+        )
+
+        prefetch.onLessonOpened("ls_1")
+        advanceUntilIdle()
+
+        // 打开课时仍只预取图片 / 音频（视频不因设置打开而整段下载），只是网络要求变成 Wi-Fi。
+        assertEquals(listOf(MediaCacheCall(lesson.filterNot { it.kind == MediaAsset.Kind.VIDEO }, true)), media.calls)
+    }
+
+    @Test
+    fun `P1-11 仅WiFi下载关闭时打开课时按现状传false`() = runTest {
+        val lesson = listOf(MediaAsset("https://cdn.test/a.png", MediaAsset.Kind.IMAGE))
+        val source = FakeSource(lesson = lesson)
+        val media = RecordingMedia()
+        val prefetch = MediaPrefetch(
+            source,
+            media,
+            this,
+            autoDownloadNextUnit = { true },
+            wifiOnlyDownload = { false },
+        )
+
+        prefetch.onLessonOpened("ls_1")
+        advanceUntilIdle()
+
+        assertEquals(listOf(MediaCacheCall(lesson, false)), media.calls)
+    }
+
+    @Test
+    fun `P1-11 仅WiFi下载打开时下一单元预取仍按WiFi`() = runTest {
+        val unit = listOf(MediaAsset("https://cdn.test/u.mp3", MediaAsset.Kind.AUDIO))
+        val source = FakeSource(unit = unit)
+        val media = RecordingMedia()
+        val prefetch = MediaPrefetch(
+            source,
+            media,
+            this,
+            autoDownloadNextUnit = { true },
+            wifiOnlyDownload = { true },
+        )
+
+        prefetch.onLessonCompleted("ls_1")
+        advanceUntilIdle()
+
+        assertEquals(listOf(MediaCacheCall(unit, true)), media.calls)
     }
 
     private class FakeSource(

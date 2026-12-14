@@ -31,6 +31,7 @@ import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.Purpose
+import com.echinese.engine.step.stem.LocalAutoplayAudioSetting
 import com.echinese.feature.account.onboard.createPurposeAskedStore
 import com.echinese.feature.account.onboarding.LocalOnboardingStore
 import com.echinese.feature.account.onboarding.OnboardingGate
@@ -174,6 +175,8 @@ fun App(
         LocalAiSlotHost provides aiSlotHost,
         // PF-1 ⑤：学习页的耗时日志出口；Android 调试包实现 tag = EchinesePerf，release 是 Noop。
         LocalPerfLog provides graph.perfLog,
+        // P1-11 ②：自动播放发音的设置；课时页把它转成「当前步骤可以自动播一次」的作用域。
+        LocalAutoplayAudioSetting provides settings.autoplayAudio,
     ) {
         ETheme(
             tokens = Skins.resolve(settings.skinId, config.skinThemes),

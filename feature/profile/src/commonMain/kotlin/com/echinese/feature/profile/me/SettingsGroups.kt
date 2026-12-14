@@ -56,7 +56,7 @@ internal fun SettingsTopBar(nav: Navigator) {
     }
 }
 
-/** 学习组：讲解语言、拼音显示、汉字、音频语速、自动播放发音、音效与震动。 */
+/** 学习组：讲解语言、拼音显示、音频语速、自动播放发音、音效与震动。汉字写法（script）先隐藏（P1-11）。 */
 @Composable
 internal fun LearningGroup(
     state: SettingsUiState,
@@ -75,11 +75,6 @@ internal fun LearningGroup(
             label = s["profile.lang.pinyin"],
             value = s[PinyinDisplay.from(settings.pinyinDisplay).labelKey],
             onClick = { onOpen(SettingsSheet.Language) },
-        )
-        SettingsRow(
-            label = s["profile.settings.script"],
-            value = s[ScriptSetting.from(settings.script).labelKey],
-            onClick = { onOpen(SettingsSheet.Script) },
         )
         SettingsRow(
             label = s["profile.settings.audio_rate"],
@@ -117,12 +112,11 @@ internal fun AiGroup(settings: UserSettings, onChange: (SettingsChange) -> Unit)
     }
 }
 
-/** 提醒组：每日学习提醒时间与复习到期提醒。 */
+/** 提醒组：每日学习提醒时间。复习到期提醒（reviewReminder）先隐藏（P1-11）。 */
 @Composable
 internal fun ReminderGroup(
     settings: UserSettings,
     onOpen: (SettingsSheet) -> Unit,
-    onChange: (SettingsChange) -> Unit,
 ) {
     val s = LocalStrings.current
     SettingsGroup(title = s["profile.settings.group.reminder"]) {
@@ -131,20 +125,14 @@ internal fun ReminderGroup(
             value = reminderValueText(settings.reminderMinuteOfDay, s),
             onClick = { onOpen(SettingsSheet.Reminder) },
         )
-        SettingsToggle(
-            label = s["profile.settings.reminder.review"],
-            checked = settings.reviewReminder,
-            onChange = { onChange(SettingsChange.ReviewReminder(it)) },
-        )
     }
 }
 
-/** 离线与存储组：占用占位「—」跳 StorageRoute（页面在 E-1），自动下载与清晰度。 */
+/** 离线与存储组：占用占位「—」跳 StorageRoute（页面在 E-1），自动下载与仅 Wi-Fi 下载。视频清晰度（videoQuality）先隐藏（P1-11）。 */
 @Composable
 internal fun OfflineGroup(
     state: SettingsUiState,
     nav: Navigator,
-    onOpen: (SettingsSheet) -> Unit,
     onChange: (SettingsChange) -> Unit,
 ) {
     val s = LocalStrings.current
@@ -165,20 +153,14 @@ internal fun OfflineGroup(
             checked = settings.wifiOnlyDownload,
             onChange = { onChange(SettingsChange.WifiOnlyDownload(it)) },
         )
-        SettingsRow(
-            label = s["profile.settings.offline.video_quality"],
-            value = s[VideoQualitySetting.from(settings.videoQuality).labelKey],
-            onClick = { onOpen(SettingsSheet.VideoQuality) },
-        )
     }
 }
 
-/** 外观组：界面语言、字号、深色模式、皮肤。 */
+/** 外观组：界面语言、皮肤。字号（fontScale）与深色模式（darkMode）先隐藏（P1-11）。 */
 @Composable
 internal fun AppearanceGroup(
     state: SettingsUiState,
     onOpen: (SettingsSheet) -> Unit,
-    onChange: (SettingsChange) -> Unit,
 ) {
     val s = LocalStrings.current
     val settings = state.settings
@@ -187,16 +169,6 @@ internal fun AppearanceGroup(
             label = s["profile.lang.ui"],
             value = languageName(settings.uiLang, state.config.langNames),
             onClick = { onOpen(SettingsSheet.Language) },
-        )
-        SettingsRow(
-            label = s["profile.settings.appearance.font_size"],
-            value = s[FontSizeSetting.from(settings.fontScale).labelKey],
-            onClick = { onOpen(SettingsSheet.FontSize) },
-        )
-        SettingsRow(
-            label = s["profile.settings.appearance.dark"],
-            value = s[DarkModeSetting.from(settings.darkMode).labelKey],
-            onClick = { onOpen(SettingsSheet.DarkMode) },
         )
         SettingsRow(
             label = s["profile.row.theme"],

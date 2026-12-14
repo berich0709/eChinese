@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +19,8 @@ import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.play.StemBlock
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.stem.LocalAutoplayAudio
+import com.echinese.engine.step.stem.autoplayAudioOnce
 
 /** 原句字号：原型 .bubble 的 16px / 700。 */
 private val PromptStyle = TextStyles.Title
@@ -54,6 +57,8 @@ fun PromptTextContent(
     bubble: Boolean = false,
 ) {
     val t = LocalTokens.current
+    val autoplay = LocalAutoplayAudio.current
+    LaunchedEffect(audio) { autoplayAudioOnce(autoplay, host.audio, audio) }
     if (bubble) {
         // 说话气泡（repos 原型 .bubble.r）：品牌浅底 + 圆角；宽度跟随原句，最长到一行可用的宽度。
         ECard(

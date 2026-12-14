@@ -38,13 +38,15 @@ internal data class SettingsUiState(
 )
 
 /** 设置页打开的底部面板。 */
-internal enum class SettingsSheet { Language, Theme, Sound, Reminder, Script, AudioRate, FontSize, DarkMode, VideoQuality, Contact }
+internal enum class SettingsSheet { Language, Theme, Sound, Reminder, AudioRate, Contact }
 
 /**
  * 设置页（产品设计 v1，docs/sop/19 第 07 节）：学习 / AI / 提醒 / 离线与存储 / 外观 / 账号与安全 / 关于与帮助 七组。
  *
  * 只读 [SettingsUiState]，所有修改都以 [SettingsChange] 向上回调（单向数据流）；语言 / 皮肤 / 声音 / 提醒
  * 复用现有的底部面板。隐私政策 / 用户协议没有可用的链接字段（AppConfig.support 只有联系渠道）时整行隐藏。
+ * 未接线的深色模式 / 字号 / 繁简 / 视频清晰度 / 复习提醒先不渲染行与面板（P1-11，产品决定 12-15），
+ * 字段与持久化保留。
  */
 @Composable
 internal fun SettingsScreen(
@@ -83,13 +85,13 @@ internal fun SettingsScreen(
             }
             item(key = "settings-ai") { AiGroup(settings, onChange) }
             item(key = "settings-reminder") {
-                ReminderGroup(settings, onOpen = { sheet = it }, onChange = onChange)
+                ReminderGroup(settings, onOpen = { sheet = it })
             }
             item(key = "settings-offline") {
-                OfflineGroup(state, nav, onOpen = { sheet = it }, onChange = onChange)
+                OfflineGroup(state, nav, onChange = onChange)
             }
             item(key = "settings-appearance") {
-                AppearanceGroup(state, onOpen = { sheet = it }, onChange = onChange)
+                AppearanceGroup(state, onOpen = { sheet = it })
             }
             item(key = "settings-account") {
                 AccountGroup(
@@ -151,16 +153,6 @@ internal fun SettingsScreen(
                 onMinuteSelected = { onChange(SettingsChange.ReminderMinute(it)) },
             )
 
-            SettingsSheet.Script -> ChoiceSheet(
-                title = s["profile.settings.script"],
-                options = ScriptSetting.entries.map { s[it.labelKey] },
-                selectedIndex = ScriptSetting.from(settings.script).ordinal,
-                onDismiss = { sheet = null },
-            ) { index ->
-                sheet = null
-                onChange(SettingsChange.Script(ScriptSetting.entries[index].value))
-            }
-
             SettingsSheet.AudioRate -> ChoiceSheet(
                 title = s["profile.settings.audio_rate"],
                 options = AUDIO_RATE_OPTIONS.map { audioRateText(it) },
@@ -170,36 +162,6 @@ internal fun SettingsScreen(
             ) { index ->
                 sheet = null
                 onChange(SettingsChange.AudioRate(AUDIO_RATE_OPTIONS[index]))
-            }
-
-            SettingsSheet.FontSize -> ChoiceSheet(
-                title = s["profile.settings.appearance.font_size"],
-                options = FontSizeSetting.entries.map { s[it.labelKey] },
-                selectedIndex = FontSizeSetting.from(settings.fontScale).ordinal,
-                onDismiss = { sheet = null },
-            ) { index ->
-                sheet = null
-                onChange(SettingsChange.FontScale(FontSizeSetting.entries[index].value))
-            }
-
-            SettingsSheet.DarkMode -> ChoiceSheet(
-                title = s["profile.settings.appearance.dark"],
-                options = DarkModeSetting.entries.map { s[it.labelKey] },
-                selectedIndex = DarkModeSetting.from(settings.darkMode).ordinal,
-                onDismiss = { sheet = null },
-            ) { index ->
-                sheet = null
-                onChange(SettingsChange.DarkMode(DarkModeSetting.entries[index].value))
-            }
-
-            SettingsSheet.VideoQuality -> ChoiceSheet(
-                title = s["profile.settings.offline.video_quality"],
-                options = VideoQualitySetting.entries.map { s[it.labelKey] },
-                selectedIndex = VideoQualitySetting.from(settings.videoQuality).ordinal,
-                onDismiss = { sheet = null },
-            ) { index ->
-                sheet = null
-                onChange(SettingsChange.VideoQuality(VideoQualitySetting.entries[index].value))
             }
 
             SettingsSheet.Contact -> ContactSheet(
