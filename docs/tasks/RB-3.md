@@ -35,6 +35,7 @@
 - 允许：`engine/lesson/src/commonMain/**`
 - 允许：`engine/lesson/src/commonTest/**`
 - 允许：`engine/lesson/src/jvmTest/**`
+- 允许：`engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt`
 - 允许：`feature/learn/src/commonMain/**`
 - 允许：`feature/learn/src/commonTest/**`
 - 禁止：`**/build.gradle.kts`、`settings.gradle.kts`、`gradle/**`、`build-logic/**`、`.ds/**`、其他模块

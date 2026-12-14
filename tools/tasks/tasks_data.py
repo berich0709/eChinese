@@ -2460,7 +2460,7 @@ t(id="RB-3", ms="M21", title="数据正确性：已完成不回退；per_blank �
   reqs=["①–④"],
   extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/study/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
                "engine/scoring/src/commonMain/**", "engine/scoring/src/commonTest/**", "engine/exam/src/commonMain/**", "engine/exam/src/commonTest/**",
-               "engine/lesson/src/commonMain/**", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**",
+               "engine/lesson/src/commonMain/**", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt",
                "feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**"],
   accept=["./ci.sh 六项 0"])
 
