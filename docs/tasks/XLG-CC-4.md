@@ -19,6 +19,7 @@ CC-0 已给 Step 加了 group（共享材料只一份）。课时引擎按题组
 - ① 课时界面：当前步骤有 group 时，上方显示共享材料区（标题「共同材料 · 第 i / n 题」三语），默认展开，可折叠到一行；同组相邻步骤切换时共享区不重组（key 用 group.id），其中的音频播放器状态保持；离开该组（下一步 group 不同或为空）时共享区换掉 / 收起。
 - ② 去掉 CC-0 里「临时把 shared 拼进题干」的过渡逻辑。
 - ③ 考试 / 复习模式同样适用（StepMode 不区分）。
+- ③b（CC-0 评审 C1）feature:learn 的完成页快照 LessonSnapshot.kt 与答题纸 AnswerSheet.kt 目前只渲染 step.stem，不显示 group.shared：回看题组小题时在题干上方显示共享材料（同组只显示一次或每题折叠显示，选简单一致的方式）。
 - ④ 截图：题组第 1 题、第 2 题（共享区不变）、折叠态；单测 / 宿主测试：同组切题共享区节点不重建（用测试 tag 断言同一实例）。
 
 ## 允许修改的路径
@@ -31,6 +32,9 @@ CC-0 已给 Step 加了 group（共享材料只一份）。课时引擎按题组
 - 允许：`engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt`
 - 允许：`engine/lesson/src/commonTest/**`
 - 允许：`engine/lesson/src/jvmTest/**`
+- 允许：`feature/learn/src/commonMain/**`
+- 允许：`feature/learn/src/commonTest/**`
+- 允许：`feature/learn/src/jvmTest/**`
 - 禁止：`**/build.gradle.kts`、`settings.gradle.kts`、`gradle/**`、`build-logic/**`、`.ds/**`、其他模块
 - 其余路径一律不动。
 

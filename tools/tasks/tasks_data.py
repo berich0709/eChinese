@@ -2624,9 +2624,10 @@ t(id="XLG-CC-4", ms="M22", title="课内题组：共享材料固定在上方，�
        "① 课时界面：当前步骤有 group 时，上方显示共享材料区（标题「共同材料 · 第 i / n 题」三语），默认展开，可折叠到一行；同组相邻步骤切换时共享区不重组（key 用 group.id），其中的音频播放器状态保持；离开该组（下一步 group 不同或为空）时共享区换掉 / 收起。",
        "② 去掉 CC-0 里「临时把 shared 拼进题干」的过渡逻辑。",
        "③ 考试 / 复习模式同样适用（StepMode 不区分）。",
+       "③b（CC-0 评审 C1）feature:learn 的完成页快照 LessonSnapshot.kt 与答题纸 AnswerSheet.kt 目前只渲染 step.stem，不显示 group.shared：回看题组小题时在题干上方显示共享材料（同组只显示一次或每题折叠显示，选简单一致的方式）。",
        "④ 截图：题组第 1 题、第 2 题（共享区不变）、折叠态；单测 / 宿主测试：同组切题共享区节点不重建（用测试 tag 断言同一实例）。"],
   reqs=["①–④"],
-  extra_allow=["engine/lesson/src/commonMain/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**"],
+  extra_allow=["engine/lesson/src/commonMain/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**", "feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**"],
   accept=["./ci.sh 六项 0", "截图 3 张"])
 
 t(id="XLG-CC-5", ms="M22", title="图文音选项：选项 / 词块 / 候选显示文 + 图 + 音，播放与选中分区；排序原位留影", module=OBJ, pkg="", pre=["XLG-CC-4"], ui=True,
