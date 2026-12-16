@@ -1,7 +1,6 @@
 package com.echinese.core.data.learn
 
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.course.Item
 import com.echinese.core.model.play.StemBlock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
@@ -19,11 +18,12 @@ internal object LearnTextAdapter : LearnComponentAdapter {
     override val type = "text"
     override val maxVersion = 1
 
-    override fun toItem(component: ComponentInstance, context: LearnAdapterContext): Item? {
+    override fun adapt(component: ComponentInstance, context: LearnAdapterContext): LearnAdaptation {
         val title = localized(component.payload["title"])
-        val body = localized(component.payload["body"]) ?: return null
+        val body = localized(component.payload["body"])
+            ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val payload = explainPayload(title ?: firstLineTitle(body), body)
-        return context.item(type = "explain_card", payload = payload)
+        return LearnAdaptation.Adapted(context.item(type = "explain_card", payload = payload))
     }
 
     /** 标题只是讲解卡的抬头；没有标题时用正文第一行（最多 40 字），仍然来自内容数据。 */
@@ -52,15 +52,17 @@ internal object LearnImageAdapter : LearnComponentAdapter {
     override val type = "image"
     override val maxVersion = 1
 
-    override fun toItem(component: ComponentInstance, context: LearnAdapterContext): Item? {
-        val id = component.mediaId() ?: return null
+    override fun adapt(component: ComponentInstance, context: LearnAdapterContext): LearnAdaptation {
+        val id = component.mediaId() ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val alt = localized(component.payload["alt"])
         val caption = localized(component.payload["caption"])
         val title = caption ?: alt ?: LearnLabels.Picture
-        return context.item(
-            type = "explain_card",
-            payload = explainTitlePayload(title),
-            stem = listOf(StemBlock(type = "image", data = imageStemData(context.mediaUrl(id), alt, caption))),
+        return LearnAdaptation.Adapted(
+            context.item(
+                type = "explain_card",
+                payload = explainTitlePayload(title),
+                stem = listOf(StemBlock(type = "image", data = imageStemData(context.mediaUrl(id), alt, caption))),
+            ),
         )
     }
 }
@@ -69,13 +71,15 @@ internal object LearnAudioAdapter : LearnComponentAdapter {
     override val type = "audio"
     override val maxVersion = 1
 
-    override fun toItem(component: ComponentInstance, context: LearnAdapterContext): Item? {
-        val id = component.mediaId() ?: return null
+    override fun adapt(component: ComponentInstance, context: LearnAdapterContext): LearnAdaptation {
+        val id = component.mediaId() ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val transcript = localized(component.payload["transcript"])
-        return context.item(
-            type = "explain_card",
-            payload = explainTitlePayload(transcript ?: LearnLabels.Listening),
-            stem = listOf(StemBlock(type = "audio", data = audioStemData(context.mediaUrl(id)))),
+        return LearnAdaptation.Adapted(
+            context.item(
+                type = "explain_card",
+                payload = explainTitlePayload(transcript ?: LearnLabels.Listening),
+                stem = listOf(StemBlock(type = "audio", data = audioStemData(context.mediaUrl(id)))),
+            ),
         )
     }
 }

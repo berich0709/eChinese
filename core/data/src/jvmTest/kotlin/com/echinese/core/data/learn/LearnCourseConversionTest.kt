@@ -160,13 +160,13 @@ class LearnCourseConversionTest {
                 ),
             ),
         )
-        val audio = audioLesson.toCourseLesson(
+        val audio = audioLesson.convertLesson(
             "ls_audio",
             version,
             LearnSamples.mediaUrl(LearnSamples.PACK1),
             emptyMap(),
             { Langs.ZH },
-        )!!.sections[0].items.single()
+        )!!.lesson.sections[0].items.single()
         assertEquals("audio", audio.stem.single().type)
         assertEquals(
             "https://cdn.test/v1/delivery/packs/${LearnSamples.PACK1}/versions/0.1.0/media/media_a",
@@ -296,7 +296,7 @@ class LearnCourseConversionTest {
                 ),
             ),
         )
-        val lesson = doc.toCourseLesson("ls_x", 1, { "u/$it" }, emptyMap(), { Langs.ZH })!!
+        val lesson = doc.convertLesson("ls_x", 1, { "u/$it" }, emptyMap(), { Langs.ZH })!!.lesson
         assertEquals(listOf("cd_x"), lesson.sections[0].items.map { it.id })
         assertEquals("explain_card", lesson.sections[0].items.single().type)
     }
@@ -345,7 +345,7 @@ class LearnCourseConversionTest {
             mediaUrl = { "u/$it" },
             uiLang = { Langs.EN },
         )
-        val item = LearnChoiceAdapter.toItem(component, context) ?: error("no item")
+        val item = LearnChoiceAdapter.adapt(component, context).itemOrNull() ?: error("no item")
         val options = item.payload["options"] as JsonArray
         assertEquals("A", (options[0] as JsonObject)["text"]?.jsonPrimitive?.content)
         assertEquals("B", (options[1] as JsonObject)["text"]?.jsonPrimitive?.content)
@@ -372,11 +372,11 @@ class LearnCourseConversionTest {
         packId: String,
         knowledge: Map<String, KnowledgeEntry>,
         lessonId: String,
-    ): CourseLesson = document.toCourseLesson(
+    ): CourseLesson = document.convertLesson(
         lessonId = lessonId,
         version = version,
         mediaUrl = LearnSamples.mediaUrl(packId),
         knowledge = knowledge,
         uiLang = { Langs.ZH },
-    ) ?: error("lesson $lessonId not found")
+    )?.lesson ?: error("lesson $lessonId not found")
 }

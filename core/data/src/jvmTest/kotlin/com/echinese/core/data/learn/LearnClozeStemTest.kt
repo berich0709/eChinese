@@ -57,7 +57,7 @@ class LearnClozeStemTest {
             clozeStemParts("{{bl_a}}}}b"),
         )
         // 适配器遇到未闭合占位不崩：没有空槽，按现有降级跳过这道题。
-        assertNull(LearnClozeAdapter.toItem(clozeComponent("你好{{bl_x", "bl_x"), context))
+        assertNull(LearnClozeAdapter.adapt(clozeComponent("你好{{bl_x", "bl_x"), context).itemOrNull())
     }
 
     @Test
@@ -78,7 +78,7 @@ class LearnClozeStemTest {
     @Test
     fun 空题干不抛异常() {
         assertEquals(emptyList<ClozeStemPart>(), clozeStemParts(""))
-        assertNull(LearnClozeAdapter.toItem(clozeComponent("", "bl_a"), context))
+        assertNull(LearnClozeAdapter.adapt(clozeComponent("", "bl_a"), context).itemOrNull())
     }
 
     // ── 构造 / 断言辅助 ──

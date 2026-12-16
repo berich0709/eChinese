@@ -22,6 +22,7 @@ import com.echinese.core.model.study.Page
 import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.syllabus.SyllabusLevel
+import com.echinese.core.platform.api.Analytics
 import com.echinese.core.platform.api.MediaAsset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -59,7 +60,9 @@ class LearnCourseContent(
     /** 后台目录校验 / 刷新用的应用级作用域（壳传 appScope）；不传时只读缓存。 */
     scope: CoroutineScope? = null,
     /** 调试包耗时日志（tag EchinesePerf，release 壳传 [NoopPerfLog]）。 */
-    perf: PerfLog = NoopPerfLog,
+    private val perf: PerfLog = NoopPerfLog,
+    /** 埋点出口（FX-5 的 learn_content_skipped；生产是 NoopAnalytics，接上后端埋点后自动生效）。 */
+    private val analytics: Analytics? = null,
     /** 安装包里的同一套课程（PF-2）：第一次打开直接读包，网络只在后台校验；null = 只走缓存 / 网络。 */
     bundle: BundledLearnContentApi? = null,
     /** 内容缓存读写用的调度器（默认平台 IO；单测可注入测试调度器）。 */
@@ -154,7 +157,7 @@ class LearnCourseContent(
         val lesson = document.lessonDocument(lessonId) ?: return null
         val knowledge = if (lesson.needsKnowledge()) loadKnowledge(meta, force = republished) else emptyMap()
         val items = mutableMapOf<String, Item>()
-        val converted = document.toCourseLesson(
+        val conversion = document.convertLesson(
             lessonId = lessonId,
             version = version,
             mediaUrl = mediaUrlFor(meta),
@@ -162,8 +165,9 @@ class LearnCourseContent(
             uiLang = uiLang,
             intoItemIndex = items,
         ) ?: return null
+        reportSkippedComponents(perf, analytics, courseId, lessonId, conversion.skipped)
         if (items.isNotEmpty()) state.withLock { itemIndex.putAll(items) }
-        return SourcedContent(converted, sourced.source)
+        return SourcedContent(conversion.lesson, sourced.source)
     }
 
     override suspend fun items(ids: List<String>, capabilities: String?): List<Item> {
@@ -196,10 +200,7 @@ class LearnCourseContent(
         val document = document(meta).value
         val lesson = document.lessonDocument(lessonId) ?: return emptyList()
         val knowledge = if (lesson.needsKnowledge()) loadKnowledge(meta, force = republished) else emptyMap()
-        val assets = document
-            .toCourseLesson(lessonId, version, mediaUrlFor(meta), knowledge, uiLang)
-            ?.mediaUrls()
-            .orEmpty()
+        val assets = document.convertLesson(lessonId, version, mediaUrlFor(meta), knowledge, uiLang)?.lesson?.mediaUrls().orEmpty()
         state.withLock { mediaLists[key] = assets }
         return assets
     }
@@ -218,11 +219,9 @@ class LearnCourseContent(
         val unit = document.unitDocument(unitId) ?: return emptyList()
         val knowledge = if (unit.lessons.any { it.needsKnowledge() }) loadKnowledge(meta, force = republished) else emptyMap()
         val mediaUrl = mediaUrlFor(meta)
-        val assets = unit.lessons
-            .flatMap { lesson ->
-                document.toCourseLesson(lesson.id, version, mediaUrl, knowledge, uiLang)?.mediaUrls().orEmpty()
-            }
-            .distinctBy { it.url }
+        val assets = unit.lessons.flatMap { lesson ->
+            document.convertLesson(lesson.id, version, mediaUrl, knowledge, uiLang)?.lesson?.mediaUrls().orEmpty()
+        }.distinctBy { it.url }
         state.withLock { mediaLists[key] = assets }
         return assets
     }
@@ -381,7 +380,7 @@ class LearnCourseContent(
                 } else {
                     emptyMap()
                 }
-                document.toCourseLesson(lesson.id, version, mediaUrl, knowledge, uiLang, items)
+                document.convertLesson(lesson.id, version, mediaUrl, knowledge, uiLang, items)
             }
             if (items.isNotEmpty()) state.withLock { itemIndex.putAll(items) }
         }

@@ -164,7 +164,7 @@ class AppGraph(
             remoteSlots = { appConfigState.value.courseSlots },
             uiLang = { settingsRepository.settings.value.uiLang },
             scope = appScope,
-            perf = perfLog,
+            perf = perfLog, analytics = platform.analytics,
             bundle = bundle?.let { BundledLearnContentApi(it, apiConfig.baseUrl) },
             io = ioDispatcher,
         )

@@ -36,13 +36,13 @@ class LearnScoringPointsTest {
             }
             val converted = HashMap<String, String>()
             for (lesson in document.allLessonDocuments()) {
-                val courseLesson = document.toCourseLesson(
+                val courseLesson = document.convertLesson(
                     lessonId = lesson.id,
                     version = version,
                     mediaUrl = LearnSamples.mediaUrl(packId),
                     knowledge = knowledge,
                     uiLang = { Langs.ZH },
-                ) ?: error("lesson ${lesson.id} not found")
+                )?.lesson ?: error("lesson ${lesson.id} not found")
                 for (item in courseLesson.sections.flatMap { it.items }) {
                     val expected = expectedByQuestion[item.id] ?: continue
                     val points = (item.scoring?.spec?.get("points") as? JsonArray)
@@ -122,7 +122,9 @@ class LearnScoringPointsTest {
             mediaUrl = { "u/$it" },
             uiLang = { Langs.ZH },
         )
-        assertNull(LearnMatchAdapter.toItem(component, context))
+        val skipped = LearnMatchAdapter.adapt(component, context)
+        assertNull(skipped.itemOrNull())
+        assertEquals(LearnSkipReason.MissingField, (skipped as LearnAdaptation.Skipped).reason)
     }
 
     @Test
@@ -152,7 +154,7 @@ class LearnScoringPointsTest {
             mediaUrl = { "u/$it" },
             uiLang = { Langs.ZH },
         )
-        val item = LearnMatchAdapter.toItem(component, context) ?: error("no item")
+        val item = LearnMatchAdapter.adapt(component, context).itemOrNull() ?: error("no item")
         assertEquals("all_or_nothing", (item.scoring?.spec?.get("mode") as JsonPrimitive).content)
         assertEquals(listOf("ct_l1", "ct_l2"), pointsOfItem(item))
     }
@@ -160,13 +162,13 @@ class LearnScoringPointsTest {
     private fun lessonsOf(packId: String, document: CourseDocument): List<CourseLesson> {
         val knowledge = LearnSamples.knowledge(packId)
         return document.allLessonDocuments().map { lesson ->
-            document.toCourseLesson(
+            document.convertLesson(
                 lessonId = lesson.id,
                 version = version,
                 mediaUrl = LearnSamples.mediaUrl(packId),
                 knowledge = knowledge,
                 uiLang = { Langs.ZH },
-            ) ?: error("lesson ${lesson.id} not found")
+            )?.lesson ?: error("lesson ${lesson.id} not found")
         }
     }
 

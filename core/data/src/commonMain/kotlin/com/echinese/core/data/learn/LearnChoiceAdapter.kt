@@ -3,7 +3,6 @@ package com.echinese.core.data.learn
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.course.Item
 import com.echinese.core.model.play.ScoringSpec
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -31,15 +30,18 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
     private val trueWords = setOf("正确", "对", "是", "true", "correct", "benar", "betul")
     private val falseWords = setOf("错误", "错", "不对", "否", "false", "incorrect", "salah", "tidak")
 
-    override fun toItem(component: ComponentInstance, context: LearnAdapterContext): Item? {
+    override fun adapt(component: ComponentInstance, context: LearnAdapterContext): LearnAdaptation {
         val payload = component.payload
         val language = payload.string("optionsLanguage") ?: "source"
-        val rawOptions = payload["options"] as? JsonArray ?: return null
+        val rawOptions = payload["options"] as? JsonArray
+            ?: return LearnAdaptation.Skipped(
+                if (payload.containsKey("options")) LearnSkipReason.UnknownStructure else LearnSkipReason.MissingField,
+            )
         val lang = context.uiLang()
         val options = rawOptions.mapNotNull { element ->
             (element as? JsonObject)?.let { optionJson(it, language, lang, context.mediaUrl) }
         }
-        if (options.size < 2) return null
+        if (options.size < 2) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val knownIds = options.mapNotNull { (it["id"] as? JsonPrimitive)?.contentOrNull }.toSet()
         val correctIds = (payload["correctOptionIds"] as? JsonArray)
             .orEmpty()
@@ -50,7 +52,8 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
             "single" -> single(options, correctIds, component.id, context)
             "multiple" -> multiple(payload, options, correctIds, component.id, context)
             "binary" -> binary(rawOptions, language, lang, correctIds, component.id, context)
-            else -> null
+            null -> LearnAdaptation.Skipped(LearnSkipReason.MissingField)
+            else -> LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
         }
     }
 
@@ -59,21 +62,23 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
         correctIds: List<String>,
         componentId: String,
         context: LearnAdapterContext,
-    ): Item? {
-        if (correctIds.size != 1) return null
+    ): LearnAdaptation {
+        if (correctIds.size != 1) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val payload = buildJsonObject {
             put("layout", "list")
             put("options", JsonArray(options))
         }
-        return context.item(
-            type = "single_choice",
-            payload = payload,
-            scoring = ScoringSpec(
-                rule = "exact",
-                spec = buildJsonObject {
-                    put("answer", correctIds.first())
-                    put("points", buildJsonArray { add(JsonPrimitive(componentId)) })
-                },
+        return LearnAdaptation.Adapted(
+            context.item(
+                type = "single_choice",
+                payload = payload,
+                scoring = ScoringSpec(
+                    rule = "exact",
+                    spec = buildJsonObject {
+                        put("answer", correctIds.first())
+                        put("points", buildJsonArray { add(JsonPrimitive(componentId)) })
+                    },
+                ),
             ),
         )
     }
@@ -84,24 +89,26 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
         correctIds: List<String>,
         componentId: String,
         context: LearnAdapterContext,
-    ): Item? {
-        if (correctIds.isEmpty()) return null
+    ): LearnAdaptation {
+        if (correctIds.isEmpty()) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val proportional = payload.string("partialCredit") == "proportional"
         val body = buildJsonObject {
             put("columns", 3)
             put("options", JsonArray(options))
         }
-        return context.item(
-            type = "multi_choice",
-            payload = body,
-            scoring = ScoringSpec(
-                rule = "set",
-                spec = buildJsonObject {
-                    put("answer", buildJsonArray { correctIds.forEach { add(JsonPrimitive(it)) } })
-                    put("mode", if (proportional) "proportional" else "all_or_nothing")
-                    // 后端 choice 的计分点是作答组件实例 id（多选按正确项数给部分分）。
-                    put("points", buildJsonArray { add(JsonPrimitive(componentId)) })
-                },
+        return LearnAdaptation.Adapted(
+            context.item(
+                type = "multi_choice",
+                payload = body,
+                scoring = ScoringSpec(
+                    rule = "set",
+                    spec = buildJsonObject {
+                        put("answer", buildJsonArray { correctIds.forEach { add(JsonPrimitive(it)) } })
+                        put("mode", if (proportional) "proportional" else "all_or_nothing")
+                        // 后端 choice 的计分点是作答组件实例 id（多选按正确项数给部分分）。
+                        put("points", buildJsonArray { add(JsonPrimitive(componentId)) })
+                    },
+                ),
             ),
         )
     }
@@ -113,12 +120,12 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
         correctIds: List<String>,
         componentId: String,
         context: LearnAdapterContext,
-    ): Item? {
-        if (correctIds.size != 1) return null
+    ): LearnAdaptation {
+        if (correctIds.size != 1) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val options = rawOptions.mapNotNull { it as? JsonObject }.take(2)
-        if (options.size != 2) return null
+        if (options.size != 2) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val ids = options.mapNotNull { it.string("id") }
-        if (ids.size != 2) return null
+        if (ids.size != 2) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val texts = options.map { optionText(it, language, lang)?.trim().orEmpty() }
         val trueIndex = when {
             texts[0].lowercase() in trueWords -> 0
@@ -129,14 +136,16 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
             else -> 0
         }
         val answer = correctIds.first() == ids[trueIndex]
-        return context.item(
-            type = "true_false",
-            scoring = ScoringSpec(
-                rule = "exact",
-                spec = buildJsonObject {
-                    put("answer", JsonPrimitive(answer))
-                    put("points", buildJsonArray { add(JsonPrimitive(componentId)) })
-                },
+        return LearnAdaptation.Adapted(
+            context.item(
+                type = "true_false",
+                scoring = ScoringSpec(
+                    rule = "exact",
+                    spec = buildJsonObject {
+                        put("answer", JsonPrimitive(answer))
+                        put("points", buildJsonArray { add(JsonPrimitive(componentId)) })
+                    },
+                ),
             ),
         )
     }

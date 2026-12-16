@@ -1,7 +1,6 @@
 package com.echinese.core.data.learn
 
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.course.Item
 import kotlin.math.roundToLong
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -25,11 +24,11 @@ internal object LearnVideoAdapter : LearnComponentAdapter {
     override val type = "video"
     override val maxVersion = 1
 
-    override fun toItem(component: ComponentInstance, context: LearnAdapterContext): Item? {
-        val mediaId = component.mediaId() ?: return null
+    override fun adapt(component: ComponentInstance, context: LearnAdapterContext): LearnAdaptation {
+        val mediaId = component.mediaId() ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val payload = component.payload
         val url = context.mediaUrl(mediaId).trim()
-        if (url.isEmpty()) return null
+        if (url.isEmpty()) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val startMs = seconds(payload["startSeconds"])?.coerceAtLeast(0L) ?: 0L
         val endMs = seconds(payload["endSeconds"])?.takeIf { it > startMs }
         val title = localized(payload["title"]) ?: localized(payload["caption"]) ?: LearnLabels.Video
@@ -51,7 +50,7 @@ internal object LearnVideoAdapter : LearnComponentAdapter {
             put("title", localizedJson(title))
             put("blocks", buildJsonArray { add(block) })
         }
-        return context.item(type = "explain_card", payload = explain)
+        return LearnAdaptation.Adapted(context.item(type = "explain_card", payload = explain))
     }
 
     /** 字幕：每种非空语言一条整段 cue，由播放器按当前时间显示。 */

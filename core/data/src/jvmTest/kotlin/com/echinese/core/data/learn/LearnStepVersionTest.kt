@@ -37,13 +37,13 @@ class LearnStepVersionTest {
             val lessons = document.allLessonDocuments()
             assertTrue(lessons.isNotEmpty(), "$packId has no lessons")
             for (lesson in lessons) {
-                val converted = document.toCourseLesson(
+                val converted = document.convertLesson(
                     lessonId = lesson.id,
                     version = courseVersion,
                     mediaUrl = LearnSamples.mediaUrl(packId),
                     knowledge = knowledge,
                     uiLang = { Langs.ZH },
-                ) ?: error("lesson ${lesson.id} not found")
+                )?.lesson ?: error("lesson ${lesson.id} not found")
                 // 课程包的 contentVersion 仍然只给 CourseLesson（②）。
                 assertEquals(courseVersion, converted.version, "lesson ${lesson.id}")
                 for (item in converted.sections.flatMap { it.items }) {
@@ -71,13 +71,13 @@ class LearnStepVersionTest {
         assertEquals(courseVersion, outline.version)
         assertTrue(outline.units.flatMap { it.lessons }.all { it.version == courseVersion })
 
-        val lesson = documents[0].second.toCourseLesson(
+        val lesson = documents[0].second.convertLesson(
             lessonId = "ls_h1l100000000",
             version = courseVersion,
             mediaUrl = LearnSamples.mediaUrl(LearnSamples.PACK1),
             knowledge = documents[0].third,
             uiLang = { Langs.ZH },
-        ) ?: error("lesson not found")
+        )?.lesson ?: error("lesson not found")
         assertEquals(courseVersion, lesson.version)
         assertTrue(lesson.sections.flatMap { it.items }.all { it.version == 1 })
     }
@@ -128,13 +128,13 @@ class LearnStepVersionTest {
         )
         val version1000 = learnVersionInt("1.0.0")
         assertEquals(1_000_000, version1000)
-        val lesson = document.toCourseLesson(
+        val lesson = document.convertLesson(
             lessonId = "ls_version",
             version = version1000,
             mediaUrl = { "u/$it" },
             knowledge = emptyMap(),
             uiLang = { Langs.ZH },
-        ) ?: error("lesson not found")
+        )?.lesson ?: error("lesson not found")
         assertEquals(version1000, lesson.version)
         val item = lesson.sections.single().items.single()
         assertEquals(1, item.version)
@@ -157,13 +157,13 @@ class LearnStepVersionTest {
         val produced = buildSet {
             for ((packId, document, knowledge) in documents) {
                 for (lesson in document.allLessonDocuments()) {
-                    val converted = document.toCourseLesson(
+                    val converted = document.convertLesson(
                         lessonId = lesson.id,
                         version = courseVersion,
                         mediaUrl = LearnSamples.mediaUrl(packId),
                         knowledge = knowledge,
                         uiLang = { Langs.ZH },
-                    ) ?: continue
+                    )?.lesson ?: continue
                     converted.sections.flatMap { it.items }.forEach { add(it.type) }
                 }
             }

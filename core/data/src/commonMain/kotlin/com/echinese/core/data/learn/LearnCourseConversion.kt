@@ -19,10 +19,24 @@ import com.echinese.core.model.play.StemBlock
  * - 讲解卡 / 题 / 题组的标题与顺序不变：讲解卡按组件拆成可播放的步骤（现有插件一步一个组件），
  *   题一步，题组内每题一步；
  * - 后端没有考点：Item.primaryPointId 用 lessonId；没有预计时长：按步骤数估（每步 2 分钟）。
+ * - FX-5：适配器跳过时不再静默丢弃，转换结果带「被跳过的组件 id / type / 原因」汇总。
  */
 
 /** 每步预估分钟：后端没有预计时长，课程页只显示一个量级。 */
 private const val MINUTES_PER_STEP = 2
+
+/** 一个被跳过的组件（FX-5）：进调试日志与 learn_content_skipped 埋点。 */
+internal data class LearnSkippedComponent(
+    val id: String,
+    val type: String,
+    val reason: LearnSkipReason,
+)
+
+/** 一节课的转换结果：课程结构 + 被跳过组件清单（按文档顺序）。 */
+internal data class LearnLessonConversion(
+    val lesson: CourseLesson,
+    val skipped: List<LearnSkippedComponent>,
+)
 
 internal fun CourseDocument.toCourseOutline(courseId: String, level: Int, version: Int): CourseOutline {
     val units = mutableListOf<CourseUnit>()
@@ -88,24 +102,28 @@ private fun LessonItemDocument.stepCount(): Int = when (this) {
     is GroupDocument -> questions.count { LearnComponentAdapters.find(it.answer.type, it.answer.version) != null }
 }
 
-/** 整课内容：环节 kind = 后端环节 id；每个环节按组件 / 题展开成步骤。 */
-internal fun CourseDocument.toCourseLesson(
+/** 整课内容：环节 kind = 后端环节 id；每个环节按组件 / 题展开成步骤，并汇总被跳过的组件。 */
+internal fun CourseDocument.convertLesson(
     lessonId: String,
     version: Int,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
     uiLang: () -> LangCode,
     intoItemIndex: MutableMap<String, Item>? = null,
-): CourseLesson? {
+): LearnLessonConversion? {
     val lesson = lessonDocument(lessonId) ?: return null
+    val skipped = mutableListOf<LearnSkippedComponent>()
     val sections = lesson.sections.map { section ->
         val items = section.items.flatMap { item ->
-            item.toItems(lesson.id, mediaUrl, knowledge, uiLang)
+            item.toItems(lesson.id, mediaUrl, knowledge, uiLang, skipped)
         }
         items.forEach { item -> intoItemIndex?.put(item.id, item) }
         LessonSection(kind = section.id, items = items)
     }
-    return CourseLesson(id = lesson.id, version = version, title = lesson.title, sections = sections)
+    return LearnLessonConversion(
+        lesson = CourseLesson(id = lesson.id, version = version, title = lesson.title, sections = sections),
+        skipped = skipped,
+    )
 }
 
 private fun LessonItemDocument.toItems(
@@ -113,11 +131,13 @@ private fun LessonItemDocument.toItems(
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
     uiLang: () -> LangCode,
+    skipped: MutableList<LearnSkippedComponent>,
 ): List<Item> = when (this) {
-    is CardDocument -> cardItems(lessonId, mediaUrl, knowledge, uiLang)
-    is QuestionDocument -> listOfNotNull(questionItem(this, emptyList(), lessonId, mediaUrl, knowledge, uiLang))
+    is CardDocument -> cardItems(lessonId, mediaUrl, knowledge, uiLang, skipped)
+    is QuestionDocument ->
+        listOfNotNull(questionItem(this, emptyList(), lessonId, mediaUrl, knowledge, uiLang, skipped))
     is GroupDocument -> questions.mapNotNull { question ->
-        questionItem(question, shared, lessonId, mediaUrl, knowledge, uiLang)
+        questionItem(question, shared, lessonId, mediaUrl, knowledge, uiLang, skipped)
     }
 }
 
@@ -126,11 +146,11 @@ private fun CardDocument.cardItems(
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
     uiLang: () -> LangCode,
+    skipped: MutableList<LearnSkippedComponent>,
 ): List<Item> {
     val result = mutableListOf<Item>()
     var first = true
     for (component in components) {
-        val adapter = LearnComponentAdapters.find(component.type, component.version) ?: continue
         val context = LearnAdapterContext(
             lessonId = lessonId,
             // 讲解卡的第一个可播放组件用卡片 id（后端的 cd_），其余用组件 id（ci_）保证一步一个 id。
@@ -141,7 +161,7 @@ private fun CardDocument.cardItems(
             uiLang = uiLang,
             knowledge = knowledge,
         )
-        val item = adapter.toItem(component, context) ?: continue
+        val item = adaptComponent(component, context, skipped) ?: continue
         result += item
         first = false
     }
@@ -155,8 +175,8 @@ private fun questionItem(
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
     uiLang: () -> LangCode,
+    skipped: MutableList<LearnSkippedComponent>,
 ): Item? {
-    val adapter = LearnComponentAdapters.find(question.answer.type, question.answer.version) ?: return null
     val context = LearnAdapterContext(
         lessonId = lessonId,
         itemId = question.id,
@@ -165,13 +185,32 @@ private fun questionItem(
         uiLang = uiLang,
         knowledge = knowledge,
     )
-    val answer = adapter.toItem(question.answer, context) ?: return null
+    val answer = adaptComponent(question.answer, context, skipped) ?: return null
     // Item / Step 没有 hints 字段（core:model 是只读契约），后端的 hints 本卡无法表达（见交付报告的阻塞项）。
     return answer.copy(
         stem = questionStemBlocks(question, shared, context),
         instruction = instructionText(question.stem) ?: answer.instruction,
         explanation = question.explanation,
     )
+}
+
+/** 适配一个组件；失败时把组件 id / type / 原因记进 [skipped]（FX-5），并返回 null。 */
+private fun adaptComponent(
+    component: ComponentInstance,
+    context: LearnAdapterContext,
+    skipped: MutableList<LearnSkippedComponent>,
+): Item? {
+    val adaptation = when (val lookup = LearnComponentAdapters.resolve(component.type, component.version)) {
+        is LearnAdapterLookup.Missing -> LearnAdaptation.Skipped(lookup.reason)
+        is LearnAdapterLookup.Found -> lookup.adapter.adapt(component, context)
+    }
+    return when (adaptation) {
+        is LearnAdaptation.Adapted -> adaptation.item
+        is LearnAdaptation.Skipped -> {
+            skipped += LearnSkippedComponent(component.id, component.type, adaptation.reason)
+            null
+        }
+    }
 }
 
 /** 题干：共享材料 → 题目内容组件 → 题目自己的材料（与后端网页端「共享材料随题显示」一致）。 */

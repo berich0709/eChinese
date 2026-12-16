@@ -1,6 +1,5 @@
 package com.echinese.core.data.learn
 
-import com.echinese.core.model.course.Item
 import com.echinese.core.model.play.ScoringSpec
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -17,19 +16,21 @@ import kotlinx.serialization.json.put
  * - acceptedAnswers 写进 per_blank 的 answers（每空多个可接受答案），normalization 原样带上；
  * - inputMode=number 时额外声明 numeric（"01" == "1"，与后端 input.ts 的数值比较一致）和数字键盘。
  *
- * 没有非空可接受答案 / 不认识的 inputMode 时返回 null，跳过这一步（现有降级）。
+ * 没有非空可接受答案 / 不认识的 inputMode 时跳过这一步，并在每节课的转换结果里记下原因（FX-5）。
  */
 internal object LearnInputAdapter : LearnComponentAdapter {
     override val type = "input"
     override val maxVersion = 1
 
-    override fun toItem(component: ComponentInstance, context: LearnAdapterContext): Item? {
+    override fun adapt(component: ComponentInstance, context: LearnAdapterContext): LearnAdaptation {
         val payload = component.payload
         val mode = payload.string("inputMode") ?: "text"
-        if (mode != "text" && mode != "number") return null
+        if (mode != "text" && mode != "number") {
+            return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
+        }
         val accepted = (payload["acceptedAnswers"] as? JsonArray).orEmpty()
             .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf { value -> value.isNotBlank() } }
-        if (accepted.isEmpty()) return null
+        if (accepted.isEmpty()) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val normalization = payload.string("normalization")
             ?.takeIf { it in LearnComponentAdapters.textNormalizations }
             ?: "trim"
@@ -51,6 +52,8 @@ internal object LearnInputAdapter : LearnComponentAdapter {
             // 后端 input 的计分点是作答组件实例 id（一个点，满分 1）。
             put("points", buildJsonArray { add(JsonPrimitive(component.id)) })
         }
-        return context.item(type = "fill_blank", payload = body, scoring = ScoringSpec(rule = "per_blank", spec = spec))
+        return LearnAdaptation.Adapted(
+            context.item(type = "fill_blank", payload = body, scoring = ScoringSpec(rule = "per_blank", spec = spec)),
+        )
     }
 }

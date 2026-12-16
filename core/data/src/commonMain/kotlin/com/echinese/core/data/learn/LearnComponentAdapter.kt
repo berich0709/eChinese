@@ -15,8 +15,9 @@ import kotlinx.serialization.json.contentOrNull
 /*
  * 后端组件 → 现有播放步骤（Item）的适配器（docs/sop/24 第 3.2 节）。
  *
- * 一种后端组件一个适配器；不认识或版本过高的组件返回 null，由步骤展开跳过这一步（现有降级），
- * 不影响同一环节的其它步骤。注册表只允许新增一行（CT-2 再加 match / order / cloze / input）。
+ * 一种后端组件一个适配器；适配结果要么是一步 Item，要么是跳过原因（FX-5：不再静默返回 null），
+ * 由步骤展开把「被跳过的组件 id / type / 原因」汇总进每节课的转换结果，不影响同一环节的其它步骤。
+ * 注册表只允许新增一行（CT-2 再加 match / order / cloze / input）。
  *
  * 适配器只做数据翻译：payload 形状照抄 core/data/mock/content/lessons 里同题型插件的写法，
  * 判分仍然交给 engine:scoring 的现有规则，播放仍然交给现有插件。
@@ -28,8 +29,35 @@ internal interface LearnComponentAdapter {
     /** 本适配器能处理的最高 payload 版本；后端 version 更高时降级。 */
     val maxVersion: Int
 
-    /** 组件 → 一步 Item；返回 null 表示这一步跳过。 */
-    fun toItem(component: ComponentInstance, context: LearnAdapterContext): Item?
+    /** 组件 → 一步 Item；认不出 / 缺少必需字段时返回带原因的 [LearnAdaptation.Skipped]。 */
+    fun adapt(component: ComponentInstance, context: LearnAdapterContext): LearnAdaptation
+}
+
+/** 组件被跳过的原因（FX-5）：wire 值进调试日志与 learn_content_skipped 埋点。 */
+internal enum class LearnSkipReason(val wire: String) {
+    /** 没有注册这种 type 的适配器。 */
+    UnknownType("unknown-type"),
+    /** 组件 payload 版本不在适配器支持范围（版本过高 / 非正数）。 */
+    UnsupportedVersion("unsupported-version"),
+    /** 必需字段缺失、为空或数量不足。 */
+    MissingField("missing-field"),
+    /** 字段结构不属于适配器认识的新旧格式（例：match 只有 candidates + rows，cloze 用了 bank / example）。 */
+    UnknownStructure("unknown-structure"),
+}
+
+/** 适配结果：一步 Item，或跳过原因。 */
+internal sealed interface LearnAdaptation {
+    data class Adapted(val item: Item) : LearnAdaptation
+    data class Skipped(val reason: LearnSkipReason) : LearnAdaptation
+}
+
+/** 适配得到的 Item；被跳过时返回 null（只给测试 / 只需要 Item 的地方用，正式代码看 [LearnAdaptation]）。 */
+internal fun LearnAdaptation.itemOrNull(): Item? = (this as? LearnAdaptation.Adapted)?.item
+
+/** 适配器注册表查找结果：找到适配器，或未注册类型 / 版本过高的原因。 */
+internal sealed interface LearnAdapterLookup {
+    data class Found(val adapter: LearnComponentAdapter) : LearnAdapterLookup
+    data class Missing(val reason: LearnSkipReason) : LearnAdapterLookup
 }
 
 /** 适配一个组件需要的上下文（来自课程包 + 当前课）。 */
@@ -67,7 +95,18 @@ internal object LearnComponentAdapters {
     )
 
     fun find(type: String, version: Int): LearnComponentAdapter? =
-        all.firstOrNull { it.type == type && version in 1..it.maxVersion }
+        (resolve(type, version) as? LearnAdapterLookup.Found)?.adapter
+
+    /** 按 type / version 查适配器；查不到时区分「未注册类型」与「版本过高」（FX-5）。 */
+    fun resolve(type: String, version: Int): LearnAdapterLookup {
+        val adapter = all.firstOrNull { it.type == type }
+            ?: return LearnAdapterLookup.Missing(LearnSkipReason.UnknownType)
+        return if (version in 1..adapter.maxVersion) {
+            LearnAdapterLookup.Found(adapter)
+        } else {
+            LearnAdapterLookup.Missing(LearnSkipReason.UnsupportedVersion)
+        }
+    }
 }
 
 /** 构造一步 Item：知识点用课时的 id（后端暂时没有考点）。 */

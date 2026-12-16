@@ -185,7 +185,7 @@ class LearnAdaptedComponentsTest {
             mediaUrl = { "u/$it" },
             uiLang = { Langs.EN },
         )
-        val item = LearnOrderAdapter.toItem(component, context) ?: error("no item")
+        val item = LearnOrderAdapter.adapt(component, context).itemOrNull() ?: error("no item")
         assertEquals(listOf("you", "good"), texts(item.payload["tokens"] as JsonArray))
     }
 
@@ -220,7 +220,7 @@ class LearnAdaptedComponentsTest {
             mediaUrl = { "u/$it" },
             uiLang = { Langs.ZH },
         )
-        val item = LearnMatchAdapter.toItem(component, context) ?: error("no item")
+        val item = LearnMatchAdapter.adapt(component, context).itemOrNull() ?: error("no item")
         assertEquals(listOf("一张图片"), texts(item.payload["left"] as JsonArray))
     }
 
@@ -254,7 +254,7 @@ class LearnAdaptedComponentsTest {
                 ),
             ),
         )
-        assertNull(LearnClozeAdapter.toItem(unknownBlank, context))
+        assertNull(LearnClozeAdapter.adapt(unknownBlank, context).itemOrNull())
         // 配对一对多。
         val badMatch = ComponentInstance(
             id = "ci_match",
@@ -274,7 +274,7 @@ class LearnAdaptedComponentsTest {
                 ),
             ),
         )
-        assertNull(LearnMatchAdapter.toItem(badMatch, context))
+        assertNull(LearnMatchAdapter.adapt(badMatch, context).itemOrNull())
     }
 
     // ── 构造 / 断言辅助 ──
@@ -284,13 +284,13 @@ class LearnAdaptedComponentsTest {
         packId: String,
         knowledge: Map<String, KnowledgeEntry>,
         lessonId: String,
-    ): CourseLesson = document.toCourseLesson(
+    ): CourseLesson = document.convertLesson(
         lessonId = lessonId,
         version = version,
         mediaUrl = LearnSamples.mediaUrl(packId),
         knowledge = knowledge,
         uiLang = { Langs.ZH },
-    ) ?: error("lesson $lessonId not found")
+    )?.lesson ?: error("lesson $lessonId not found")
 
     private fun texts(array: JsonArray): List<String?> =
         array.map { (it as JsonObject).string("text") }

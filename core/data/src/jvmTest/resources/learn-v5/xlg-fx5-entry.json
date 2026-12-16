@@ -1,0 +1,202 @@
+{
+  "id": "cr_fx5skipcourse",
+  "kind": "course",
+  "subject": "zh",
+  "title": {
+    "zh-Hans": "FX-5 跳过原因样例"
+  },
+  "sourceLocale": "zh-Hans",
+  "translationLocales": ["id", "en"],
+  "explanationStrategy": "chinese-with-native-support",
+  "contentSchemaVersion": 2,
+  "contentVersion": "0.1.0",
+  "outline": [
+    {
+      "id": "un_fx5u100000000",
+      "title": {
+        "zh-Hans": "FX-5 单元"
+      },
+      "lessons": [
+        {
+          "id": "ls_fx5l100000000",
+          "title": {
+            "zh-Hans": "新旧结构混合"
+          },
+          "sections": [
+            {
+              "id": "se_fx5s1000000",
+              "title": {
+                "zh-Hans": "学一学"
+              },
+              "items": [
+                {
+                  "id": "cd_fx5c10000000",
+                  "kind": "card",
+                  "components": [
+                    {
+                      "id": "ci_fx5c1t000000",
+                      "type": "text",
+                      "version": 1,
+                      "payload": {
+                        "title": {
+                          "zh-Hans": "正常讲解"
+                        },
+                        "body": {
+                          "zh-Hans": "这一段文字可以正常播放。"
+                        }
+                      }
+                    },
+                    {
+                      "id": "ci_fx5c1x000000",
+                      "type": "drag-drop",
+                      "version": 1,
+                      "payload": {}
+                    },
+                    {
+                      "id": "ci_fx5c1v200000",
+                      "type": "choice",
+                      "version": 2,
+                      "payload": {
+                        "mode": "single",
+                        "optionsLanguage": "source",
+                        "correctOptionIds": ["opt_fx5c1v2a0000"],
+                        "options": [
+                          {"id": "opt_fx5c1v2a0000", "text": "甲"},
+                          {"id": "opt_fx5c1v2b0000", "text": "乙"}
+                        ]
+                      }
+                    },
+                    {
+                      "id": "ci_fx5c1mnew000",
+                      "type": "match",
+                      "version": 1,
+                      "payload": {
+                        "optionsLanguage": "source",
+                        "candidates": [
+                          {"id": "ct_fx5c1mc10000", "text": "nǐ"},
+                          {"id": "ct_fx5c1mc20000", "text": "hǎo"}
+                        ],
+                        "rows": [
+                          {"id": "ct_fx5c1mr10000", "text": "你", "correctCandidateId": "ct_fx5c1mc10000"},
+                          {"id": "ct_fx5c1mr20000", "text": "好", "correctCandidateId": "ct_fx5c1mc20000"}
+                        ]
+                      }
+                    },
+                    {
+                      "id": "ci_fx5c1cbank00",
+                      "type": "cloze",
+                      "version": 1,
+                      "payload": {
+                        "optionsLanguage": "source",
+                        "stem": "我{{bl_fx5c1b10000}}学生。",
+                        "bank": [
+                          {"id": "opt_fx5c1b1a0000", "text": "是"},
+                          {"id": "opt_fx5c1b1b0000", "text": "有"}
+                        ],
+                        "blanks": [
+                          {
+                            "id": "bl_fx5c1b10000",
+                            "mode": "bank",
+                            "correctOptionId": "opt_fx5c1b1a0000"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "q_fx5q10000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "key": "instruction.match"
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_fx5q1a000000",
+                    "type": "match",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "left": [
+                        {"id": "ct_fx5q1l10000", "text": "谢谢！"},
+                        {"id": "ct_fx5q1l20000", "text": "你好！"}
+                      ],
+                      "right": [
+                        {"id": "ct_fx5q1r10000", "text": "不客气。"},
+                        {"id": "ct_fx5q1r20000", "text": "你好！"}
+                      ],
+                      "pairs": [
+                        {"id": "pr_fx5q1p10000", "leftId": "ct_fx5q1l10000", "rightId": "ct_fx5q1r10000"},
+                        {"id": "pr_fx5q1p20000", "leftId": "ct_fx5q1l20000", "rightId": "ct_fx5q1r20000"}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_fx5q20000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "key": "stem.input"
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_fx5q2a000000",
+                    "type": "image",
+                    "version": 1,
+                    "payload": {}
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ls_fx5l200000000",
+          "title": {
+            "zh-Hans": "全部跳过"
+          },
+          "sections": [
+            {
+              "id": "se_fx5s2000000",
+              "title": {
+                "zh-Hans": "练一练"
+              },
+              "items": [
+                {
+                  "id": "q_fx5q30000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "key": "instruction.match"
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_fx5q3a000000",
+                    "type": "match",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "candidates": [
+                        {"id": "ct_fx5q3c10000", "text": "nǐ"},
+                        {"id": "ct_fx5q3c20000", "text": "hǎo"}
+                      ],
+                      "rows": [
+                        {"id": "ct_fx5q3r10000", "text": "你", "correctCandidateId": "ct_fx5q3c10000"},
+                        {"id": "ct_fx5q3r20000", "text": "好", "correctCandidateId": "ct_fx5q3c20000"}
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

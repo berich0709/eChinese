@@ -152,7 +152,7 @@ class LearnVideoAdapterTest {
             ),
         )
         val adapter = LearnComponentAdapters.find("video", 1) ?: error("video adapter not registered")
-        return adapter.toItem(
+        return adapter.adapt(
             document.outline.filterIsInstance<CourseOutlineNode.UnitNode>()
                 .single().unit.lessons.single().sections.single()
                 .items.single().let { (it as CardDocument).components.single() },
@@ -163,7 +163,7 @@ class LearnVideoAdapterTest {
                 mediaUrl = { "https://cdn.test/media/$it.mp4" },
                 uiLang = { Langs.ID },
             ),
-        )
+        ).itemOrNull()
     }
 
     private fun videoLesson(
@@ -194,6 +194,6 @@ class LearnVideoAdapterTest {
                 ),
             ),
         )
-        return document.toCourseLesson("ls_video", version, mediaUrl, emptyMap(), { Langs.ID })!!
+        return document.convertLesson("ls_video", version, mediaUrl, emptyMap(), { Langs.ID })!!.lesson
     }
 }

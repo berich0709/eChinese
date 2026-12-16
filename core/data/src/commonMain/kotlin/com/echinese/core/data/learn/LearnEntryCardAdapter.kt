@@ -1,7 +1,6 @@
 package com.echinese.core.data.learn
 
 import com.echinese.core.model.EJson
-import com.echinese.core.model.course.Item
 import com.echinese.core.model.play.Word
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -16,13 +15,15 @@ internal object LearnEntryCardAdapter : LearnComponentAdapter {
     override val type = "entry-card"
     override val maxVersion = 1
 
-    override fun toItem(component: ComponentInstance, context: LearnAdapterContext): Item? {
-        val (entryId, partId) = entryRef(component.payload["entry"]) ?: return null
+    override fun adapt(component: ComponentInstance, context: LearnAdapterContext): LearnAdaptation {
+        val (entryId, partId) = entryRef(component.payload["entry"])
+            ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val snapshot = KnowledgeSnapshot(context.knowledge)
-        val word = snapshot.word(entryId, partId, context.mediaUrl, context.uiLang()) ?: return null
+        val word = snapshot.word(entryId, partId, context.mediaUrl, context.uiLang())
+            ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val payload = buildJsonObject {
             put("word", EJson.encodeToJsonElement(Word.serializer(), word))
         }
-        return context.item(type = "word_card", payload = payload)
+        return LearnAdaptation.Adapted(context.item(type = "word_card", payload = payload))
     }
 }
