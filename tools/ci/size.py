@@ -1,7 +1,11 @@
-"""Release 包体预算检查：≤ 10MB（产品设计第 10 章）。"""
+"""Release 包体预算检查：产品目标 ≤ 10MB（产品设计第 10 章）。
+
+临时放宽到 20MB（2026-12-17 产品负责人）：投资人演示的视频 Demo 把 7.3MB 视频打进了安装包，
+演示结束后移除视频并改回 10MB。
+"""
 import glob, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-BUDGET = 10 * 1024 * 1024
+BUDGET = 20 * 1024 * 1024  # 临时；演示后改回 10 * 1024 * 1024
 apks = glob.glob(os.path.join(ROOT, "androidApp/build/outputs/apk/**/release/*.apk"), recursive=True)
 if not apks:
     sys.exit("找不到 Release 包，请先 ./gradlew :androidApp:assembleRelease")
