@@ -30,7 +30,7 @@ class LearnAdaptedComponentsTest {
     fun 配对组件转成现有match插件并按对判分() {
         val lesson = lessonOf(document1, LearnSamples.PACK1, knowledge1, "ls_h1l200000000")
         assertEquals(
-            listOf("explain_card", "word_card", "match", "fill_blank"),
+            listOf("composite_card", "match", "fill_blank"),
             lesson.sections.flatMap { it.items }.map { it.type },
         )
         val match = lesson.sections[1].items.first { it.id == "q_h1l2q1000000" }
@@ -56,7 +56,7 @@ class LearnAdaptedComponentsTest {
     fun 排序组件转成现有reorder插件并按位置判分() {
         val lesson = lessonOf(document1, LearnSamples.PACK1, knowledge1, "ls_h1l300000000")
         assertEquals(
-            listOf("explain_card", "word_card", "reorder", "fill_blank", "single_choice", "single_choice"),
+            listOf("composite_card", "reorder", "fill_blank", "single_choice", "single_choice"),
             lesson.sections.flatMap { it.items }.map { it.type },
         )
         val order = lesson.sections[1].items.first { it.id == "q_h1l3q1000000" }
@@ -153,11 +153,11 @@ class LearnAdaptedComponentsTest {
         val outline = document1.toCourseOutline(LearnSamples.HSK1, level = 1, version = version)
         val lessons = outline.units.flatMap { it.lessons }
         val second = lessons.first { it.id == "ls_h1l200000000" }
-        assertEquals(listOf(2, 2), second.sections.map { it.itemCount })
+        assertEquals(listOf(1, 2), second.sections.map { it.itemCount })
         val third = lessons.first { it.id == "ls_h1l300000000" }
-        assertEquals(listOf(2, 2, 2), third.sections.map { it.itemCount })
+        assertEquals(listOf(1, 2, 2), third.sections.map { it.itemCount })
         val fourth = lessons.first { it.id == "ls_h1l400000000" }
-        assertEquals(listOf(2, 3), fourth.sections.map { it.itemCount })
+        assertEquals(listOf(1, 3), fourth.sections.map { it.itemCount })
     }
 
     @Test

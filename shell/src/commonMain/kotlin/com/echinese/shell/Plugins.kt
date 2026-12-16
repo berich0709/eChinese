@@ -85,6 +85,7 @@ import com.echinese.engine.step.stem.passage.PassageStrings
 import com.echinese.engine.step.stem.text.HanziTextStem
 import com.echinese.engine.step.stem.text.PromptTextStem
 import com.echinese.engine.step.stem.tone.ToneContourOption
+import com.echinese.interactions.cards.compositecard.CompositeCardPlugin
 import com.echinese.interactions.cards.dialogue.DialoguePlugin
 import com.echinese.interactions.cards.dialogue.DialogueStrings
 import com.echinese.interactions.cards.explaincard.ExplainCardPlugin
@@ -135,6 +136,7 @@ object Plugins {
         SentencePlugin,
         DialoguePlugin,
         ExplainCardPlugin,
+        CompositeCardPlugin,
         RecordPlugin,
     )
 

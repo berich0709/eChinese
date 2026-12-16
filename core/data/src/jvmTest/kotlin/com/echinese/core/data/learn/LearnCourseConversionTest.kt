@@ -48,9 +48,9 @@ class LearnCourseConversionTest {
         assertEquals(listOf("se_h1l1s1000000", "se_h1l1s2000000"), first.sections.map { it.kind })
         assertEquals("学一学", first.sections[0].summary[Langs.ZH])
         assertEquals("练一练", first.sections[1].summary[Langs.ZH])
-        // 讲解卡按可播放组件数、题按题数、题组按组内题数计。
-        assertEquals(listOf(4, 2), first.sections.map { it.itemCount })
-        assertEquals(12, first.estMinutes)
+        // 讲解卡一张一步（composite_card）、题按题数、题组按组内题数计。
+        assertEquals(listOf(2, 2), first.sections.map { it.itemCount })
+        assertEquals(8, first.estMinutes)
         // entries → newPointIds（义项 id）。
         assertTrue("kp_ni0000000001" in first.newPointIds)
     }
@@ -70,56 +70,54 @@ class LearnCourseConversionTest {
     }
 
     @Test
-    fun 讲解卡拆成现有讲解与字词步骤() {
+    fun 一张讲解卡产出一个composite_card步骤() {
         val lesson = lessonOf(document1, LearnSamples.PACK1, knowledge1, "ls_h1l100000000")
         assertEquals(2, lesson.sections.size)
         val steps = lesson.sections.flatMap { it.items }
         assertEquals(
             listOf(
                 "cd_h1l1c1000000",
-                "ci_h1l1c1e00000",
                 "cd_h1l1c2000000",
-                "ci_h1l1c2t00000",
                 "q_h1l1q1000000",
                 "q_h1l1q2000000",
             ),
             steps.map { it.id },
         )
         assertEquals(
-            listOf("explain_card", "word_card", "explain_card", "explain_card", "single_choice", "true_false"),
+            listOf("composite_card", "composite_card", "single_choice", "true_false"),
             steps.map { it.type },
         )
         assertTrue(steps.all { it.primaryPointId == "ls_h1l100000000" })
-        // CT-6：Item.version 是题型 payload 版本（样例组件都是 1），不是课程包 contentVersion。
+        // CT-6：Item.version 是题型 payload 版本（composite_card 也是 1），不是课程包 contentVersion。
         assertTrue(steps.all { it.version == 1 })
         assertEquals(version, lesson.version)
     }
 
     @Test
-    fun 文字讲解组件转成explain_card的标题和段落() {
+    fun 文字讲解组件转成composite_card的text块() {
         val lesson = lessonOf(document1, LearnSamples.PACK1, knowledge1, "ls_h1l100000000")
-        val explain = lesson.sections[0].items.first { it.id == "cd_h1l1c1000000" }
-        assertEquals("explain_card", explain.type)
-        assertEquals("打招呼", localized(explain.payload["title"])?.get(Langs.ZH))
-        val blocks = explain.payload["blocks"] as JsonArray
-        assertEquals(1, blocks.size)
-        val paragraph = blocks[0] as JsonObject
-        assertEquals("p", paragraph["type"]?.jsonPrimitive?.content)
-        assertTrue(localized(paragraph["text"])?.get(Langs.ZH)?.startsWith("见面打招呼") == true)
+        val card = lesson.sections[0].items.first { it.id == "cd_h1l1c1000000" }
+        assertEquals("composite_card", card.type)
+        val blocks = card.payload["blocks"] as JsonArray
+        assertEquals(listOf("text", "entry"), blocks.map { (it as JsonObject).string("kind") })
+        val data = (blocks[0] as JsonObject)["data"] as JsonObject
+        assertEquals("打招呼", localized(data["title"])?.get(Langs.ZH))
+        assertTrue(localized(data["body"])?.get(Langs.ZH)?.startsWith("见面打招呼") == true)
     }
 
     @Test
     fun 图片和音频讲解放进题干块并用媒体地址() {
         val lesson = lessonOf(document1, LearnSamples.PACK1, knowledge1, "ls_h1l100000000")
         val image = lesson.sections[0].items.first { it.id == "cd_h1l1c2000000" }
-        // card2 的第一个组件是 image → 用卡片 id；第二条 text 用组件 id。
-        assertEquals("explain_card", image.type)
-        val imageStem = image.stem.single()
-        assertEquals("image", imageStem.type)
-        val imageUrl = ((imageStem.data["image"] as JsonObject)["url"] as JsonPrimitive).content
+        // card2 的第一个组件是 image：整张卡一步 composite_card，图片放在 image 块里。
+        assertEquals("composite_card", image.type)
+        val blocks = image.payload["blocks"] as JsonArray
+        assertEquals(listOf("image", "text"), blocks.map { (it as JsonObject).string("kind") })
+        val imageData = (blocks[0] as JsonObject)["data"] as JsonObject
+        val imageUrl = ((imageData["image"] as JsonObject)["url"] as JsonPrimitive).content
         assertTrue("/packs/${LearnSamples.PACK1}/versions/0.1.0/media/media_b43c53c7" in imageUrl)
-        assertEquals("两个同学在教室门口互相打招呼", localized(imageStem.data["alt"])?.get(Langs.ZH))
-        assertEquals("早上在学校见到同学，我们说「你好」。", localized(imageStem.data["caption"])?.get(Langs.ZH))
+        assertEquals("两个同学在教室门口互相打招呼", localized(imageData["alt"])?.get(Langs.ZH))
+        assertEquals("早上在学校见到同学，我们说「你好」。", localized(imageData["caption"])?.get(Langs.ZH))
 
         // 音频组件来自后端样例之外的空课程：用一个单独构造的文档验证 stem 形状。
         val audioLesson = CourseDocument(
@@ -167,19 +165,24 @@ class LearnCourseConversionTest {
             emptyMap(),
             { Langs.ZH },
         )!!.lesson.sections[0].items.single()
-        assertEquals("audio", audio.stem.single().type)
+        assertEquals("composite_card", audio.type)
+        val audioBlocks = audio.payload["blocks"] as JsonArray
+        val audioBlock = audioBlocks.single() as JsonObject
+        assertEquals("audio", audioBlock.string("kind"))
+        val audioData = audioBlock["data"] as JsonObject
         assertEquals(
             "https://cdn.test/v1/delivery/packs/${LearnSamples.PACK1}/versions/0.1.0/media/media_a",
-            ((audio.stem.single().data["audio"] as JsonObject)["url"] as JsonPrimitive).content,
+            ((audioData["audio"] as JsonObject)["url"] as JsonPrimitive).content,
         )
     }
 
     @Test
     fun 字词卡从知识库快照取条目() {
         val lesson = lessonOf(document1, LearnSamples.PACK1, knowledge1, "ls_h1l100000000")
-        val wordStep = lesson.sections[0].items.first { it.id == "ci_h1l1c1e00000" }
-        assertEquals("word_card", wordStep.type)
-        val word = EJson.decodeFromJsonElement(Word.serializer(), wordStep.payload["word"] as JsonObject)
+        val card = lesson.sections[0].items.first { it.id == "cd_h1l1c1000000" }
+        val blocks = card.payload["blocks"] as JsonArray
+        val entry = blocks.first { (it as JsonObject).string("kind") == "entry" } as JsonObject
+        val word = EJson.decodeFromJsonElement(Word.serializer(), (entry["data"] as JsonObject)["word"] as JsonObject)
         assertEquals("ke_aqpudlcmk7tf", word.id)
         assertEquals("你", word.hanzi)
         assertEquals("nǐ", word.pinyin)
@@ -323,14 +326,20 @@ class LearnCourseConversionTest {
         )
         val lesson = doc.convertLesson("ls_x", 1, { "u/$it" }, emptyMap(), { Langs.ZH })!!.lesson
         assertEquals(listOf("cd_x"), lesson.sections[0].items.map { it.id })
-        assertEquals("explain_card", lesson.sections[0].items.single().type)
+        assertEquals("composite_card", lesson.sections[0].items.single().type)
+        val blocks = lesson.sections[0].items.single().payload["blocks"] as JsonArray
+        assertEquals(listOf("text"), blocks.map { (it as JsonObject).string("kind") })
     }
 
     @Test
     fun 字词条目缺失时该步骤跳过() {
         val lesson = lessonOf(document1, LearnSamples.PACK1, emptyMap(), "ls_h1l100000000")
         assertTrue(lesson.sections[0].items.none { it.type == "word_card" })
-        assertNotNull(lesson.sections[0].items.firstOrNull { it.type == "explain_card" })
+        assertNotNull(lesson.sections[0].items.firstOrNull { it.type == "composite_card" })
+        // 字词块缺条目时跳过它，同一张卡的文字块仍然显示。
+        val card = lesson.sections[0].items.first { it.id == "cd_h1l1c1000000" }
+        val blocks = card.payload["blocks"] as JsonArray
+        assertEquals(listOf("text"), blocks.map { (it as JsonObject).string("kind") })
     }
 
     @Test

@@ -1,0 +1,129 @@
+{
+  "id": "cr_cc3composite",
+  "kind": "course",
+  "subject": "zh",
+  "title": {
+    "zh-Hans": "CC-3 组合讲解卡样例"
+  },
+  "sourceLocale": "zh-Hans",
+  "translationLocales": ["id", "en"],
+  "explanationStrategy": "chinese-with-native-support",
+  "contentSchemaVersion": 2,
+  "contentVersion": "0.1.0",
+  "outline": [
+    {
+      "id": "un_cc3u100000000",
+      "title": {
+        "zh-Hans": "CC-3 单元"
+      },
+      "lessons": [
+        {
+          "id": "ls_cc3l100000000",
+          "title": {
+            "zh-Hans": "一张卡一屏"
+          },
+          "sections": [
+            {
+              "id": "se_cc3s1000000",
+              "title": {
+                "zh-Hans": "学一学"
+              },
+              "items": [
+                {
+                  "id": "cd_cc3c1000000",
+                  "kind": "card",
+                  "title": "组合讲解卡",
+                  "components": [
+                    {
+                      "id": "ci_cc3text00000",
+                      "type": "text",
+                      "version": 1,
+                      "payload": {
+                        "title": {"zh-Hans": "打招呼"},
+                        "body": {"zh-Hans": "见面的时候，我们说「你好」。"}
+                      }
+                    },
+                    {
+                      "id": "ci_cc3entry0000",
+                      "type": "entry-card",
+                      "version": 1,
+                      "payload": {
+                        "entry": {"entryId": "ke_cc3ni0000000", "partId": "kp_cc3ni0000001"}
+                      }
+                    },
+                    {
+                      "id": "ci_cc3image0000",
+                      "type": "image",
+                      "version": 1,
+                      "payload": {
+                        "media": {"kind": "media", "id": "media_cc3img000000"},
+                        "alt": {"zh-Hans": "两个同学在教室门口互相打招呼"},
+                        "caption": {"zh-Hans": "早上在学校见到同学，我们说「你好」。"}
+                      }
+                    },
+                    {
+                      "id": "ci_cc3audio0000",
+                      "type": "audio",
+                      "version": 1,
+                      "payload": {
+                        "media": {"kind": "media", "id": "media_cc3aud000000"},
+                        "transcript": {"zh-Hans": "你好，欢迎来到中文课。"}
+                      }
+                    },
+                    {
+                      "id": "ci_cc3video0000",
+                      "type": "video",
+                      "version": 1,
+                      "payload": {
+                        "media": {"kind": "media", "id": "media_cc3vid000000"},
+                        "startSeconds": 1,
+                        "endSeconds": 5,
+                        "captions": {"zh-Hans": "你好，欢迎来到中文课。"}
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cd_cc3c2000000",
+                  "kind": "card",
+                  "components": [
+                    {
+                      "id": "ci_cc3text20000",
+                      "type": "text",
+                      "version": 1,
+                      "payload": {
+                        "body": {"zh-Hans": "只含一个组件的卡也走组合讲解卡。"}
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "q_cc3q10000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {"key": "stem.input"}
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc3q1a000000",
+                    "type": "choice",
+                    "version": 1,
+                    "payload": {
+                      "mode": "single",
+                      "optionsLanguage": "source",
+                      "options": [
+                        {"id": "opt_cc3q1a00000", "text": "你好"},
+                        {"id": "opt_cc3q1b00000", "text": "再见"}
+                      ],
+                      "correctOptionIds": ["opt_cc3q1a00000"]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

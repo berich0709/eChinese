@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "entries": {
+    "ke_cc3ni0000000": {
+      "category": "term",
+      "payloadVersion": 1,
+      "seq": 1,
+      "subject": "zh",
+      "translations": {},
+      "payload": {
+        "text": "你",
+        "readings": [
+          {
+            "id": "kg_cc3ni0000001",
+            "pinyin": "nǐ",
+            "audio": {"id": "media_cc3ni0000000", "kind": "media"},
+            "senses": [
+              {
+                "id": "kp_cc3ni0000001",
+                "gloss": "称说话的对方（一个人）。",
+                "pos": "pronoun",
+                "collocations": [],
+                "measureWords": [],
+                "examples": [
+                  {"id": "ex_cc3ni0000001", "text": "你是学生吗？"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "media": []
+}

@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -112,7 +113,8 @@ class LearnCourseContentTest {
 
             val lesson = content.lesson("ls_h1l100000000") ?: error("no lesson")
             assertEquals(listOf("se_h1l1s1000000", "se_h1l1s2000000"), lesson.sections.map { it.kind })
-            assertEquals(6, lesson.sections.flatMap { it.items }.size)
+            // 两张讲解卡各一步 composite_card + 两道题各一步。
+            assertEquals(4, lesson.sections.flatMap { it.items }.size)
         }
     }
 
@@ -128,14 +130,20 @@ class LearnCourseContentTest {
             )
             val lesson = play.lesson(PlayIds.lesson("ls_h1l100000000")) ?: error("no playable lesson")
             assertEquals(
-                listOf("explain_card", "word_card", "explain_card", "explain_card", "single_choice", "true_false"),
+                listOf("composite_card", "composite_card", "single_choice", "true_false"),
                 lesson.steps.map { it.type },
             )
             assertEquals(
                 listOf("se_h1l1s1000000", "se_h1l1s2000000"),
                 lesson.steps.map { it.section }.distinct(),
             )
-            assertTrue(lesson.steps.first { it.type == "word_card" }.payload["word"] != null)
+            assertTrue(
+                lesson.steps.filter { it.type == "composite_card" }.any { step ->
+                    (step.payload["blocks"] as? JsonArray)?.any { block ->
+                        (block as? JsonObject)?.get("kind")?.jsonPrimitive?.content == "entry"
+                    } == true
+                },
+            )
             assertTrue(lesson.steps.first { it.type == "single_choice" }.instruction?.get(Langs.ZH)?.isNotBlank() == true)
         }
     }

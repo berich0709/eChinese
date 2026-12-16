@@ -123,7 +123,13 @@ class LearnManifestV5Test {
 
             val lesson = content.lesson("ls_h1l100000000") ?: error("no lesson")
             assertTrue(server.countRequests("/knowledge") > 0, "旧 v1 字词快照缓存不能被使用，要重新拉取")
-            assertTrue(lesson.sections.flatMap { it.items }.any { it.type == "word_card" })
+            assertTrue(
+                lesson.sections.flatMap { it.items }.any { step ->
+                    (step.payload["blocks"] as? JsonArray)?.any { block ->
+                        (block as? JsonObject)?.string("kind") == "entry"
+                    } == true
+                },
+            )
         }
     }
 
@@ -136,7 +142,13 @@ class LearnManifestV5Test {
             val content = content(server, db)
             val lesson = content.lesson("ls_h1l100000000") ?: error("no lesson")
             assertEquals(0, server.countRequests("/knowledge"))
-            assertTrue(lesson.sections.flatMap { it.items }.none { it.type == "word_card" })
+            assertTrue(
+                lesson.sections.flatMap { it.items }.none { step ->
+                    (step.payload["blocks"] as? JsonArray)?.any { block ->
+                        (block as? JsonObject)?.string("kind") == "entry"
+                    } == true
+                },
+            )
         }
     }
 

@@ -64,7 +64,7 @@ class LearnSkippedTest {
             conversion.lesson.sections.single().items.map { it.id },
         )
         assertEquals(
-            listOf("explain_card", "match", "fill_blank", "match"),
+            listOf("composite_card", "match", "fill_blank", "match"),
             conversion.lesson.sections.single().items.map { it.type },
         )
         assertEquals("rows", conversion.lesson.sections.single().items[1].payload.string("layout"))

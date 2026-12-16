@@ -17,7 +17,7 @@ import com.echinese.core.model.play.StepGroup
  *
  * - 课程 / 单元 / 课 / 环节的标题、顺序全部照后端；环节 kind = 后端环节 id（se_…）；
  * - 没有单元的直属课时按出现顺序归进一个合成单元（标题用课程标题）；
- * - 讲解卡 / 题 / 题组的标题与顺序不变：讲解卡按组件拆成可播放的步骤（现有插件一步一个组件），
+ * - 讲解卡 / 题 / 题组的标题与顺序不变：一张讲解卡一个 composite_card 步骤（XLG-CC-3，卡内组件按顺序成块），
  *   题一步，题组内每题一步；题组的共享材料挂在每步的 StepGroup.shared（全组一份），不再复制进每题题干；
  * - CC-0：后端 Question.hints 传进 Item.hints；题组的小题带 StepGroup(id / shared / index / count)；
  * - 后端没有考点：Item.primaryPointId 用 lessonId；没有预计时长：按步骤数估（每步 2 分钟）。
@@ -97,11 +97,18 @@ private fun LessonDocument.toOutline(version: Int, order: Int): LessonOutline {
     )
 }
 
-/** 环节里真正能播放的步骤数：讲解卡按可适配的组件数，题组按可适配的题数。 */
+/** 环节里真正能播放的步骤数：讲解卡一张一个 composite_card（卡内混入的作答组件另计），题组按可适配的题数。 */
 private fun LessonItemDocument.stepCount(): Int = when (this) {
-    is CardDocument -> components.count { LearnComponentAdapters.find(it.type, it.version) != null }
+    is CardDocument -> cardStepCount()
     is QuestionDocument -> if (LearnComponentAdapters.find(answer.type, answer.version) != null) 1 else 0
     is GroupDocument -> questions.count { LearnComponentAdapters.find(it.answer.type, it.answer.version) != null }
+}
+
+/** 讲解卡的步骤数：有讲解组件时算一个 composite_card，卡内作答组件按原有适配器各自计一步。 */
+private fun CardDocument.cardStepCount(): Int {
+    val composite = if (components.any { it.type in COMPOSITE_CARD_COMPONENT_TYPES && LearnComponentAdapters.find(it.type, it.version) != null }) 1 else 0
+    val extra = components.count { it.type !in COMPOSITE_CARD_COMPONENT_TYPES && LearnComponentAdapters.find(it.type, it.version) != null }
+    return composite + extra
 }
 
 /** 整课内容：环节 kind = 后端环节 id；每个环节按组件 / 题展开成步骤，并汇总被跳过的组件。 */
@@ -183,26 +190,7 @@ private fun CardDocument.cardItems(
     knowledge: Map<String, KnowledgeEntry>,
     uiLang: () -> LangCode,
     skipped: MutableList<LearnSkippedComponent>,
-): List<Item> {
-    val result = mutableListOf<Item>()
-    var first = true
-    for (component in components) {
-        val context = LearnAdapterContext(
-            lessonId = lessonId,
-            // 讲解卡的第一个可播放组件用卡片 id（后端的 cd_），其余用组件 id（ci_）保证一步一个 id。
-            itemId = if (first) id else component.id,
-            // Item.version 是题型 payload 版本（StepCatalog 按它对插件），不是课程包 contentVersion。
-            version = component.version,
-            mediaUrl = mediaUrl,
-            uiLang = uiLang,
-            knowledge = knowledge,
-        )
-        val item = adaptComponent(component, context, skipped) ?: continue
-        result += item
-        first = false
-    }
-    return result
-}
+): List<Item> = cardCompositeItems(lessonId, mediaUrl, knowledge, uiLang, skipped)
 
 private fun questionItem(
     question: QuestionDocument,
@@ -237,7 +225,7 @@ private fun hintTexts(hints: List<HintDocument>): List<LocalizedText> =
     hints.map { it.text }.filter { text -> text.values.any { (_, value) -> value.isNotBlank() } }
 
 /** 适配一个组件；失败时把组件 id / type / 原因记进 [skipped]（FX-5），并返回 null。 */
-private fun adaptComponent(
+internal fun adaptComponent(
     component: ComponentInstance,
     context: LearnAdapterContext,
     skipped: MutableList<LearnSkippedComponent>,

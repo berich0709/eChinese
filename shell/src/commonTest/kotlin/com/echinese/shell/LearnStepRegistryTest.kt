@@ -54,8 +54,7 @@ class LearnStepRegistryTest {
         )
         assertEquals(
             setOf(
-                "explain_card",
-                "word_card",
+                "composite_card",
                 "single_choice",
                 "multi_choice",
                 "true_false",

@@ -8,7 +8,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -33,10 +32,10 @@ class LearnStepVersionTest {
     fun 真实样例的每个步骤版本等于后端组件payload版本() {
         var steps = 0
         for ((packId, document, knowledge) in documents) {
-            val expected = document.stepSources()
             val lessons = document.allLessonDocuments()
             assertTrue(lessons.isNotEmpty(), "$packId has no lessons")
             for (lesson in lessons) {
+                val expected = lesson.stepVersions()
                 val converted = document.convertLesson(
                     lessonId = lesson.id,
                     version = courseVersion,
@@ -46,15 +45,18 @@ class LearnStepVersionTest {
                 )?.lesson ?: error("lesson ${lesson.id} not found")
                 // 课程包的 contentVersion 仍然只给 CourseLesson（②）。
                 assertEquals(courseVersion, converted.version, "lesson ${lesson.id}")
-                for (item in converted.sections.flatMap { it.items }) {
-                    val component = expected[item.id] ?: error("no backend component for item ${item.id}")
-                    val adapter = assertNotNull(
-                        LearnComponentAdapters.find(component.type, component.version),
-                        "no adapter for ${component.type}@${component.version}",
-                    )
-                    // ① Item.version = 产生这一步的组件 payload 版本。
-                    assertEquals(component.version, item.version, "item ${item.id} (${component.type})")
-                    assertTrue(item.version in 1..adapter.maxVersion, "item ${item.id} version out of adapter range")
+                val items = converted.sections.flatMap { it.items }
+                assertEquals(expected.keys, items.map { it.id }.toSet(), "steps of lesson ${lesson.id}")
+                for (item in items) {
+                    val version = expected[item.id] ?: error("no expected source for item ${item.id}")
+                    // ① Item.version = 产生这一步的 payload 版本：
+                    // 讲解卡一步 composite_card 用插件版本 1，题 / 题组用作答组件的 payload 版本。
+                    assertEquals(version, item.version, "item ${item.id} (${item.type})")
+                    if (item.type == "composite_card") {
+                        assertEquals(1, item.version, "item ${item.id}")
+                    } else {
+                        assertTrue(item.version in 1..MAX_ANSWER_VERSION, "item ${item.id} version out of range")
+                    }
                     // 回归：不能是课程包版本（0.1.0 → 1000 / 1.0.0 → 1_000_000）。
                     assertNotEquals(courseVersion, item.version, "item ${item.id} used course version")
                     assertNotEquals(1_000_000, item.version, "item ${item.id} used the old 1_000_000 course version")
@@ -145,8 +147,7 @@ class LearnStepVersionTest {
     fun 转换出来的步骤类型与现有题型插件一致() {
         // shell/Plugins.kt 里与后端内容对应的 StepPlugin；shell 的 LearnStepRegistryTest 断言这些都被注册。
         val supported = setOf(
-            "explain_card",
-            "word_card",
+            "composite_card",
             "single_choice",
             "multi_choice",
             "true_false",
@@ -174,28 +175,34 @@ class LearnStepVersionTest {
 
     // ── 辅助 ──
 
-    /** 与转换逻辑同构：卡片第一个可播放组件用卡片 id，其余用组件 id；题 / 题组用题目 id。 */
-    private fun CourseDocument.stepSources(): Map<String, ComponentInstance> {
-        val result = mutableMapOf<String, ComponentInstance>()
-        for (lesson in allLessonDocuments()) {
-            for (section in lesson.sections) {
-                for (item in section.items) {
-                    when (item) {
-                        is CardDocument -> {
-                            var first = true
-                            for (component in item.components) {
-                                if (LearnComponentAdapters.find(component.type, component.version) == null) continue
-                                result[if (first) item.id else component.id] = component
-                                first = false
+    /**
+     * 与转换逻辑同构：讲解卡一张一步（composite_card 插件版本 1，id 用卡片 id）；
+     * 卡内混入的作答组件各自成步；题 / 题组用题目 id 与作答组件版本。
+     */
+    private fun LessonDocument.stepVersions(): Map<String, Int> {
+        val result = mutableMapOf<String, Int>()
+        for (section in sections) {
+            for (item in section.items) {
+                when (item) {
+                    is CardDocument -> {
+                        val composite = item.components.any { component ->
+                            component.type in COMPOSITE_CARD_COMPONENT_TYPES &&
+                                LearnComponentAdapters.find(component.type, component.version) != null
+                        }
+                        if (composite) result[item.id] = 1
+                        for (component in item.components) {
+                            if (component.type in COMPOSITE_CARD_COMPONENT_TYPES) continue
+                            if (LearnComponentAdapters.find(component.type, component.version) != null) {
+                                result[component.id] = component.version
                             }
                         }
-                        is QuestionDocument -> if (LearnComponentAdapters.find(item.answer.type, item.answer.version) != null) {
-                            result[item.id] = item.answer
-                        }
-                        is GroupDocument -> for (question in item.questions) {
-                            if (LearnComponentAdapters.find(question.answer.type, question.answer.version) != null) {
-                                result[question.id] = question.answer
-                            }
+                    }
+                    is QuestionDocument -> if (LearnComponentAdapters.find(item.answer.type, item.answer.version) != null) {
+                        result[item.id] = item.answer.version
+                    }
+                    is GroupDocument -> for (question in item.questions) {
+                        if (LearnComponentAdapters.find(question.answer.type, question.answer.version) != null) {
+                            result[question.id] = question.answer.version
                         }
                     }
                 }
@@ -207,5 +214,9 @@ class LearnStepVersionTest {
     private fun option(id: String, text: String): JsonObject = buildJsonObject {
         put("id", JsonPrimitive(id))
         put("text", JsonPrimitive(text))
+    }
+
+    private companion object {
+        const val MAX_ANSWER_VERSION = 1
     }
 }
