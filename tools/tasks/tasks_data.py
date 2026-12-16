@@ -2652,6 +2652,7 @@ t(id="XLG-CC-6", ms="M22", title="提示、多选限选、选项反馈", module=
        "① 提示：课时引擎在题目下方显示「提示」按钮（有 hints 时），点一次展开下一条，学习 / 复习模式可用，考试模式不显示；展开提示记一个 learning event（hint_used，含序号）。三语文案。",
        "② 多选：适配器把 selectCount 写进 multi_choice payload；插件选满 selectCount 后其余选项不可再选（可取消已选），检查按钮在未选满时显示「还要选 N 项」（三语）并禁用；没有 selectCount 时保持现状。",
        "③ 选项反馈：适配器把选项 feedback 透传；已检查后，被选中的选项下方显示其 feedback。",
+       "②b（第 1 轮阻塞的处理）Claude 已在 engine/step api/StepPlugin.kt 加默认方法 `pendingCheckCount(payload, response): Int?`（只读，已提交）。引擎（LessonScreen / LessonSession）用它决定检查按钮：> 0 时显示「还要选 N 项」并禁用，canCheck 同时受它限制；multi_choice 实现它（selectCount − 已选数），并在未选满时也上报部分作答（不再只暂存草稿）。",
        "④ 截图：提示展开、多选还差 1 项、选项反馈各一张；单测覆盖限选与按钮文案。"],
   reqs=["①–④"],
   extra_allow=["engine/lesson/src/commonMain/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**",

@@ -63,6 +63,13 @@ interface StepPlugin<P : Any, R : Any> : Keyed {
      */
     fun answerText(payload: P, expected: JsonElement): String? = null
 
+    /**
+     * 检查前还差的作答项数（XLG-CC-6）：例如多选按 selectCount 还要选几项。
+     * 返回 > 0 时引擎把「检查」按钮显示为「还要选 N 项」并禁用；null 或 0 表示可以检查。
+     * 插件只报数量，文案和按钮状态由引擎负责。
+     */
+    fun pendingCheckCount(payload: P, response: R?): Int? = null
+
     /** 解析 payload；数据不合法时抛 [PayloadException]，由引擎降级。 */
     fun decode(payload: JsonObject): P
 
