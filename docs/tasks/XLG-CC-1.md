@@ -1,9 +1,9 @@
-# CC-1 新版配对：候选 + 行，候选可复用，示例行，每行计分
+# XLG-CC-1 新版配对：候选 + 行，候选可复用，示例行，每行计分
 
 - 里程碑：M22
 - 执行：DeepSeek
 - 模块：`:interactions:objective`
-- 前置：CC-0
+- 前置：XLG-CC-0
 
 ## 目标
 
@@ -26,7 +26,7 @@
 - 允许：`interactions/objective/src/commonMain/kotlin/com/echinese/interactions/objective/**`
 - 允许：`interactions/objective/src/commonTest/kotlin/com/echinese/interactions/objective/**`
 - 允许：`interactions/objective/src/jvmTest/kotlin/com/echinese/interactions/objective/**`（截图测试，只能放 jvmTest）
-- 允许：`interactions/objective/screenshots/CC-1/**`（截图测试基准图）
+- 允许：`interactions/objective/screenshots/XLG-CC-1/**`（截图测试基准图）
 - 允许：`interactions/objective/src/commonMain/kotlin/com/echinese/interactions/objective/match/**`
 - 允许：`interactions/objective/src/commonTest/**`
 - 允许：`interactions/objective/src/jvmTest/**`
@@ -58,8 +58,8 @@
 2. `./ci.sh build :interactions:objective` → 期望退出码 0
 3. `./ci.sh test :interactions:objective` → 期望退出码 0
 4. `./ci.sh lint :interactions:objective` → 期望退出码 0
-5. `./ci.sh shot :interactions:objective CC-1` → 期望退出码 0，截图输出到 `build/shots/CC-1/`
-6. `./ci.sh scope CC-1` → 期望退出码 0
+5. `./ci.sh shot :interactions:objective XLG-CC-1` → 期望退出码 0，截图输出到 `build/shots/XLG-CC-1/`
+6. `./ci.sh scope XLG-CC-1` → 期望退出码 0
 
 ## 交付物
 

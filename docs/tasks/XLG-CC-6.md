@@ -1,9 +1,9 @@
-# CC-6 提示、多选限选、选项反馈
+# XLG-CC-6 提示、多选限选、选项反馈
 
 - 里程碑：M22
 - 执行：DeepSeek
 - 模块：`:engine:lesson`
-- 前置：CC-5
+- 前置：XLG-CC-5
 
 ## 目标
 
@@ -26,7 +26,7 @@ CC-0 已把 hints 传进 Step。界面上：学习模式可按需展开提示（
 - 允许：`engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/**`
 - 允许：`engine/lesson/src/commonTest/kotlin/com/echinese/engine/lesson/**`
 - 允许：`engine/lesson/src/jvmTest/kotlin/com/echinese/engine/lesson/**`（截图测试，只能放 jvmTest）
-- 允许：`engine/lesson/screenshots/CC-6/**`（截图测试基准图）
+- 允许：`engine/lesson/screenshots/XLG-CC-6/**`（截图测试基准图）
 - 允许：`engine/lesson/src/commonMain/**`
 - 允许：`engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt`
 - 允许：`engine/lesson/src/commonTest/**`
@@ -59,8 +59,8 @@ CC-0 已把 hints 传进 Step。界面上：学习模式可按需展开提示（
 2. `./ci.sh build :engine:lesson` → 期望退出码 0
 3. `./ci.sh test :engine:lesson` → 期望退出码 0
 4. `./ci.sh lint :engine:lesson` → 期望退出码 0
-5. `./ci.sh shot :engine:lesson CC-6` → 期望退出码 0，截图输出到 `build/shots/CC-6/`
-6. `./ci.sh scope CC-6` → 期望退出码 0
+5. `./ci.sh shot :engine:lesson XLG-CC-6` → 期望退出码 0，截图输出到 `build/shots/XLG-CC-6/`
+6. `./ci.sh scope XLG-CC-6` → 期望退出码 0
 
 ## 交付物
 

@@ -1,9 +1,9 @@
-# CC-4 课内题组：共享材料固定在上方，切题音频不重播
+# XLG-CC-4 课内题组：共享材料固定在上方，切题音频不重播
 
 - 里程碑：M22
 - 执行：DeepSeek
 - 模块：`:engine:lesson`
-- 前置：CC-3
+- 前置：XLG-CC-3
 
 ## 目标
 
@@ -26,7 +26,7 @@ CC-0 已给 Step 加了 group（共享材料只一份）。课时引擎按题组
 - 允许：`engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/**`
 - 允许：`engine/lesson/src/commonTest/kotlin/com/echinese/engine/lesson/**`
 - 允许：`engine/lesson/src/jvmTest/kotlin/com/echinese/engine/lesson/**`（截图测试，只能放 jvmTest）
-- 允许：`engine/lesson/screenshots/CC-4/**`（截图测试基准图）
+- 允许：`engine/lesson/screenshots/XLG-CC-4/**`（截图测试基准图）
 - 允许：`engine/lesson/src/commonMain/**`
 - 允许：`engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt`
 - 允许：`engine/lesson/src/commonTest/**`
@@ -53,8 +53,8 @@ CC-0 已给 Step 加了 group（共享材料只一份）。课时引擎按题组
 2. `./ci.sh build :engine:lesson` → 期望退出码 0
 3. `./ci.sh test :engine:lesson` → 期望退出码 0
 4. `./ci.sh lint :engine:lesson` → 期望退出码 0
-5. `./ci.sh shot :engine:lesson CC-4` → 期望退出码 0，截图输出到 `build/shots/CC-4/`
-6. `./ci.sh scope CC-4` → 期望退出码 0
+5. `./ci.sh shot :engine:lesson XLG-CC-4` → 期望退出码 0，截图输出到 `build/shots/XLG-CC-4/`
+6. `./ci.sh scope XLG-CC-4` → 期望退出码 0
 
 ## 交付物
 
