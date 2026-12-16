@@ -24,7 +24,31 @@ class TrueFalsePluginTest {
 
     @Test
     fun 空payload可以解码() {
-        assertEquals(Unit, TrueFalsePlugin.decode(JsonObject(emptyMap())))
+        assertEquals(TrueFalsePayload(), TrueFalsePlugin.decode(JsonObject(emptyMap())))
+    }
+
+    @Test
+    fun 解码对错选项的feedback() {
+        val payload = TrueFalsePlugin.decode(
+            buildJsonObject {
+                put("feedbackTrue", buildJsonObject { put("id", "「您」adalah bentuk hormat.") })
+                put("feedbackFalse", buildJsonObject { put("en", "「您」 is a respectful form.") })
+            },
+        )
+        assertEquals("「您」adalah bentuk hormat.", payload.feedbackTrue?.get("id"))
+        assertEquals("「您」 is a respectful form.", payload.feedbackFalse?.get("en"))
+    }
+
+    @Test
+    fun 坏feedback数据按没有处理() {
+        val payload = TrueFalsePlugin.decode(
+            buildJsonObject {
+                put("feedbackTrue", "not-an-object")
+                put("feedbackFalse", buildJsonObject { put("id", "  ") })
+            },
+        )
+        assertNull(payload.feedbackTrue)
+        assertNull(payload.feedbackFalse)
     }
 
     @Test
@@ -111,9 +135,9 @@ class TrueFalsePluginTest {
 
     @Test
     fun 标准答案文字保持默认null由引擎显示通用对错() {
-        assertNull(TrueFalsePlugin.answerText(Unit, JsonPrimitive(true)))
-        assertNull(TrueFalsePlugin.answerText(Unit, JsonPrimitive(false)))
-        assertNull(TrueFalsePlugin.answerText(Unit, JsonObject(emptyMap())))
+        assertNull(TrueFalsePlugin.answerText(TrueFalsePayload(), JsonPrimitive(true)))
+        assertNull(TrueFalsePlugin.answerText(TrueFalsePayload(), JsonPrimitive(false)))
+        assertNull(TrueFalsePlugin.answerText(TrueFalsePayload(), JsonObject(emptyMap())))
     }
 
     @Test

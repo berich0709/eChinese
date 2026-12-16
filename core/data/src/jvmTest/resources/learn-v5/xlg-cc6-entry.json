@@ -1,0 +1,227 @@
+{
+  "id": "cr_cc6coursecourse",
+  "kind": "course",
+  "subject": "zh",
+  "title": {
+    "zh-Hans": "CC-6 提示、多选限选与选项反馈样例"
+  },
+  "sourceLocale": "zh-Hans",
+  "translationLocales": ["id", "en"],
+  "explanationStrategy": "chinese-with-native-support",
+  "contentSchemaVersion": 2,
+  "contentVersion": "0.1.0",
+  "outline": [
+    {
+      "id": "un_cc6u100000000",
+      "title": {
+        "zh-Hans": "CC-6 单元"
+      },
+      "lessons": [
+        {
+          "id": "ls_cc6l100000000",
+          "title": {
+            "zh-Hans": "提示与选项反馈"
+          },
+          "sections": [
+            {
+              "id": "se_cc6s1000000",
+              "title": {
+                "zh-Hans": "练一练"
+              },
+              "items": [
+                {
+                  "id": "q_cc6q10000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "早上见到王老师，你应该怎么说？"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "hints": [
+                    {
+                      "id": "ht_cc6h1000000",
+                      "text": {
+                        "zh-Hans": "对老师要有礼貌。",
+                        "id": "Bersikap sopan kepada guru.",
+                        "en": "Be polite to teachers."
+                      }
+                    },
+                    {
+                      "id": "ht_cc6h2000000",
+                      "text": {
+                        "zh-Hans": "跟长辈打招呼用「您好」或「老师好」。",
+                        "id": "Saat menyapa orang yang lebih tua, gunakan 「您好」 atau 「老师好」.",
+                        "en": "When greeting an elder, say 「您好」 or 「老师好」."
+                      }
+                    }
+                  ],
+                  "answer": {
+                    "id": "ci_cc6q1a000000",
+                    "type": "choice",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "mode": "single",
+                      "correctOptionIds": ["ct_cc6o1000000"],
+                      "options": [
+                        {
+                          "id": "ct_cc6o1000000",
+                          "text": "老师好！",
+                          "feedback": {
+                            "zh-Hans": "「老师好」是最直接的礼貌问候。",
+                            "id": "「老师好」adalah sapaan sopan yang paling langsung.",
+                            "en": "「老师好」 is the most direct polite greeting."
+                          }
+                        },
+                        {
+                          "id": "ct_cc6o2000000",
+                          "text": "你们好！"
+                        },
+                        {
+                          "id": "ct_cc6o3000000",
+                          "text": "再见！",
+                          "errorTags": ["greeting.farewell"],
+                          "feedback": {
+                            "zh-Hans": "「再见」是告别时说的话。",
+                            "id": "「再见」diucapkan saat berpamitan.",
+                            "en": "「再见」 is said when saying goodbye."
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc6q20000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "下面哪些句子是正确的？（多选）"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "hints": [],
+                  "answer": {
+                    "id": "ci_cc6q2a000000",
+                    "type": "choice",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "mode": "multiple",
+                      "selectCount": 2,
+                      "partialCredit": "proportional",
+                      "correctOptionIds": ["ct_cc6m1000000", "ct_cc6m3000000"],
+                      "options": [
+                        {
+                          "id": "ct_cc6m1000000",
+                          "text": "我是学生。",
+                          "feedback": {
+                            "zh-Hans": "主语 + 是 + 名词，语序正确。",
+                            "id": "Subjek + 是 + nomina, urutannya benar.",
+                            "en": "Subject + 是 + noun — correct word order."
+                          }
+                        },
+                        {
+                          "id": "ct_cc6m2000000",
+                          "text": "我学生是。"
+                        },
+                        {
+                          "id": "ct_cc6m3000000",
+                          "text": "他是老师。",
+                          "feedback": {
+                            "zh-Hans": "「他是老师」也是正确的「是」字句。",
+                            "id": "「他是老师」juga kalimat 是 yang benar.",
+                            "en": "「他是老师」 is also a correct 是-sentence."
+                          }
+                        },
+                        {
+                          "id": "ct_cc6m4000000",
+                          "text": "是我老师。"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc6q30000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "选出正确的回答。（多选，不限选）"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "hints": [],
+                  "answer": {
+                    "id": "ci_cc6q3a000000",
+                    "type": "choice",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "mode": "multiple",
+                      "correctOptionIds": ["ct_cc6n1000000"],
+                      "options": [
+                        {"id": "ct_cc6n1000000", "text": "谢谢！"},
+                        {"id": "ct_cc6n2000000", "text": "不用谢。"}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc6q40000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "判断下面的说法是否正确。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "hints": [],
+                  "answer": {
+                    "id": "ci_cc6q4a000000",
+                    "type": "choice",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "mode": "binary",
+                      "correctOptionIds": ["ct_cc6b1000000"],
+                      "options": [
+                        {
+                          "id": "ct_cc6b1000000",
+                          "text": "正确",
+                          "feedback": {
+                            "zh-Hans": "「您」是尊称，对长辈和老师常用。",
+                            "id": "「您」adalah bentuk hormat.",
+                            "en": "「您」 is a respectful form."
+                          }
+                        },
+                        {
+                          "id": "ct_cc6b2000000",
+                          "text": "错误",
+                          "feedback": {
+                            "zh-Hans": "这句话是对的。",
+                            "id": "Kalimat ini benar.",
+                            "en": "This sentence is true."
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

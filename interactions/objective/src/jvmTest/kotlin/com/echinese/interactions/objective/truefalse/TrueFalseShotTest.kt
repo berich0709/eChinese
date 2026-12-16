@@ -72,7 +72,7 @@ class TrueFalseShotTest {
         val host = remember { PreviewHost(onResponse) }
         Box(Modifier.fillMaxSize().background(t.colors.bg)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = t.spacing.page, vertical = 64.dp)) {
-                TrueFalsePlugin.Content(Unit, state, host)
+                TrueFalsePlugin.Content(TrueFalsePayload(), state, host)
             }
         }
     }

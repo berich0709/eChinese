@@ -19,6 +19,9 @@ import kotlinx.serialization.json.put
  *
  * 选项内容（CC-5）：文字、图片媒体地址、音频媒体地址、imageAlt 一起转进选项 JSON
  * （见 LearnContentItem.kt）；文字优先按界面语言取，纯图 / 纯音频选项也能呈现。
+ * 选项 feedback（CC-6）：后端选项级 feedback（translatable + solution）按原样透传进选项 JSON，
+ * 由插件在检查后显示；考生包会剥掉 feedback，所以缺失按无处理。
+ * selectCount（CC-6）：后端多选的精确选择数量写进 multi_choice payload；缺失 / 非法不写（保持不限选）。
  * 没有一个可判分的答案 / 选项不足两个时返回 null（跳过这道题，现有降级）。
  */
 internal object LearnChoiceAdapter : LearnComponentAdapter {
@@ -90,9 +93,11 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
     ): LearnAdaptation {
         if (correctIds.isEmpty()) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val proportional = payload.string("partialCredit") == "proportional"
+        val selectCount = payload.string("selectCount")?.toIntOrNull()?.takeIf { it in 1..options.size }
         val body = buildJsonObject {
             put("columns", 3)
             put("options", JsonArray(options))
+            if (selectCount != null) put("selectCount", selectCount)
         }
         return LearnAdaptation.Adapted(
             context.item(
@@ -134,9 +139,17 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
             else -> 0
         }
         val answer = correctIds.first() == ids[trueIndex]
+        // 判断题的两个按钮也带选项级 feedback（CC-6）：按对 / 错选项传到 true_false payload。
+        val feedbackTrue = localized(options[trueIndex]["feedback"])
+        val feedbackFalse = localized(options[1 - trueIndex]["feedback"])
+        val payload = buildJsonObject {
+            if (feedbackTrue != null) put("feedbackTrue", localizedJson(feedbackTrue))
+            if (feedbackFalse != null) put("feedbackFalse", localizedJson(feedbackFalse))
+        }
         return LearnAdaptation.Adapted(
             context.item(
                 type = "true_false",
+                payload = payload,
                 scoring = ScoringSpec(
                     rule = "exact",
                     spec = buildJsonObject {
@@ -148,11 +161,18 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
         )
     }
 
-    /** 一个选项 → 插件选项 JSON：text / image / audio / imageAlt 原样透传；没有可呈现内容时跳过这一项。 */
+    /**
+     * 一个选项 → 插件选项 JSON：text / image / audio / imageAlt / feedback 原样透传；
+     * 没有可呈现内容时跳过这一项。
+     */
     private fun optionJson(
         option: JsonObject,
         language: String,
         lang: LangCode,
         mediaUrl: (String) -> String,
-    ): JsonObject? = contentItemJson(option, language, lang, mediaUrl)
+    ): JsonObject? {
+        val base = contentItemJson(option, language, lang, mediaUrl) ?: return null
+        val feedback = localized(option["feedback"]) ?: return base
+        return JsonObject(base + ("feedback" to localizedJson(feedback)))
+    }
 }

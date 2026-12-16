@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -56,6 +57,21 @@ private object FakeCard : StepPlugin<Unit, Unit> {
     @Composable override fun Content(payload: Unit, state: StepUiState<Unit>, host: StepHost) {}
 }
 
+/** 假多选插件：payload 是 selectCount（0 表示不限选），作答是选中的 id 列表；用来验证 pendingCheckCount。 */
+private object FakeMulti : StepPlugin<Int, List<String>> {
+    override val type = "multi_choice"
+    override val answerable = true
+    override fun decode(payload: JsonObject) =
+        (payload["selectCount"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0
+    override fun encodeResponse(response: List<String>) =
+        JsonObject(mapOf("answer" to JsonArray(response.map { JsonPrimitive(it) })))
+    override fun decodeResponse(json: JsonObject) =
+        (json["answer"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
+    override fun pendingCheckCount(payload: Int, response: List<String>?): Int? =
+        payload.takeIf { it > 0 }?.let { (it - response.orEmpty().size).coerceAtLeast(0) }
+    @Composable override fun Content(payload: Int, state: StepUiState<List<String>>, host: StepHost) {}
+}
+
 /** 记录提交的待出分服务；测试用 [backfill] 手动回填工单。 */
 private class FakePendingScores : PendingScoreService {
     // 发一条回填后关闭：会话里的订阅协程随之结束，测试不会留下长期挂起的子协程。
@@ -78,7 +94,23 @@ class LessonSessionTest {
         id = id, type = "single_choice", skippable = skippable,
         scoring = ScoringSpec("exact", JsonObject(mapOf("answer" to JsonPrimitive(answer)))),
     )
-    private val catalog = StepCatalog(listOf(FakeChoice, FakeCard), emptyList(), emptyList())
+
+    private fun multi(id: String, selectCount: Int) = Step(
+        id = id,
+        type = "multi_choice",
+        payload = JsonObject(mapOf("selectCount" to JsonPrimitive(selectCount))),
+        scoring = ScoringSpec(
+            "set",
+            JsonObject(
+                mapOf(
+                    "answer" to JsonArray(listOf(JsonPrimitive("a"), JsonPrimitive("b"))),
+                    "mode" to JsonPrimitive("all_or_nothing"),
+                ),
+            ),
+        ),
+    )
+
+    private val catalog = StepCatalog(listOf(FakeChoice, FakeCard, FakeMulti), emptyList(), emptyList())
     private val learning = RecordingEvents()
 
     private fun TestScope.session(
@@ -105,8 +137,37 @@ class LessonSessionTest {
     @Test fun 没有作答不能检查() = runTest {
         val s = session(q("1"))
         assertFalse(s.state.value.canCheck)
+        assertNull(s.state.value.pendingCheckCount)
         s.check()
         assertEquals(StepPhase.Answering, s.state.value.phase)
+    }
+
+    @Test fun 未选满多选不能检查_选满后可以检查() = runTest {
+        val s = session(multi("m1", selectCount = 2))
+        // 还没选：还差 2 项，没有作答，不能检查。
+        assertEquals(2, s.state.value.pendingCheckCount)
+        assertFalse(s.state.value.canCheck)
+        // 只选 1 项：已上报部分作答，但 pendingCheckCount > 0，仍然不能检查。
+        s.onResponse(listOf("a"))
+        assertEquals(1, s.state.value.pendingCheckCount)
+        assertFalse(s.state.value.canCheck)
+        s.check()
+        assertEquals(StepPhase.Answering, s.state.value.phase)
+        // 选满：pendingCheckCount = 0，可以检查并判分。
+        s.onResponse(listOf("a", "b"))
+        assertEquals(0, s.state.value.pendingCheckCount)
+        assertTrue(s.state.value.canCheck)
+        s.check()
+        assertEquals(StepPhase.Checked, s.state.value.phase)
+        assertTrue((s.state.value.result as? ScoreResult.Graded)?.correct == true)
+    }
+
+    @Test fun 不限选的多选保持原行为_有作答即可检查() = runTest {
+        val s = session(multi("m2", selectCount = 0))
+        assertNull(s.state.value.pendingCheckCount)
+        s.onResponse(listOf("a"))
+        assertNull(s.state.value.pendingCheckCount)
+        assertTrue(s.state.value.canCheck)
     }
 
     @Test fun 答对答错计分连对XP与错题() = runTest {
@@ -218,6 +279,22 @@ class LessonSessionTest {
         advanceUntilIdle()
         assertEquals(listOf("answer", "complete"), learning.events.map { it.kind })
         assertEquals(JsonObject(mapOf("answer" to JsonPrimitive("b"))), learning.events.first().response)
+    }
+
+    @Test fun 展开提示记hint_used事件带序号() = runTest {
+        val s = session(q("1"))
+        s.hintUsed(1)
+        advanceUntilIdle()
+        val event = learning.events.single { it.kind == LessonSession.EVENT_HINT_USED }
+        assertEquals("1", event.itemId)
+        assertEquals(JsonPrimitive("1"), event.extra?.get(LessonSession.EXTRA_INDEX))
+    }
+
+    @Test fun Preview模式不记hint_used事件() = runTest {
+        val s = session(q("1"), mode = StepMode.Preview)
+        s.hintUsed(0)
+        advanceUntilIdle()
+        assertTrue(learning.events.isEmpty())
     }
 
     @Test fun 跟读申诉用待出分票据落库并记事件() = runTest {

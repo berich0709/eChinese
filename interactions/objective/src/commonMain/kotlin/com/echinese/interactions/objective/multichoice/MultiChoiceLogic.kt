@@ -15,14 +15,29 @@ data class MultiChoiceResponse(val answer: List<String> = emptyList())
  * 插件只负责界面；判分由 engine:scoring 的 set 规则做，这里只消费结果里的 detail.expected。
  */
 object MultiChoiceLogic {
-    /** 点一下切换；全部取消时返回 null，引擎据此禁用「检查」。 */
-    fun toggle(current: MultiChoiceResponse?, id: String): MultiChoiceResponse? {
+    /**
+     * 点一下切换；全部取消时返回 null，引擎据此禁用「检查」。
+     * [limit] 是精确选择数量（后端 selectCount）：选满后不能再加新的选项，但已选的仍可取消。
+     */
+    fun toggle(current: MultiChoiceResponse?, id: String, limit: Int? = null): MultiChoiceResponse? {
         val answer = current?.answer.orEmpty()
-        val next = if (id in answer) answer - id else answer + id
+        val next = when {
+            id in answer -> answer - id
+            limit != null && answer.size >= limit -> answer
+            else -> answer + id
+        }
         return next.takeIf { it.isNotEmpty() }?.let(::MultiChoiceResponse)
     }
 
     fun isSelected(current: MultiChoiceResponse?, id: String): Boolean = id in current?.answer.orEmpty()
+
+    /** 是否已选满 [limit]（没有限选时永远是 false）。 */
+    fun isFull(current: MultiChoiceResponse?, limit: Int?): Boolean =
+        limit != null && current?.answer.orEmpty().size >= limit
+
+    /** 还差几项才选满 [limit]；没有限选返回 null，选满为 0。 */
+    fun remaining(current: MultiChoiceResponse?, limit: Int?): Int? =
+        limit?.let { (it - current?.answer.orEmpty().size).coerceAtLeast(0) }
 
     /** 标准答案来自 set 规则的 detail.expected；缺失或坏数据返回空集合，不标红。 */
     fun expectedIds(result: ScoreResult?): Set<String> {
@@ -42,10 +57,18 @@ object MultiChoiceLogic {
         phase: StepPhase,
         mode: StepMode,
         result: ScoreResult?,
+        limit: Int? = null,
     ): OptionVisual {
         val selected = isSelected(response, id)
         val showResult = phase != StepPhase.Answering && mode != StepMode.Exam
-        if (!showResult) return if (selected) OptionVisual.Selected else OptionVisual.Normal
+        if (!showResult) {
+            return when {
+                selected -> OptionVisual.Selected
+                // 作答中选满上限：其余选项不可再选（灰掉 / 不可点）。
+                phase == StepPhase.Answering && isFull(response, limit) -> OptionVisual.Disabled
+                else -> OptionVisual.Normal
+            }
+        }
         val expected = expectedIds(result)
         if (expected.isEmpty()) return if (selected) OptionVisual.Selected else OptionVisual.Disabled
         return when {

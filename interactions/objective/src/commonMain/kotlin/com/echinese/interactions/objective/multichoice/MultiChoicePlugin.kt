@@ -29,6 +29,7 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.engine.step.api.OptionVisual
 import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
@@ -49,7 +50,8 @@ private val BadgeSize = 18.dp
 private val BadgeCheckSize = 14.dp
 
 /**
- * 多选插件（原型 .opts.multi）：右上角勾选角标，至少选一项才上报作答。
+ * 多选插件（原型 .opts.multi）：右上角勾选角标；每次切换都上报当前作答（可取消到空）。
+ * 有 selectCount 时按它限选，并用 [pendingCheckCount] 告诉引擎检查前还差几项。
  *
  * 插件只负责选项区（勾选、选中态、检查后的对错标记）；判分、计时、反馈、按钮都由引擎负责。
  * 作答按判分约定编码为 {"answer": [...]}，由 engine:scoring 的 set 规则判分。
@@ -62,6 +64,10 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
 
     override fun encodeResponse(response: MultiChoiceResponse): JsonObject =
         JsonObject(mapOf("answer" to JsonArray(response.answer.map { JsonPrimitive(it) })))
+
+    /** 检查前还差几项（selectCount − 已选数）；没有 selectCount 时返回 null（不限选，按普通检查处理）。 */
+    override fun pendingCheckCount(payload: MultiChoicePayload, response: MultiChoiceResponse?): Int? =
+        MultiChoiceLogic.remaining(response, payload.selectCount)
 
     override fun decodeResponse(json: JsonObject): MultiChoiceResponse {
         val raw = json["answer"] as? JsonArray ?: return MultiChoiceResponse()
@@ -86,22 +92,32 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
     override fun Content(payload: MultiChoicePayload, state: StepUiState<MultiChoiceResponse>, host: StepHost) {
         val columns = payload.columns
         val gap = if (columns == 3) 10.dp else 12.dp
+        val limit = payload.selectCount
+        val answering = state.phase == StepPhase.Answering
+        val showResult = !answering && host.mode != StepMode.Exam
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
             payload.options.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     row.forEach { option ->
                         val id = payload.idOf(option)
-                        val visual = MultiChoiceLogic.visualOf(id, state.response, state.phase, host.mode, state.result)
+                        val visual = MultiChoiceLogic.visualOf(id, state.response, state.phase, host.mode, state.result, limit)
                         OptionCard(
                             visual = visual,
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 if (state.phase == StepPhase.Answering) {
-                                    host.onResponse(MultiChoiceLogic.toggle(state.response, id))
+                                    // 未选满也上报部分作答；引擎用 pendingCheckCount 禁用「检查」并提示还差几项。
+                                    host.onResponse(MultiChoiceLogic.toggle(state.response, id, limit))
                                 }
                             },
                         ) {
-                            OptionContent(option, visual, columns, host)
+                            OptionContent(
+                                option = option,
+                                visual = visual,
+                                columns = columns,
+                                host = host,
+                                showFeedback = showResult && MultiChoiceLogic.isSelected(state.response, id),
+                            )
                         }
                     }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -112,19 +128,35 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
 
     /** 选项内容交给选项渲染器；右上角角标由多选插件自己画，不改变选项尺寸。 */
     @Composable
-    private fun OptionContent(option: JsonObject, visual: OptionVisual, columns: Int, host: StepHost) {
+    private fun OptionContent(
+        option: JsonObject,
+        visual: OptionVisual,
+        columns: Int,
+        host: StepHost,
+        showFeedback: Boolean,
+    ) {
+        val t = LocalTokens.current
         val vertical = if (columns == 3) 14.dp else 18.dp
         val horizontal = if (columns == 3) 4.dp else 8.dp
-        Box(Modifier.fillMaxWidth()) {
-            Box(
-                Modifier.fillMaxWidth().padding(vertical = vertical, horizontal = horizontal),
-                contentAlignment = Alignment.Center,
-            ) {
-                OptionBody(option, visual, host)
+        Column(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth()) {
+                Box(
+                    Modifier.fillMaxWidth().padding(vertical = vertical, horizontal = horizontal),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    OptionBody(option, visual, host)
+                }
+                CheckBadge(
+                    visual = visual,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp),
+                )
             }
-            CheckBadge(
-                visual = visual,
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp),
+            // 检查后，被选中的选项下方显示它的 feedback（CC-6）。
+            OptionFeedback(
+                option = option,
+                show = showFeedback,
+                explainLang = host.explainLang,
+                modifier = Modifier.padding(start = horizontal, end = horizontal, bottom = t.spacing.sm),
             )
         }
     }

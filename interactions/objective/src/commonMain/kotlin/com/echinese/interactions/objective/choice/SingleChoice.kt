@@ -93,10 +93,19 @@ object SingleChoice : StepPlugin<ChoicePayload, String> {
                 payload.options.forEachIndexed { i, o ->
                     val id = payload.idOf(o)
                     OptionCard(visualOf(id), onClick = { select(id) }) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Letter(i, visualOf(id) == OptionVisual.Selected)
-                            Spacer(Modifier.width(14.dp))
-                            OptionBody(o, visualOf(id), host)
+                        Column(Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Letter(i, visualOf(id) == OptionVisual.Selected)
+                                Spacer(Modifier.width(14.dp))
+                                OptionBody(o, visualOf(id), host)
+                            }
+                            // 检查后，被选中的选项下方显示它的 feedback（CC-6）。
+                            OptionFeedback(
+                                option = o,
+                                show = showResult && id == state.response,
+                                explainLang = host.explainLang,
+                                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                            )
                         }
                     }
                 }
@@ -108,8 +117,16 @@ object SingleChoice : StepPlugin<ChoicePayload, String> {
                         row.forEach { o ->
                             val id = payload.idOf(o)
                             OptionCard(visualOf(id), Modifier.weight(1f), onClick = { select(id) }) {
-                                Box(Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                                    OptionBody(o, visualOf(id), host)
+                                Column(Modifier.fillMaxWidth()) {
+                                    Box(Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                                        OptionBody(o, visualOf(id), host)
+                                    }
+                                    OptionFeedback(
+                                        option = o,
+                                        show = showResult && id == state.response,
+                                        explainLang = host.explainLang,
+                                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 12.dp),
+                                    )
                                 }
                             }
                         }

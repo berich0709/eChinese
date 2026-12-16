@@ -289,6 +289,13 @@ private fun StepBody(
             is Resolution.Unsupported -> FallbackStepCard(FallbackPolicy.forResolution(r, session.mode), onSkip = session::next)
             null -> Unit
         }
+        // 题目提示（CC-6）：学习 / 复习模式按需展开下一条；考试模式不显示。
+        LessonHints(
+            hints = step.hints,
+            explainLang = host.explainLang,
+            mode = session.mode,
+            onHintUsed = session::hintUsed,
+        )
         val skip = step.skippable
         if (skip != null && state.phase == StepPhase.Answering) {
             GhostButton(s[skipLabelKey(skip)].uppercase(), onClick = { if (active) session.skipCategory(skip) },
@@ -372,7 +379,11 @@ private fun BottomBar(state: LessonState, session: LessonSession) {
         when {
             checked -> PrimaryButton(s[if (tone == ButtonTone.Bad) "ds.got_it" else "ds.continue"], onClick = session::next, tone = tone)
             autoSubmitting -> Spacer(Modifier.height(t.buttonHeight + t.buttonDepth))
-            else -> PrimaryButton(s["ds.check"], onClick = session::check, enabled = state.canCheck)
+            else -> PrimaryButton(
+                checkButtonLabel(s, state.pendingCheckCount),
+                onClick = session::check,
+                enabled = state.canCheck,
+            )
         }
     }
 }

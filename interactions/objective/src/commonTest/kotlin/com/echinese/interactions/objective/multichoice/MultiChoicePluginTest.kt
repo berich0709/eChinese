@@ -73,6 +73,51 @@ class MultiChoicePluginTest {
     }
 
     @Test
+    fun 解码selectCount_缺省或非法为null() {
+        fun payloadWith(count: kotlinx.serialization.json.JsonElement?) = buildJsonObject {
+            put(
+                "options",
+                buildJsonArray {
+                    add(option("a", "河"))
+                    add(option("b", "海"))
+                    add(option("c", "汤"))
+                },
+            )
+            if (count != null) put("selectCount", count)
+        }
+        assertEquals(2, MultiChoicePlugin.decode(payloadWith(JsonPrimitive(2))).selectCount)
+        assertEquals(1, MultiChoicePlugin.decode(payloadWith(JsonPrimitive(1))).selectCount)
+        assertEquals(3, MultiChoicePlugin.decode(payloadWith(JsonPrimitive(3))).selectCount)
+        assertNull(MultiChoicePlugin.decode(payloadWith(null)).selectCount)
+        assertNull(MultiChoicePlugin.decode(payloadWith(JsonPrimitive(0))).selectCount)
+        assertNull(MultiChoicePlugin.decode(payloadWith(JsonPrimitive(4))).selectCount)
+        assertNull(MultiChoicePlugin.decode(payloadWith(JsonPrimitive("two"))).selectCount)
+    }
+
+    @Test
+    fun pendingCheckCount报还差的项数_没有限选为null() {
+        val limited = MultiChoicePlugin.decode(
+            buildJsonObject {
+                put("selectCount", 2)
+                put(
+                    "options",
+                    buildJsonArray {
+                        add(option("a", "河"))
+                        add(option("b", "海"))
+                        add(option("c", "汤"))
+                    },
+                )
+            },
+        )
+        // 未选、部分选择、选满：引擎据此显示「还要选 N 项」并禁用「检查」。
+        assertEquals(2, MultiChoicePlugin.pendingCheckCount(limited, null))
+        assertEquals(1, MultiChoicePlugin.pendingCheckCount(limited, MultiChoiceResponse(listOf("a"))))
+        assertEquals(0, MultiChoicePlugin.pendingCheckCount(limited, MultiChoiceResponse(listOf("a", "b"))))
+        // 没有 selectCount 时保持现状：待检查项数为 null，引擎只按「有无作答」判断。
+        assertNull(MultiChoicePlugin.pendingCheckCount(sample, MultiChoiceResponse(listOf("he2"))))
+    }
+
+    @Test
     fun 解码非法payload抛PayloadException() {
         assertFailsWith<PayloadException> { MultiChoicePlugin.decode(JsonObject(emptyMap())) }
         assertFailsWith<PayloadException> {
@@ -140,6 +185,85 @@ class MultiChoicePluginTest {
         assertEquals(listOf("hai"), removed?.answer)
 
         assertNull(MultiChoiceLogic.toggle(removed, "hai"))
+    }
+
+    @Test
+    fun 选满selectCount后不可再加_已选可取消() {
+        val first = MultiChoiceLogic.toggle(null, "a", limit = 2)
+        assertEquals(listOf("a"), first?.answer)
+        val second = MultiChoiceLogic.toggle(first, "b", limit = 2)
+        assertEquals(listOf("a", "b"), second?.answer)
+        // 选满后点第三个选项：作答不变，不能再选。
+        val blocked = MultiChoiceLogic.toggle(second, "c", limit = 2)
+        assertEquals(listOf("a", "b"), blocked?.answer)
+        // 已选的仍可取消；取消后又能选新的一项。
+        val removed = MultiChoiceLogic.toggle(blocked, "a", limit = 2)
+        assertEquals(listOf("b"), removed?.answer)
+        val again = MultiChoiceLogic.toggle(removed, "c", limit = 2)
+        assertEquals(listOf("b", "c"), again?.answer)
+        // 没有 selectCount 时不限选。
+        assertEquals(listOf("a", "b", "c"), MultiChoiceLogic.toggle(second, "c")?.answer)
+    }
+
+    @Test
+    fun 限选的状态与剩余项数() {
+        val one = MultiChoiceResponse(listOf("a"))
+        val two = MultiChoiceResponse(listOf("a", "b"))
+        assertFalse(MultiChoiceLogic.isFull(one, 2))
+        assertTrue(MultiChoiceLogic.isFull(two, 2))
+        assertFalse(MultiChoiceLogic.isFull(two, null))
+        assertEquals(1, MultiChoiceLogic.remaining(one, 2))
+        assertEquals(0, MultiChoiceLogic.remaining(two, 2))
+        assertNull(MultiChoiceLogic.remaining(two, null))
+        assertNull(MultiChoiceLogic.remaining(null, null))
+    }
+
+    @Test
+    fun 作答中选满后其余选项禁用_已选仍高亮() {
+        val full = MultiChoiceResponse(listOf("a", "b"))
+        assertEquals(
+            OptionVisual.Disabled,
+            MultiChoiceLogic.visualOf("c", full, StepPhase.Answering, StepMode.Learn, null, limit = 2),
+        )
+        assertEquals(
+            OptionVisual.Selected,
+            MultiChoiceLogic.visualOf("a", full, StepPhase.Answering, StepMode.Learn, null, limit = 2),
+        )
+        // 没选满 / 没有限选时其余选项照常可选。
+        assertEquals(
+            OptionVisual.Normal,
+            MultiChoiceLogic.visualOf("c", MultiChoiceResponse(listOf("a")), StepPhase.Answering, StepMode.Learn, null, limit = 2),
+        )
+        assertEquals(
+            OptionVisual.Normal,
+            MultiChoiceLogic.visualOf("c", full, StepPhase.Answering, StepMode.Learn, null),
+        )
+    }
+
+    @Test
+    fun 选项feedback按讲解语言取_坏数据返回null() {
+        val option = buildJsonObject {
+            put("id", "a")
+            put(
+                "feedback",
+                buildJsonObject {
+                    put("id", "Perhatikan nada kedua.")
+                    put("en", "Watch the second tone.")
+                },
+            )
+        }
+        assertEquals("Perhatikan nada kedua.", optionFeedbackText(option, "id"))
+        assertEquals("Watch the second tone.", optionFeedbackText(option, "en"))
+        // 没有该语言译文时按 LocalizedText 回退链取。
+        assertEquals("Perhatikan nada kedua.", optionFeedbackText(option, "zh"))
+        assertNull(optionFeedbackText(buildJsonObject { put("id", "a") }, "id"))
+        assertNull(optionFeedbackText(buildJsonObject { put("feedback", JsonPrimitive("oops")) }, "id"))
+        assertNull(
+            optionFeedbackText(
+                buildJsonObject { put("feedback", buildJsonObject { put("id", "   ") }) },
+                "id",
+            ),
+        )
     }
 
     @Test

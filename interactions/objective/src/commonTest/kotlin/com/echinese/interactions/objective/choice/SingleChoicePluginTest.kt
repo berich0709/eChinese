@@ -99,4 +99,29 @@ class SingleChoicePluginTest {
         assertNull(SingleChoice.answerText(sample, JsonPrimitive(7)))
         assertNull(SingleChoice.answerText(sample, JsonPrimitive("unknown")))
     }
+
+    @Test
+    fun 选项feedback按讲解语言取_坏数据返回null() {
+        val option = buildJsonObject {
+            put("id", "a")
+            put(
+                "feedback",
+                buildJsonObject {
+                    put("id", "「老师好」adalah sapaan sopan.")
+                    put("en", "「老师好」 is a polite greeting.")
+                },
+            )
+        }
+        assertEquals("「老师好」adalah sapaan sopan.", optionFeedbackText(option, "id"))
+        assertEquals("「老师好」 is a polite greeting.", optionFeedbackText(option, "en"))
+        assertEquals("「老师好」adalah sapaan sopan.", optionFeedbackText(option, "zh"))
+        assertNull(optionFeedbackText(buildJsonObject { put("id", "a") }, "id"))
+        assertNull(optionFeedbackText(buildJsonObject { put("feedback", JsonPrimitive("oops")) }, "id"))
+        assertNull(
+            optionFeedbackText(
+                buildJsonObject { put("feedback", buildJsonObject { put("id", "  ") }) },
+                "id",
+            ),
+        )
+    }
 }

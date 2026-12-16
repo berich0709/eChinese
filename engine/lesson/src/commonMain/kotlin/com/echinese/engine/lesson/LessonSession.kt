@@ -16,6 +16,7 @@ import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepCatalog
 import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
+import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepResolver
 import com.echinese.engine.step.api.encodeResponse
 import kotlinx.coroutines.CoroutineStart
@@ -71,7 +72,14 @@ data class LessonState(
     }
     /** 作答类步骤要先有答案才能检查；展示类和不支持的步骤直接继续。 */
     val answerable: Boolean get() = (resolution as? Resolution.Playable)?.plugin?.answerable == true
-    val canCheck: Boolean get() = answerable && phase == StepPhase.Answering && response != null
+    /** 检查前还差的作答项数（插件自己的规则，例如多选还差几项）；null / 0 表示可以检查。 */
+    val pendingCheckCount: Int?
+        get() = (resolution as? Resolution.Playable)?.let { playable ->
+            pendingCheckCountOf(playable.plugin, playable.payload, response)
+        }
+    val canCheck: Boolean
+        get() = answerable && phase == StepPhase.Answering && response != null &&
+            pendingCheckCount.let { it == null || it <= 0 }
     val accuracy: Float get() = if (answered == 0) 1f else correct.toFloat() / answered
     /** 星级：正确率 ≥90% 三星、≥70% 两星，其余一星（规则以后由后台配置）。 */
     val stars: Int get() = when { accuracy >= 0.9f -> 3; accuracy >= 0.7f -> 2; else -> 1 }
@@ -225,6 +233,9 @@ class LessonSession(
         scope.launch { repo.appeal(assessmentId, listOf(index)) }
     }
 
+    /** 展开第 [index] 条提示（0 起）：记一条 hint_used 学习事件（Preview 模式忽略）。 */
+    fun hintUsed(index: Int) = event(EVENT_HINT_USED, mapOf(EXTRA_INDEX to index.toString()))
+
     /** 继续：进入下一个没被跳过的步骤；没有了就结束。 */
     fun next() {
         val s = _state.value
@@ -312,9 +323,11 @@ class LessonSession(
     companion object {
         /** 跟读「我读对了」申诉事件（插件通过 StepHost.event 上报）。 */
         const val EVENT_APPEAL = "appeal"
+        /** 展开提示事件（课时页面点「提示」时上报，序号见 [EXTRA_INDEX]）。 */
+        const val EVENT_HINT_USED = "hint_used"
         /** appeal 事件 extra：评测 id（判分结果 detail 里带的 assessmentId；缺失时用待出分票据）。 */
         const val EXTRA_ASSESSMENT_ID = "assessmentId"
-        /** appeal 事件 extra：申诉的字序号（0 起）。 */
+        /** appeal / hint_used 事件 extra：序号（0 起：申诉的字序号 / 展开的提示序号）。 */
         const val EXTRA_INDEX = "index"
     }
 }
@@ -326,6 +339,11 @@ class LessonSession(
 fun reportEmptyLesson(lessonId: String) {
     ParseIssues.report("Lesson[$lessonId].steps: empty")
 }
+
+/** 以类型擦除的方式询问插件的待完成项数（引擎持有 StepPlugin<*, *>）。 */
+@Suppress("UNCHECKED_CAST")
+private fun pendingCheckCountOf(plugin: StepPlugin<*, *>, payload: Any, response: Any?): Int? =
+    (plugin as StepPlugin<Any, Any>).pendingCheckCount(payload, response)
 
 /**
  * 只保留步骤里出现过的环节：按 [SectionKind.ALL] 排序、去重，不认识的环节按出现顺序排在最后。
