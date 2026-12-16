@@ -6,6 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"
+# 基线分支：默认 main；在集成工作区（如 echinese-v2-cc，分支 cc）里派卡时设 DS_BASE=cc
 ID="$1"; shift || true
 BRIDGE="${DSH_BRIDGE:-$HOME/Documents/deepseek-harness/default-workspace/dsh-bridge/claude-plugin/mcp/dsh-bridge-server.py}"
 WT="$(dirname "$ROOT")/echinese-v2-wt/$ID"
@@ -13,7 +14,7 @@ LOG="$ROOT/.ds/runs/$ID/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$LOG"
 
 if [ ! -d "$WT" ]; then
-  git worktree add -q -b "ds/$ID" "$WT" main
+  git worktree add -q -b "ds/$ID" "$WT" "${DS_BASE:-main}"
   cp local.properties "$WT/" 2>/dev/null || true
 fi
 

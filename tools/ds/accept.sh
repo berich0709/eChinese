@@ -17,12 +17,12 @@ TRAILER="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 $TRAILER"; } )
 # 主分支在验收期间可能前进了（Claude 的契约 / 卡片提交）：先把卡的分支变基到最新 main
-( cd "$WT" && git rebase -q main )
+( cd "$WT" && git rebase -q "${DS_BASE:-main}" )
 git merge -q --ff-only "ds/${ID}"
 # 执行者在沙箱里把 Gradle 用户目录放在工作区内（.gradle/user-home），守护进程会把目录写回来：先停掉再删
 pkill -f "$WT/.gradle" 2>/dev/null || true; sleep 1
 git worktree remove --force "$WT" 2>/dev/null || true
-if [ -d "$WT" ] && git merge-base --is-ancestor "ds/${ID}" main; then rm -rf "$WT"; git worktree prune; fi
+if [ -d "$WT" ] && git merge-base --is-ancestor "ds/${ID}" "${DS_BASE:-main}"; then rm -rf "$WT"; git worktree prune; fi
 python3 - "${ID}" <<'PY'
 import json,sys;p='tools/tasks/status.json';d=json.load(open(p));d[sys.argv[1]]='done';json.dump(d,open(p,'w'),ensure_ascii=False,indent=1)
 PY
