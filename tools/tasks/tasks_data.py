@@ -2569,6 +2569,7 @@ t(id="XLG-CC-0", ms="M22", title="契约：题目提示 hints、课内题组（�
        "Claude 设计（本卡由执行者实现，以下精确文件本卡放开修改）：core/model/src/commonMain/kotlin/com/echinese/core/model/play/Lesson.kt、core/model/src/commonMain/kotlin/com/echinese/core/model/course/Course.kt。",
        "① Step 加 `val hints: List<LocalizedText> = emptyList()`、`val group: StepGroup? = null`；新增 `@Serializable data class StepGroup(val id: String, val shared: List<StemBlock> = emptyList(), val index: Int = 0, val count: Int = 1)`（放 Lesson.kt，与 Step 同包）。Item 加同名 hints 与 group，Item.toStep() 透传。全部默认值，旧数据 / 演示内容不受影响；序列化兼容（ignoreUnknownKeys 已开）。",
        "② 转换：LearnCourseConversion 不再把 hints 丢掉（LearnCourseConversion.kt:169 的注释与丢弃逻辑删除），传进 Item.hints；Group 展开时每道小题带 StepGroup(id=gr_…, shared=共享材料转换后的题干块, index, count)，**同时停止把 shared 复制进每题 stem**（:183）——在 CC-4 题组界面完成前，课时引擎临时把 group.shared 拼在题干前面显示，保证界面行为不变（这一步放在引擎的题干拼装处，CC-4 再替换成固定区域）。",
+       "②b（FX-5 评审 C2）题目材料（materials / shared / stem.content）里不认识的组件也走 FX-5 的跳过汇总与上报（原因 unknown-type 等），不再静默丢弃。",
        "③ 测试：hints 与 group 的序列化往返；后端样例转换后 hints 非空、同组小题 group.id 相同且 shared 只有一份；演示内容回归不变。"],
   reqs=["①–③"],
   extra_allow=["core/model/src/commonMain/kotlin/com/echinese/core/model/play/Lesson.kt", "core/model/src/commonMain/kotlin/com/echinese/core/model/course/Course.kt", "core/model/src/commonTest/**",
