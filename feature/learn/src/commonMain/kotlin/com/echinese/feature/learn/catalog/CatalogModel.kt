@@ -45,7 +45,7 @@ internal data class CatalogUnitUi(
     val lessons: List<CatalogLessonUi>,
 )
 
-/** 一课：序号、课名、场景、5 个环节点、「掌握 x / y」与状态。 */
+/** 一课：序号、课名、场景、本课环节点、「掌握 x / y」与状态。 */
 internal data class CatalogLessonUi(
     val lessonId: String,
     val order: Int,
@@ -57,7 +57,7 @@ internal data class CatalogLessonUi(
     val status: CatalogLessonStatus,
 )
 
-/** 5 个环节点的三种状态（原型 .secs 的 d / c / 空）。 */
+/** 环节点的三种状态（原型 .secs 的 d / c / 空）。 */
 internal enum class CatalogSegmentState { Done, Current, Todo }
 
 /** 课状态；[None] 表示没开始，目录里不显示状态文字。 */
@@ -140,7 +140,7 @@ internal fun catalogLessonUi(
         order = lesson.order,
         title = lesson.title,
         scene = lesson.scene,
-        segments = catalogSegments(progress),
+        segments = catalogSegments(progress, lesson.sections.map { it.kind }),
         mastered = masteredCount(pointIds, states),
         pointCount = pointIds.size,
         status = catalogLessonStatus(progress),
@@ -152,16 +152,21 @@ internal fun masteredCount(pointIds: List<String>, states: Map<String, Knowledge
     pointIds.distinct().count { states[it]?.mastered == true }
 
 /**
- * 5 个环节点：已完成的显示为 Done，第一个没完成的为 Current，其余 Todo。
- * 没有进度（没开始）或进度里没有认识的环节时 5 个点全灰。
+ * 本课实际环节的进度点：已完成的显示为 Done，第一个没完成的为 Current，其余 Todo。
+ * [kinds] 为空时退回固定的 5 个环节（本地演示课 / 旧内容）。
+ * 没有进度（没开始）或进度里没有认识的环节时全部为灰；课已完成时全部点亮
+ * （远端合并只写了完成状态与完成时间，没有补 sectionsDone）。
  */
-internal fun catalogSegments(progress: LessonProgress?): List<CatalogSegmentState> {
-    val done = progress?.sectionsDone.orEmpty()
-        .filter { kind -> SectionKind.ALL.any { it == kind } }
-        .toSet()
-    if (done.isEmpty()) return SectionKind.ALL.map { CatalogSegmentState.Todo }
-    val current = SectionKind.ALL.indexOfFirst { it !in done }
-    return SectionKind.ALL.mapIndexed { index, kind ->
+internal fun catalogSegments(
+    progress: LessonProgress?,
+    kinds: List<String> = SectionKind.ALL,
+): List<CatalogSegmentState> {
+    val sections = kinds.filter { it.isNotBlank() }.ifEmpty { SectionKind.ALL }
+    if (progress?.state == LessonStatus.DONE) return sections.map { CatalogSegmentState.Done }
+    val done = progress?.sectionsDone.orEmpty().filter { it in sections }.toSet()
+    if (done.isEmpty()) return sections.map { CatalogSegmentState.Todo }
+    val current = sections.indexOfFirst { it !in done }
+    return sections.mapIndexed { index, kind ->
         when {
             kind in done -> CatalogSegmentState.Done
             index == current -> CatalogSegmentState.Current

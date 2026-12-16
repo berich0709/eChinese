@@ -70,7 +70,7 @@ internal class LessonCompletionLoader(
         val outline = loadOrNull { repos.courses.outline(courseId) }
             ?: return LessonCompletionData(scoreFrom = scoreFrom, quizRate = quizRate)
         val lesson = findLesson(outline, target.lessonId)
-        awaitSections(target)
+        awaitSections(target, lesson)
         val scoreTo = loadOrNull { repos.study.scoreEstimate().first() }?.total?.roundToInt()
         val learned = lesson?.let { loadLearnedPoints(it.newPointIds) }.orEmpty()
         return LessonCompletionData(
@@ -127,8 +127,8 @@ internal class LessonCompletionLoader(
      * 等环节完成写进本机进度。作答桥接在 complete 事件里异步写，直接读预计分数可能读早；
      * 最多等 [COMPLETION_WAIT_MS]，超时按没等到处理。
      */
-    private suspend fun awaitSections(target: PlayIds.Target.Lesson) {
-        val expected = target.section?.let(::listOf) ?: SectionKind.ALL
+    private suspend fun awaitSections(target: PlayIds.Target.Lesson, lesson: LessonOutline?) {
+        val expected = completionSections(target.section, lesson)
         try {
             withTimeoutOrNull(COMPLETION_WAIT_MS) {
                 repos.study.lessonProgress(courseId).first { progress ->
@@ -156,6 +156,16 @@ internal class LessonCompletionLoader(
         /** 等异步环节完成的时长；超时只影响分数 / 考点是否立刻反映本次作答。 */
         const val COMPLETION_WAIT_MS = 1_500L
     }
+}
+
+/**
+ * 完成页等待的环节集合：单环节播放只等那一个；整课播放按本课大纲里的全部环节
+ * （后端课的 kind 是 se_…）；大纲没写环节时回退固定的 5 个环节（本地演示课 / 旧内容）。
+ */
+internal fun completionSections(section: String?, lesson: LessonOutline?): List<String> {
+    if (section != null) return listOf(section)
+    val kinds = lesson?.sections.orEmpty().map { it.kind }.filter { it.isNotBlank() }.distinct()
+    return kinds.ifEmpty { SectionKind.ALL }
 }
 
 /** 课程大纲里按单元 order + 课 order 排好，取当前课的下一节；找不到当前课或已是最后一课时为 null。 */

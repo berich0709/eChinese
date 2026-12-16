@@ -3,7 +3,12 @@ package com.echinese.feature.learn.lesson
 import androidx.compose.runtime.Composable
 import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.play.Step
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.course.SectionOutline
+import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.LessonStatus
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.step.api.Resolution
 import com.echinese.engine.step.api.StepCatalog
@@ -12,6 +17,7 @@ import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import kotlinx.serialization.json.JsonObject
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -92,5 +98,52 @@ class LessonCompletionTest {
         val lesson = lesson(step("w1", section = SectionKind.WORDS))
 
         assertNull(quizCorrectRate(finished(lesson), lesson, catalog))
+    }
+
+    @Test
+    fun 整课等待的环节按本课大纲_单环节只等该环节() {
+        listOf(2, 3, 5).forEach { count ->
+            val kinds = (1..count).map { "se_h1l1s${it}000000" }
+            val outlineLesson = LessonOutline(
+                id = "L",
+                order = 1,
+                sections = kinds.map { SectionOutline(kind = it) },
+            )
+            assertEquals(kinds, completionSections(null, outlineLesson))
+            assertEquals(listOf(kinds.first()), completionSections(kinds.first(), outlineLesson))
+        }
+        // 大纲没写环节（本地演示课 / 旧内容）时回退固定的 5 个环节。
+        assertEquals(SectionKind.ALL, completionSections(null, LessonOutline(id = "L", order = 1)))
+        assertEquals(SectionKind.ALL, completionSections(null, null))
+    }
+
+    @Test
+    fun 整课后端课_完成页等本课实际环节而不是固定五个() = runTest {
+        listOf(2, 3, 5).forEach { count ->
+            val kinds = (1..count).map { "se_h1l1s${it}000000" }
+            val lessonId = "L-se-$count"
+            val outline = lessonOutline(
+                lessonId = lessonId,
+                sections = kinds.map { SectionOutline(kind = it) },
+            )
+            val study = FakeLessonStudy(
+                progress = listOf(
+                    LessonProgress(lessonId = lessonId, sectionsDone = kinds, state = LessonStatus.DONE),
+                ),
+            )
+            val playing = lesson(step("q1"))
+            val loader = LessonCompletionLoader(
+                repos = lessonRepositories(playing, outline, study),
+                courseId = "hsk2",
+                playId = PlayIds.lesson(lessonId),
+                fullLesson = playing,
+                catalog = null,
+                scoreFrom = null,
+            )
+
+            loader.load(finished(playing))
+
+            assertEquals(0L, testScheduler.currentTime, "$count 环节的后端课不应等到超时")
+        }
     }
 }

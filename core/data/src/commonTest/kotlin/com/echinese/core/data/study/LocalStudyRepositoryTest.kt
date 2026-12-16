@@ -6,6 +6,7 @@ import com.echinese.core.model.study.LessonStatus
 import com.echinese.core.model.study.MemoryState
 import com.echinese.core.model.EJson
 import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.course.SectionOutline
 import com.echinese.core.model.study.TodayKind
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,24 @@ class LocalStudyRepositoryTest {
 
     private fun repository(store: StudyStore = MemoryStudyStore(), clock: FakeClock = FakeClock(t)): LocalStudyRepository =
         LocalStudyRepository(store, FakeCourses(mapOf(courseId to outline)), testSyllabus(), clock, TimeZone.UTC, io = Dispatchers.Unconfined)
+
+    private fun repositoryWithSections(
+        lessonId: String,
+        sections: List<SectionOutline>,
+        clock: FakeClock = FakeClock(t),
+    ): LocalStudyRepository {
+        val course = testOutline(courseId, listOf(lessonId), sections = sections)
+        return LocalStudyRepository(
+            MemoryStudyStore(),
+            FakeCourses(mapOf(courseId to course)),
+            testSyllabus(),
+            clock,
+            TimeZone.UTC,
+            io = Dispatchers.Unconfined,
+        )
+    }
+
+    private fun backendSections(vararg kinds: String): List<SectionOutline> = kinds.map { SectionOutline(kind = it) }
 
     @Test
     fun goal初次为空_写入后持久化() = runTest {
@@ -157,6 +176,76 @@ class LocalStudyRepositoryTest {
         assertEquals(3, repository().completeSection("L-3-04", SectionKind.QUIZ, 0.9).stars)
         assertEquals(2, repository().completeSection("L-3-04", SectionKind.QUIZ, 0.7).stars)
         assertEquals(1, repository().completeSection("L-3-04", SectionKind.QUIZ, 0.69).stars)
+    }
+
+    @Test
+    fun 两环节的后端课_完成最后一个环节立即done() = runTest {
+        val clock = FakeClock(t)
+        val kinds = listOf("se_h1l1s1000000", "se_h1l1s2000000")
+        val repo = repositoryWithSections("L-se-2", backendSections(*kinds.toTypedArray()), clock)
+
+        val first = repo.completeSection("L-se-2", kinds[0], null)
+        assertEquals(LessonStatus.IN_PROGRESS, first.state)
+        assertNull(first.completedAt)
+
+        val done = repo.completeSection("L-se-2", kinds[1], null)
+        assertEquals(LessonStatus.DONE, done.state)
+        assertEquals(t, done.completedAt)
+        assertEquals(kinds, done.sectionsDone)
+    }
+
+    @Test
+    fun 三环节的后端课_完成最后一个环节立即done() = runTest {
+        val clock = FakeClock(t)
+        val kinds = listOf("se_h1l1s1000000", "se_h1l1s2000000", "se_h1l1s3000000")
+        val repo = repositoryWithSections("L-se-3", backendSections(*kinds.toTypedArray()), clock)
+
+        kinds.dropLast(1).forEach { kind ->
+            assertEquals(LessonStatus.IN_PROGRESS, repo.completeSection("L-se-3", kind, null).state)
+        }
+
+        val done = repo.completeSection("L-se-3", kinds.last(), null)
+        assertEquals(LessonStatus.DONE, done.state)
+        assertEquals(t, done.completedAt)
+        assertEquals(kinds, done.sectionsDone)
+    }
+
+    @Test
+    fun 五环节的后端课_完成最后一个环节立即done() = runTest {
+        val clock = FakeClock(t)
+        val kinds = (1..5).map { "se_h1l1s${it}000000" }
+        val repo = repositoryWithSections("L-se-5", backendSections(*kinds.toTypedArray()), clock)
+
+        kinds.dropLast(1).forEach { kind ->
+            assertEquals(LessonStatus.IN_PROGRESS, repo.completeSection("L-se-5", kind, null).state)
+        }
+
+        val done = repo.completeSection("L-se-5", kinds.last(), null)
+        assertEquals(LessonStatus.DONE, done.state)
+        assertEquals(t, done.completedAt)
+        assertEquals(kinds, done.sectionsDone)
+    }
+
+    @Test
+    fun 大纲取不到时完成判断回退固定五环节() = runTest {
+        val repo = LocalStudyRepository(
+            MemoryStudyStore(),
+            FakeCourses(),
+            testSyllabus(),
+            FakeClock(t),
+            TimeZone.UTC,
+            io = Dispatchers.Unconfined,
+        )
+
+        assertEquals(
+            LessonStatus.IN_PROGRESS,
+            repo.completeSection("L-3-04", SectionKind.DIALOGUE, null).state,
+        )
+        val last = SectionKind.ALL.filter { it != SectionKind.DIALOGUE }
+            .map { repo.completeSection("L-3-04", it, null) }
+            .last()
+        assertEquals(LessonStatus.DONE, last.state)
+        assertEquals(t, last.completedAt)
     }
 
     @Test

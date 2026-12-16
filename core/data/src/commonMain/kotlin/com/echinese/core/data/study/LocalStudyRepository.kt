@@ -168,7 +168,8 @@ class LocalStudyRepository(
                 val newSection = sectionKind.isNotEmpty() && sectionKind !in sectionsDone
                 if (newSection) sectionsDone += sectionKind
 
-                val allDone = SectionKind.ALL.all { it in sectionsDone }
+                // 本课的环节按大纲算：后端课的环节 kind 是 se_…，不是固定五种。
+                val allDone = current.state == LessonStatus.DONE || requiredSections(lessonId).all { it in sectionsDone }
                 // P0-7：DONE 单调——远端合并只补了完成时间（不补 sectionsDone），再完成任一环节不能回退。
                 val state = when {
                     current.state == LessonStatus.DONE || allDone -> LessonStatus.DONE
@@ -197,6 +198,24 @@ class LocalStudyRepository(
             bumpRevision()
             updated
         }
+
+    /**
+     * 这节课大纲里的环节 kind（按大纲顺序）；本地演示课 / 旧内容的大纲没写环节，
+     * 或大纲取不到、课不在大纲里时回退固定的 5 个环节。
+     */
+    private suspend fun requiredSections(lessonId: String): List<String> {
+        val summaries = tryOrNull { courses.courses() }.orEmpty()
+        for (summary in summaries.distinctBy { it.id }) {
+            val outline = tryOrNull { courses.outline(summary.id) } ?: continue
+            val lesson = outline.units
+                .flatMap { it.lessons }
+                .firstOrNull { it.id == lessonId }
+                ?: continue
+            val kinds = lesson.sections.map { it.kind }.filter { it.isNotBlank() }.distinct()
+            if (kinds.isNotEmpty()) return kinds
+        }
+        return SectionKind.ALL
+    }
 
     override fun lessonProgress(courseId: String): Flow<List<LessonProgress>> =
         revision.map { content.courseProgress(courseId) }.distinctUntilChanged().flowOn(io)

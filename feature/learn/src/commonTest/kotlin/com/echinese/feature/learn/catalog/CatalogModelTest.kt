@@ -5,7 +5,9 @@ import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
 import com.echinese.core.model.study.LessonProgress
 import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.course.SectionKind
+import com.echinese.core.model.course.SectionOutline
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -17,6 +19,37 @@ import kotlin.test.assertTrue
  * 数据用 [catalogRepositories] 的内存假仓库，不联网。
  */
 class CatalogModelTest {
+    private fun backendLesson(kinds: List<String>): LessonOutline = LessonOutline(
+        id = "L-backend",
+        order = 1,
+        sections = kinds.map { SectionOutline(kind = it) },
+    )
+
+    private fun assertBackendLessonSegments(kinds: List<String>) {
+        val lesson = backendLesson(kinds)
+        val done = catalogLessonUi(
+            lesson,
+            LessonProgress(lessonId = lesson.id, sectionsDone = kinds, state = LessonStatus.DONE),
+            emptyMap(),
+        )
+        assertEquals(List(kinds.size) { CatalogSegmentState.Done }, done.segments)
+
+        val none = catalogLessonUi(lesson, null, emptyMap())
+        assertEquals(List(kinds.size) { CatalogSegmentState.Todo }, none.segments)
+
+        val partial = catalogLessonUi(
+            lesson,
+            LessonProgress(lessonId = lesson.id, sectionsDone = kinds.dropLast(1), state = LessonStatus.IN_PROGRESS),
+            emptyMap(),
+        )
+        assertEquals(
+            kinds.mapIndexed { index, _ ->
+                if (index == kinds.lastIndex) CatalogSegmentState.Current else CatalogSegmentState.Done
+            },
+            partial.segments,
+        )
+    }
+
     @Test
     fun 文案三语一致() {
         assertTrue(CatalogStrings.problems().isEmpty(), CatalogStrings.problems().toString())
@@ -69,6 +102,33 @@ class CatalogModelTest {
     fun 不认识的环节不算完成() {
         val progress = LessonProgress(lessonId = "L", sectionsDone = listOf("unknown"), state = LessonStatus.AVAILABLE)
         assertEquals(List(SectionKind.ALL.size) { CatalogSegmentState.Todo }, catalogSegments(progress))
+    }
+
+    @Test
+    fun 两环节的后端课_目录点数按实际环节_完成后全亮() {
+        assertBackendLessonSegments(listOf("se_h1l1s1000000", "se_h1l1s2000000"))
+    }
+
+    @Test
+    fun 三环节的后端课_目录点数按实际环节_完成后全亮() {
+        assertBackendLessonSegments(listOf("se_h1l1s1000000", "se_h1l1s2000000", "se_h1l1s3000000"))
+    }
+
+    @Test
+    fun 五环节的后端课_目录点数按实际环节_完成后全亮() {
+        assertBackendLessonSegments((1..5).map { "se_h1l1s${it}000000" })
+    }
+
+    @Test
+    fun 远端同步只写了完成状态_目录也全部点亮() {
+        val kinds = listOf("se_h1l1s1000000", "se_h1l1s2000000")
+        val lesson = backendLesson(kinds)
+        val synced = LessonProgress(lessonId = lesson.id, sectionsDone = emptyList(), state = LessonStatus.DONE)
+
+        assertEquals(
+            List(kinds.size) { CatalogSegmentState.Done },
+            catalogLessonUi(lesson, synced, emptyMap()).segments,
+        )
     }
 
     @Test
