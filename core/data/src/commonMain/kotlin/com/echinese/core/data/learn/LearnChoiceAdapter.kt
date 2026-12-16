@@ -1,8 +1,6 @@
 package com.echinese.core.data.learn
 
 import com.echinese.core.model.LangCode
-import com.echinese.core.model.Langs
-import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.play.ScoringSpec
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -19,8 +17,8 @@ import kotlinx.serialization.json.put
  * - multiple → multi_choice，scoring set（partialCredit=proportional 时按比例，否则全对）；
  * - binary → true_false，scoring exact，答案是布尔：正确选项是「对」那一项时 true。
  *
- * 选项文字：optionsLanguage=source 是字符串；translatable 是多语言对象，按界面语言取（缺译文时
- * LocalizedText 回退到中文）。选项只有图片时用现有 image 选项渲染。
+ * 选项内容（CC-5）：文字、图片媒体地址、音频媒体地址、imageAlt 一起转进选项 JSON
+ * （见 LearnContentItem.kt）；文字优先按界面语言取，纯图 / 纯音频选项也能呈现。
  * 没有一个可判分的答案 / 选项不足两个时返回 null（跳过这道题，现有降级）。
  */
 internal object LearnChoiceAdapter : LearnComponentAdapter {
@@ -150,29 +148,11 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
         )
     }
 
-    /** 一个选项 → 插件选项 JSON：文字优先，其次图片；两种可呈现内容都没有时跳过这一项。 */
+    /** 一个选项 → 插件选项 JSON：text / image / audio / imageAlt 原样透传；没有可呈现内容时跳过这一项。 */
     private fun optionJson(
         option: JsonObject,
         language: String,
         lang: LangCode,
         mediaUrl: (String) -> String,
-    ): JsonObject? {
-        val id = option.string("id") ?: return null
-        val text = optionText(option, language, lang)
-        if (text != null) {
-            return buildJsonObject {
-                put("id", JsonPrimitive(id))
-                put("render", JsonPrimitive("text"))
-                put("text", JsonPrimitive(text))
-            }
-        }
-        val imageId = option.string("imageId") ?: return null
-        val alt = option.string("imageAlt")?.let { LocalizedText.of(Langs.ZH to it) }
-        return buildJsonObject {
-            put("id", JsonPrimitive(id))
-            put("render", JsonPrimitive("image"))
-            put("image", buildJsonObject { put("url", JsonPrimitive(mediaUrl(imageId))) })
-            if (alt != null) put("alt", localizedJson(alt))
-        }
-    }
+    ): JsonObject? = contentItemJson(option, language, lang, mediaUrl)
 }

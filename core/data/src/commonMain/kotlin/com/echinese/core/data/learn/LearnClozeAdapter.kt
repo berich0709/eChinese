@@ -27,7 +27,7 @@ import kotlinx.serialization.json.put
  * - input 空：空槽声明 input=true，作答存文本，acceptedAnswers + normalization 进判分；
  * - 判分：per_blank，每个空一个可接受答案数组；input 空带上自己的 normalization，与后端 cloze.ts 一致。
  *
- * 空位声明与题干占位符对不上、select 空缺正确候选、候选重复或没有可呈现文字时跳过这道题，
+ * 空位声明与题干占位符对不上、select 空缺正确候选、候选重复或没有可呈现内容时跳过这道题，
  * 并在每节课的转换结果里记下组件 id / type / 原因（FX-5）。换行在逐字排版里没有意义，转成一个空格。
  */
 internal object LearnClozeAdapter : LearnComponentAdapter {
@@ -66,7 +66,7 @@ internal object LearnClozeAdapter : LearnComponentAdapter {
                 ?: return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
             val id = json.string("id") ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
             if (declared.containsKey(id)) return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
-            val blank = pooledBlankOf(json, language, lang)
+            val blank = pooledBlankOf(json, language, lang, context.mediaUrl)
                 ?: return LearnAdaptation.Skipped(
                     when (json.string("mode")) {
                         null, "input", "select" -> LearnSkipReason.MissingField
@@ -92,9 +92,7 @@ internal object LearnClozeAdapter : LearnComponentAdapter {
                     sentence += pooledBlankSentencePart(blanks.size, blank)
                     blankIds += part.id
                     if (!blank.input) {
-                        blank.candidates.forEach { (candidateId, candidateText) ->
-                            candidates += clozeCandidateJson(candidateId, candidateText)
-                        }
+                        candidates += blank.candidates
                     }
                     blanks += blank
                 }
@@ -140,10 +138,15 @@ internal object LearnClozeAdapter : LearnComponentAdapter {
         val input: Boolean,
         val answers: List<String>,
         val normalization: String,
-        val candidates: List<Pair<String, String>> = emptyList(),
+        val candidates: List<JsonObject> = emptyList(),
     )
 
-    private fun pooledBlankOf(json: JsonObject, language: String, lang: LangCode): PooledBlank? =
+    private fun pooledBlankOf(
+        json: JsonObject,
+        language: String,
+        lang: LangCode,
+        mediaUrl: (String) -> String,
+    ): PooledBlank? =
         when (json.string("mode")) {
             "input" -> {
                 val accepted = acceptedOf(json)
@@ -157,12 +160,10 @@ internal object LearnClozeAdapter : LearnComponentAdapter {
             "select" -> {
                 val candidates = (json["candidates"] as? JsonArray).orEmpty().mapNotNull { element ->
                     val item = element as? JsonObject ?: return@mapNotNull null
-                    val id = item.string("id") ?: return@mapNotNull null
-                    val text = contentItemText(item, language, lang) ?: return@mapNotNull null
-                    id to text
+                    contentItemJson(item, language, lang, mediaUrl)
                 }
                 val correct = json.string("correctOptionId") ?: return null
-                if (candidates.size < 2 || candidates.none { it.first == correct }) null
+                if (candidates.size < 2 || candidates.none { it.string("id") == correct }) null
                 else PooledBlank(
                     input = false,
                     answers = listOf(correct),
@@ -198,11 +199,4 @@ internal fun appendClozeChars(text: String, into: MutableList<JsonObject>) {
     text.forEach { char ->
         into += buildJsonObject { put("c", if (char == '\n' || char == '\r') " " else char.toString()) }
     }
-}
-
-/** 候选词 / 词库项的插件 payload 形状（{id, render, text}）。 */
-internal fun clozeCandidateJson(id: String, text: String): JsonObject = buildJsonObject {
-    put("id", id)
-    put("render", "text")
-    put("text", text)
 }

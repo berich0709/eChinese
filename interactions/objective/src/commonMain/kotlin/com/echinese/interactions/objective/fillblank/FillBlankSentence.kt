@@ -243,7 +243,7 @@ private fun SlotChip(candidate: FillCandidate, mark: FillMark) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            EText(candidate.text, style = TextStyles.HanziS, color = content, maxLines = 1)
+            EText(candidate.label, style = TextStyles.HanziS, color = content, maxLines = 1)
             candidate.pinyin?.let {
                 EText(it, style = TextStyles.Micro, color = c.muted, maxLines = 1)
             }

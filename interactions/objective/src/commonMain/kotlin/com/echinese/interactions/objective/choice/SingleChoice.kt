@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,8 @@ import com.echinese.engine.step.kit.OptionCard
 import androidx.compose.foundation.border
 import com.echinese.engine.step.kit.OptionStyle
 import com.echinese.engine.step.kit.LocalOptionStyle
+import com.echinese.engine.step.kit.OptionMediaContent
+import com.echinese.engine.step.kit.OptionMediaView
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -117,11 +120,26 @@ object SingleChoice : StepPlugin<ChoicePayload, String> {
         }
     }
 
-    /** 选项内容交给选项渲染器（text / image / tone ……）；没有对应渲染器时退回显示文字。 */
+    /**
+     * 选项内容：声调等特殊渲染类型先交给选项渲染器（tone ……）；
+     * 其余内容项（文字 + 可选图片 + 可选音频）统一用多模态内容组件，没有可呈现内容时退回旧渲染器。
+     */
     @Composable
     private fun OptionBody(option: JsonObject, visual: OptionVisual, host: StepHost) {
         val render = option["render"]?.jsonPrimitive?.content ?: "text"
-        val renderer = host.optionRenderer(render) ?: host.optionRenderer("text")
+        if (render != "text" && render != "image") {
+            val special = host.optionRenderer(render)
+            if (special != null) {
+                special.Render(option, visual, host)
+                return
+            }
+        }
+        val content = remember(option) { OptionMediaContent.from(option) }
+        if (!content.isEmpty) {
+            OptionMediaView(content = content, host = host)
+            return
+        }
+        val renderer = host.optionRenderer(render)
         if (renderer != null) renderer.Render(option, visual, host)
         else EText(option["text"]?.jsonPrimitive?.content ?: option["id"]?.jsonPrimitive?.content.orEmpty(), style = TextStyles.HanziM)
     }
@@ -143,14 +161,14 @@ object SingleChoice : StepPlugin<ChoicePayload, String> {
     }
 }
 
-/** 选项里给人看的文字：文字选项带拼音；图片 / 声调选项退回 label，再退回 alt。 */
+/** 选项里给人看的文字：文字选项带拼音；图片 / 声调选项退回 label / imageAlt / alt。 */
 private fun optionText(option: JsonObject): String? {
     val text = option.stringOrNull("text")
     if (text != null) {
         val pinyin = option.stringOrNull("pinyin")
         return if (pinyin != null) "$text $pinyin" else text
     }
-    return option.stringOrNull("label") ?: option.altText()
+    return option.stringOrNull("label") ?: option.stringOrNull("imageAlt") ?: option.altText()
 }
 
 private fun JsonObject.stringOrNull(key: String): String? = this[key].stringOrNull()

@@ -76,7 +76,7 @@ object FillBlankPlugin : StepPlugin<FillBlankPayload, FillBlankResponse> {
         val byId = payload.candidates.associateBy { it.id }
         val answers = List(payload.blankCount) { index ->
             val answer = raw.getOrNull(index)?.firstAcceptedText() ?: return null
-            if (payload.isInput(index)) answer else byId[answer]?.text ?: return null
+            if (payload.isInput(index)) answer else byId[answer]?.label ?: return null
         }
         val fallback = answers.takeIf { it.isNotEmpty() }?.joinToString("、") ?: return null
         var filled = 0

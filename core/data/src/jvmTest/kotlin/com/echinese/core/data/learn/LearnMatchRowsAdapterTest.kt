@@ -60,11 +60,13 @@ class LearnMatchRowsAdapterTest {
         assertEquals("rows", payload.string("layout"))
         assertNull(payload["left"])
         assertNull(payload["right"])
+        // CC-5：候选默认按题 id 打乱（后端缺省 shuffleCandidates = true）。
+        // q_cc1q10000000 的 3 项排列为 [0, 2, 1]（与后端 seededPermutation 一致）。
         assertEquals(
-            listOf("ct_cc1c1000000", "ct_cc1c2000000", "ct_cc1c3000000"),
+            listOf("ct_cc1c1000000", "ct_cc1c3000000", "ct_cc1c2000000"),
             ids(payload["candidates"] as JsonArray),
         )
-        assertEquals(listOf("nǐ", "hǎo", "wǒ"), texts(payload["candidates"] as JsonArray))
+        assertEquals(listOf("nǐ", "wǒ", "hǎo"), texts(payload["candidates"] as JsonArray))
         val rows = payload["rows"] as JsonArray
         assertEquals(listOf("ct_cc1r1000000", "ct_cc1r2000000", "ct_cc1r3000000"), ids(rows))
         assertEquals(listOf("你", "好", "我"), texts(rows))
@@ -113,10 +115,15 @@ class LearnMatchRowsAdapterTest {
         val q3 = question("q_cc1q30000000")
         val item = LearnMatchAdapter.adapt(q3.answer, context(Langs.EN)).itemOrNull() ?: error("no item")
         val candidates = item.payload["candidates"] as JsonArray
-        val first = candidates[0] as JsonObject
+        // q_cc1q30000000 的 2 项排列为 [1, 0]：第二项（再见）先显示，第一项（谢谢）在后；行保持原序。
+        assertEquals(
+            listOf("ct_cc1q3c20000", "ct_cc1q3c10000"),
+            candidates.map { (it as JsonObject).string("id") },
+        )
+        val first = candidates.first { (it as JsonObject).string("id") == "ct_cc1q3c10000" } as JsonObject
         assertEquals("thank you", first.string("text"))
         assertEquals("text", first.string("render"))
-        // CC-5 之前先透传：媒体地址用 context.mediaUrl 解析，imageAlt 原样保留。
+        // CC-5：媒体地址用 context.mediaUrl 解析，imageAlt 原样保留。
         assertEquals(
             "https://cdn.test/media/media_cc1q3img00001",
             ((first["image"] as JsonObject)["url"] as JsonPrimitive).content,
@@ -126,7 +133,10 @@ class LearnMatchRowsAdapterTest {
             ((first["audio"] as JsonObject)["url"] as JsonPrimitive).content,
         )
         assertEquals("dua orang berterima kasih", first.string("imageAlt"))
-        assertEquals("goodbye", (candidates[1] as JsonObject).string("text"))
+        assertEquals(
+            "goodbye",
+            (candidates.first { (it as JsonObject).string("id") == "ct_cc1q3c20000" } as JsonObject).string("text"),
+        )
         val rows = item.payload["rows"] as JsonArray
         assertEquals("say thank you", (rows[0] as JsonObject).string("text"))
         assertEquals("say goodbye", (rows[1] as JsonObject).string("text"))
@@ -236,21 +246,41 @@ class LearnMatchRowsAdapterTest {
                 context(),
             ),
         )
-        // 没有可呈现文字（只有音频）的候选同样跳过；CC-5 再做图音渲染。
+        // CC-5：纯音频 / 纯图片的候选不再按缺字段跳过，媒体字段透传。
         val audioOnly = buildJsonObject {
             put("id", "ct_c1")
             put("audioId", "media_a")
         }
+        val audioItem = LearnMatchAdapter.adapt(
+            component(rowsPayload(
+                candidates = listOf(audioOnly),
+                rows = listOf(row("ct_r1", "你", correct = "ct_c1")),
+            )),
+            context(),
+        ).itemOrNull() ?: error("audio-only candidate should adapt")
+        val audioJson = (audioItem.payload["candidates"] as JsonArray).single() as JsonObject
+        assertNull(audioJson.string("text"))
         assertEquals(
-            LearnAdaptation.Skipped(LearnSkipReason.MissingField),
-            LearnMatchAdapter.adapt(
-                component(rowsPayload(
-                    candidates = listOf(audioOnly),
-                    rows = listOf(row("ct_r1", "你", correct = "ct_c1")),
-                )),
-                context(),
-            ),
+            "https://cdn.test/media/media_a",
+            ((audioJson["audio"] as JsonObject)["url"] as JsonPrimitive).content,
         )
+        val imageOnly = buildJsonObject {
+            put("id", "ct_c1")
+            put("imageId", "media_i")
+            put("imageAlt", "一张图片")
+        }
+        val imageItem = LearnMatchAdapter.adapt(
+            component(rowsPayload(
+                candidates = listOf(imageOnly),
+                rows = listOf(row("ct_r1", "你", correct = "ct_c1")),
+            )),
+            context(),
+        ).itemOrNull() ?: error("image-only candidate should adapt")
+        val imageJson = (imageItem.payload["candidates"] as JsonArray).single() as JsonObject
+        assertNull(imageJson.string("text"))
+        assertEquals("image", imageJson.string("render"))
+        assertEquals("https://cdn.test/media/media_i", ((imageJson["image"] as JsonObject)["url"] as JsonPrimitive).content)
+        assertEquals("一张图片", imageJson.string("imageAlt"))
     }
 
     // ── 构造 / 断言辅助 ──

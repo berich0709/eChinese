@@ -214,9 +214,9 @@ internal object MatchLogic {
     }
 }
 
-/** 答案显示文字：text 是首选；图片等没有 text 的单元退回 label / alt。 */
+/** 答案显示文字：text 是首选；图片等没有 text 的单元退回 label / imageAlt / alt。 */
 internal fun MatchItem.answerLabel(): String? =
-    text ?: raw.string("label") ?: altText(raw["alt"])
+    text ?: raw.string("label") ?: raw.string("imageAlt") ?: altText(raw["alt"])
 
 /** alt 可以是纯文本，也可以是 {id, en, zh}；answerText 拿不到讲解语言，取第一个非空值。 */
 private fun altText(element: JsonElement?): String? = when (element) {

@@ -190,7 +190,7 @@ class LearnAdaptedComponentsTest {
     }
 
     @Test
-    fun 只有图片的内容项退回imageAlt() {
+    fun 只有图片的内容项透传图片与imageAlt_不再把imageAlt当文字() {
         val component = ComponentInstance(
             id = "ci_match",
             type = "match",
@@ -221,7 +221,11 @@ class LearnAdaptedComponentsTest {
             uiLang = { Langs.ZH },
         )
         val item = LearnMatchAdapter.adapt(component, context).itemOrNull() ?: error("no item")
-        assertEquals(listOf("一张图片"), texts(item.payload["left"] as JsonArray))
+        val left = (item.payload["left"] as JsonArray).single() as JsonObject
+        assertNull(left.string("text"))
+        assertEquals("image", left.string("render"))
+        assertEquals("u/media_x", ((left["image"] as JsonObject)["url"] as JsonPrimitive).content)
+        assertEquals("一张图片", left.string("imageAlt"))
     }
 
     @Test

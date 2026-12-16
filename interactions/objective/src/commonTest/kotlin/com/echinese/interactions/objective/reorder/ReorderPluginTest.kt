@@ -101,6 +101,48 @@ class ReorderPluginTest {
     }
 
     @Test
+    fun 已选词块在池中原位留下空影_不重排() {
+        var response = ReorderLogic.place(null, sample, "t2")
+        response = ReorderLogic.place(response, sample, "t5")
+        val pool = ReorderLogic.pool(sample, response)
+        // 所有词块都按原顺序留在候选区；已选的两个位置标为 selected（界面画同尺寸虚线空影）。
+        assertEquals(listOf("t2", "t5", "t6", "t3", "t1", "t4"), pool.map { it.token.id })
+        assertEquals(listOf(true, true, false, false, false, false), pool.map { it.selected })
+        // 放回后原位恢复成词块。
+        val back = ReorderLogic.pool(sample, ReorderLogic.remove(response, "t2"))
+        assertEquals(listOf(false, true, false, false, false, false), back.map { it.selected })
+    }
+
+    @Test
+    fun 解码保留词块的图片音频与imageAlt_纯图纯音也能解码() {
+        val decoded = ReorderPlugin.decode(
+            payload(
+                buildJsonObject {
+                    put("id", "a")
+                    put("text", "茶")
+                    put("audio", buildJsonObject { put("url", "u/tea.wav") })
+                },
+                buildJsonObject {
+                    put("id", "b")
+                    put("image", buildJsonObject { put("url", "u/rice.png") })
+                    put("imageAlt", "米饭图")
+                },
+                buildJsonObject { put("id", "c"); put("audio", buildJsonObject { put("url", "u/only.wav") }) },
+            ),
+        )
+        val tea = decoded.tokens[0]
+        assertEquals("茶", tea.text)
+        assertEquals("u/tea.wav", tea.audio?.url)
+        val rice = decoded.tokens[1]
+        assertNull(rice.text)
+        assertEquals("u/rice.png", rice.image?.url)
+        assertEquals("米饭图", rice.imageAlt)
+        val audioOnly = decoded.tokens[2]
+        assertNull(audioOnly.text)
+        assertEquals("u/only.wav", audioOnly.audio?.url)
+    }
+
+    @Test
     fun 重复放入和未知词不会产生重复或非法作答() {
         val once = ReorderLogic.place(null, sample, "t2")
         assertEquals(once, ReorderLogic.place(once, sample, "t2"))

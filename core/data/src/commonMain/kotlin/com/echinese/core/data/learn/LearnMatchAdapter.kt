@@ -15,8 +15,10 @@ import kotlinx.serialization.json.put
  * 配对组件（match）→ match 插件，按字段识别新旧两种布局（后端 version 都是 1）。
  *
  * 新版（有 candidates + rows）：payload 转成 layout=rows：
- * - candidates / rows 的 ContentItem 转成插件单元，文字照常显示；imageId / audioId → image / audio（媒体 URL），
- *   imageAlt 原样透传，供 CC-5 渲染（本卡不渲染图音）；
+ * - candidates / rows 的 ContentItem 转成插件单元：文字 / 图片媒体 URL / 音频媒体 URL / imageAlt
+ *   原样透传（CC-5 多模态渲染），纯图 / 纯音频的候选与行不再按缺字段跳过；
+ * - 候选列默认打乱（后端缺省 shuffleCandidates = true），种子 = 题 id（同一题顺序稳定），
+ *   并避开候选列恰与非示例行正确候选逐位对齐的排列；shuffleCandidates = false 时保持作者顺序；
  * - rows 里只有示例行保留 correctCandidateId（预填答案、不计分、不编号）；非示例行的正确答案写进判分 spec，
  *   不出现在插件 payload 里；
  * - 判分：per_row 规则，每个非示例行一个计分点（pointId = 行 id），示例行不计；
@@ -26,8 +28,8 @@ import kotlinx.serialization.json.put
  * 旧版（left / right / pairs）：保持 1 对 1 配对，转成 pairs 布局；判分仍用 set 规则
  * （proportional → matched，none → all_or_nothing）。
  *
- * 左右项 / 候选 / 行必须每条都有可呈现文字（没有文字时用 imageAlt）；配对不合法（悬空 id / 一对多 / 行缺答案）
- * 时跳过这一步，并在每节课的转换结果里记下组件 id / type / 原因（FX-5）。
+ * 左右项 / 候选 / 行每条都要有可呈现内容（文字 / 图片 / 音频至少一种；纯 imageAlt 不算）；
+ * 配对不合法（悬空 id / 一对多 / 行缺答案）时跳过这一步，并在每节课的转换结果里记下组件 id / type / 原因（FX-5）。
  */
 internal object LearnMatchAdapter : LearnComponentAdapter {
     override val type = "match"
@@ -87,9 +89,18 @@ internal object LearnMatchAdapter : LearnComponentAdapter {
         val graded = rows.filter { !it.example }
         if (graded.isEmpty()) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         if (graded.any { it.correct == null }) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
+        // F1 / CC-1 评审：候选默认打乱，种子 = 题 id（同一题顺序稳定），避开「与非示例行正确候选逐位对齐」。
+        val noShuffle = (payload["shuffleCandidates"] as? JsonPrimitive)?.booleanOrNull == false
+        val shownCandidates = if (noShuffle) {
+            candidateItems
+        } else {
+            LearnSeededShuffle.shuffle(candidateItems, context.itemId) { candidate ->
+                alignedWithRows(candidate, rows)
+            }
+        }
         val body = buildJsonObject {
             put("layout", "rows")
-            put("candidates", JsonArray(candidateItems))
+            put("candidates", JsonArray(shownCandidates))
             put(
                 "rows",
                 buildJsonArray {
@@ -131,6 +142,22 @@ internal object LearnMatchAdapter : LearnComponentAdapter {
         val correct: String?,
         val json: JsonObject,
     )
+
+    /**
+     * 候选列显示顺序是否恰与非示例行的正确候选逐位对齐（非示例行 >= 2）；
+     * 对齐时学习者逐行配对即全对，需要继续重排（与后端 isAlignedWithRows 一致）。
+     */
+    private fun alignedWithRows(candidates: List<JsonObject>, rows: List<RowDef>): Boolean {
+        val graded = rows.filter { !it.example }
+        if (graded.size < 2) return false
+        for (index in graded.indices) {
+            val row = graded[index]
+            val correct = row.correct ?: return false
+            val displayed = candidates.getOrNull(index) ?: return false
+            if (displayed.string("id") != correct) return false
+        }
+        return true
+    }
 
     // ── 旧版：left / right / pairs（1 对 1）──
 
@@ -210,29 +237,11 @@ internal object LearnMatchAdapter : LearnComponentAdapter {
         }
     }
 
-    /**
-     * 一个 ContentItem → 插件单元 JSON：文字（或 imageAlt 兜底）照常显示；
-     * 图片 / 音频字段先透传（image / audio 媒体地址 + 原样 imageAlt），CC-5 再渲染。
-     */
+    /** 一个 ContentItem → 插件单元 JSON：文字 / 图片 / 音频 / imageAlt 原样透传（见 LearnContentItem.kt）。 */
     private fun itemJson(
         json: JsonObject,
         language: String,
         lang: LangCode,
         mediaUrl: (String) -> String,
-    ): JsonObject? {
-        val id = json.string("id") ?: return null
-        val text = contentItemText(json, language, lang) ?: return null
-        return buildJsonObject {
-            put("id", id)
-            put("render", "text")
-            put("text", text)
-            json.string("imageId")?.let { imageId ->
-                put("image", buildJsonObject { put("url", mediaUrl(imageId)) })
-            }
-            json.string("audioId")?.let { audioId ->
-                put("audio", buildJsonObject { put("url", mediaUrl(audioId)) })
-            }
-            json.string("imageAlt")?.let { put("imageAlt", it) }
-        }
-    }
+    ): JsonObject? = contentItemJson(json, language, lang, mediaUrl)
 }

@@ -1,0 +1,175 @@
+{
+  "id": "cr_cc5mediacourse",
+  "kind": "course",
+  "subject": "zh",
+  "title": {
+    "zh-Hans": "CC-5 图文音选项样例"
+  },
+  "sourceLocale": "zh-Hans",
+  "translationLocales": ["id", "en"],
+  "explanationStrategy": "chinese-with-native-support",
+  "contentSchemaVersion": 2,
+  "contentVersion": "0.1.0",
+  "outline": [
+    {
+      "id": "un_cc5u100000000",
+      "title": {
+        "zh-Hans": "CC-5 单元"
+      },
+      "lessons": [
+        {
+          "id": "ls_cc5l100000000",
+          "title": {
+            "zh-Hans": "图文音"
+          },
+          "sections": [
+            {
+              "id": "se_cc5s1000000",
+              "title": {
+                "zh-Hans": "练一练"
+              },
+              "items": [
+                {
+                  "id": "q_cc5q10000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "选出正确的一项。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc5q1a000000",
+                    "type": "choice",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "mode": "single",
+                      "correctOptionIds": ["ct_cc5o1000000"],
+                      "options": [
+                        {
+                          "id": "ct_cc5o1000000",
+                          "text": "米饭",
+                          "imageId": "media_cc5o1img00000",
+                          "imageAlt": "semangkuk nasi",
+                          "audioId": "media_cc5o1aud00000"
+                        },
+                        {"id": "ct_cc5o2000000", "text": "茶"},
+                        {"id": "ct_cc5o3000000", "imageId": "media_cc5o3img00000", "imageAlt": "gambar"},
+                        {"id": "ct_cc5o4000000", "audioId": "media_cc5o4aud00000"}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc5q20000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "把词块排成一句话。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc5q2a000000",
+                    "type": "order",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "tokens": [
+                        {"id": "ct_cc5t1000000", "text": "我", "audioId": "media_cc5t1aud00000"},
+                        {"id": "ct_cc5t2000000", "text": "要"},
+                        {"id": "ct_cc5t3000000", "text": "茶", "audioId": "media_cc5t3aud00000"}
+                      ],
+                      "correctOrder": ["ct_cc5t1000000", "ct_cc5t2000000", "ct_cc5t3000000"]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc5q30000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "把左边和右边配对。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc5q3a000000",
+                    "type": "match",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "candidates": [
+                        {
+                          "id": "ct_cc5c1000000",
+                          "imageId": "media_cc5c1img00000",
+                          "imageAlt": "gambar rice"
+                        },
+                        {
+                          "id": "ct_cc5c2000000",
+                          "text": "茶",
+                          "audioId": "media_cc5c2aud00000"
+                        },
+                        {"id": "ct_cc5c3000000", "text": "面"}
+                      ],
+                      "rows": [
+                        {"id": "ct_cc5r1000000", "text": "第一", "correctCandidateId": "ct_cc5c1000000"},
+                        {"id": "ct_cc5r2000000", "text": "第二", "correctCandidateId": "ct_cc5c2000000"},
+                        {
+                          "id": "ct_cc5r3000000",
+                          "text": "示例",
+                          "example": true,
+                          "correctCandidateId": "ct_cc5c3000000"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc5q40000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "选择或填写合适的词语。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc5q4a000000",
+                    "type": "cloze",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "stem": "我{{bl_cc5b1000000}}茶。",
+                      "bank": [
+                        {"id": "opt_cc5c1000000", "text": "喝", "audioId": "media_cc5o5aud00000"},
+                        {"id": "opt_cc5c2000000", "text": "吃", "imageId": "media_cc5o6img00000"},
+                        {"id": "opt_cc5c3000000", "imageId": "media_cc5o7img00000", "imageAlt": "gambar teh"}
+                      ],
+                      "blanks": [
+                        {
+                          "id": "bl_cc5b1000000",
+                          "mode": "bank",
+                          "correctOptionId": "opt_cc5c1000000"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

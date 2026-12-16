@@ -245,7 +245,7 @@ internal object FillBlankLogic {
             }?.takeIf { it.isNotBlank() } ?: return null
             val display = when (blank.mode) {
                 FillBlankMode.Input -> answer
-                FillBlankMode.Select, FillBlankMode.Bank -> payload.candidateById(answer)?.text ?: return null
+                FillBlankMode.Select, FillBlankMode.Bank -> payload.candidateById(answer)?.label ?: return null
             }
             displays[blank.index] = display
             gradedAnswers += display

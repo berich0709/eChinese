@@ -160,13 +160,14 @@ class MatchRowsTest {
     }
 
     @Test
-    fun 已用次数包含示例行预填_示例行不可清空() {
+    fun 已用次数只统计用户作答_示例行预填不计_示例行不可清空() {
         val response = MatchResponse(rows = mapOf("r1" to "c1", "r2" to "c1"))
         assertEquals(
             mapOf("r1" to "c1", "r2" to "c1", "r3" to "c3"),
             MatchRowsLogic.answers(payload, response),
         )
-        assertEquals(mapOf("c1" to 2, "c3" to 1), MatchRowsLogic.usedCounts(payload, response))
+        // CC-1 评审：示例行预填的 c3 不计入已用次数，只统计用户作答。
+        assertEquals(mapOf("c1" to 2), MatchRowsLogic.usedCounts(payload, response))
 
         val cleared = MatchRowsLogic.clear(payload, response, "r1")
         assertEquals(mapOf("r2" to "c1"), cleared.rows)

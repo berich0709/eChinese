@@ -322,24 +322,8 @@ object MatchPlugin : StepPlugin<MatchPayload, MatchResponse> {
     /** 文字用配对卡片自己的字号（原型 .mi .hz 24px / small 11.5px / 右侧 17px）；其余类型交给选项渲染器。 */
     @Composable
     private fun MatchBody(item: MatchItem, visual: MatchVisual, host: StepHost) {
-        val renderer = if (item.render == "text") null else host.optionRenderer(item.render)
-        if (renderer != null) {
-            renderer.Render(item.raw, visual.optionVisual(), host)
-            return
-        }
-        val c = LocalTokens.current.colors
-        val text = item.text ?: return
-        val pinyin = item.pinyin
-        if (pinyin != null) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                EText(text, style = TextStyles.HanziS, color = c.ink, maxLines = 1)
-                if (host.pinyinDisplay != "off") {
-                    EText(pinyin, style = TextStyles.Micro, color = c.muted, maxLines = 1)
-                }
-            }
-        } else {
-            EText(text, style = TextStyles.Title, color = c.ink, align = TextAlign.Center, maxLines = 2)
-        }
+        // 配对单元高 70dp：有图 / 音的内容项按 36dp 图片的紧凑尺寸显示。
+        MatchItemContent(item, visual.optionVisual(), host, imageSize = 36.dp)
     }
 
     private fun MatchVisual.optionVisual(): OptionVisual = when (this) {

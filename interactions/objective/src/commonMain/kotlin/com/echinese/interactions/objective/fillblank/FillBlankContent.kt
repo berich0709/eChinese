@@ -144,6 +144,7 @@ internal fun FillBlankContent(
                         Spacer(Modifier.height(t.spacing.lg))
                         FillBlankCandidateBank(
                             candidates = selectedBlank.candidates,
+                            host = host,
                             enabled = answering,
                             placeLabel = placeLabel,
                         ) { candidate ->
@@ -176,6 +177,7 @@ internal fun FillBlankContent(
         if (hasPoolCandidates) {
             FillBlankCandidateBank(
                 candidates = poolCandidates,
+                host = host,
                 enabled = answering,
                 placeLabel = placeLabel,
             ) { candidate ->
@@ -194,6 +196,7 @@ internal fun FillBlankContent(
         if (hasBank) {
             FillBlankCandidateBank(
                 candidates = payload.bank,
+                host = host,
                 enabled = answering,
                 placeLabel = placeLabel,
                 usedCounts = usedCounts,

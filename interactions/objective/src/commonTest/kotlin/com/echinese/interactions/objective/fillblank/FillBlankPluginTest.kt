@@ -331,6 +331,56 @@ class FillBlankPluginTest {
     }
 
     @Test
+    fun 词库候选透传图片音频_纯图纯音不按缺文字跳过() {
+        val decoded = FillBlankPlugin.decode(
+            buildJsonObject {
+                put("layout", "cloze")
+                put(
+                    "sentence",
+                    buildJsonArray {
+                        add(char("我"))
+                        add(
+                            buildJsonObject {
+                                put("blank", 0)
+                                put("id", "bl_1")
+                                put("mode", "bank")
+                            },
+                        )
+                        add(char("茶"))
+                    },
+                )
+                put(
+                    "bank",
+                    buildJsonArray {
+                        add(
+                            buildJsonObject {
+                                put("id", "c1")
+                                put("image", buildJsonObject { put("url", "u/rice.png") })
+                                put("imageAlt", "米饭图")
+                            },
+                        )
+                        add(
+                            buildJsonObject {
+                                put("id", "c2")
+                                put("audio", buildJsonObject { put("url", "u/tea.wav") })
+                            },
+                        )
+                    },
+                )
+            },
+        )
+        val imageOnly = decoded.bank[0]
+        assertNull(imageOnly.text)
+        assertEquals("u/rice.png", imageOnly.image?.url)
+        assertEquals("米饭图", imageOnly.imageAlt)
+        assertEquals("米饭图", imageOnly.label)
+        val audioOnly = decoded.bank[1]
+        assertNull(audioOnly.text)
+        assertEquals("u/tea.wav", audioOnly.audio?.url)
+        assertEquals("c2", audioOnly.label)
+    }
+
+    @Test
     fun 文案表三种语言键完整() {
         assertTrue(FillBlankStrings.problems().isEmpty(), FillBlankStrings.problems().joinToString())
     }

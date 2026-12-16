@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -26,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.kit.OptionMediaStyle
+import com.echinese.engine.step.kit.OptionMediaView
 
 /**
  * 候选词区（原型 .fchips）。
@@ -37,6 +39,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 @Composable
 internal fun FillBlankCandidateBank(
     candidates: List<FillCandidate>,
+    host: StepHost,
     enabled: Boolean,
     placeLabel: String,
     usedCounts: Map<String, Int> = emptyMap(),
@@ -48,15 +51,16 @@ internal fun FillBlankCandidateBank(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         candidates.forEach { candidate ->
-            CandidateChip(candidate, usedCounts[candidate.id] ?: 0, enabled, placeLabel) { onClick(candidate) }
+            CandidateChip(candidate, host, usedCounts[candidate.id] ?: 0, enabled, placeLabel) { onClick(candidate) }
         }
     }
 }
 
-/** 候选词卡片（原型 .wchip）：白底、2dp 描边、3dp 底边，汉字 + 拼音两行；可复用时带已用次数角标。 */
+/** 候选词 / 词库卡片（原型 .wchip）：白底、2dp 描边、3dp 底边；内容用多模态组件，可复用时带已用次数角标。 */
 @Composable
 private fun CandidateChip(
     candidate: FillCandidate,
+    host: StepHost,
     used: Int,
     enabled: Boolean,
     placeLabel: String,
@@ -85,12 +89,7 @@ private fun CandidateChip(
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                EText(candidate.text, style = TextStyles.HanziS, maxLines = 1)
-                candidate.pinyin?.let {
-                    EText(it, style = TextStyles.Micro, color = t.colors.muted, maxLines = 1)
-                }
-            }
+            OptionMediaView(candidate.content(), host, style = CandidateContentStyle)
             if (used > 0) {
                 Spacer(Modifier.width(t.spacing.xs))
                 Box(
@@ -104,3 +103,14 @@ private fun CandidateChip(
         }
     }
 }
+
+/** 词库候选的紧凑内容：汉字 + 拼音，图 / 音按 32dp 缩略显示。 */
+private val CandidateContentStyle = OptionMediaStyle(
+    textStyle = TextStyles.HanziS,
+    pinyinStyle = TextStyles.Micro,
+    maxLines = 1,
+    imageSize = 32.dp,
+    audioButtonSize = 24.dp,
+    dividerHeight = 18.dp,
+    spacing = 6.dp,
+)

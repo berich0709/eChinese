@@ -13,7 +13,8 @@ import kotlinx.serialization.json.put
 /*
  * 排序组件（order）→ 现有 reorder 插件。
  *
- * - tokens → 插件候选词（{id, render:"text", text}）；少于 2 个 / id 重复 / 缺文字时跳过并给出原因（FX-5）；
+ * - tokens 是 ContentItem（CC-5）：文字 / 图片媒体地址 / 音频媒体地址 / imageAlt 原样转进词块 JSON
+ *   （见 LearnContentItem.kt）；少于 2 个 / id 重复 / 没有任何可呈现内容时跳过并给出原因（FX-5）；
  * - correctOrder → order 规则的 answers（一种正确顺序）；
  * - partialCredit：position（默认）→ partialCredit=position（位置正确数 / 槽位数），
  *   none → partialCredit=none（完全命中才给分），与后端 order.ts 的 orderEvaluate 一致。
@@ -36,15 +37,15 @@ internal object LearnOrderAdapter : LearnComponentAdapter {
         val tokens = rawTokens.map { element ->
             val json = element as? JsonObject
                 ?: return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
-            val id = json.string("id") ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
-            val text = contentItemText(json, language, lang)
+            contentItemJson(json, language, lang, context.mediaUrl)
                 ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
-            id to text
         }
-        if (tokens.map { it.first }.distinct().size != tokens.size) {
+        val tokenIds = tokens.mapNotNull { it.string("id") }
+        if (tokenIds.size != tokens.size) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
+        if (tokenIds.distinct().size != tokens.size) {
             return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
         }
-        val ids = tokens.map { it.first }.toSet()
+        val ids = tokenIds.toSet()
         val correct = (payload["correctOrder"] as? JsonArray).orEmpty()
             .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
         if (correct.isEmpty() || correct.size > tokens.size) {
@@ -55,20 +56,7 @@ internal object LearnOrderAdapter : LearnComponentAdapter {
         }
         if (correct.any { it !in ids }) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val body = buildJsonObject {
-            put(
-                "tokens",
-                buildJsonArray {
-                    tokens.forEach { (id, text) ->
-                        add(
-                            buildJsonObject {
-                                put("id", id)
-                                put("render", "text")
-                                put("text", text)
-                            },
-                        )
-                    }
-                },
-            )
+            put("tokens", JsonArray(tokens))
         }
         val spec = buildJsonObject {
             put(

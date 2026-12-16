@@ -314,7 +314,7 @@ private fun AnswerSlot(
     ) {
         if (candidate != null) {
             EText(
-                text = candidate.text ?: candidate.id,
+                text = candidate.answerLabel() ?: candidate.id,
                 style = TextStyles.Title,
                 color = textColor,
                 maxLines = 1,
@@ -343,25 +343,8 @@ private fun Modifier.rowSlotBorder(filled: Boolean, color: Color, radius: Dp): M
         }
     }
 
-/** 单元内容：优先交给选项渲染器（text / image / tone …），没有渲染器时显示文字（带拼音的汉字两行）。 */
+/** 单元内容：多模态内容项（文字 / 图片 / 音频）走共用组件；声调等特殊类型交给选项渲染器。 */
 @Composable
 private fun MatchItemText(item: MatchItem, host: StepHost) {
-    val c = LocalTokens.current.colors
-    val renderer = if (item.render == "text") null else host.optionRenderer(item.render)
-    if (renderer != null) {
-        renderer.Render(item.raw, OptionVisual.Normal, host)
-        return
-    }
-    val text = item.text ?: return
-    val pinyin = item.pinyin
-    if (pinyin != null) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            EText(text, style = TextStyles.HanziS, color = c.ink, maxLines = 1)
-            if (host.pinyinDisplay != "off") {
-                EText(pinyin, style = TextStyles.Micro, color = c.muted, maxLines = 1)
-            }
-        }
-    } else {
-        EText(text, style = TextStyles.Title, color = c.ink, maxLines = 2)
-    }
+    MatchItemContent(item, OptionVisual.Normal, host)
 }

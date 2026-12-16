@@ -1,7 +1,9 @@
 package com.echinese.interactions.objective.fillblank
 
 import com.echinese.core.model.LocalizedText
+import com.echinese.core.model.play.MediaRef
 import com.echinese.engine.step.api.PayloadException
+import com.echinese.engine.step.kit.OptionMediaContent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -53,12 +55,22 @@ data class FillSentenceBlank(
     val isInputMode: Boolean get() = input || mode == FillBlankMode.Input
 }
 
-/** 候选词：id 用于判分，text/pinyin 是展示内容。 */
+/** 候选词 / 词库项：id 用于判分；文字（可带拼音）+ 可选图片 + 可选音频来自后端 ContentItem。 */
 data class FillCandidate(
     val id: String,
-    val text: String,
+    val text: String? = null,
     val pinyin: String? = null,
-)
+    val image: MediaRef? = null,
+    val imageAlt: String? = null,
+    val alt: LocalizedText? = null,
+    val audio: MediaRef? = null,
+) {
+    /** 空槽 / 标准答案转文字用的标签：文字优先，其次图片替代说明，最后 id。 */
+    val label: String get() = text ?: imageAlt ?: alt?.values?.values?.firstOrNull() ?: id
+
+    fun content(): OptionMediaContent =
+        OptionMediaContent(text, pinyin, image, imageAlt, alt, audio)
+}
 
 /**
  * fill_blank payload：带空槽的句子、候选词和可选译文。
@@ -268,12 +280,16 @@ private fun decodeCandidates(element: JsonElement?): List<FillCandidate> {
         val json = item as? JsonObject ?: throw PayloadException("candidate $index is not an object")
         val id = (json["id"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
             ?: throw PayloadException("candidate $index missing id")
-        val text = (json["text"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }
-            ?: throw PayloadException("candidate $index missing text")
+        val content = OptionMediaContent.from(json)
+        if (content.isEmpty) throw PayloadException("candidate $index missing content")
         FillCandidate(
             id = id,
-            text = text,
-            pinyin = (json["pinyin"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() },
+            text = content.text,
+            pinyin = content.pinyin,
+            image = content.image,
+            imageAlt = content.imageAlt,
+            alt = content.alt,
+            audio = content.audio,
         )
     }
     if (candidates.distinctBy { it.id }.size != candidates.size) throw PayloadException("duplicate candidate id")

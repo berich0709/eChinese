@@ -14,7 +14,8 @@ import kotlinx.serialization.json.put
  * 新版 cloze（后端 cloze.ts，字段 bank / mode=bank / example）→ fill_blank 的 layout=cloze。
  *
  * - bank 是题级共享词库（最多 12 个；没被任何空引用的候选是干扰项）；bank 空从词库选，候选可复用
- *   （多个空可以选同一个词），答案字段是 correctOptionId（候选 id）；
+ *   （多个空可以选同一个词），答案字段是 correctOptionId（候选 id）；候选是 ContentItem（CC-5）：
+ *   文字 / 图片媒体 URL / 音频媒体 URL / imageAlt 原样转进插件词库（纯图 / 纯音频不再跳过）；
  * - select 空保留各自的 candidates，不与词库混在一起；答案字段也是 correctOptionId；
  * - input 空保留打字作答，acceptedAnswers + normalization 进判分；
  * - 示例空（example: true）不计分、不编号，答案按 content 可见：预填文字写进插件 payload 的 prefill，
@@ -55,7 +56,8 @@ internal object LearnClozeBank {
         val language = payload.string("optionsLanguage") ?: "source"
         val lang = context.uiLang()
         val globalCandidateIds = mutableSetOf<String>()
-        val bank = readBank(payload, language, lang, globalCandidateIds)
+        val mediaUrl = context.mediaUrl
+        val bank = readBank(payload, language, lang, mediaUrl, globalCandidateIds)
 
         val rawBlanks = payload["blanks"] as? JsonArray ?: skip(LearnSkipReason.MissingField)
         if (rawBlanks.isEmpty()) skip(LearnSkipReason.MissingField)
@@ -64,7 +66,7 @@ internal object LearnClozeBank {
             val json = element as? JsonObject ?: skip(LearnSkipReason.UnknownStructure)
             val id = json.string("id") ?: skip(LearnSkipReason.MissingField)
             if (declared.containsKey(id)) skip(LearnSkipReason.UnknownStructure)
-            declared[id] = readBlank(json, language, lang, bank, globalCandidateIds)
+            declared[id] = readBlank(json, language, lang, mediaUrl, bank, globalCandidateIds)
         }
 
         val text = stem.replace("\r\n", "\n")
@@ -93,7 +95,7 @@ internal object LearnClozeBank {
             put("sentence", JsonArray(sentence))
             // 词库只给需要从它选的空用；只有示例空引用词库时，示例空已经带预填文字，不必展示词库。
             if (graded.any { it.mode == MODE_BANK }) {
-                put("bank", buildJsonArray { bank.forEach { add(clozeCandidateJson(it.id, it.text)) } })
+                put("bank", buildJsonArray { bank.forEach { add(it.json) } })
             }
         }
         val spec = buildJsonObject {
@@ -142,7 +144,7 @@ internal object LearnClozeBank {
 
     // ── 词库与空位解析 ──
 
-    private data class BankCandidate(val id: String, val text: String)
+    private data class BankCandidate(val id: String, val label: String, val json: JsonObject)
 
     /** 一个空位声明：mode = input / select / bank；[answers] 只给非示例空，[prefill] 只给示例空。 */
     private data class Blank(
@@ -155,11 +157,12 @@ internal object LearnClozeBank {
         val candidates: List<BankCandidate> = emptyList(),
     )
 
-    /** 题级共享词库：最多 12 个、id 唯一、每项都要有可呈现文字；候选 id 记进整题唯一集合。 */
+    /** 题级共享词库：最多 12 个、id 唯一、每项都要有可呈现内容；候选 id 记进整题唯一集合。 */
     private fun readBank(
         payload: JsonObject,
         language: String,
         lang: LangCode,
+        mediaUrl: (String) -> String,
         globalCandidateIds: MutableSet<String>,
     ): List<BankCandidate> {
         val element = payload["bank"] ?: return emptyList()
@@ -169,8 +172,7 @@ internal object LearnClozeBank {
             val json = item as? JsonObject ?: skip(LearnSkipReason.UnknownStructure)
             val id = json.string("id") ?: skip(LearnSkipReason.MissingField)
             if (!globalCandidateIds.add(id)) skip(LearnSkipReason.UnknownStructure)
-            val text = contentItemText(json, language, lang) ?: skip(LearnSkipReason.MissingField)
-            BankCandidate(id, text)
+            bankCandidate(id, json, language, lang, mediaUrl)
         }
     }
 
@@ -178,6 +180,7 @@ internal object LearnClozeBank {
         json: JsonObject,
         language: String,
         lang: LangCode,
+        mediaUrl: (String) -> String,
         bank: List<BankCandidate>,
         globalCandidateIds: MutableSet<String>,
     ): Blank {
@@ -209,11 +212,11 @@ internal object LearnClozeBank {
                 }
             }
             MODE_SELECT -> {
-                val candidates = readSelectCandidates(json["candidates"], language, lang, globalCandidateIds)
+                val candidates = readSelectCandidates(json["candidates"], language, lang, mediaUrl, globalCandidateIds)
                 val correct = json.string("correctOptionId") ?: skip(LearnSkipReason.MissingField)
                 val answer = candidates.firstOrNull { it.id == correct } ?: skip(LearnSkipReason.UnknownStructure)
                 if (example) {
-                    Blank(id, mode, true, emptyList(), null, answer.text, candidates)
+                    Blank(id, mode, true, emptyList(), null, answer.label, candidates)
                 } else {
                     Blank(id, mode, false, listOf(correct), null, null, candidates)
                 }
@@ -223,7 +226,7 @@ internal object LearnClozeBank {
                 val correct = json.string("correctOptionId") ?: skip(LearnSkipReason.MissingField)
                 val answer = bank.firstOrNull { it.id == correct } ?: skip(LearnSkipReason.UnknownStructure)
                 if (example) {
-                    Blank(id, mode, true, emptyList(), null, answer.text)
+                    Blank(id, mode, true, emptyList(), null, answer.label)
                 } else {
                     Blank(id, mode, false, listOf(correct), null, null)
                 }
@@ -232,11 +235,12 @@ internal object LearnClozeBank {
         }
     }
 
-    /** select 空自己的候选：至少 2 个、id 在整题内唯一、每项都要有可呈现文字。 */
+    /** select 空自己的候选：至少 2 个、id 在整题内唯一、每项都要有可呈现内容。 */
     private fun readSelectCandidates(
         element: kotlinx.serialization.json.JsonElement?,
         language: String,
         lang: LangCode,
+        mediaUrl: (String) -> String,
         globalCandidateIds: MutableSet<String>,
     ): List<BankCandidate> {
         val array = element as? JsonArray ?: skip(LearnSkipReason.MissingField)
@@ -245,9 +249,21 @@ internal object LearnClozeBank {
             val json = item as? JsonObject ?: skip(LearnSkipReason.UnknownStructure)
             val id = json.string("id") ?: skip(LearnSkipReason.MissingField)
             if (!globalCandidateIds.add(id)) skip(LearnSkipReason.UnknownStructure)
-            val text = contentItemText(json, language, lang) ?: skip(LearnSkipReason.MissingField)
-            BankCandidate(id, text)
+            bankCandidate(id, json, language, lang, mediaUrl)
         }
+    }
+
+    /** 一个 ContentItem 候选 → 插件内容项 JSON + 示例空预填用的文字标签。 */
+    private fun bankCandidate(
+        id: String,
+        json: JsonObject,
+        language: String,
+        lang: LangCode,
+        mediaUrl: (String) -> String,
+    ): BankCandidate {
+        val item = contentItemJson(json, language, lang, mediaUrl) ?: skip(LearnSkipReason.MissingField)
+        val label = item.string("text") ?: item.string("imageAlt") ?: id
+        return BankCandidate(id, label, item)
     }
 
     private fun blankSentencePart(index: Int, blank: Blank): JsonObject = buildJsonObject {
@@ -261,7 +277,7 @@ internal object LearnClozeBank {
         if (blank.candidates.isNotEmpty()) {
             put(
                 "candidates",
-                buildJsonArray { blank.candidates.forEach { add(clozeCandidateJson(it.id, it.text)) } },
+                buildJsonArray { blank.candidates.forEach { add(it.json) } },
             )
         }
     }

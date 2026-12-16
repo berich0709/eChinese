@@ -60,10 +60,16 @@ internal object MatchRowsLogic {
         return result
     }
 
-    /** 每个候选的已用次数（示例行预填也算用了一次）：candidateId → 次数；没用过的不在结果里。 */
+    /**
+     * 每个候选的已用次数：只统计用户作答（非示例行），示例行预填不计（CC-1 评审）。
+     * candidateId → 次数；没用过的不在结果里。
+     */
     fun usedCounts(payload: MatchPayload, response: MatchResponse): Map<String, Int> {
         val counts = LinkedHashMap<String, Int>()
-        answers(payload, response).values.forEach { candidateId ->
+        val candidateIds = payload.candidates.mapTo(mutableSetOf()) { it.id }
+        payload.rows.forEach { row ->
+            if (row.example) return@forEach
+            val candidateId = response.rows[row.id]?.takeIf { it in candidateIds } ?: return@forEach
             counts[candidateId] = (counts[candidateId] ?: 0) + 1
         }
         return counts
