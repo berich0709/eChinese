@@ -1,0 +1,352 @@
+{
+  "id": "cr_cc2clozecourse",
+  "kind": "course",
+  "subject": "zh",
+  "title": {
+    "zh-Hans": "CC-2 新版填空样例"
+  },
+  "sourceLocale": "zh-Hans",
+  "translationLocales": ["id", "en"],
+  "explanationStrategy": "chinese-with-native-support",
+  "contentSchemaVersion": 2,
+  "contentVersion": "0.1.0",
+  "outline": [
+    {
+      "id": "un_cc2u100000000",
+      "title": {
+        "zh-Hans": "CC-2 单元"
+      },
+      "lessons": [
+        {
+          "id": "ls_cc2l100000000",
+          "title": {
+            "zh-Hans": "新版填空样例"
+          },
+          "sections": [
+            {
+              "id": "se_cc2s1000000",
+              "title": {
+                "zh-Hans": "练一练"
+              },
+              "items": [
+                {
+                  "id": "q_cc2bank10000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "选择或填写合适的词语。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc2bank1a0000",
+                    "type": "cloze",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "stem": "例：我{{bl_cc2b1000000}}读书。今天{{bl_cc2b2000000}}很好，他{{bl_cc2b3000000}}唱歌。",
+                      "bank": [
+                        {"id": "opt_cc2c1000000", "text": "爱"},
+                        {"id": "opt_cc2c2000000", "text": "天气"},
+                        {"id": "opt_cc2c3000000", "text": "喜欢"},
+                        {"id": "opt_cc2c4000000", "text": "快乐"}
+                      ],
+                      "blanks": [
+                        {"id": "bl_cc2b1000000", "mode": "bank", "correctOptionId": "opt_cc2c1000000", "example": true},
+                        {"id": "bl_cc2b2000000", "mode": "bank", "correctOptionId": "opt_cc2c2000000"},
+                        {"id": "bl_cc2b3000000", "mode": "bank", "correctOptionId": "opt_cc2c3000000"}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc2shared1000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "词库里的词可以重复使用。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc2shared1a000",
+                    "type": "cloze",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "stem": "{{bl_cc2s1000000}}{{bl_cc2s2000000}}",
+                      "bank": [
+                        {"id": "opt_cc2s1000000", "text": "甲"},
+                        {"id": "opt_cc2s2000000", "text": "乙"}
+                      ],
+                      "blanks": [
+                        {"id": "bl_cc2s1000000", "mode": "bank", "correctOptionId": "opt_cc2s1000000"},
+                        {"id": "bl_cc2s2000000", "mode": "bank", "correctOptionId": "opt_cc2s1000000"}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc2mixed1000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "示例空已经给出答案。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc2mixed1a000",
+                    "type": "cloze",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "stem": "例{{bl_cc2m1000000}}，{{bl_cc2m2000000}}，{{bl_cc2m3000000}}",
+                      "bank": [
+                        {"id": "opt_cc2mb20000", "text": "词库"},
+                        {"id": "opt_cc2mb40000", "text": "干扰"}
+                      ],
+                      "blanks": [
+                        {"id": "bl_cc2m1000000", "mode": "input", "acceptedAnswers": ["爱"], "example": true},
+                        {
+                          "id": "bl_cc2m2000000",
+                          "mode": "select",
+                          "candidates": [
+                            {"id": "opt_cc2ms10000", "text": "甲"},
+                            {"id": "opt_cc2ms20000", "text": "乙"}
+                          ],
+                          "correctOptionId": "opt_cc2ms10000",
+                          "example": true
+                        },
+                        {"id": "bl_cc2m3000000", "mode": "bank", "correctOptionId": "opt_cc2mb20000"}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc2trans1000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "选出合适的词。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc2trans1a000",
+                    "type": "cloze",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "translatable",
+                      "stem": "{{bl_cc2t1000000}}",
+                      "bank": [
+                        {"id": "opt_cc2t1000000", "text": {"zh-Hans": "甲", "id": "A", "en": "E"}},
+                        {"id": "opt_cc2t2000000", "text": {"zh-Hans": "乙", "id": "B", "en": "F"}}
+                      ],
+                      "blanks": [
+                        {"id": "bl_cc2t1000000", "mode": "bank", "correctOptionId": "opt_cc2t1000000"}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc2distract100",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "只看词库时仍是新版填空。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc2distr1a000",
+                    "type": "cloze",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "stem": "{{bl_cc2d1000000}}",
+                      "bank": [
+                        {"id": "opt_cc2d1000000", "text": "甲"},
+                        {"id": "opt_cc2d2000000", "text": "乙"}
+                      ],
+                      "blanks": [
+                        {"id": "bl_cc2d1000000", "mode": "input", "acceptedAnswers": ["爱"]}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc2input1000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "填上合适的字。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc2input1a000",
+                    "type": "cloze",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "stem": "我{{bl_cc2i1000000}}你{{bl_cc2i2000000}}",
+                      "blanks": [
+                        {"id": "bl_cc2i1000000", "mode": "input", "acceptedAnswers": ["好"]},
+                        {"id": "bl_cc2i2000000", "mode": "input", "acceptedAnswers": ["MA"], "normalization": "trim-lower"}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc2select1000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "选择正确的词。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc2select1a000",
+                    "type": "cloze",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "stem": "今天{{bl_cc2sel100000}}很好",
+                      "blanks": [
+                        {
+                          "id": "bl_cc2sel100000",
+                          "mode": "select",
+                          "candidates": [
+                            {"id": "opt_cc2sel10000", "text": "天气"},
+                            {"id": "opt_cc2sel20000", "text": "心情"}
+                          ],
+                          "correctOptionId": "opt_cc2sel10000"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ls_cc2l200000000",
+          "title": {
+            "zh-Hans": "缺字段与示例空样例"
+          },
+          "sections": [
+            {
+              "id": "se_cc2s2000000",
+              "title": {
+                "zh-Hans": "跳过原因"
+              },
+              "items": [
+                {
+                  "id": "q_cc2onlyex1000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "只有示例空不算完整题目。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc2onlyex1a00",
+                    "type": "cloze",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "stem": "{{bl_cc2o1000000}}",
+                      "bank": [
+                        {"id": "opt_cc2o1000000", "text": "甲"},
+                        {"id": "opt_cc2o2000000", "text": "乙"}
+                      ],
+                      "blanks": [
+                        {"id": "bl_cc2o1000000", "mode": "bank", "correctOptionId": "opt_cc2o1000000", "example": true}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc2noans10000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "缺少答案。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc2noans1a000",
+                    "type": "cloze",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "stem": "{{bl_cc2n1000000}}",
+                      "bank": [
+                        {"id": "opt_cc2n1000000", "text": "甲"},
+                        {"id": "opt_cc2n2000000", "text": "乙"}
+                      ],
+                      "blanks": [
+                        {"id": "bl_cc2n1000000", "mode": "bank"}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc2badans10000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "答案不在词库里。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc2badans1a00",
+                    "type": "cloze",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "stem": "{{bl_cc2x1000000}}",
+                      "bank": [
+                        {"id": "opt_cc2x1000000", "text": "甲"},
+                        {"id": "opt_cc2x2000000", "text": "乙"}
+                      ],
+                      "blanks": [
+                        {"id": "bl_cc2x1000000", "mode": "bank", "correctOptionId": "opt_cc2x3000000"}
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -40,7 +40,7 @@ class LearnSkippedTest {
     )
 
     @Test
-    fun 未知组件_过高版本_新旧match与新版cloze都给出跳过原因() {
+    fun 未知组件与过高版本给出跳过原因_新旧match与带词库cloze都能播放() {
         val conversion = fixture.convertLesson(
             lessonId = LESSON_MIXED,
             version = learnVersionInt(LearnSamples.VERSION),
@@ -53,21 +53,22 @@ class LearnSkippedTest {
             listOf(
                 LearnSkippedComponent("ci_fx5c1x000000", "drag-drop", LearnSkipReason.UnknownType),
                 LearnSkippedComponent("ci_fx5c1v200000", "choice", LearnSkipReason.UnsupportedVersion),
-                LearnSkippedComponent("ci_fx5c1cbank00", "cloze", LearnSkipReason.UnknownStructure),
                 LearnSkippedComponent("ci_fx5q2a000000", "image", LearnSkipReason.MissingField),
             ),
             conversion.skipped,
         )
-        // 旧版 match 与 CC-1 新版 match（candidates + rows）都能播放；其余的坏组件不影响同环节其它步骤。
+        // 旧版 match、CC-1 新版 match（candidates + rows）与 CC-2 带词库的 cloze 都能播放；
+        // 其余的坏组件不影响同环节其它步骤。
         assertEquals(
-            listOf("cd_fx5c10000000", "ci_fx5c1mnew000", "q_fx5q10000000"),
+            listOf("cd_fx5c10000000", "ci_fx5c1mnew000", "ci_fx5c1cbank00", "q_fx5q10000000"),
             conversion.lesson.sections.single().items.map { it.id },
         )
         assertEquals(
-            listOf("explain_card", "match", "match"),
+            listOf("explain_card", "match", "fill_blank", "match"),
             conversion.lesson.sections.single().items.map { it.type },
         )
         assertEquals("rows", conversion.lesson.sections.single().items[1].payload.string("layout"))
+        assertEquals("cloze", conversion.lesson.sections.single().items[2].payload.string("layout"))
     }
 
     @Test
@@ -110,22 +111,20 @@ class LearnSkippedTest {
 
         val lesson = content.lesson(LESSON_MIXED) ?: error("lesson not converted")
         assertEquals(
-            listOf("cd_fx5c10000000", "ci_fx5c1mnew000", "q_fx5q10000000"),
+            listOf("cd_fx5c10000000", "ci_fx5c1mnew000", "ci_fx5c1cbank00", "q_fx5q10000000"),
             lesson.sections.single().items.map { it.id },
         )
         assertTrue(
-            "learn skipped lesson=$LESSON_MIXED count=4 " +
-                "[drag-drop:unknown-type, choice:unsupported-version, " +
-                "cloze:unknown-structure, image:missing-field]" in logs,
+            "learn skipped lesson=$LESSON_MIXED count=3 " +
+                "[drag-drop:unknown-type, choice:unsupported-version, image:missing-field]" in logs,
             "调试日志要按 lesson=<id> count=N [type:reason, …] 记录：$logs",
         )
         val events = analytics.events.filter { it.first == LEARN_CONTENT_SKIPPED_EVENT }
-        assertEquals(4, events.size)
+        assertEquals(3, events.size)
         assertEquals(
             listOf(
                 "drag-drop" to "unknown-type",
                 "choice" to "unsupported-version",
-                "cloze" to "unknown-structure",
                 "image" to "missing-field",
             ),
             events.map { it.second["type"] to it.second["reason"] },

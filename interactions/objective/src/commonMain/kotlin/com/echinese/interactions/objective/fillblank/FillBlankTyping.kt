@@ -34,7 +34,7 @@ internal fun FillBlankTypingFields(
             ETextField(
                 value = blanks.getOrNull(index).orEmpty(),
                 onValueChange = { onChange(index, it) },
-                placeholder = strings.format("fillblank.blank", index + 1),
+                placeholder = strings.format("fillblank.blank", payload.gradedOrdinalOf(index)),
                 enabled = answering,
                 isError = mark == FillMark.Wrong,
                 keyboardOptions = if (payload.inputModeOf(index) == "number") {

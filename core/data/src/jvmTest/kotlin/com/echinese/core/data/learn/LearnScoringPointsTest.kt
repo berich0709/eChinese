@@ -1,10 +1,12 @@
 package com.echinese.core.data.learn
 
+import com.echinese.core.model.EJson
 import com.echinese.core.model.Langs
 import com.echinese.core.model.course.CourseLesson
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -15,7 +17,7 @@ import kotlin.test.assertTrue
  *
  * 后端 scoringPoints（packages/edu/specs/src/specs/choice.ts 等）：
  * - choice / input / order：作答组件实例 id（question.answer.id，ci_…）一个点；
- * - cloze：每个空位 bl_…；
+ * - cloze：每个空位 bl_…（示例空不进入计分点，CC-2）；
  * - match：每个左项 ct_…（按 left 顺序）。
  */
 class LearnScoringPointsTest {
@@ -186,7 +188,7 @@ class LearnScoringPointsTest {
     /** 后端 componentSpec.scoringPoints 的独立实现（从原始 payload 取）。 */
     private fun backendScoringPoints(component: ComponentInstance): List<String> = when (component.type) {
         "choice", "input", "order" -> listOf(component.id)
-        "cloze" -> idsOf(component.payload["blanks"])
+        "cloze" -> clozeBlankIds(component.payload["blanks"])
         "match" -> idsOf(component.payload["left"])
         else -> emptyList()
     }
@@ -194,6 +196,15 @@ class LearnScoringPointsTest {
     private fun idsOf(element: kotlinx.serialization.json.JsonElement?): List<String> =
         (element as? JsonArray).orEmpty().mapNotNull { entry ->
             val id = ((entry as? JsonObject)?.get("id") as? JsonPrimitive)?.content
+            id?.takeIf { it.isNotBlank() }
+        }
+
+    /** 后端 cloze 的 scoringPoints：每个非示例空位一个点（示例空带 example: true，不计分）。 */
+    private fun clozeBlankIds(element: kotlinx.serialization.json.JsonElement?): List<String> =
+        (element as? JsonArray).orEmpty().mapNotNull { entry ->
+            val obj = entry as? JsonObject ?: return@mapNotNull null
+            if ((obj["example"] as? JsonPrimitive)?.booleanOrNull == true) return@mapNotNull null
+            val id = (obj["id"] as? JsonPrimitive)?.content
             id?.takeIf { it.isNotBlank() }
         }
 
@@ -209,6 +220,35 @@ class LearnScoringPointsTest {
                 }
             }
         }
+
+    @Test
+    fun 新版填空每空一个点_示例空不计() {
+        val fixture = EJson.decodeFromString(
+            CourseDocument.serializer(),
+            LearnSamples.text("xlg-cc2-entry.json"),
+        )
+        val lesson = fixture.convertLesson(
+            lessonId = "ls_cc2l100000000",
+            version = version,
+            mediaUrl = { "https://cdn.test/media/$it" },
+            knowledge = emptyMap(),
+            uiLang = { Langs.ZH },
+        )?.lesson ?: error("lesson not found")
+        val items = lesson.sections.single().items.associateBy { it.id }
+        fun pointsOfQuestion(questionId: String): List<String> =
+            (items.getValue(questionId).scoring?.spec?.get("points") as JsonArray)
+                .mapNotNull { (it as? JsonPrimitive)?.content }
+
+        // 后端 cloze.test.ts 的 7 条可适配样例（夹具 xlg-cc2-entry.json）：每空一个点，示例空不计。
+        assertEquals(listOf("bl_cc2b2000000", "bl_cc2b3000000"), pointsOfQuestion("q_cc2bank10000"))
+        assertEquals(listOf("bl_cc2s1000000", "bl_cc2s2000000"), pointsOfQuestion("q_cc2shared1000"))
+        assertEquals(listOf("bl_cc2m3000000"), pointsOfQuestion("q_cc2mixed1000"))
+        assertEquals(listOf("bl_cc2t1000000"), pointsOfQuestion("q_cc2trans1000"))
+        assertEquals(listOf("bl_cc2d1000000"), pointsOfQuestion("q_cc2distract100"))
+        // 旧格式（没有 bank / example）仍是旧路径：per_blank，每空一个点。
+        assertEquals(listOf("bl_cc2i1000000", "bl_cc2i2000000"), pointsOfQuestion("q_cc2input1000"))
+        assertEquals(listOf("bl_cc2sel100000"), pointsOfQuestion("q_cc2select1000"))
+    }
 
     private fun item(id: String, text: String): JsonObject = JsonObject(
         mapOf("id" to JsonPrimitive(id), "text" to JsonPrimitive(text)),
