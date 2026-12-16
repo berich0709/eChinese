@@ -42,6 +42,7 @@ import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.AudioState
 import com.echinese.core.platform.api.Recorder
 import com.echinese.core.platform.api.Recording
+import com.echinese.engine.lesson.ui.GroupSharedMaterial
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.StemColumn
 import com.echinese.engine.step.api.StepCatalog
@@ -223,6 +224,15 @@ internal fun AnswerSheetPanel(
                 modifier = Modifier.padding(top = t.spacing.xs),
                 style = TextStyles.Body,
                 color = t.colors.ink2,
+            )
+        }
+        // 题组小题：回看时在题干上方显示共享材料（面板一次只显示一题，不会重复）。
+        cell.step.group?.let { group ->
+            GroupSharedMaterial(
+                group = group,
+                catalog = catalog,
+                host = host,
+                modifier = Modifier.padding(top = t.spacing.md),
             )
         }
         if (cell.step.stem.isNotEmpty()) {

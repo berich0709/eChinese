@@ -41,6 +41,7 @@ import com.echinese.core.platform.api.AudioState
 import com.echinese.core.platform.api.Recorder
 import com.echinese.core.platform.api.Recording
 import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.lesson.ui.GroupSharedMaterial
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.RenderStep
 import com.echinese.engine.step.api.Resolution
@@ -103,6 +104,10 @@ internal fun LessonSnapshot(
                     .padding(horizontal = t.spacing.page),
                 verticalArrangement = Arrangement.spacedBy(t.spacing.lg),
             ) {
+                // 题组小题：共享材料显示在题目上方（静态快照只显示最后一题，不会重复）。
+                state.step?.group?.let { group ->
+                    GroupSharedMaterial(group = group, catalog = catalog, host = host)
+                }
                 SnapshotStepHeader(state)
                 when (val resolution = state.resolution) {
                     is Resolution.Playable -> {

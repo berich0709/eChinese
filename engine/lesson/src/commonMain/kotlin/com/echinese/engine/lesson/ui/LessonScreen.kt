@@ -17,6 +17,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,7 +58,6 @@ import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.motion.StepSwapMotion
 import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.play.StemBlock
 import com.echinese.core.model.play.Step
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonSession
@@ -181,17 +182,40 @@ fun LessonScreen(
                 }
             }
             SectionStartLine(sectionLine, Modifier.padding(bottom = t.spacing.sm))
-            // 换题：旧题左滑淡出、新题右侧滑入。contentKey 用步骤序号：同一题的作答 / 判分 / 反馈
-            // 变化只重组当前内容，不播放换题过渡；换题时新旧两题各自保留自己的滚动位置和插件状态。
-            AnimatedContent(
-                targetState = state,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                transitionSpec = { stepSwapTransform(stepSwap) },
-                contentKey = { it.index },
-                label = "lesson.step",
-            ) { target ->
-                // 过渡期间旧题还在屏幕上：它不再是当前步骤，跳过按钮保持显示但不再响应点击。
-                StepBody(target, catalog, host, session, active = target.index == state.index)
+            // 题组共享材料固定在题目区上方：同组切题只换下方题目区，共享区按 group.id 保留同一个组合
+            //（其中的音频、拼音开关状态不丢、不重播）；离开题组后换掉 / 收起。展开时最多占这块区域
+            // 高度的 45%，内容超出就在共享区内滚动，下方的题目区始终可作答。
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val sharedMaxHeight = maxHeight * SharedMaxHeightFraction
+                Column(Modifier.fillMaxSize()) {
+                    step.group?.let { group ->
+                        key(group.id) {
+                            GroupSharedMaterial(
+                                group = group,
+                                catalog = catalog,
+                                host = host,
+                                modifier = Modifier.padding(
+                                    start = t.spacing.page,
+                                    end = t.spacing.page,
+                                    bottom = t.spacing.md,
+                                ),
+                                maxExpandedHeight = sharedMaxHeight,
+                            )
+                        }
+                    }
+                    // 换题：旧题左滑淡出、新题右侧滑入。contentKey 用步骤序号：同一题的作答 / 判分 / 反馈
+                    // 变化只重组当前内容，不播放换题过渡；换题时新旧两题各自保留自己的滚动位置和插件状态。
+                    AnimatedContent(
+                        targetState = state,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        transitionSpec = { stepSwapTransform(stepSwap) },
+                        contentKey = { it.index },
+                        label = "lesson.step",
+                    ) { target ->
+                        // 过渡期间旧题还在屏幕上：它不再是当前步骤，跳过按钮保持显示但不再响应点击。
+                        StepBody(target, catalog, host, session, active = target.index == state.index)
+                    }
+                }
             }
             SkipPauseBanner(state.skippedCategories)
             BottomBar(state, session)
@@ -222,6 +246,9 @@ private val ComboLabelOffset = 30.dp
 
 /** 有环节标签行时，连对标签单独占的一行高度（原型顶部的 24px 空行）。 */
 private val ComboSlotHeight = 24.dp
+
+/** 题组共享材料展开时最多占题目区的比例（剩下的一段留给小题作答）。 */
+private const val SharedMaxHeightFraction = 0.45f
 
 @Composable
 private fun TopBar(state: LessonState, progressOffset: Int, comboOverlay: Boolean, onClose: () -> Unit) {
@@ -256,7 +283,7 @@ private fun StepBody(
         StepHeader(state, step)
         when (val r = state.resolution) {
             is Resolution.Playable -> {
-                StemColumn(stepStemBlocks(r.step), catalog, host)
+                StemColumn(r.step.stem, catalog, host)
                 RenderStep(r, state.response, state.phase, state.result, host)
             }
             is Resolution.Unsupported -> FallbackStepCard(FallbackPolicy.forResolution(r, session.mode), onSkip = session::next)
@@ -270,14 +297,6 @@ private fun StepBody(
         Spacer(Modifier.height(24.dp))
     }
 }
-
-/**
- * 题干块：题组的小题先显示共享材料，再显示题目自己的题干。
- * CC-0：转换不再把 group.shared 复制进每题题干，这里临时拼在题干前（显示顺序与之前一致）；
- * CC-4 完成题组界面后，共享材料改成题组上方的固定区域，这里再移除。
- */
-internal fun stepStemBlocks(step: Step): List<StemBlock> =
-    step.group?.let { group -> group.shared + step.stem } ?: step.stem
 
 /**
  * 换题过渡（[StepSwapMotion]）：旧题向左滑出并淡出，新题从右侧滑入并淡入。
