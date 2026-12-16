@@ -41,6 +41,12 @@ internal object MediaCacheRules {
     /** HLS（.m3u8）需要按清单下载所有分片，CacheWriter 只能缓存清单本身。 */
     fun isHls(url: String): Boolean = extensionOf(url) == "m3u8"
 
+    /** 安装包 / 本机文件（asset:/// file:// content://）：不走 OkHttp，也不进媒体缓存（视频 Demo 用）。 */
+    fun isLocal(url: String): Boolean {
+        val trimmed = url.trim().lowercase()
+        return LOCAL_SCHEMES.any { trimmed.startsWith(it) } || trimmed.startsWith("/")
+    }
+
     /** 不认识的类型降级为图片（预取不能因为后端给了新类型就失败）。 */
     fun normalizedKind(kind: String): String = when (kind) {
         MediaAsset.Kind.AUDIO, MediaAsset.Kind.VIDEO -> kind
@@ -68,6 +74,7 @@ internal object MediaCacheRules {
         }.distinctBy { it.url }
     }
 
+    private val LOCAL_SCHEMES = listOf("asset:", "file:", "content:", "android.resource:")
     private const val HTTP = "http://"
     private const val HTTPS = "https://"
     private const val SCHEME_SEPARATOR = "://"

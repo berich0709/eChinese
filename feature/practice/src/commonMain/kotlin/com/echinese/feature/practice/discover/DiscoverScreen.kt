@@ -57,6 +57,7 @@ internal fun DiscoverScreen(
     onAiText: () -> Unit,
     onItem: (String) -> Unit,
     onSearch: () -> Unit = {},
+    onDemo: () -> Unit = {},
 ) {
     val t = LocalTokens.current
     Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
@@ -75,7 +76,7 @@ internal fun DiscoverScreen(
                 ) {
                     item(key = "hero") { AiHeroCard(onStart = onFreeChat) }
                     item(key = "tools") {
-                        ToolRow(onAiText = onAiText, onScenarios = onOpenScenarios, onAsk = onAsk)
+                        ToolRow(onAiText = onAiText, onScenarios = onOpenScenarios, onAsk = onAsk, onDemo = onDemo)
                     }
                     item(key = "filters") { FeedFilterRow(selected = state.filter, onFilter = onFilter) }
                     if (state.items.isEmpty()) {
@@ -177,9 +178,9 @@ private fun AiHeroCard(onStart: () -> Unit) {
     }
 }
 
-/** 三个小工具：等高一排，图标 + 两行以内的名称（原型 .tools / .tool）。 */
+/** 小工具：AI 课文 / 情景对话 / 问一个问题 + 视频 Demo，等高一排，图标 + 两行以内的名称（原型 .tools / .tool）。 */
 @Composable
-private fun ToolRow(onAiText: () -> Unit, onScenarios: () -> Unit, onAsk: () -> Unit) {
+private fun ToolRow(onAiText: () -> Unit, onScenarios: () -> Unit, onAsk: () -> Unit, onDemo: () -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     Row(
@@ -189,6 +190,7 @@ private fun ToolRow(onAiText: () -> Unit, onScenarios: () -> Unit, onAsk: () -> 
         ToolCard(Modifier.weight(1f), EIcons.Pen, s["discover.tool.text"], onAiText)
         ToolCard(Modifier.weight(1f), EIcons.Mic, s["discover.tool.scenario"], onScenarios)
         ToolCard(Modifier.weight(1f), EIcons.Spark, s["discover.tool.ask"], onAsk)
+        ToolCard(Modifier.weight(1f), EIcons.Play, s["discover.demo.tool"], onDemo)
     }
 }
 
