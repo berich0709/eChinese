@@ -56,6 +56,7 @@ import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.motion.StepSwapMotion
 import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.play.StemBlock
 import com.echinese.core.model.play.Step
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonSession
@@ -255,7 +256,7 @@ private fun StepBody(
         StepHeader(state, step)
         when (val r = state.resolution) {
             is Resolution.Playable -> {
-                StemColumn(r.step.stem, catalog, host)
+                StemColumn(stepStemBlocks(r.step), catalog, host)
                 RenderStep(r, state.response, state.phase, state.result, host)
             }
             is Resolution.Unsupported -> FallbackStepCard(FallbackPolicy.forResolution(r, session.mode), onSkip = session::next)
@@ -269,6 +270,14 @@ private fun StepBody(
         Spacer(Modifier.height(24.dp))
     }
 }
+
+/**
+ * 题干块：题组的小题先显示共享材料，再显示题目自己的题干。
+ * CC-0：转换不再把 group.shared 复制进每题题干，这里临时拼在题干前（显示顺序与之前一致）；
+ * CC-4 完成题组界面后，共享材料改成题组上方的固定区域，这里再移除。
+ */
+internal fun stepStemBlocks(step: Step): List<StemBlock> =
+    step.group?.let { group -> group.shared + step.stem } ?: step.stem
 
 /**
  * 换题过渡（[StepSwapMotion]）：旧题向左滑出并淡出，新题从右侧滑入并淡入。

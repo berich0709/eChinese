@@ -57,6 +57,13 @@ data class Step(
     val section: String? = null,
     /** 学习者常见错误（契约 repos 来自 GrammarPoint.pitfalls）：答错时反馈条显示「印尼学员常错」。 */
     val pitfalls: List<StepPitfall> = emptyList(),
+    /** 题目提示（多语言），来自后端 Question.hints；旧数据 / 演示内容为空。界面在 CC-6。 */
+    val hints: List<LocalizedText> = emptyList(),
+    /**
+     * 课内题组信息（后端 GroupItem）：同组小题共享同一份材料与题组位置；不是题组时为 null。
+     * CC-4 完成题组界面前，课时引擎把 [StepGroup.shared] 拼在题干前面显示。
+     */
+    val group: StepGroup? = null,
 )
 
 @Serializable
@@ -64,6 +71,19 @@ data class StepPitfall(
     val wrong: String,
     val right: String,
     val note: LocalizedText = LocalizedText.Empty,
+)
+
+/**
+ * 课内题组（后端内容组 GroupItem）的信息，随组内每道小题一起下发。
+ * [id] 是后端组 id（gr_…）；[shared] 是共享材料转换后的题干块（全组一份）；
+ * [index] 从 0 开始，[count] 是组内可播放的小题数。
+ */
+@Serializable
+data class StepGroup(
+    val id: String,
+    val shared: List<StemBlock> = emptyList(),
+    val index: Int = 0,
+    val count: Int = 1,
 )
 
 object StepListSerializer : LenientListSerializer<Step>(Step.serializer())

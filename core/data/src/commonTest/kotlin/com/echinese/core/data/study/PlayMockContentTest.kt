@@ -49,5 +49,7 @@ class PlayMockContentTest {
         assertEquals(listOf("badge", "pattern", "p", "contrast"), types.take(4))
         assertEquals(2, types.count { it == "pitfall" })
         assertTrue(types.count { it == "example" } >= 1, "语法例句要进讲解卡")
+        // CC-0：演示内容没有 hints / 题组字段，旧数据解码后取默认值，播放步骤与原来一致。
+        assertTrue(lesson.steps.all { it.hints.isEmpty() && it.group == null })
     }
 }

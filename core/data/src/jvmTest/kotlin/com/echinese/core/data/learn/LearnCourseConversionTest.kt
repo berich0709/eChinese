@@ -236,19 +236,44 @@ class LearnCourseConversionTest {
     }
 
     @Test
-    fun 题组展开成每题一步且共享材料进入题干() {
+    fun 题组展开成每题一步且共享材料只挂在题组上() {
         val lesson = lessonOf(document1, LearnSamples.PACK1, knowledge1, "ls_h1l300000000")
         val reading = lesson.sections.first { it.kind == "se_h1l3s3000000" }
         assertEquals(listOf("q_h1l3r1q10000", "q_h1l3r1q20000"), reading.items.map { it.id })
         assertTrue(reading.items.all { it.type == "single_choice" })
-        for (item in reading.items) {
-            val stem = item.stem.first()
-            assertEquals("passage", stem.type)
-            val sentences = stem.data["sentences"] as JsonArray
-            assertEquals(4, sentences.size)
-            val firstChars = ((sentences[0] as JsonObject)["chars"] as JsonArray)
-            assertEquals("大", (firstChars[0] as JsonObject)["c"]?.jsonPrimitive?.content)
-        }
+        // CC-0：同组小题 group.id 相同，shared 一份、index / count 标出第几题。
+        val groups = reading.items.map { it.group ?: error("题组信息缺失") }
+        assertEquals(listOf("gr_h1l3r1000000", "gr_h1l3r1000000"), groups.map { it.id })
+        assertEquals(listOf(0, 1), groups.map { it.index })
+        assertEquals(listOf(2, 2), groups.map { it.count })
+        val shared = groups.first().shared
+        assertEquals(1, shared.size)
+        assertEquals("passage", shared.single().type)
+        val sentences = shared.single().data["sentences"] as JsonArray
+        assertEquals(4, sentences.size)
+        val firstChars = (sentences[0] as JsonObject)["chars"] as JsonArray
+        assertEquals("大", (firstChars[0] as JsonObject)["c"]?.jsonPrimitive?.content)
+        assertTrue(groups.all { it.shared == shared }, "同组小题共享同一份材料")
+        // 共享材料不再复制进每题题干；引擎在 CC-4 前把 group.shared 拼在题干前面显示。
+        assertTrue(reading.items.all { it.stem.isEmpty() })
+        // Item.toStep 把 group / hints 透传给播放步骤。
+        assertEquals(groups.first(), reading.items.first().toStep().group)
+    }
+
+    @Test
+    fun 后端样例的题目提示传进Item和Step() {
+        val lesson = lessonOf(document1, LearnSamples.PACK1, knowledge1, "ls_h1l100000000")
+        val single = lesson.sections[1].items.first { it.id == "q_h1l1q1000000" }
+        assertEquals(listOf("对老师要有礼貌。"), single.hints.map { it[Langs.ZH] })
+        assertEquals(single.hints, single.toStep().hints)
+        // 后端 hints 为空数组的题：Item.hints 为空。
+        val binary = lesson.sections[1].items.first { it.id == "q_h1l1q2000000" }
+        assertTrue(binary.hints.isEmpty())
+        // 另一课里的独立题也带提示（q_h1l3q2000000）。
+        val other = lessonOf(document1, LearnSamples.PACK1, knowledge1, "ls_h1l300000000")
+        val input = other.sections[1].items.first { it.id == "q_h1l3q2000000" }
+        assertTrue(input.hints.isNotEmpty())
+        assertNull(input.group)
     }
 
     @Test

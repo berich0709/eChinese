@@ -10,6 +10,7 @@ import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.course.LessonSection
 import com.echinese.core.model.course.SectionOutline
 import com.echinese.core.model.play.StemBlock
+import com.echinese.core.model.play.StepGroup
 
 /*
  * 后端课程文档 → core:model 的课程结构（docs/sop/24 第 3.1 节）。
@@ -17,7 +18,8 @@ import com.echinese.core.model.play.StemBlock
  * - 课程 / 单元 / 课 / 环节的标题、顺序全部照后端；环节 kind = 后端环节 id（se_…）；
  * - 没有单元的直属课时按出现顺序归进一个合成单元（标题用课程标题）；
  * - 讲解卡 / 题 / 题组的标题与顺序不变：讲解卡按组件拆成可播放的步骤（现有插件一步一个组件），
- *   题一步，题组内每题一步；
+ *   题一步，题组内每题一步；题组的共享材料挂在每步的 StepGroup.shared（全组一份），不再复制进每题题干；
+ * - CC-0：后端 Question.hints 传进 Item.hints；题组的小题带 StepGroup(id / shared / index / count)；
  * - 后端没有考点：Item.primaryPointId 用 lessonId；没有预计时长：按步骤数估（每步 2 分钟）。
  * - FX-5：适配器跳过时不再静默丢弃，转换结果带「被跳过的组件 id / type / 原因」汇总。
  */
@@ -135,9 +137,43 @@ private fun LessonItemDocument.toItems(
 ): List<Item> = when (this) {
     is CardDocument -> cardItems(lessonId, mediaUrl, knowledge, uiLang, skipped)
     is QuestionDocument ->
-        listOfNotNull(questionItem(this, emptyList(), lessonId, mediaUrl, knowledge, uiLang, skipped))
-    is GroupDocument -> questions.mapNotNull { question ->
-        questionItem(question, shared, lessonId, mediaUrl, knowledge, uiLang, skipped)
+        listOfNotNull(questionItem(this, lessonId, mediaUrl, knowledge, uiLang, skipped))
+    is GroupDocument -> groupItems(this, lessonId, mediaUrl, knowledge, uiLang, skipped)
+}
+
+/**
+ * 题组：共享材料只转换一次并挂到组内每道小题的 [StepGroup.shared]（不再复制进每题题干），
+ * 小题带 0 起的 [StepGroup.index] 与可播放的 [StepGroup.count]。
+ */
+private fun groupItems(
+    group: GroupDocument,
+    lessonId: String,
+    mediaUrl: (String) -> String,
+    knowledge: Map<String, KnowledgeEntry>,
+    uiLang: () -> LangCode,
+    skipped: MutableList<LearnSkippedComponent>,
+): List<Item> {
+    val sharedContext = LearnAdapterContext(
+        lessonId = lessonId,
+        itemId = group.id,
+        version = 1,
+        mediaUrl = mediaUrl,
+        uiLang = uiLang,
+        knowledge = knowledge,
+    )
+    val shared = group.shared.flatMap { materialStemBlocks(it, sharedContext, skipped) }
+    val items = group.questions.mapNotNull { question ->
+        questionItem(question, lessonId, mediaUrl, knowledge, uiLang, skipped)
+    }
+    return items.mapIndexed { index, item ->
+        item.copy(
+            group = StepGroup(
+                id = group.id,
+                shared = shared,
+                index = index,
+                count = items.size,
+            ),
+        )
     }
 }
 
@@ -170,7 +206,6 @@ private fun CardDocument.cardItems(
 
 private fun questionItem(
     question: QuestionDocument,
-    shared: List<ComponentInstance>,
     lessonId: String,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
@@ -185,14 +220,21 @@ private fun questionItem(
         uiLang = uiLang,
         knowledge = knowledge,
     )
+    // 先转题干 / 材料，再转作答组件：按后端文档字段顺序记录被跳过的组件，
+    // 作答被跳过时材料里的未知组件也不会被静默吞掉。
+    val stem = questionStemBlocks(question, context, skipped)
     val answer = adaptComponent(question.answer, context, skipped) ?: return null
-    // Item / Step 没有 hints 字段（core:model 是只读契约），后端的 hints 本卡无法表达（见交付报告的阻塞项）。
     return answer.copy(
-        stem = questionStemBlocks(question, shared, context),
+        stem = stem,
         instruction = instructionText(question.stem) ?: answer.instruction,
         explanation = question.explanation,
+        hints = hintTexts(question.hints),
     )
 }
+
+/** 题目提示（后端 Question.hints）：空文本丢弃，其余按后端顺序保留。 */
+private fun hintTexts(hints: List<HintDocument>): List<LocalizedText> =
+    hints.map { it.text }.filter { text -> text.values.any { (_, value) -> value.isNotBlank() } }
 
 /** 适配一个组件；失败时把组件 id / type / 原因记进 [skipped]（FX-5），并返回 null。 */
 private fun adaptComponent(
@@ -213,15 +255,14 @@ private fun adaptComponent(
     }
 }
 
-/** 题干：共享材料 → 题目内容组件 → 题目自己的材料（与后端网页端「共享材料随题显示」一致）。 */
+/** 题干：题目内容组件 → 题目自己的材料。题组的共享材料在 [StepGroup.shared]，不再复制进每题题干。 */
 private fun questionStemBlocks(
     question: QuestionDocument,
-    shared: List<ComponentInstance>,
     context: LearnAdapterContext,
+    skipped: MutableList<LearnSkippedComponent>,
 ): List<StemBlock> = buildList {
-    shared.forEach { addAll(materialStemBlocks(it, context)) }
-    question.stem?.content?.let { addAll(materialStemBlocks(it, context)) }
-    question.materials.forEach { addAll(materialStemBlocks(it, context)) }
+    question.stem?.content?.let { addAll(materialStemBlocks(it, context, skipped)) }
+    question.materials.forEach { addAll(materialStemBlocks(it, context, skipped)) }
 }
 
 private fun instructionText(stem: StemDocument?): LocalizedText? = when (val instruction = stem?.instruction) {

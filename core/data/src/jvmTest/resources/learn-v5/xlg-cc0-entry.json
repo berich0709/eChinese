@@ -1,0 +1,167 @@
+{
+  "id": "cr_cc0groupcourse",
+  "kind": "course",
+  "subject": "zh",
+  "title": {
+    "zh-Hans": "CC-0 题组与提示样例"
+  },
+  "sourceLocale": "zh-Hans",
+  "translationLocales": [
+    "id",
+    "en"
+  ],
+  "explanationStrategy": "chinese-with-native-support",
+  "contentSchemaVersion": 2,
+  "contentVersion": "0.1.0",
+  "outline": [
+    {
+      "id": "un_cc0u100000000",
+      "title": {
+        "zh-Hans": "CC-0 单元"
+      },
+      "lessons": [
+        {
+          "id": "ls_cc0l100000000",
+          "title": {
+            "zh-Hans": "题组共享材料与未知材料"
+          },
+          "entries": [],
+          "goals": [],
+          "sections": [
+            {
+              "id": "se_cc0s1000000",
+              "title": {
+                "zh-Hans": "读一读"
+              },
+              "items": [
+                {
+                  "id": "gr_cc0g100000000",
+                  "kind": "group",
+                  "shared": [
+                    {
+                      "id": "ci_cc0s1t000000",
+                      "type": "text",
+                      "version": 1,
+                      "payload": {
+                        "title": {
+                          "zh-Hans": "共享材料"
+                        },
+                        "body": {
+                          "zh-Hans": "大卫：你好！我叫大卫。\n玛丽：你好，我叫玛丽。"
+                        }
+                      }
+                    },
+                    {
+                      "id": "ci_cc0s1x000000",
+                      "type": "drag-drop",
+                      "version": 1,
+                      "payload": {}
+                    }
+                  ],
+                  "questions": [
+                    {
+                      "id": "q_cc0q10000000",
+                      "kind": "question",
+                      "stem": {
+                        "instruction": {
+                          "text": {
+                            "zh-Hans": "男生叫什么名字？"
+                          }
+                        }
+                      },
+                      "materials": [
+                        {
+                          "id": "ci_cc0q1m100000",
+                          "type": "image",
+                          "version": 1,
+                          "payload": {}
+                        },
+                        {
+                          "id": "ci_cc0q1m200000",
+                          "type": "marquee",
+                          "version": 1,
+                          "payload": {}
+                        }
+                      ],
+                      "answer": {
+                        "id": "ci_cc0q1a000000",
+                        "type": "choice",
+                        "version": 1,
+                        "payload": {
+                          "optionsLanguage": "source",
+                          "mode": "single",
+                          "options": [
+                            {
+                              "id": "opt_cc0q1o10000",
+                              "text": "大卫"
+                            },
+                            {
+                              "id": "opt_cc0q1o20000",
+                              "text": "玛丽"
+                            }
+                          ],
+                          "correctOptionIds": [
+                            "opt_cc0q1o10000"
+                          ]
+                        }
+                      },
+                      "hints": [
+                        {
+                          "id": "ht_cc0q1h10000",
+                          "text": {
+                            "zh-Hans": "看第一句。"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "q_cc0q20000000",
+                      "kind": "question",
+                      "stem": {
+                        "instruction": {
+                          "text": {
+                            "zh-Hans": "他们是第一次见面吗？"
+                          }
+                        },
+                        "content": {
+                          "id": "ci_cc0q2c000000",
+                          "type": "drag-drop",
+                          "version": 1,
+                          "payload": {}
+                        }
+                      },
+                      "materials": [],
+                      "answer": {
+                        "id": "ci_cc0q2a000000",
+                        "type": "choice",
+                        "version": 1,
+                        "payload": {
+                          "optionsLanguage": "source",
+                          "mode": "single",
+                          "options": [
+                            {
+                              "id": "opt_cc0q2o10000",
+                              "text": "是"
+                            },
+                            {
+                              "id": "opt_cc0q2o20000",
+                              "text": "不是"
+                            }
+                          ],
+                          "correctOptionIds": [
+                            "opt_cc0q2o10000"
+                          ]
+                        }
+                      },
+                      "hints": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

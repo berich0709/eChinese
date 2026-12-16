@@ -11,17 +11,39 @@ import kotlinx.serialization.json.put
 /*
  * 题干的材料组件（text / image / audio）→ 现有题干块。
  *
- * 共享材料（内容组的 shared）与每道题自己的 materials / stem.content 都走这里：
- * 题组展开时把共享材料复制进每道题的题干（与后端网页端一致）。
- * 不认识的组件（match / order …）不是题干材料，直接跳过（它们只可能出现在 answer）。
+ * 题组共享材料（shared）转成 StepGroup.shared，每题自己的 materials / stem.content 转成题目题干；
+ * 引擎在 CC-4 完成题组界面前把 group.shared 拼在题干前面显示。
+ * FX-5（本卡 ②b）：材料位置里不认识的组件、过高版本、缺必需字段都记进 skipped 汇总并上报，
+ * 不再静默丢弃（action 组件如 match / order 放到材料位置也按不认识处理）。
  */
-internal fun materialStemBlocks(component: ComponentInstance, context: LearnAdapterContext): List<StemBlock> =
-    when (component.type) {
+
+/** 材料位置只认这三种组件；其它类型（含已注册的作答组件）都没有材料转换器。 */
+private val MATERIAL_COMPONENT_TYPES = setOf("text", "image", "audio")
+
+internal fun materialStemBlocks(
+    component: ComponentInstance,
+    context: LearnAdapterContext,
+    skipped: MutableList<LearnSkippedComponent>,
+): List<StemBlock> {
+    if (component.type !in MATERIAL_COMPONENT_TYPES) {
+        skipped += LearnSkippedComponent(component.id, component.type, LearnSkipReason.UnknownType)
+        return emptyList()
+    }
+    val lookup = LearnComponentAdapters.resolve(component.type, component.version)
+    if (lookup is LearnAdapterLookup.Missing) {
+        skipped += LearnSkippedComponent(component.id, component.type, lookup.reason)
+        return emptyList()
+    }
+    val blocks = when (component.type) {
         "text" -> textStem(component.payload)
         "image" -> imageStem(component, context)
-        "audio" -> audioStem(component, context)
-        else -> emptyList()
+        else -> audioStem(component, context)
     }
+    if (blocks.isEmpty()) {
+        skipped += LearnSkippedComponent(component.id, component.type, LearnSkipReason.MissingField)
+    }
+    return blocks
+}
 
 private fun textStem(payload: JsonObject): List<StemBlock> {
     val body = localized(payload["body"]) ?: return emptyList()
