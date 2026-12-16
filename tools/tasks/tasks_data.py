@@ -2532,6 +2532,129 @@ t(id="FX-3", ms="M21", title="测试里用完的 AppGraph 一律关闭：避免�
   extra_allow=["shell/src/jvmTest/**", "shell/src/commonTest/**"],
   accept=["./ci.sh 六项 0"])
 
+
+CC29 = ("方案：docs/sop/29-组件对齐改造计划.md（必读第 2、3 节）。后端以 ~/code/learn 的 origin/main 为准（本地 main 旧，不要 checkout / pull，用 `git -C ~/code/learn show origin/main:<路径>` 读）："
+        "packages/edu/model/src/document.ts（Card :290、Group :302、Question :269、ContentItem :161-186）、packages/edu/specs/src/specs/*.ts（各组件 payload / response / 判分 / scoringPoints 与单测样例）、"
+        "packages/modules/teaching/web/src/item-view.tsx 与 LessonPlayer.tsx（网页课程播放器）、packages/modules/exam/web/src/ui/ExamQuestionScreen.tsx（考试一屏一题、shared 只显示一次）。"
+        "关键事实：match 已改成 candidates + rows（提交 150154bf），cloze 加了 bank / mode=bank / example（72b4a4cc），**组件 version 仍是 1，只能按字段识别新旧格式**。"
+        "客户端转换在 core/data/src/commonMain/kotlin/com/echinese/core/data/learn/（LearnCourseConversion.kt、Learn*Adapter.kt），题型插件在 interactions/objective、interactions/cards，逐计分点上报见 CT-9。"
+        "测试数据：从后端 specs 的 *.test.ts 样例构造 JSON 夹具放 core/data/src/jvmTest/resources/learn-v5/（不联网）。")
+
+t(id="FX-4", ms="M22", title="环节数按课程实际算：后端课学完立即显示完成，目录进度正确", module=DATA, pkg="", pre=["RB-7"],
+  goal="真机 12-16 发现：学完后端课（2–3 个环节，kind 是 se_…）首页仍显示「进行中」，重启和后端同步后才变「学完」；课程目录进度点永远全灰。原因是多处写死 SectionKind.ALL（固定 5 环节）。",
+  ctx=[CC29,
+       "写死处（核实过）：core/data/.../study/LocalStudyRepository.kt:171 `SectionKind.ALL.all { it in sectionsDone }`；feature/learn/.../lesson/LessonCompletion.kt:131（整课完成等待全部 5 环节，必然超时）；feature/learn/.../catalog/CatalogModel.kt:160-164（固定 5 个进度点并过滤掉 se_…）。只在大纲为空时回退的 TodayPlanner.kt:128、StudyHomeModel.kt:277、CourseLessonModel.kt:120、LessonSession.kt:338 保持回退语义即可。",
+       "① 完成判断改为「这节课大纲里的全部环节都完成」：LocalStudyRepository.completeSection 需要拿到本课的环节列表（从 CourseRepository.outline 取该课 sections 的 kind；取不到时回退 SectionKind.ALL）。保持 RB-3 的 DONE 单调与最早 completedAt。",
+       "② LessonCompletion：整课播放等待的环节集合 = 本课实际环节；CatalogModel：进度点数量与顺序 = 本课实际环节，不再过滤 se_…；本地演示课（固定 5 环节）显示不变。",
+       "③ 测试：2 / 3 / 5 环节的课各一例（完成最后一个环节后立即 DONE、目录全亮）；演示课回归不变；测试夹具里写死 SectionKind.ALL 的保留用于演示课场景。"],
+  reqs=["①–③"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/study/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
+               "feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0"])
+
+t(id="FX-5", ms="M22", title="认不出的后端内容不再静默丢弃：记录、上报、调试日志", module=DATA, pkg="", pre=["FX-4"],
+  goal="现在适配器遇到不认识的组件 / 字段结构返回 null，这一步被静默跳过（LearnComponentAdapter.kt:69-70），后端一改格式题目就无声消失。改为可见：记录、上报、调试日志。",
+  ctx=[CC29,
+       "① 适配器跳过时给出原因（未注册类型 / 版本过高 / 必需字段缺失 / 结构不认识，例：match 缺 left 但有 candidates），汇总到每节课的转换结果：被跳过的组件 id、type、原因。",
+       "② debug 包打 `EchinesePerf: learn skipped lesson=<id> count=N [type:reason, …]`；通过现有 Analytics 接口发一个事件 learn_content_skipped（type、reason、courseId、lessonId；生产是 NoopAnalytics，接后端埋点时自动生效）。",
+       "③ 一节课全部步骤都被跳过时，课时显示 RB-3 的空态（不崩溃）。",
+       "④ 单测：构造含未知组件、版本过高、旧/新 match 结构混合的课程文档，断言跳过原因与汇总正确。"],
+  reqs=["①–④"],
+  extra_allow=["core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**", "shell/src/commonMain/**", "shell/src/commonTest/**"],
+  accept=["./ci.sh 六项 0"])
+
+t(id="CC-0", ms="M22", title="契约：题目提示 hints、课内题组（共享材料）", module=DATA, pkg="", pre=["FX-5"],
+  goal="为后续卡补数据契约：Item / Step 增加 hints；Step 增加题组信息（同一 Group 的小题共享 shared 材料）。本卡只做契约与转换透传，不做界面。",
+  ctx=[CC29,
+       "Claude 设计（本卡由执行者实现，以下精确文件本卡放开修改）：core/model/src/commonMain/kotlin/com/echinese/core/model/play/Lesson.kt、core/model/src/commonMain/kotlin/com/echinese/core/model/course/Course.kt。",
+       "① Step 加 `val hints: List<LocalizedText> = emptyList()`、`val group: StepGroup? = null`；新增 `@Serializable data class StepGroup(val id: String, val shared: List<StemBlock> = emptyList(), val index: Int = 0, val count: Int = 1)`（放 Lesson.kt，与 Step 同包）。Item 加同名 hints 与 group，Item.toStep() 透传。全部默认值，旧数据 / 演示内容不受影响；序列化兼容（ignoreUnknownKeys 已开）。",
+       "② 转换：LearnCourseConversion 不再把 hints 丢掉（LearnCourseConversion.kt:169 的注释与丢弃逻辑删除），传进 Item.hints；Group 展开时每道小题带 StepGroup(id=gr_…, shared=共享材料转换后的题干块, index, count)，**同时停止把 shared 复制进每题 stem**（:183）——在 CC-4 题组界面完成前，课时引擎临时把 group.shared 拼在题干前面显示，保证界面行为不变（这一步放在引擎的题干拼装处，CC-4 再替换成固定区域）。",
+       "③ 测试：hints 与 group 的序列化往返；后端样例转换后 hints 非空、同组小题 group.id 相同且 shared 只有一份；演示内容回归不变。"],
+  reqs=["①–③"],
+  extra_allow=["core/model/src/commonMain/kotlin/com/echinese/core/model/play/Lesson.kt", "core/model/src/commonMain/kotlin/com/echinese/core/model/course/Course.kt", "core/model/src/commonTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
+               "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/**", "engine/lesson/src/commonTest/**"],
+  accept=["./ci.sh 六项 0"])
+
+t(id="CC-1", ms="M22", title="新版配对：候选 + 行，候选可复用，示例行，每行计分", module=OBJ, pkg="", pre=["CC-0"], ui=True,
+  goal="后端 match 已改为 candidates + rows（150154bf），手机端现在整题跳过。实现新版配对，旧 left/right/pairs 仍可用（按字段识别）。",
+  ctx=[CC29,
+       "后端（origin/main packages/edu/specs/src/specs/match.ts:37-135）：payload `{optionsLanguage, candidates: ContentItem[], rows: [{id: ct_…, …ContentItem, correctCandidateId?, example?: true}], shuffleCandidates?, partialCredit?: none|proportional（默认 proportional）}`；response `{rows: {rowId: candidateId}}`；**同一候选可被多行选中**，没被引用的候选是干扰项；example 行显示答案、不计分、不编号；每个非示例行一个计分点（pointId = 行 id）。",
+       "① 适配器（core/data learn/LearnMatchAdapter.kt）：有 candidates + rows 时产出新布局 payload（如 layout=rows），否则走旧 1 对 1。图片 / 音频字段先透传（CC-5 渲染），文字照常显示。",
+       "② 插件（interactions/objective/match/）：新布局——上方候选区（可复用，已用次数显示角标，如「·2」），下方每行一个槽位；点行再点候选填入，点已填槽位清空；示例行预填答案、扁平无厚度、不可操作、不编号。学习态 / 考试态沿用 OptionCard 风格。",
+       "③ 判分与上报：engine/scoring 新增或复用逐行规则（每行对 / 错，partialCredit none = 全对才得分，proportional = 按行比例），示例行不计；CT-9 的 points 映射：每个非示例行一个点（pointId = 行 id）。用后端 match.test.ts 的样例做对照测试。",
+       "④ 截图：学习态作答中（含示例行、复用角标）、已检查、考试态各一张。"],
+  reqs=["①–④"],
+  extra_allow=["interactions/objective/src/commonMain/kotlin/com/echinese/interactions/objective/match/**", "interactions/objective/src/commonTest/**", "interactions/objective/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
+               "engine/scoring/src/commonMain/kotlin/com/echinese/engine/scoring/rules/**", "engine/scoring/src/commonTest/**"],
+  accept=["./ci.sh 六项 0", "截图 3 张", "对照测试列出样例数"])
+
+t(id="CC-2", ms="M22", title="新版填空：共享词库 bank、可复用、示例空、每空计分", module=OBJ, pkg="", pre=["CC-1"], ui=True,
+  goal="后端 cloze 加了 bank / mode=bank / example（72b4a4cc），手机端遇到 mode=bank 会出错或跳过。实现新版填空。",
+  ctx=[CC29,
+       "后端（origin/main packages/edu/specs/src/specs/cloze.ts:76-130、:285）：payload `{optionsLanguage, stem（{{bl_x}} 标空位）, bank?: ContentItem[]（≤12）, blanks: [{id: bl_…, mode: input|select|bank, example?: true, …}]}`；response `{blanks: {id: string}}`；每空一个计分点，示例空不计分。以后端代码为准核对 bank 空的答案字段名与是否可复用。",
+       "① 适配器（LearnClozeAdapter.kt）：bank 作为题级共享词库；mode=bank 的空从词库选；select 空保留各自候选；input 空保留打字；示例空预填答案。",
+       "② 插件（interactions/objective/fillblank/）：词库区共享，候选**可复用**（已用次数角标），填入不再从池中移除；示例空扁平、预填、不可操作；select 空的候选与 bank 分开显示（只在点中该空时显示它自己的候选）。现有演示题（候选不可复用）行为不变：用 payload 开关区分。",
+       "③ 判分与上报：每空一个点（pointId = 空 id），示例空不计；后端 cloze.test.ts 样例对照。",
+       "④ 截图：词库复用、示例空、select 空展开各一张。"],
+  reqs=["①–④"],
+  extra_allow=["interactions/objective/src/commonMain/kotlin/com/echinese/interactions/objective/fillblank/**", "interactions/objective/src/commonTest/**", "interactions/objective/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
+               "engine/scoring/src/commonMain/kotlin/com/echinese/engine/scoring/rules/**", "engine/scoring/src/commonTest/**"],
+  accept=["./ci.sh 六项 0", "截图 3 张", "对照测试列出样例数"])
+
+t(id="CC-3", ms="M22", title="组合讲解卡：一张 Card 一屏显示全部组件", module=CARDS, pkg="", pre=["CC-2"], ui=True,
+  goal="现在一张讲解卡被拆成一个组件一步（LearnCourseConversion.kt:124-149）。改为一张卡一步，一屏按顺序显示全部组件 + 一个继续，与后端网页一致（item-view.tsx:364-390）。",
+  ctx=[CC29,
+       "① 新插件 interactions/cards/compositecard/（type = composite_card，answerable = false）：payload `{blocks: [{kind: text|image|audio|video|entry, data: …}]}`，按顺序纵向显示：text 用讲解文字样式，image / audio 复用 engine:step 现有题干块，video 用 designsystem 的 VideoPlayer，entry 复用字词卡的展示（字词卡插件的展示部分抽成可复用组件放 interactions/cards 内，插件之间不互相引用：放在 cards 模块的公共包里）。shell/Plugins.kt 注册一行。",
+       "② 转换：cardItems 一张 Card 产出一个 composite_card 步骤（id = cd_…）；只含一个组件的卡也走 composite_card。媒体预取（LearnMediaUrls）照常能取到卡里的图片 / 音频 / 视频。",
+       "③ 截图：文字 + 字词卡 + 图片混排一张、含视频一张；单测：后端样例转换后步数 = 卡数 + 题数。"],
+  reqs=["①–③"],
+  extra_allow=["interactions/cards/src/commonMain/**", "interactions/cards/src/commonTest/**", "interactions/cards/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonTest/**"],
+  accept=["./ci.sh 六项 0", "截图 2 张"])
+
+t(id="CC-4", ms="M22", title="课内题组：共享材料固定在上方，切题音频不重播", module=LES, pkg="", pre=["CC-3"], ui=True,
+  goal="CC-0 已给 Step 加了 group（共享材料只一份）。课时引擎按题组显示：shared 固定在上方（可折叠），切换同组小题只换下方题目区，共享音频不重播、不打断（这是比后端网页更好的体验，产品已同意按此做）。",
+  ctx=[CC29,
+       "参考后端考试端 ExamQuestionScreen.tsx（shared 只显示一次）。本卡放开 engine/lesson 的 LessonSession.kt（只读精确路径）。",
+       "① 课时界面：当前步骤有 group 时，上方显示共享材料区（标题「共同材料 · 第 i / n 题」三语），默认展开，可折叠到一行；同组相邻步骤切换时共享区不重组（key 用 group.id），其中的音频播放器状态保持；离开该组（下一步 group 不同或为空）时共享区换掉 / 收起。",
+       "② 去掉 CC-0 里「临时把 shared 拼进题干」的过渡逻辑。",
+       "③ 考试 / 复习模式同样适用（StepMode 不区分）。",
+       "④ 截图：题组第 1 题、第 2 题（共享区不变）、折叠态；单测 / 宿主测试：同组切题共享区节点不重建（用测试 tag 断言同一实例）。"],
+  reqs=["①–④"],
+  extra_allow=["engine/lesson/src/commonMain/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0", "截图 3 张"])
+
+t(id="CC-5", ms="M22", title="图文音选项：选项 / 词块 / 候选显示文 + 图 + 音，播放与选中分区；排序原位留影", module=OBJ, pkg="", pre=["CC-4"], ui=True,
+  goal="后端 ContentItem 可同时带 text、imageId、audioId（document.ts:161-186）。现在选项只出文字或只出图、音频丢弃、整卡一个点击区；排序题选走的词块从池里消失导致重排。",
+  ctx=[CC29,
+       "① 适配器（choice / order / match / cloze bank）把 ContentItem 原样转进 payload：text、image（媒体 URL）、audio（媒体 URL）、imageAlt（可能缺失，只作答后可见，不能当必有字段）。",
+       "② engine/step 的 kit 新增多模态选项内容组件（文字 + 可选图片 + 可选音频）：有音频时左侧一个播放圆钮（独立点击区，点它只播放、不选中），中间细竖线，右侧主体点选；只有图片时图片为主体。single_choice、multi_choice、reorder 词块、match 候选 / 行、fill_blank 词库都用它。若需要改 engine/step/api 的渲染器注册（只读），在报告里写明，由 Claude 处理。",
+       "③ 排序（reorder）：已选词块在池中原位留下同尺寸虚线空影，不重排；点答案区的词块飞回原位。",
+       "④ 截图：图文音单选、带音词块排序（含空影）、带图配对候选各一张；单测：点播放区不改变作答。"],
+  reqs=["①–④"],
+  extra_allow=["interactions/objective/src/commonMain/**", "interactions/objective/src/commonTest/**", "interactions/objective/src/jvmTest/**",
+               "engine/step/src/commonMain/kotlin/com/echinese/engine/step/kit/**", "engine/step/src/commonTest/**", "engine/step/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0", "截图 3 张"])
+
+t(id="CC-6", ms="M22", title="提示、多选限选、选项反馈", module=LES, pkg="", pre=["CC-5"], ui=True,
+  goal="CC-0 已把 hints 传进 Step。界面上：学习模式可按需展开提示（考试隐藏）；多选按 selectCount 限选并提示还要选几项；答后显示选项级 feedback。",
+  ctx=[CC29,
+       "后端 choice（specs/choice.ts:213、common.ts:53-70）：`selectCount?`、选项 `feedback?: LocalizedText`、`errorTags?`（考生卷去掉 feedback 与正确答案）。",
+       "① 提示：课时引擎在题目下方显示「提示」按钮（有 hints 时），点一次展开下一条，学习 / 复习模式可用，考试模式不显示；展开提示记一个 learning event（hint_used，含序号）。三语文案。",
+       "② 多选：适配器把 selectCount 写进 multi_choice payload；插件选满 selectCount 后其余选项不可再选（可取消已选），检查按钮在未选满时显示「还要选 N 项」（三语）并禁用；没有 selectCount 时保持现状。",
+       "③ 选项反馈：适配器把选项 feedback 透传；已检查后，被选中的选项下方显示其 feedback。",
+       "④ 截图：提示展开、多选还差 1 项、选项反馈各一张；单测覆盖限选与按钮文案。"],
+  reqs=["①–④"],
+  extra_allow=["engine/lesson/src/commonMain/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonSession.kt", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**",
+               "interactions/objective/src/commonMain/**", "interactions/objective/src/commonTest/**", "interactions/objective/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0", "截图 3 张"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
