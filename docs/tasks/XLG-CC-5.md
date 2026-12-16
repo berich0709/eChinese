@@ -18,6 +18,7 @@
 - ① 适配器（choice / order / match / cloze bank）把 ContentItem 原样转进 payload：text、image（媒体 URL）、audio（媒体 URL）、imageAlt（可能缺失，只作答后可见，不能当必有字段）。
 - ② engine/step 的 kit 新增多模态选项内容组件（文字 + 可选图片 + 可选音频）：有音频时左侧一个播放圆钮（独立点击区，点它只播放、不选中），中间细竖线，右侧主体点选；只有图片时图片为主体。single_choice、multi_choice、reorder 词块、match 候选 / 行、fill_blank 词库都用它。若需要改 engine/step/api 的渲染器注册（只读），在报告里写明，由 Claude 处理。
 - ③ 排序（reorder）：已选词块在池中原位留下同尺寸虚线空影，不重排；点答案区的词块飞回原位。
+- ③b（CC-1 评审）新版配对：shuffleCandidates 按后端缺省语义打乱候选（种子 = 题 id，同一题顺序稳定）；已用次数角标只统计用户作答，示例行不计；纯图 / 纯音频的候选与行不再按缺字段跳过（多模态渲染后放开）。
 - ④ 截图：图文音单选、带音词块排序（含空影）、带图配对候选各一张；单测：点播放区不改变作答。
 
 ## 允许修改的路径
@@ -27,6 +28,8 @@
 - 允许：`interactions/objective/src/jvmTest/kotlin/com/echinese/interactions/objective/**`（截图测试，只能放 jvmTest）
 - 允许：`interactions/objective/screenshots/XLG-CC-5/**`（截图测试基准图）
 - 允许：`interactions/objective/src/commonMain/**`
+- 允许：`engine/scoring/src/commonMain/kotlin/com/echinese/engine/scoring/rules/**`
+- 允许：`engine/scoring/src/commonTest/**`
 - 允许：`interactions/objective/src/commonTest/**`
 - 允许：`interactions/objective/src/jvmTest/**`
 - 允许：`engine/step/src/commonMain/kotlin/com/echinese/engine/step/kit/**`
