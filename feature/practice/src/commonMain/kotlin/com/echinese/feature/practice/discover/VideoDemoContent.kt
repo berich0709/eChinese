@@ -14,7 +14,7 @@ import kotlinx.serialization.json.jsonObject
  *
  * 数据来自 design/video-demo/data.js（build/enrich.py + app.py 生成 [VIDEO_DEMO_JSON]）：
  * 每句有起止时间、中文、印尼语翻译、分词（拼音 / HSK / 所在小句）、小句起点、句子结构与带例句的语法点；
- * 词典有拼音、HSK、词性、印尼语释义、印尼语/中文用法说明、英文释义与带拼音的生活例句。
+ * 词典有拼音、HSK、词性、印尼语释义、印尼语/中文用法说明、给印尼学习者的提示、常用搭配、英文释义与带拼音的例句。
  */
 internal data class VideoDemoContent(
     val source: DemoSource,
@@ -102,6 +102,8 @@ internal data class VideoDemoContent(
             id = o.strOrNull("id"),
             note = o.strOrNull("note"),
             noteId = o.strOrNull("noteId"),
+            tipId = o.strOrNull("tipId"),
+            colloc = o.array("colloc").mapNotNull { it as? JsonObject }.map(::example),
             examples = o.array("examples").mapNotNull { it as? JsonObject }.map(::example),
         )
 
@@ -193,6 +195,10 @@ internal data class DemoWord(
     val id: String?,
     val note: String?,
     val noteId: String? = null,
+    /** 给印尼学习者的提示（易错点、和印尼语的差别）。 */
+    val tipId: String? = null,
+    /** 常用搭配：中文 / 拼音 / 印尼语。 */
+    val colloc: List<DemoExample> = emptyList(),
     val examples: List<DemoExample> = emptyList(),
 )
 

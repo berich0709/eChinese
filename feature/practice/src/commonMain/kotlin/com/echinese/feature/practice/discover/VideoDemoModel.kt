@@ -1,6 +1,7 @@
 package com.echinese.feature.practice.discover
 
-import com.echinese.core.designsystem.slot.VideoSession
+import com.echinese.core.designsystem.components.video.VideoController
+import com.echinese.core.designsystem.components.video.VideoOverlayInfo
 import com.echinese.core.designsystem.slot.VideoState
 import com.echinese.core.model.play.MediaRef
 import com.echinese.core.platform.api.AudioPlayer
@@ -9,53 +10,49 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** 竖屏视频下方的学习页签：本句讲解 / 视频总结 / 生词本。 */
+/** 视频下方的学习页签：本句讲解 / 视频总结 / 生词本。 */
 internal enum class DemoTab { Explain, Summary, Words }
 
-/** 浮层面板：竖屏用于查词（Word），全屏横屏右侧栏还可用于讲解 / 总结 / 生词本。 */
-internal enum class DemoSheet { None, Explain, Summary, Words, Word }
+/** 浮层：查词卡；全屏时右侧栏也用来显示讲解 / 总结 / 生词本。 */
+internal enum class DemoPanel { None, Word, Explain, Summary, Words }
 
 internal data class VideoDemoUiState(
     val positionMs: Long = 0L,
-    val durationMs: Long = 0L,
     val playing: Boolean = false,
-    val failed: Boolean = false,
-    /** 当前句下标；第一句之前为 -1（字幕不显示，下方讲解默认展示第 1 句）。 */
+    /** 当前句下标；第一句之前为 -1（字幕不显示，讲解默认显示第 1 句）。 */
     val sentence: Int = -1,
-    /** 当前句里的第几个小句（字幕层只显示这一小句）。 */
+    /** 当前句里的第几个小句（字幕一次只显示一个小句）。 */
     val clause: Int = 0,
-    /** 竖屏下方当前页签。 */
+    /** 播放器是否全屏（由播放器的叠加层回报）。 */
+    val fullscreen: Boolean = false,
     val tab: DemoTab = DemoTab.Explain,
-    /** 查词面板（竖屏底部弹窗 / 全屏右侧栏）及全屏右侧讲解栏。 */
-    val sheet: DemoSheet = DemoSheet.None,
-    /** 查词面板里的词。 */
+    val panel: DemoPanel = DemoPanel.None,
+    /** 查词卡里的词。 */
     val word: String? = null,
     /** 生词本（本次打开有效，按收藏顺序）。 */
     val saved: List<String> = emptyList(),
-    /** 横屏全屏模式。 */
-    val fullscreen: Boolean = false,
     /** 单句循环：播到当前句结尾跳回句首。 */
     val loop: Boolean = false,
-    val speed: Float = 1f,
     val pinyin: Boolean = true,
     val translation: Boolean = true,
 ) {
-    /** 讲解区展示的句子下标：播到第一句之前默认显示第 1 句，避免空白。 */
+    /** 讲解区显示的句子：第一句之前显示第 1 句。 */
     val explainIndex: Int get() = sentence.coerceAtLeast(0)
 }
 
 /**
- * 视频 Demo 的状态与操作：
- * - 播放器每 ~200ms 报一次位置 → 算出当前句 / 当前小句，画面字幕和下方本句讲解同步跟着走；
- * - 点字幕或讲解里的词：暂停，打开查词卡（拼音、朗读、HSK、词性、印尼语释义、用法说明、拼音例句、收藏）；
- * - 支持横屏全屏（不重载播放器），全屏时右侧抽屉可继续看讲解 / 查词 / 总结 / 生词本；
- * - 单句循环、重播这句、上一句 / 下一句、倍速、拼音 / 翻译开关。
+ * 视频 Demo 的状态与操作。播放、倍速、全屏都由 designsystem 的 VideoPlayer 负责；
+ * 这里只根据叠加层回报的播放状态算当前句 / 小句，并通过 [VideoController] 暂停、跳转。
  *
- * [session] 为 null（截图测试 / 没有视频引擎）时只维护界面状态。
+ * - 点字幕或讲解里的词：暂停，打开查词卡（拼音、朗读、HSK、词性、印尼语用法、提示、搭配、例句、收藏）；
+ * - 单句循环、重播这句、上一句 / 下一句；拼音 / 翻译开关；
+ * - 全屏时讲解 / 总结 / 生词本在右侧栏打开（页面下方的页签在全屏层下面看不到）。
+ *
+ * [controller] / [audio] 为 null 时（截图测试）只维护界面状态。
  */
 internal class VideoDemoModel(
     val content: VideoDemoContent,
-    private val session: VideoSession?,
+    private val controller: VideoController?,
     private val audio: AudioPlayer?,
 ) {
     private val _state = MutableStateFlow(VideoDemoUiState())
@@ -63,16 +60,17 @@ internal class VideoDemoModel(
 
     private val sentences get() = content.sentences
 
-    /** 播放器状态 → 当前句 / 小句；单句循环在这里跳回句首。 */
-    fun onVideoState(video: VideoState) {
+    /** 叠加层每次重组回报一次（播放器约 200ms 更新一次位置）。 */
+    fun onOverlay(info: VideoOverlayInfo) = onVideoState(info.state, info.fullscreen)
+
+    fun onVideoState(video: VideoState, fullscreen: Boolean = _state.value.fullscreen) {
         val before = _state.value
-        val looping = before.loop && before.sentence in sentences.indices
-        if (looping) {
+        if (before.loop && before.sentence in sentences.indices) {
             val current = sentences[before.sentence]
             val pastEnd = video.phase == VideoState.Phase.Playing && video.positionMs >= current.endMs
             if (pastEnd || video.phase == VideoState.Phase.Ended) {
-                session?.seekTo(current.startMs)
-                if (video.phase == VideoState.Phase.Ended) session?.play()
+                controller?.seekTo(current.startMs)
+                if (video.phase == VideoState.Phase.Ended) controller?.play()
                 return
             }
         }
@@ -80,114 +78,61 @@ internal class VideoDemoModel(
         _state.update {
             it.copy(
                 positionMs = video.positionMs,
-                durationMs = if (video.durationMs > 0L) video.durationMs else it.durationMs,
                 playing = video.phase == VideoState.Phase.Playing || video.phase == VideoState.Phase.Buffering,
-                failed = video.phase == VideoState.Phase.Failed,
                 sentence = index,
                 clause = if (index >= 0) demoClauseAt(sentences[index], video.positionMs) else 0,
-                speed = video.speed,
+                fullscreen = fullscreen,
+                // 退出全屏时收起右侧栏（查词卡保留，竖屏用底部面板继续显示）。
+                panel = if (!fullscreen && it.fullscreen && it.panel != DemoPanel.Word) DemoPanel.None else it.panel,
             )
         }
     }
 
-    /** 点画面：播放中暂停，暂停中继续播。 */
-    fun tapVideo() = togglePlay()
-
-    fun play() {
-        audio?.stop()
-        _state.update { it.copy(sheet = DemoSheet.None, word = null) }
-        session?.play()
-    }
-
     fun pause() {
-        session?.pause()
+        controller?.pause()
         _state.update { it.copy(playing = false) }
     }
 
-    fun togglePlay() {
-        if (_state.value.playing) pause() else play()
-    }
-
-    fun selectTab(tab: DemoTab) {
-        _state.update { it.copy(tab = tab) }
-    }
-
-    /** 全屏右侧栏开关（点已打开的同一个面板则收起）；竖屏切页签。 */
-    fun toggleSideSheet(sheet: DemoSheet) {
-        if (_state.value.fullscreen) {
-            if (_state.value.sheet == sheet) {
-                closeSheet()
-            } else {
-                pause()
-                _state.update { it.copy(sheet = sheet, word = null) }
-            }
-        } else {
-            val target = when (sheet) {
-                DemoSheet.Summary -> DemoTab.Summary
-                DemoSheet.Words -> DemoTab.Words
-                else -> DemoTab.Explain
-            }
-            selectTab(target)
-        }
-    }
-
-    fun closeSheet() {
-        _state.update { it.copy(sheet = DemoSheet.None, word = null) }
+    fun play() {
+        audio?.stop()
+        _state.update { it.copy(panel = DemoPanel.None, word = null) }
+        controller?.play()
     }
 
     /** 点词：词典里有才打开查词卡，同时暂停视频。 */
     fun tapWord(word: String) {
         if (word !in content.dict) return
         pause()
-        _state.update { it.copy(sheet = DemoSheet.Word, word = word) }
+        _state.update { it.copy(panel = DemoPanel.Word, word = word) }
     }
 
-    fun enterFullscreen() {
-        _state.update { it.copy(fullscreen = true) }
+    fun selectTab(tab: DemoTab) {
+        _state.update { it.copy(tab = tab) }
     }
 
-    fun exitFullscreen() {
-        _state.update {
-            // 退回竖屏时，非查词的侧边栏切回对应页签，不留弹窗。
-            val tab = when (it.sheet) {
-                DemoSheet.Summary -> DemoTab.Summary
-                DemoSheet.Words -> DemoTab.Words
-                DemoSheet.Explain -> DemoTab.Explain
-                else -> it.tab
-            }
-            val sheet = if (it.sheet == DemoSheet.Word) DemoSheet.Word else DemoSheet.None
-            it.copy(fullscreen = false, tab = tab, sheet = sheet)
+    /** 全屏右侧栏：再点同一个就收起。 */
+    fun togglePanel(panel: DemoPanel) {
+        if (_state.value.panel == panel) {
+            closePanel()
+        } else {
+            pause()
+            _state.update { it.copy(panel = panel, word = null) }
         }
     }
 
-    fun toggleFullscreen() {
-        if (_state.value.fullscreen) exitFullscreen() else enterFullscreen()
+    fun closePanel() {
+        _state.update { it.copy(panel = DemoPanel.None, word = null) }
     }
 
-    /** 跳到第 [index] 句开头；默认接着播放。 */
+    /** 跳到第 [index] 句开头并播放。 */
     fun seekToSentence(index: Int, autoPlay: Boolean = true) {
         val target = sentences.getOrNull(index) ?: return
-        session?.seekTo(target.startMs)
-        _state.update {
-            it.copy(positionMs = target.startMs, sentence = index, clause = 0, sheet = DemoSheet.None, word = null)
-        }
+        controller?.seekTo(target.startMs)
+        _state.update { it.copy(positionMs = target.startMs, sentence = index, clause = 0) }
         if (autoPlay) play()
     }
 
-    fun seekTo(positionMs: Long) {
-        val clamped = positionMs.coerceAtLeast(0L)
-        session?.seekTo(clamped)
-        val index = demoSentenceAt(sentences, clamped)
-        _state.update {
-            it.copy(
-                positionMs = clamped,
-                sentence = index,
-                clause = if (index >= 0) demoClauseAt(sentences[index], clamped) else 0,
-            )
-        }
-    }
-
-    fun replaySentence() = seekToSentence(_state.value.sentence.coerceAtLeast(0))
+    fun replaySentence() = seekToSentence(_state.value.explainIndex)
 
     fun previousSentence() = seekToSentence((_state.value.sentence - 1).coerceAtLeast(0))
 
@@ -198,13 +143,6 @@ internal class VideoDemoModel(
 
     fun toggleLoop() {
         _state.update { it.copy(loop = !it.loop) }
-    }
-
-    /** 倍速 0.75 → 1 → 1.25 → 0.75。 */
-    fun cycleSpeed() {
-        val next = nextDemoSpeed(_state.value.speed)
-        session?.setSpeed(next)
-        _state.update { it.copy(speed = next) }
     }
 
     fun togglePinyin() {
@@ -225,19 +163,4 @@ internal class VideoDemoModel(
         pause()
         audio?.play(MediaRef(TTS_URL_PREFIX + text))
     }
-}
-
-internal val DEMO_SPEEDS = listOf(0.75f, 1f, 1.25f)
-
-internal fun nextDemoSpeed(speed: Float): Float {
-    val index = DEMO_SPEEDS.indexOfFirst { kotlin.math.abs(it - speed) < 0.01f }
-    return DEMO_SPEEDS[(index + 1).mod(DEMO_SPEEDS.size)]
-}
-
-/** mm:ss。 */
-internal fun demoTimeLabel(ms: Long): String {
-    val total = (ms / 1000L).coerceAtLeast(0L)
-    val m = total / 60L
-    val s = total % 60L
-    return "$m:" + if (s < 10L) "0$s" else "$s"
 }

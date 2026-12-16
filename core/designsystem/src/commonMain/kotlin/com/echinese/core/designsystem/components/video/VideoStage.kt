@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -37,6 +39,23 @@ import com.echinese.core.designsystem.slot.VideoState
 import com.echinese.core.designsystem.tokens.LocalTokens
 
 /** 交互测试 / 截图用的语义标记。 */
+/**
+ * 叠加层拿到的信息：播放状态、是否全屏、控制条是否显示。
+ * 叠加层画在控制条之下，贴底的内容（如字幕）用 [bottomInset] 让出控制条的位置。
+ */
+data class VideoOverlayInfo(
+    val state: VideoState,
+    val fullscreen: Boolean,
+    val controlsVisible: Boolean,
+) {
+    val bottomInset: Dp
+        get() = when {
+            !controlsVisible -> 0.dp
+            fullscreen -> 96.dp
+            else -> VideoInlineCaptionBottom
+        }
+}
+
 internal object VideoPlayerTags {
     const val Stage = "video.stage"
     const val Placeholder = "video.placeholder"
@@ -47,6 +66,7 @@ internal object VideoPlayerTags {
     const val Speed = "video.speed"
     const val Fullscreen = "video.fullscreen"
     const val Retry = "video.retry"
+    const val Overlay = "video.overlay"
 }
 
 /**
@@ -76,6 +96,7 @@ internal fun VideoStage(
     onCaption: (String?) -> Unit,
     onToggleFullscreen: () -> Unit,
     onRetry: () -> Unit,
+    overlay: (@Composable BoxScope.(VideoOverlayInfo) -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     val failed = state.phase == VideoState.Phase.Failed
@@ -105,6 +126,13 @@ internal fun VideoStage(
                     )
                 },
         )
+        // 调用方的叠加层（如可点字幕）：在点击层之上、控制条之下。叠加层里可点的元素自己消费点击，
+        // 空白处的点击落到下面的点击层，照常显示 / 隐藏控制条。
+        if (overlay != null && !failed) {
+            Box(Modifier.matchParentSize().testTag(VideoPlayerTags.Overlay)) {
+                overlay(VideoOverlayInfo(state, fullscreen, controlsVisible && !failed))
+            }
+        }
         if (failed) VideoError(onRetry)
         VideoOverlay(
             state = state,

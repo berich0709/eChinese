@@ -14,12 +14,12 @@
 ## 怎么做出来的（对应 docs/research/AI视频学习与口语陪练-技术调研.md 第 3 章）
 
 1. **语音识别**：faster-whisper（medium，本机运行）得到每个词的时间。
-2. **校对和切句**：`build/split.py`。按画面里的字幕改正识别错误（如「鱼康码」→「渝康码」），按标点切句。
-3. **讲解内容**：`build/content.py`。印尼语翻译、重点词、语法点、每句的结构分析、视频摘要、词语释义。正式流程由大模型生成、老师审核；演示版是人工写的。
-4. **分词、拼音、HSK 等级**：`build/build.py`。jieba 分词，pypinyin 和人工词表注拼音，等级和词性查 `docs/research/hsk/新版HSK考试大纲-2025.txt`，英文释义用 CC-CEDICT，不在大纲里的标「超纲」或「专名」。输出 `data.js`。
+2. **校对和切句**：`pipeline/split.py`。按画面里的字幕改正识别错误（如「鱼康码」→「渝康码」），按标点切句。
+3. **讲解内容**：`pipeline/content.py`。印尼语翻译、重点词、语法点、每句的结构分析、视频摘要、词语释义。正式流程由大模型生成、老师审核；演示版是人工写的。
+4. **分词、拼音、HSK 等级**：`pipeline/build.py`。jieba 分词，pypinyin 和人工词表注拼音，等级和词性查 `docs/research/hsk/新版HSK考试大纲-2025.txt`，英文释义用 CC-CEDICT，不在大纲里的标「超纲」或「专名」。输出 `data.js`。
 
-重新生成：`cd build && python3 split.py && python3 build.py`（需要 jieba、pypinyin）。
+重新生成：`cd pipeline && python3 split.py && python3 build.py`（需要 jieba、pypinyin）。
 
 补充讲解：`python3 enrich.py`（句子语法例句在 enrich.py，词语讲解在 enrich_words.py；会顺带运行 app.py）。
 
-同步到 App（探索 → Demo）：`cd build && python3 app.py`（把 `data.js` 转成 `VideoDemoJson.kt`，把 `video.mp4` 拷到 `androidApp/src/main/assets/video-demo/video.mp4`）。
+同步到 App（探索 → Demo）：`cd pipeline && python3 app.py`（把 `data.js` 转成 `VideoDemoJson.kt`，把 `video.mp4` 拷到 `androidApp/src/main/assets/video-demo/video.mp4`）。
