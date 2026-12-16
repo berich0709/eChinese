@@ -10,8 +10,8 @@ import kotlinx.serialization.json.contentOrNull
 /** 配对的一侧。同一个 payload 里左右两列的 id 全局唯一，因此 [MatchSelection.id] 不会歧义。 */
 enum class MatchSide { Left, Right }
 
-/** match 插件的两种布局：pairs = 左右两列配对；pool = 多道问句共用一组回答（句库匹配）。 */
-enum class MatchLayout { Pairs, Pool }
+/** match 插件的三种布局：pairs = 左右两列配对；pool = 多道问句共用一组回答（句库匹配）；rows = 候选 + 行（新版配对）。 */
+enum class MatchLayout { Pairs, Pool, Rows }
 
 /** 当前选中的单元。点另一边时用它组成一对。 */
 data class MatchSelection(val side: MatchSide, val id: String)
@@ -21,14 +21,19 @@ data class MatchPair(val left: String, val right: String)
 
 /**
  * match 作答。pairs 布局用 [pairs]，编码为 {answer:[[l,r],…]} 交给 set 规则；
- * pool 布局用 [blanks]（按问句顺序，未作答为 null），编码为 {blanks:[…]} 交给 per_blank 规则。
+ * pool 布局用 [blanks]（按问句顺序，未作答为 null），编码为 {blanks:[…]} 交给 per_blank 规则；
+ * rows 布局用 [rows]（行 id → 候选 id，只含非示例行），编码为 {rows:{…}} 交给 per_row 规则。
  */
 data class MatchResponse(
     val pairs: List<MatchPair> = emptyList(),
     val blanks: List<String?> = emptyList(),
+    val rows: Map<String, String> = emptyMap(),
 ) {
     /** 有 blanks 就是 pool 作答；pool 没有作答时会由插件上报 null，不会走到编码。 */
     val isPool: Boolean get() = blanks.isNotEmpty()
+
+    /** 有 rows 就是新版 rows 作答；没有作答时会由插件上报 null，不会走到编码。 */
+    val isRows: Boolean get() = rows.isNotEmpty()
 }
 
 /** 插件自己的界面状态：临时选择、刚点错的两项（用于抖动）和抖动计数。 */
@@ -50,15 +55,32 @@ data class MatchItem(val id: String, val raw: JsonObject) {
 }
 
 /**
+ * rows 布局的一行：行本身是 [MatchItem]（内容交给选项渲染器），
+ * [example] 示例行显示答案、不计分、不编号；[correctCandidateId] 只有示例行带（预填答案）。
+ */
+data class MatchRow(
+    val item: MatchItem,
+    val example: Boolean = false,
+    val correctCandidateId: String? = null,
+) {
+    val id: String get() = item.id
+}
+
+/**
  * 配对 payload。pairs 布局的 [left] / [right] 是左右两列；
- * pool 布局的 [left] 是问句、[right] 是共用回答（按题目数据给出的顺序展示，不洗牌，保证截图和回看稳定）。
+ * pool 布局的 [left] 是问句、[right] 是共用回答（按题目数据给出的顺序展示，不洗牌，保证截图和回看稳定）；
+ * rows 布局用 [candidates]（可复用的候选，按作者顺序展示）和 [rows]（每行一个槽位，示例行预填答案）。
  */
 data class MatchPayload(
-    val left: List<MatchItem>,
-    val right: List<MatchItem>,
+    val left: List<MatchItem> = emptyList(),
+    val right: List<MatchItem> = emptyList(),
     val layout: MatchLayout = MatchLayout.Pairs,
+    val candidates: List<MatchItem> = emptyList(),
+    val rows: List<MatchRow> = emptyList(),
 ) {
     val isPool: Boolean get() = layout == MatchLayout.Pool
+
+    val isRows: Boolean get() = layout == MatchLayout.Rows
 
     fun items(side: MatchSide): List<MatchItem> = if (side == MatchSide.Left) left else right
 
@@ -148,10 +170,13 @@ internal object MatchLogic {
 
     /**
      * 标准答案转文字：pairs 布局每对一行「左 — 右」；
-     * pool 布局按问句顺序每行「问句 — 回答」。数据不完整时返回 null。
+     * pool 布局按问句顺序每行「问句 — 回答」；rows 布局每个计分行一行「行 — 候选」。数据不完整时返回 null。
      */
-    fun answerText(payload: MatchPayload, expected: JsonElement): String? =
-        if (payload.isPool) poolAnswerText(payload, expected) else pairsAnswerText(payload, expected)
+    fun answerText(payload: MatchPayload, expected: JsonElement): String? = when (payload.layout) {
+        MatchLayout.Rows -> MatchRowsLogic.answerText(payload, expected)
+        MatchLayout.Pool -> poolAnswerText(payload, expected)
+        MatchLayout.Pairs -> pairsAnswerText(payload, expected)
+    }
 
     private fun pairsAnswerText(payload: MatchPayload, expected: JsonElement): String? {
         val raw = expected as? JsonArray ?: return null
@@ -180,17 +205,6 @@ internal object MatchLogic {
         return lines.joinToString("\n").takeIf { it.isNotEmpty() }
     }
 
-    /** text 是首选；图片等没有 text 的单元退回 label / alt。 */
-    private fun MatchItem.answerLabel(): String? =
-        text ?: raw.string("label") ?: altText(raw["alt"])
-
-    /** alt 可以是纯文本，也可以是 {id, en, zh}；answerText 拿不到讲解语言，取第一个非空值。 */
-    private fun altText(element: JsonElement?): String? = when (element) {
-        is JsonObject -> element.entries.firstNotNullOfOrNull { (_, value) -> altText(value) }
-        is JsonPrimitive -> element.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
-        else -> null
-    }
-
     /** per_blank 的每个空可以是字符串，也可以是可接受答案数组；标准答案取第一个。 */
     private fun JsonElement.firstAcceptedText(): String? = when (this) {
         is JsonArray -> firstOrNull()?.let { element ->
@@ -198,6 +212,17 @@ internal object MatchLogic {
         }
         else -> (this as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
     }
+}
+
+/** 答案显示文字：text 是首选；图片等没有 text 的单元退回 label / alt。 */
+internal fun MatchItem.answerLabel(): String? =
+    text ?: raw.string("label") ?: altText(raw["alt"])
+
+/** alt 可以是纯文本，也可以是 {id, en, zh}；answerText 拿不到讲解语言，取第一个非空值。 */
+private fun altText(element: JsonElement?): String? = when (element) {
+    is JsonObject -> element.entries.firstNotNullOfOrNull { (_, value) -> altText(value) }
+    is JsonPrimitive -> element.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+    else -> null
 }
 
 /** {"answer":[["l1","r3"]]} 里的一对；结构不对时返回 null，绝不崩溃。 */

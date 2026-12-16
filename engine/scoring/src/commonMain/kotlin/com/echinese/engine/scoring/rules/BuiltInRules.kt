@@ -17,4 +17,5 @@ fun builtInRules(): List<ScoringRule> = listOf(
     StrokeRule,
     RemoteRule,
     TeacherRule,
+    PerRowRule,
 )

@@ -1,0 +1,143 @@
+{
+  "id": "cr_cc1matchcourse",
+  "kind": "course",
+  "subject": "zh",
+  "title": {
+    "zh-Hans": "CC-1 新版配对样例"
+  },
+  "sourceLocale": "zh-Hans",
+  "translationLocales": ["id", "en"],
+  "explanationStrategy": "chinese-with-native-support",
+  "contentSchemaVersion": 2,
+  "contentVersion": "0.1.0",
+  "outline": [
+    {
+      "id": "un_cc1u100000000",
+      "title": {
+        "zh-Hans": "CC-1 单元"
+      },
+      "lessons": [
+        {
+          "id": "ls_cc1l100000000",
+          "title": {
+            "zh-Hans": "候选 + 行"
+          },
+          "sections": [
+            {
+              "id": "se_cc1s1000000",
+              "title": {
+                "zh-Hans": "练一练"
+              },
+              "items": [
+                {
+                  "id": "q_cc1q10000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "把汉字和拼音配对。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc1q1a000000",
+                    "type": "match",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "candidates": [
+                        {"id": "ct_cc1c1000000", "text": "nǐ"},
+                        {"id": "ct_cc1c2000000", "text": "hǎo"},
+                        {"id": "ct_cc1c3000000", "text": "wǒ"}
+                      ],
+                      "rows": [
+                        {"id": "ct_cc1r1000000", "text": "你", "correctCandidateId": "ct_cc1c1000000"},
+                        {"id": "ct_cc1r2000000", "text": "好", "correctCandidateId": "ct_cc1c1000000"},
+                        {"id": "ct_cc1r3000000", "text": "我", "correctCandidateId": "ct_cc1c3000000", "example": true}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc1q20000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "把汉字和拼音配对。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc1q2a000000",
+                    "type": "match",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "source",
+                      "partialCredit": "none",
+                      "candidates": [
+                        {"id": "ct_cc1q2c10000", "text": "nǐ"},
+                        {"id": "ct_cc1q2c20000", "text": "hǎo"}
+                      ],
+                      "rows": [
+                        {"id": "ct_cc1q2r10000", "text": "你", "correctCandidateId": "ct_cc1q2c10000"},
+                        {"id": "ct_cc1q2r20000", "text": "好", "correctCandidateId": "ct_cc1q2c20000"}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "q_cc1q30000000",
+                  "kind": "question",
+                  "stem": {
+                    "instruction": {
+                      "text": {
+                        "zh-Hans": "把中文和印尼语配对。"
+                      }
+                    }
+                  },
+                  "materials": [],
+                  "answer": {
+                    "id": "ci_cc1q3a000000",
+                    "type": "match",
+                    "version": 1,
+                    "payload": {
+                      "optionsLanguage": "translatable",
+                      "candidates": [
+                        {
+                          "id": "ct_cc1q3c10000",
+                          "text": {"zh-Hans": "谢谢", "id": "terima kasih", "en": "thank you"},
+                          "imageId": "media_cc1q3img00001",
+                          "imageAlt": "dua orang berterima kasih",
+                          "audioId": "media_cc1q3aud00001"
+                        },
+                        {
+                          "id": "ct_cc1q3c20000",
+                          "text": {"zh-Hans": "再见", "id": "sampai jumpa", "en": "goodbye"}
+                        }
+                      ],
+                      "rows": [
+                        {
+                          "id": "ct_cc1q3r10000",
+                          "text": {"zh-Hans": "说谢谢", "id": "berterima kasih", "en": "say thank you"},
+                          "correctCandidateId": "ct_cc1q3c10000"
+                        },
+                        {
+                          "id": "ct_cc1q3r20000",
+                          "text": {"zh-Hans": "告别", "id": "berpisah", "en": "say goodbye"},
+                          "correctCandidateId": "ct_cc1q3c20000"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

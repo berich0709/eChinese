@@ -10,16 +10,19 @@ object MatchStrings : StringTable {
     override val prefix = "match."
     override val id = mapOf(
         "match.select" to "Pilih kartu ini",
+        "match.row.clear" to "Hapus jawaban baris ini",
         "match.pool.answers" to "Jawaban",
         "match.pool.clear_answer" to "Hapus jawaban",
     )
     override val en = mapOf(
         "match.select" to "Select this card",
+        "match.row.clear" to "Clear this row's answer",
         "match.pool.answers" to "Answers",
         "match.pool.clear_answer" to "Clear answer",
     )
     override val zh = mapOf(
         "match.select" to "选择这张卡片",
+        "match.row.clear" to "清空这一行的答案",
         "match.pool.answers" to "回答",
         "match.pool.clear_answer" to "清空答案",
     )

@@ -186,8 +186,8 @@
                         {"id": "ct_fx5q3c20000", "text": "hǎo"}
                       ],
                       "rows": [
-                        {"id": "ct_fx5q3r10000", "text": "你", "correctCandidateId": "ct_fx5q3c10000"},
-                        {"id": "ct_fx5q3r20000", "text": "好", "correctCandidateId": "ct_fx5q3c20000"}
+                        {"id": "ct_fx5q3r10000", "text": "你"},
+                        {"id": "ct_fx5q3r20000", "text": "好"}
                       ]
                     }
                   }

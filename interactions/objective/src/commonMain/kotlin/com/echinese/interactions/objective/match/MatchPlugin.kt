@@ -88,6 +88,7 @@ object MatchPlugin : StepPlugin<MatchPayload, MatchResponse> {
                 requireUniqueIds(options)
                 MatchPayload(questions, options, MatchLayout.Pool)
             }
+            "rows" -> MatchRowsLogic.decodePayload(payload)
             else -> throw PayloadException("unsupported layout: $layout")
         }
     }
@@ -108,8 +109,9 @@ object MatchPlugin : StepPlugin<MatchPayload, MatchResponse> {
         }
     }
 
-    /** 作答编码。pairs 为 {answer:[[l,r],…]}（set 规则）；pool 为 {blanks:[…]}（per_blank 规则）。 */
+    /** 作答编码。pairs 为 {answer:[[l,r],…]}（set 规则）；pool 为 {blanks:[…]}（per_blank 规则）；rows 为 {rows:{…}}（per_row 规则）。 */
     override fun encodeResponse(response: MatchResponse): JsonObject {
+        if (response.isRows) return MatchRowsLogic.encodeResponse(response)
         if (response.isPool) {
             val blanks = JsonArray(
                 response.blanks.map { blank -> blank?.let(::JsonPrimitive) ?: JsonNull },
@@ -123,6 +125,7 @@ object MatchPlugin : StepPlugin<MatchPayload, MatchResponse> {
     }
 
     override fun decodeResponse(json: JsonObject): MatchResponse {
+        (json["rows"] as? JsonObject)?.let { raw -> return MatchRowsLogic.decodeResponse(raw) }
         (json["blanks"] as? JsonArray)?.let { raw ->
             return MatchResponse(
                 blanks = raw.map { element ->
@@ -145,6 +148,10 @@ object MatchPlugin : StepPlugin<MatchPayload, MatchResponse> {
     override fun Content(payload: MatchPayload, state: StepUiState<MatchResponse>, host: StepHost) {
         if (payload.isPool) {
             MatchPoolContent(payload, state, host)
+            return
+        }
+        if (payload.isRows) {
+            MatchRowsContent(payload, state, host)
             return
         }
         val t = LocalTokens.current

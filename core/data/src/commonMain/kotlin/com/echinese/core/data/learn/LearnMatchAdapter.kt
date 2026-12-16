@@ -6,23 +6,28 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /*
- * 配对组件（match）→ 现有 match 插件（pairs 布局）。
+ * 配对组件（match）→ match 插件，按字段识别新旧两种布局（后端 version 都是 1）。
  *
- * - 左右两列 ContentItem → 插件的 left / right（{id, render:"text", text}）；
- * - 正确配对（pairs 的 leftId / rightId）写成现有 set 规则的 answer：[[左,右],…]；
- * - partialCredit：proportional（默认）→ set 的 matched 模式（命中配对数 / 总对数，错配不额外扣分），
- *   none → all_or_nothing，与后端 match.ts 的 matchEvaluate 一致。
+ * 新版（有 candidates + rows）：payload 转成 layout=rows：
+ * - candidates / rows 的 ContentItem 转成插件单元，文字照常显示；imageId / audioId → image / audio（媒体 URL），
+ *   imageAlt 原样透传，供 CC-5 渲染（本卡不渲染图音）；
+ * - rows 里只有示例行保留 correctCandidateId（预填答案、不计分、不编号）；非示例行的正确答案写进判分 spec，
+ *   不出现在插件 payload 里；
+ * - 判分：per_row 规则，每个非示例行一个计分点（pointId = 行 id），示例行不计；
+ *   partialCredit：proportional（默认）→ 按行比例；none → 全对才得分；
+ * - 同一候选可以被多行选中（候选可复用），没被引用的候选是干扰项。
  *
- * 左右项必须每条都有可呈现文字（没有文字时用 imageAlt）；配对不合法（悬空 id / 一对多）时跳过这一步，
- * 并在每节课的转换结果里记下组件 id / type / 原因（FX-5）。
+ * 旧版（left / right / pairs）：保持 1 对 1 配对，转成 pairs 布局；判分仍用 set 规则
+ * （proportional → matched，none → all_or_nothing）。
  *
- * 新版 match（candidates + rows，version 仍是 1）认不出来：只按字段识别新旧格式（FX-5 / CC-1），
- * 没有 left / right / pairs 但有 candidates / rows 时按「结构不认识」跳过并上报。
+ * 左右项 / 候选 / 行必须每条都有可呈现文字（没有文字时用 imageAlt）；配对不合法（悬空 id / 一对多 / 行缺答案）
+ * 时跳过这一步，并在每节课的转换结果里记下组件 id / type / 原因（FX-5）。
  */
 internal object LearnMatchAdapter : LearnComponentAdapter {
     override val type = "match"
@@ -30,16 +35,111 @@ internal object LearnMatchAdapter : LearnComponentAdapter {
 
     override fun adapt(component: ComponentInstance, context: LearnAdapterContext): LearnAdaptation {
         val payload = component.payload
-        if (!payload.containsKey("left") && !payload.containsKey("right") && !payload.containsKey("pairs") &&
-            (payload.containsKey("candidates") || payload.containsKey("rows"))
-        ) {
-            return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
+        // 新版按字段识别：candidates + rows 同时存在就是新布局；否则走旧 1 对 1（left / right / pairs）。
+        if (payload.containsKey("candidates") && payload.containsKey("rows")) {
+            return rows(payload, context)
         }
+        return pairs(payload, context)
+    }
+
+    // ── 新版：candidates + rows ──
+
+    private fun rows(payload: JsonObject, context: LearnAdapterContext): LearnAdaptation {
         val language = payload.string("optionsLanguage") ?: "source"
         val lang = context.uiLang()
-        val left = column(payload["left"], language, lang)
+        val rawCandidates = payload["candidates"] as? JsonArray
+            ?: return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
+        val rawRows = payload["rows"] as? JsonArray
+            ?: return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
+        if (rawCandidates.isEmpty() || rawRows.isEmpty()) {
+            return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
+        }
+        val candidateItems = mutableListOf<JsonObject>()
+        val candidateIds = mutableListOf<String>()
+        for (element in rawCandidates) {
+            val json = element as? JsonObject
+                ?: return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
+            val id = json.string("id") ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
+            val item = itemJson(json, language, lang, context.mediaUrl)
+                ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
+            if (id in candidateIds) return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
+            candidateIds += id
+            candidateItems += item
+        }
+        val candidateSet = candidateIds.toSet()
+        val rows = mutableListOf<RowDef>()
+        for (element in rawRows) {
+            val json = element as? JsonObject
+                ?: return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
+            val id = json.string("id") ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
+            val item = itemJson(json, language, lang, context.mediaUrl)
+                ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
+            val example = (json["example"] as? JsonPrimitive)?.booleanOrNull == true
+            val correct = json.string("correctCandidateId")
+            if (correct != null && correct !in candidateSet) {
+                return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
+            }
+            // 示例行必须带答案（预填）；非示例行的答案可以缺省，下面还会再检查一遍计分行。
+            if (example && correct == null) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
+            if (rows.any { it.id == id }) return LearnAdaptation.Skipped(LearnSkipReason.UnknownStructure)
+            rows += RowDef(id, example, correct, item)
+        }
+        val graded = rows.filter { !it.example }
+        if (graded.isEmpty()) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
+        if (graded.any { it.correct == null }) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
+        val body = buildJsonObject {
+            put("layout", "rows")
+            put("candidates", JsonArray(candidateItems))
+            put(
+                "rows",
+                buildJsonArray {
+                    rows.forEach { row ->
+                        add(
+                            buildJsonObject {
+                                row.json.forEach { (key, value) -> put(key, value) }
+                                if (row.example) {
+                                    put("example", true)
+                                    put("correctCandidateId", row.correct)
+                                }
+                            },
+                        )
+                    }
+                },
+            )
+        }
+        val spec = buildJsonObject {
+            // answers 只列计分行（与 points 同序）；同一候选可被多行共用。
+            put(
+                "answers",
+                buildJsonObject {
+                    graded.forEach { row -> put(row.id, JsonPrimitive(row.correct.orEmpty())) }
+                },
+            )
+            put("candidates", buildJsonArray { candidateIds.forEach { add(JsonPrimitive(it)) } })
+            put("partialCredit", if (payload.string("partialCredit") == "none") "none" else "proportional")
+            // CT-9：每个非示例行一个计分点，pointId = 行 id。
+            put("points", buildJsonArray { graded.forEach { add(JsonPrimitive(it.id)) } })
+        }
+        return LearnAdaptation.Adapted(
+            context.item(type = "match", payload = body, scoring = ScoringSpec(rule = "per_row", spec = spec)),
+        )
+    }
+
+    private data class RowDef(
+        val id: String,
+        val example: Boolean,
+        val correct: String?,
+        val json: JsonObject,
+    )
+
+    // ── 旧版：left / right / pairs（1 对 1）──
+
+    private fun pairs(payload: JsonObject, context: LearnAdapterContext): LearnAdaptation {
+        val language = payload.string("optionsLanguage") ?: "source"
+        val lang = context.uiLang()
+        val left = column(payload["left"], language, lang, context.mediaUrl)
             ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
-        val right = column(payload["right"], language, lang)
+        val right = column(payload["right"], language, lang, context.mediaUrl)
             ?: return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val ids = (left + right).mapNotNull { it.string("id") }
         if (ids.size != left.size + right.size) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
@@ -95,18 +195,44 @@ internal object LearnMatchAdapter : LearnComponentAdapter {
     }
 
     /** 一列 ContentItem → 插件单元；缺 id / 没有可呈现文字时整题降级。 */
-    private fun column(element: JsonElement?, language: String, lang: LangCode): List<JsonObject>? {
+    private fun column(
+        element: JsonElement?,
+        language: String,
+        lang: LangCode,
+        mediaUrl: (String) -> String,
+    ): List<JsonObject>? {
         val array = element as? JsonArray ?: return null
         if (array.isEmpty()) return null
         return array.map { item ->
             val json = item as? JsonObject ?: return null
             val id = json.string("id") ?: return null
-            val text = contentItemText(json, language, lang) ?: return null
-            buildJsonObject {
-                put("id", id)
-                put("render", "text")
-                put("text", text)
+            itemJson(json, language, lang, mediaUrl) ?: return null
+        }
+    }
+
+    /**
+     * 一个 ContentItem → 插件单元 JSON：文字（或 imageAlt 兜底）照常显示；
+     * 图片 / 音频字段先透传（image / audio 媒体地址 + 原样 imageAlt），CC-5 再渲染。
+     */
+    private fun itemJson(
+        json: JsonObject,
+        language: String,
+        lang: LangCode,
+        mediaUrl: (String) -> String,
+    ): JsonObject? {
+        val id = json.string("id") ?: return null
+        val text = contentItemText(json, language, lang) ?: return null
+        return buildJsonObject {
+            put("id", id)
+            put("render", "text")
+            put("text", text)
+            json.string("imageId")?.let { imageId ->
+                put("image", buildJsonObject { put("url", mediaUrl(imageId)) })
             }
+            json.string("audioId")?.let { audioId ->
+                put("audio", buildJsonObject { put("url", mediaUrl(audioId)) })
+            }
+            json.string("imageAlt")?.let { put("imageAlt", it) }
         }
     }
 }

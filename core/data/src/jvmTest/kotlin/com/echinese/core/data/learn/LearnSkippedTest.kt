@@ -26,10 +26,11 @@ import kotlin.test.assertTrue
 /**
  * FX-5：认不出的后端组件 / 字段结构不再静默丢弃。
  *
- * 夹具 xlg-fx5-entry.json 按后端 specs 的样例构造：match 新版（candidates + rows，version 仍是 1）
+ * 夹具 xlg-fx5-entry.json 按后端 specs 的样例构造：新匹配（candidates + rows，version 仍是 1）
  * 取自 packages/edu/specs/src/specs/match.test.ts，cloze 新版（bank / mode=bank / example）取自 cloze.ts，
  * 旧版 match（left / right / pairs）取自 resources/learn-v5 的真实预发样例；另外放入未注册类型、
  * 版本过高与缺必需字段的组件，以及一节全部步骤都被跳过的课。
+ * CC-1 之后新版匹配（candidates + rows）可以播放；只有缺正确候选的新配对仍按缺字段跳过。
  */
 class LearnSkippedTest {
 
@@ -52,21 +53,21 @@ class LearnSkippedTest {
             listOf(
                 LearnSkippedComponent("ci_fx5c1x000000", "drag-drop", LearnSkipReason.UnknownType),
                 LearnSkippedComponent("ci_fx5c1v200000", "choice", LearnSkipReason.UnsupportedVersion),
-                LearnSkippedComponent("ci_fx5c1mnew000", "match", LearnSkipReason.UnknownStructure),
                 LearnSkippedComponent("ci_fx5c1cbank00", "cloze", LearnSkipReason.UnknownStructure),
                 LearnSkippedComponent("ci_fx5q2a000000", "image", LearnSkipReason.MissingField),
             ),
             conversion.skipped,
         )
-        // 旧版 match 仍然能播放（和新版 match 混在同一节课里）；其余的坏组件不影响同环节其它步骤。
+        // 旧版 match 与 CC-1 新版 match（candidates + rows）都能播放；其余的坏组件不影响同环节其它步骤。
         assertEquals(
-            listOf("cd_fx5c10000000", "q_fx5q10000000"),
+            listOf("cd_fx5c10000000", "ci_fx5c1mnew000", "q_fx5q10000000"),
             conversion.lesson.sections.single().items.map { it.id },
         )
         assertEquals(
-            listOf("explain_card", "match"),
+            listOf("explain_card", "match", "match"),
             conversion.lesson.sections.single().items.map { it.type },
         )
+        assertEquals("rows", conversion.lesson.sections.single().items[1].payload.string("layout"))
     }
 
     @Test
@@ -81,7 +82,7 @@ class LearnSkippedTest {
 
         assertTrue(conversion.lesson.sections.flatMap { it.items }.isEmpty())
         assertEquals(
-            listOf(LearnSkippedComponent("ci_fx5q3a000000", "match", LearnSkipReason.UnknownStructure)),
+            listOf(LearnSkippedComponent("ci_fx5q3a000000", "match", LearnSkipReason.MissingField)),
             conversion.skipped,
         )
         // RB-3：课时宿主只看到 0 步的 Lesson，显示「本课暂无可学内容」空态，不创建空播放器。
@@ -109,22 +110,21 @@ class LearnSkippedTest {
 
         val lesson = content.lesson(LESSON_MIXED) ?: error("lesson not converted")
         assertEquals(
-            listOf("cd_fx5c10000000", "q_fx5q10000000"),
+            listOf("cd_fx5c10000000", "ci_fx5c1mnew000", "q_fx5q10000000"),
             lesson.sections.single().items.map { it.id },
         )
         assertTrue(
-            "learn skipped lesson=$LESSON_MIXED count=5 " +
-                "[drag-drop:unknown-type, choice:unsupported-version, match:unknown-structure, " +
+            "learn skipped lesson=$LESSON_MIXED count=4 " +
+                "[drag-drop:unknown-type, choice:unsupported-version, " +
                 "cloze:unknown-structure, image:missing-field]" in logs,
             "调试日志要按 lesson=<id> count=N [type:reason, …] 记录：$logs",
         )
         val events = analytics.events.filter { it.first == LEARN_CONTENT_SKIPPED_EVENT }
-        assertEquals(5, events.size)
+        assertEquals(4, events.size)
         assertEquals(
             listOf(
                 "drag-drop" to "unknown-type",
                 "choice" to "unsupported-version",
-                "match" to "unknown-structure",
                 "cloze" to "unknown-structure",
                 "image" to "missing-field",
             ),
