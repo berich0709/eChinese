@@ -2610,11 +2610,12 @@ t(id="XLG-CC-3", ms="M22", title="组合讲解卡：一张 Card 一屏显示全�
   ctx=[CC29,
        "① 新插件 interactions/cards/compositecard/（type = composite_card，answerable = false）：payload `{blocks: [{kind: text|image|audio|video|entry, data: …}]}`，按顺序纵向显示：text 用讲解文字样式，image / audio 复用 engine:step 现有题干块，video 用 designsystem 的 VideoPlayer，entry 复用字词卡的展示（字词卡插件的展示部分抽成可复用组件放 interactions/cards 内，插件之间不互相引用：放在 cards 模块的公共包里）。shell/Plugins.kt 注册一行。",
        "② 转换：cardItems 一张 Card 产出一个 composite_card 步骤（id = cd_…）；只含一个组件的卡也走 composite_card。媒体预取（LearnMediaUrls）照常能取到卡里的图片 / 音频 / 视频。",
+       "②b（评审补充）feature:learn 的 LessonWords.kt 只从 word_card 步骤取「本课学到的词」：改为同时读取 composite_card 里的 entry 块（字词卡），完成页的本课生词不丢。补单测。",
        "③ 截图：文字 + 字词卡 + 图片混排一张、含视频一张；单测：后端样例转换后步数 = 卡数 + 题数。"],
   reqs=["①–③"],
   extra_allow=["interactions/cards/src/commonMain/**", "interactions/cards/src/commonTest/**", "interactions/cards/src/jvmTest/**",
                "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
-               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonTest/**"],
+               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/commonTest/**", "feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/lesson/LessonWords.kt", "feature/learn/src/commonTest/**"],
   accept=["./ci.sh 六项 0", "截图 2 张"])
 
 t(id="XLG-CC-4", ms="M22", title="课内题组：共享材料固定在上方，切题音频不重播", module=LES, pkg="", pre=["XLG-CC-3"], ui=True,
