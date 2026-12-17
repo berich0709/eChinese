@@ -18,6 +18,8 @@
 - ① 视频全屏退出后停在横屏：MainActivity.setVideoFullscreen(false)（:170-175）把方向设回 UNSPECIFIED，手机平放时系统保持横屏。改为：手机（最短边 < 600dp）退出全屏设 SCREEN_ORIENTATION_PORTRAIT，App 平时也锁竖屏（manifest 或启动时设置）；平板（≥ 600dp）保持 UNSPECIFIED。全屏进入仍是 SENSOR_LANDSCAPE；configChanges 不动（转屏不重建、播放不中断）。
 - ② 课时详情页同时显示「掌握 0 / 6」和「本课暂无考点」，自相矛盾（CourseLessonScreen.kt:183-205、CourseLessonModel.kt）。查清两者数据来源为何不同（掌握数来自 knowledgeStates，考点列表来自 syllabus.pointsByIds(newPointIds)，后端课可能取不到后者）；修成同一来源：后端课能列出本课知识点（词 / 语法）就列出，分母与列表条数一致；确实没有知识点时两处都不显示数字。
 - ③ 退出确认写「进度已保存，随时可以从这道题继续」，但已学完的课重上一遍后保存退出，详情页只有「从头再上一遍」，没有继续入口。改为：详情页发现有断点（LessonResumeStore）时，已学完的课也显示主按钮「从第 N 题继续」+ 次按钮「从头再上一遍」；断点在学完 / 从头开始时清除。三语文案。
+- ③a（第 1 轮阻塞的处理）Claude 已在契约 Repositories 加 `resume: LessonResumeStore = NoResume`（core/data/.../api/Repositories.kt，只读，已提交）。shell/AppGraph.kt 构造 repos 时传入现有的 resume（注意声明顺序）；课时详情页用 repos.resume 读断点、「从头再上一遍」先 clear 再进课；LessonEntry 可继续用注入的 store 或改用 repos.resume，二者必须是同一个实例。
+- ②b（第 1 轮评审）后端课的作答掌握度按 lessonId 记，补出的词考点在 knowledgeStates 里永远没有对应项，「掌握 0 / 6」分子会一直是 0。规则：列出的考点里一个都查不到掌握状态时，头图改显示「本课 N 个生词」（三语），不显示「掌握 x / y」；查得到时照旧。
 - ③b 如果改了后端内容转换的输出（core/data/.../learn/ 的适配器 / 转换），LEARN_CONVERSION_REV（LearnVersion.kt）加 1，否则真机旧缓存不失效。
 - ④ 测试与截图：方向选择函数单测；详情页 有断点的已学完课、后端课考点列表 各一张截图；掌握数与列表一致的单测。
 
@@ -27,6 +29,8 @@
 - 允许：`feature/learn/src/commonTest/kotlin/com/echinese/feature/learn/**`
 - 允许：`feature/learn/src/jvmTest/kotlin/com/echinese/feature/learn/**`（截图测试，只能放 jvmTest）
 - 允许：`feature/learn/screenshots/XLG-FX-8/**`（截图测试基准图）
+- 允许：`shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt`
+- 允许：`shell/src/commonTest/**`
 - 允许：`androidApp/src/main/kotlin/com/echinese/app/MainActivity.kt`
 - 允许：`androidApp/src/main/AndroidManifest.xml`
 - 允许：`androidApp/src/test/**`
