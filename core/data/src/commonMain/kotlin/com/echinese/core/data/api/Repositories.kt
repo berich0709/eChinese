@@ -173,6 +173,8 @@ data class Repositories(
     val studyRoom: StudyRoomRepository = DefaultStudyRoom,
     /** 探索的内容流（产品设计 v1）；后端未就绪前用内置示例。 */
     val explore: ExploreRepository = DefaultExplore,
+    /** 课时断点（XLG-FX-8）：课时页保存 / 续播，课时详情页显示「从第 N 题继续」、从头开始时清除。 */
+    val resume: LessonResumeStore = NoResume,
 )
 
 /** 探索内容流：先缓存后远端；拿不到时用 [ExploreFeed.DEFAULT]。 */
@@ -314,3 +316,10 @@ interface LessonResumeStore {
 }
 
 data class LessonResume(val lessonId: String, val stepIndex: Int, val statsJson: String)
+
+/** 没有断点存储（预览 / 单测）：不保存、读不到。 */
+object NoResume : LessonResumeStore {
+    override suspend fun save(lessonId: String, stepIndex: Int, statsJson: String) = Unit
+    override suspend fun load(lessonId: String): LessonResume? = null
+    override suspend fun clear(lessonId: String) = Unit
+}
