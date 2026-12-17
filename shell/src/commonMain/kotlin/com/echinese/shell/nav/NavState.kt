@@ -1,5 +1,7 @@
 package com.echinese.shell.nav
 
+import com.echinese.core.data.content.NoopPerfLog
+import com.echinese.core.data.content.PerfLog
 import com.echinese.core.designsystem.slot.BackInterceptors
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
@@ -57,6 +59,11 @@ data class BackPage(val tab: String, val route: Route?)
  */
 class NavState(
     val initialTab: String = LEARN_TAB,
+    /**
+     * 调试包的返回拦截器日志出口（tag EchinesePerf）：登记 / 注销 / backOrExit 时打印当前登记表，
+     * 见 [logBack]。正式包与单测默认 [NoopPerfLog]（Android 壳只在 DEBUG 传实现）。
+     */
+    private val perf: PerfLog = NoopPerfLog,
 ) : Navigator, BackInterceptors {
     /** 一条返回拦截器登记：[page] 为 null 表示应用根部（如视频全屏层），不看当前显示的是哪一页。 */
     private class Registration(val page: BackPage?, val onBack: () -> Unit)
@@ -75,7 +82,30 @@ class NavState(
     private fun add(page: BackPage?, onBack: () -> Unit): () -> Unit {
         val registration = Registration(page, onBack)
         registrations += registration
-        return { registrations.remove(registration) }
+        logBack("register")
+        return {
+            registrations.remove(registration)
+            logBack("unregister")
+        }
+    }
+
+    /**
+     * XLG-FX-9 ①：返回拦截器的登记 / 注销 / backOrExit 都打一行
+     * `back registrations=N pages=[tab/route…] event=…`（Android 调试包 tag = EchinesePerf）。
+     *
+     * pages 里每一项是属于哪一页的登记：页面绑定是 `tab/Route`（Route 带参数，能看出是哪一课），
+     * Tab 根页是 `tab/tab`，应用根部（视频全屏层，不带页面绑定）是 `root`。登记数长期不回到 0
+     * 或留着已经离开的页面，就是页面组合没有释放（真机用日志核对）。
+     */
+    private fun logBack(event: String) {
+        // 正式包 / 没注入日志出口：连字符串都不拼（低端机每次返回、每次登记都不做多余工作）。
+        if (perf === NoopPerfLog) return
+        val pages = registrations.joinToString(",") { registration ->
+            val page = registration.page ?: return@joinToString "root"
+            val route = page.route
+            if (route == null) "${page.tab}/tab" else "${page.tab}/$route"
+        }
+        perf.log("back registrations=${registrations.size} pages=[$pages] event=$event")
     }
 
     private val _state = MutableStateFlow(NavSnapshot(initialTab))
@@ -125,6 +155,7 @@ class NavState(
      * false 表示学习 Tab 已在根页，平台壳可以退出 App。
      */
     fun backOrExit(): Boolean {
+        logBack("backOrExit")
         // 页面登记了返回拦截（考试中、课时中）：交给最后登记的那个处理，例如弹确认。
         // 只认当前显示的页面登记的拦截器（或应用根部不带页面绑定的）；页面在退出过渡期间还留在组合里，
         // 但已经出栈 —— 它的拦截器必须忽略，否则返回键会被交给一个正在离开的页面。

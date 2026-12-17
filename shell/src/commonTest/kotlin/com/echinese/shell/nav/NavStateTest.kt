@@ -321,4 +321,42 @@ class NavStateTest {
         assertTrue(nav.backOrExit())
         assertNull(nav.top)
     }
+
+    /** XLG-FX-9 ①：每次登记 / 注销 / backOrExit 都打一行，页面对得上（真机用它核对登记是否释放）。 */
+    @Test fun 返回拦截器登记注销与系统返回都会打调试日志() {
+        val logs = mutableListOf<String>()
+        val nav = NavState(perf = { logs += it })
+        nav.go(course)
+        nav.go(lesson)
+
+        val unregister = nav.register(BackPage(NavState.LEARN_TAB, lesson)) {}
+        assertTrue(nav.backOrExit())
+        unregister()
+
+        val page = "learn/LessonRoute(courseId=course-1, nodeId=node-1, lessonId=lesson-1)"
+        assertEquals(
+            listOf(
+                "back registrations=1 pages=[$page] event=register",
+                "back registrations=1 pages=[$page] event=backOrExit",
+                "back registrations=0 pages=[] event=unregister",
+            ),
+            logs,
+        )
+    }
+
+    /** 应用根部（视频全屏层）打印 root，Tab 根页打印 tab/tab，两者可以区分。 */
+    @Test fun 日志里的根部登记与Tab根页登记可区分() {
+        val logs = mutableListOf<String>()
+        val nav = NavState(perf = { logs += it })
+
+        val unregisterTab = nav.register(BackPage(NavState.LEARN_TAB, null)) {}
+        val unregisterRoot = nav.register {}
+        assertEquals("back registrations=1 pages=[learn/tab] event=register", logs[0])
+        assertEquals("back registrations=2 pages=[learn/tab,root] event=register", logs[1])
+
+        unregisterRoot()
+        assertEquals("back registrations=1 pages=[learn/tab] event=unregister", logs[2])
+        unregisterTab()
+        assertEquals("back registrations=0 pages=[] event=unregister", logs[3])
+    }
 }

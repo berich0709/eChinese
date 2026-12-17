@@ -290,8 +290,8 @@ class AppGraph(
     val lessons = LessonRuntime(catalog, scoring, repos.events, repos.lookup, repos.settings, platform, pendingScores, ai, speech = repos.speech)
     /** 考试引擎入口：模考、分部练、定级测试、班级统一考试共用。 */
     val exams = ExamRuntime(catalog, scoring, repos.events, platform)
-    /** 导航状态：App 渲染它，平台壳的系统返回键调 [NavState]。 */
-    val nav = NavState()
+    /** 导航状态：App 渲染它，平台壳的系统返回键调 [NavState]；调试包用 perfLog 打返回拦截器登记日志（XLG-FX-9）。 */
+    val nav = NavState(perf = perfLog)
     val links = LinkRouter(builtInLinkHandlers())
     // 推送（需求池 17 / sop/23）：有会话时登记 token（带 provider），前台数据消息转 Toast；同一 token 只登记一次。
     private val registeredPushTokens = mutableSetOf<String>()
