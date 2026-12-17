@@ -57,10 +57,53 @@ class MultiChoicePluginTest {
     @Test
     fun 解码三列示例payload保留选项顺序() {
         assertEquals(3, sample.columns)
+        assertEquals("grid", sample.layout)
+        assertFalse(sample.isList)
         assertEquals(6, sample.options.size)
         assertEquals(listOf("he2", "he1", "hai", "chi", "tang", "jiu"), sample.options.map(sample::idOf))
         assertEquals("河", sample.options[0]["text"]?.jsonPrimitive?.content)
         assertEquals("hé", sample.options[0]["pinyin"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun 解码layout_缺省grid_list保留_非法值退回grid() {
+        fun payloadWithLayout(layout: String?) = buildJsonObject {
+            if (layout != null) put("layout", layout)
+            put("options", buildJsonArray {
+                add(option("a", "河"))
+                add(option("b", "海"))
+            })
+        }
+        assertEquals("grid", MultiChoicePlugin.decode(payloadWithLayout(null)).layout)
+        assertEquals("grid", MultiChoicePlugin.decode(payloadWithLayout("grid")).layout)
+        assertEquals("list", MultiChoicePlugin.decode(payloadWithLayout("list")).layout)
+        assertTrue(MultiChoicePlugin.decode(payloadWithLayout("list")).isList)
+        // 不认识的排版值退回缺省网格，不让旧 / 新课程包直接降级。
+        assertEquals("grid", MultiChoicePlugin.decode(payloadWithLayout("columns")).layout)
+        assertEquals("grid", MultiChoicePlugin.decode(payloadWithLayout("LIST")).layout)
+    }
+
+    @Test
+    fun 列表布局同样按selectCount报还差项数() {
+        val list = MultiChoicePlugin.decode(
+            buildJsonObject {
+                put("layout", "list")
+                put("selectCount", 2)
+                put(
+                    "options",
+                    buildJsonArray {
+                        add(option("a", "我是学生。"))
+                        add(option("b", "他是老师。"))
+                        add(option("c", "我学生是。"))
+                    },
+                )
+            },
+        )
+        assertEquals("list", list.layout)
+        assertTrue(list.isList)
+        assertEquals(2, MultiChoicePlugin.pendingCheckCount(list, null))
+        assertEquals(1, MultiChoicePlugin.pendingCheckCount(list, MultiChoiceResponse(listOf("a"))))
+        assertEquals(0, MultiChoicePlugin.pendingCheckCount(list, MultiChoiceResponse(listOf("a", "b"))))
     }
 
     @Test

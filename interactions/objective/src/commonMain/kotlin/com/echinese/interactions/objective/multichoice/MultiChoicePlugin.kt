@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
@@ -35,6 +37,7 @@ import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import com.echinese.engine.step.kit.OptionCard
 import com.echinese.engine.step.kit.OptionMediaContent
+import com.echinese.engine.step.kit.OptionMediaStyle
 import com.echinese.engine.step.kit.OptionMediaView
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -49,9 +52,18 @@ private val BadgeSize = 18.dp
 /** 角标里的对勾（原型 14px）。 */
 private val BadgeCheckSize = 14.dp
 
+/** 列表布局下选项之间的间距（与单选列表一致）。 */
+private val ListGap = 10.dp
+
+/** 列表布局的内容左对齐；图 / 音布局沿用 CC-5 的默认规则。 */
+private val ListOptionMediaStyle = OptionMediaStyle(textAlign = TextAlign.Start)
+
 /**
  * 多选插件（原型 .opts.multi）：右上角勾选角标；每次切换都上报当前作答（可取消到空）。
  * 有 selectCount 时按它限选，并用 [pendingCheckCount] 告诉引擎检查前还差几项。
+ *
+ * 网格（layout=grid，缺省）：方块选项 + 右上角角标；
+ * 列表（layout=list，XLG-FX-7）：一行一个选项，左侧勾选框、右侧内容左对齐，勾选框不压内容。
  *
  * 插件只负责选项区（勾选、选中态、检查后的对错标记）；判分、计时、反馈、按钮都由引擎负责。
  * 作答按判分约定编码为 {"answer": [...]}，由 engine:scoring 的 set 规则判分。
@@ -90,11 +102,36 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
 
     @Composable
     override fun Content(payload: MultiChoicePayload, state: StepUiState<MultiChoiceResponse>, host: StepHost) {
-        val columns = payload.columns
-        val gap = if (columns == 3) 10.dp else 12.dp
         val limit = payload.selectCount
         val answering = state.phase == StepPhase.Answering
         val showResult = !answering && host.mode != StepMode.Exam
+        if (payload.isList) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ListGap)) {
+                payload.options.forEach { option ->
+                    val id = payload.idOf(option)
+                    val visual = MultiChoiceLogic.visualOf(id, state.response, state.phase, host.mode, state.result, limit)
+                    OptionCard(
+                        visual = visual,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            if (state.phase == StepPhase.Answering) {
+                                host.onResponse(MultiChoiceLogic.toggle(state.response, id, limit))
+                            }
+                        },
+                    ) {
+                        ListOptionContent(
+                            option = option,
+                            visual = visual,
+                            host = host,
+                            showFeedback = showResult && MultiChoiceLogic.isSelected(state.response, id),
+                        )
+                    }
+                }
+            }
+            return
+        }
+        val columns = payload.columns
+        val gap = if (columns == 3) 10.dp else 12.dp
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
             payload.options.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -123,6 +160,34 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+        }
+    }
+
+    /** 列表选项：左侧勾选框独立占位，右侧内容可以换行；检查后 feedback 显示在整行下方。 */
+    @Composable
+    private fun ListOptionContent(
+        option: JsonObject,
+        visual: OptionVisual,
+        host: StepHost,
+        showFeedback: Boolean,
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CheckBadge(visual = visual)
+                Spacer(Modifier.width(14.dp))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    OptionBody(option, visual, host, alignStart = true)
+                }
+            }
+            OptionFeedback(
+                option = option,
+                show = showFeedback,
+                explainLang = host.explainLang,
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+            )
         }
     }
 
@@ -163,7 +228,7 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
 
     /** 声调等特殊渲染类型先交给选项渲染器；其余内容项（文字 + 可选图片 + 可选音频）用多模态内容组件。 */
     @Composable
-    private fun OptionBody(option: JsonObject, visual: OptionVisual, host: StepHost) {
+    private fun OptionBody(option: JsonObject, visual: OptionVisual, host: StepHost, alignStart: Boolean = false) {
         val render = option["render"]?.jsonPrimitive?.content ?: "text"
         if (render != "text" && render != "image") {
             val special = host.optionRenderer(render)
@@ -174,7 +239,12 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
         }
         val content = remember(option) { OptionMediaContent.from(option) }
         if (!content.isEmpty) {
-            OptionMediaView(content = content, host = host)
+            OptionMediaView(
+                content = content,
+                host = host,
+                modifier = if (alignStart) Modifier.fillMaxWidth() else Modifier,
+                style = if (alignStart) ListOptionMediaStyle else OptionMediaStyle(),
+            )
             return
         }
         val renderer = host.optionRenderer(render)

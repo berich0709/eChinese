@@ -197,7 +197,8 @@ class LearnCourseConversionTest {
         val lesson = lessonOf(document1, LearnSamples.PACK1, knowledge1, "ls_h1l100000000")
         val single = lesson.sections[1].items.first { it.id == "q_h1l1q1000000" }
         assertEquals("single_choice", single.type)
-        assertEquals("list", single.payload["layout"]?.jsonPrimitive?.content)
+        // 「老师好！」等 3 个字：走两列网格（XLG-FX-7 的排版规则）。
+        assertEquals("grid2", single.payload["layout"]?.jsonPrimitive?.content)
         val options = single.payload["options"] as JsonArray
         assertEquals(3, options.size)
         assertEquals("老师好！", (options[0] as JsonObject)["text"]?.jsonPrimitive?.content)
@@ -227,7 +228,9 @@ class LearnCourseConversionTest {
         val lesson = lessonOf(document1, LearnSamples.PACK1, knowledge1, "ls_h1l400000000")
         val multi = lesson.sections[1].items.first { it.id == "q_h1l4q1000000" }
         assertEquals("multi_choice", multi.type)
-        assertEquals(3, multi.payload["columns"]?.jsonPrimitive?.content?.toInt())
+        // 这四个选项是句子：一行一个，不再压进 3 列方块（XLG-FX-7）。
+        assertEquals("list", multi.payload["layout"]?.jsonPrimitive?.content)
+        assertNull(multi.payload["columns"])
         assertEquals(4, (multi.payload["options"] as JsonArray).size)
         assertEquals("set", multi.scoring?.rule)
         val answer = multi.scoring?.spec?.get("answer") as JsonArray

@@ -40,7 +40,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** 单选 payload：选项是原样的 JSON（由选项渲染器解释），layout 为 grid2 或 list。 */
+/** 单选 payload：选项是原样的 JSON（由选项渲染器解释），layout 为 grid2、grid3 或 list（XLG-FX-7 增加三列网格）。 */
 data class ChoicePayload(val layout: String, val options: List<JsonObject>) {
     fun idOf(option: JsonObject): String = option["id"]?.jsonPrimitive?.content.orEmpty()
 }
@@ -111,26 +111,34 @@ object SingleChoice : StepPlugin<ChoicePayload, String> {
                 }
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                payload.options.chunked(2).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // 短词网格按选项长度选 2 / 3 列（适配器与多选共用同一排版函数）；旧数据的 grid2 行为不变。
+            val columns = if (payload.layout == "grid3") 3 else 2
+            val gap = if (columns == 3) 10.dp else 12.dp
+            val vertical = if (columns == 3) 14.dp else 18.dp
+            val horizontal = if (columns == 3) 4.dp else 8.dp
+            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                payload.options.chunked(columns).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                         row.forEach { o ->
                             val id = payload.idOf(o)
                             OptionCard(visualOf(id), Modifier.weight(1f), onClick = { select(id) }) {
                                 Column(Modifier.fillMaxWidth()) {
-                                    Box(Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                                    Box(
+                                        Modifier.fillMaxWidth().padding(vertical = vertical, horizontal = horizontal),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
                                         OptionBody(o, visualOf(id), host)
                                     }
                                     OptionFeedback(
                                         option = o,
                                         show = showResult && id == state.response,
                                         explainLang = host.explainLang,
-                                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 12.dp),
+                                        modifier = Modifier.padding(start = horizontal, end = horizontal, bottom = 12.dp),
                                     )
                                 }
                             }
                         }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
