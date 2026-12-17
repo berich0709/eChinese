@@ -19,6 +19,8 @@ LAYERS = ("engine", "interactions", "feature", "shell")
 # 不带模块参数时扫描的全部层：core 也要查 L3–L7（需求池 11：曾漏过 core:data 的 400 行超限）；L1、L2 仍只查 LAYERS
 ALL_LAYERS = ("core",) + LAYERS + ("androidApp",)
 MAX_LINES = 400
+# 临时豁免：投资人视频 Demo（video-demo 合入）；演示后整目录删除，同时去掉这里（与 size.py 的 20MB 临时预算同批恢复）
+TEMP_EXEMPT = ("feature/practice/src/commonMain/kotlin/com/echinese/feature/practice/discover/VideoDemo",)
 
 def module_dirs(arg):
     if arg:
@@ -42,6 +44,8 @@ MATERIAL = re.compile(r'^import\s+androidx\.compose\.material3?\.')
 
 def check_file(path, problems):
     rel = os.path.relpath(path, ROOT)
+    if rel.startswith(TEMP_EXEMPT):
+        return
     src = open(path, encoding="utf-8").read()
     business = rel.split("/")[0] in LAYERS
     # 文案表（实现 StringTable 的文件）本来就是放文案的地方，不查 L2
