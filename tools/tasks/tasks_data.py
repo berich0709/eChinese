@@ -2660,6 +2660,50 @@ t(id="XLG-CC-6", ms="M22", title="提示、多选限选、选项反馈", module=
                "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
   accept=["./ci.sh 六项 0", "截图 3 张"])
 
+RT12 = "来源：12-18 真机回归（main c48c8c57，OPPO 3B15BK010MD00000，后端课「HSK 1 · 问候与自我介绍」第 2 课「我是学生」）。"
+
+t(id="XLG-FX-6", ms="M22", title="保存并退出课时后系统返回键失灵", module=SH, pkg="",
+  goal="用「保存并退出」离开课时后，回到课时详情页，系统返回键完全没反应（连按两次都不动）；左上角返回箭头正常。没进过课时直接在详情页按返回是正常的。",
+  ctx=[RT12,
+       "复现：学习页点一节已学完的课 → 「从头再上一遍」→ 左上角 ✕ → 「保存并退出」→ 回到详情页 → 按系统返回键：无反应（必现）。",
+       "机制：MainActivity 的 OnBackPressedCallback → NavState.backOrExit()（shell/.../nav/NavState.kt:102）先调 interceptors.lastOrNull()；课时页 LessonScreen.kt:156 用 InterceptBack 登记拦截器，应在离开组合时 DisposableEffect.onDispose 注销（core/designsystem/.../slot/Slots.kt:63-70）。症状说明课时页的拦截器在离开后仍留在列表里，返回键被交给一个已经不在屏幕上的课时页（showExit 状态改了但没人画）。",
+       "要求先查明到底是哪条路径没注销（候选：LessonFlowView 里的最后一题静态快照 / 播放器在 AnimatedContent 退出过渡里又组合了一次 / onClose 里 scope.launch { saveResume; nav.back() } 与锁定导航（NavHost.kt:219 locked 时 back 被忽略）的时序 / 其它），在评审记录里写清根因，不要只做兜底。",
+       "① 修根因，保证页面离开组合后拦截器一定被移除。② 兜底：拦截器登记时绑定所在页面（NavPage key / Route），backOrExit 只交给当前栈顶页面登记的拦截器；不属于栈顶的忽略。若需改 InterceptBack 的实现，本卡放开精确文件 core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/slot/Slots.kt，但 BackInterceptors 接口签名与 InterceptBack 的参数不得改（其它调用方：考试 PaperEntry、视频全屏、开通流程页）。",
+       "③ 测试：NavState 单测（登记 → 页面出栈 → backOrExit 走出栈）；Compose 测试模拟 课时页压栈 → 保存并退出 → 系统返回 回到上一级；考试页、视频全屏返回行为回归不变。",
+       "④ 真机验收由 Claude 做：上面复现步骤，按返回应回到学习页。"],
+  reqs=["①–③"],
+  extra_allow=["shell/src/commonMain/**", "shell/src/commonTest/**", "shell/src/jvmTest/**",
+               "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/slot/Slots.kt",
+               "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/**", "engine/lesson/src/commonTest/**", "engine/lesson/src/jvmTest/**",
+               "feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/lesson/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0", "评审记录写明根因"])
+
+t(id="XLG-FX-7", ms="M22", title="多选题句子选项改列表排版", module=OBJ, pkg="", pre=["XLG-FX-6"], ui=True,
+  goal="后端 choice 多选一律转成 3 列大字方块（LearnChoiceAdapter.kt:98 写死 columns=3），句子选项「我是学生。」被折成「我是学 / 生。」，右上角勾选框压在字上。按选项内容选排版：短的用方块网格，句子用列表。",
+  ctx=[RT12, CC29,
+       "现状：multi_choice 插件只有网格（MultiChoicePayload.columns 只认 2 / 3，MultiChoicePlugin.kt:93-140）；单选的适配器已用 layout=list（LearnChoiceAdapter.kt:69），可参照单选插件的列表样式，保持两者视觉一致（同一套 OptionCard、选中态、判后对错色）。",
+       "① multi_choice payload 增加 `layout: grid | list`（缺省 grid，演示内容不变）；list 时一行一个选项，左侧勾选框、右侧内容（文字左对齐、可换行；图 / 音按 CC-5 的多模态规则），勾选框不压内容。",
+       "② 适配器按选项内容决定：所有选项都是纯文字且去掉标点后 ≤ 2 个字 → grid 3 列；≤ 4 个字 → grid 2 列；否则（含句子、含图或音频）→ list。单选也用同一函数（现在单选固定 list，短词单选改成网格可选，按同一规则）。",
+       "③ selectCount 限选、「还要选 N 项」、选项 feedback（CC-6）在 list 与 grid 下都工作。",
+       "④ 截图：句子多选（本课这题：我是学生。/ 他是老师。/ 我学生是。/ 是我老师。）未选、选 1 项、判后三张；短词多选网格一张。单测覆盖排版选择函数。"],
+  reqs=["①–④"],
+  extra_allow=["interactions/objective/src/commonMain/**", "interactions/objective/src/commonTest/**", "interactions/objective/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0", "截图 4 张"])
+
+t(id="XLG-FX-8", ms="M22", title="真机回归小问题：全屏退出回竖屏、掌握数与考点一致、退出提示与续学一致", module=LRN, pkg="", pre=["XLG-FX-7"], ui=True,
+  goal="12-18 真机回归的三个小问题一起修。",
+  ctx=[RT12,
+       "① 视频全屏退出后停在横屏：MainActivity.setVideoFullscreen(false)（:170-175）把方向设回 UNSPECIFIED，手机平放时系统保持横屏。改为：手机（最短边 < 600dp）退出全屏设 SCREEN_ORIENTATION_PORTRAIT，App 平时也锁竖屏（manifest 或启动时设置）；平板（≥ 600dp）保持 UNSPECIFIED。全屏进入仍是 SENSOR_LANDSCAPE；configChanges 不动（转屏不重建、播放不中断）。",
+       "② 课时详情页同时显示「掌握 0 / 6」和「本课暂无考点」，自相矛盾（CourseLessonScreen.kt:183-205、CourseLessonModel.kt）。查清两者数据来源为何不同（掌握数来自 knowledgeStates，考点列表来自 syllabus.pointsByIds(newPointIds)，后端课可能取不到后者）；修成同一来源：后端课能列出本课知识点（词 / 语法）就列出，分母与列表条数一致；确实没有知识点时两处都不显示数字。",
+       "③ 退出确认写「进度已保存，随时可以从这道题继续」，但已学完的课重上一遍后保存退出，详情页只有「从头再上一遍」，没有继续入口。改为：详情页发现有断点（LessonResumeStore）时，已学完的课也显示主按钮「从第 N 题继续」+ 次按钮「从头再上一遍」；断点在学完 / 从头开始时清除。三语文案。",
+       "④ 测试与截图：方向选择函数单测；详情页 有断点的已学完课、后端课考点列表 各一张截图；掌握数与列表一致的单测。"],
+  reqs=["①–④"],
+  extra_allow=["androidApp/src/main/kotlin/com/echinese/app/MainActivity.kt", "androidApp/src/main/AndroidManifest.xml", "androidApp/src/test/**",
+               "feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**"],
+  accept=["./ci.sh 六项 0", "截图 2 张"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
