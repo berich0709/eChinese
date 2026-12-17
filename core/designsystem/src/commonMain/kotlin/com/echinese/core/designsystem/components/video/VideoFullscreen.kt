@@ -2,6 +2,7 @@ package com.echinese.core.designsystem.components.video
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -82,6 +83,7 @@ internal fun VideoFullscreenContent(
     onCaption: (String?) -> Unit,
     onRetry: () -> Unit,
     onExit: () -> Unit,
+    overlay: (@Composable BoxScope.(VideoOverlayInfo) -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     // 返回键先退出全屏（designsystem 的 LocalBackInterceptors），不出栈。
@@ -119,6 +121,7 @@ internal fun VideoFullscreenContent(
             onCaption = onCaption,
             onToggleFullscreen = onExit,
             onRetry = onRetry,
+            overlay = overlay,
         )
     }
 }

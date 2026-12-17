@@ -2,6 +2,7 @@ package com.echinese.core.designsystem.components.video
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +26,7 @@ import com.echinese.core.designsystem.slot.LocalVideoEngine
 import com.echinese.core.designsystem.slot.LocalVideoPositions
 import com.echinese.core.designsystem.slot.VideoEvent
 import com.echinese.core.designsystem.slot.VideoOptions
+import com.echinese.core.designsystem.slot.VideoSession
 import com.echinese.core.designsystem.slot.VideoSource
 import com.echinese.core.designsystem.slot.VideoState
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -49,6 +51,10 @@ fun VideoPlayer(
     modifier: Modifier = Modifier,
     options: VideoOptions = VideoOptions(),
     onEvent: (VideoEvent) -> Unit = {},
+    /** 画在画面之上、控制条之下的叠加层（小窗和全屏都画），参数是当前播放状态和是否全屏。 */
+    overlay: (@Composable BoxScope.(VideoOverlayInfo) -> Unit)? = null,
+    /** 让调用方暂停 / 继续 / 跳转（例如点字幕里的词先暂停），见 [VideoController]。 */
+    controller: VideoController? = null,
 ) {
     val engine = LocalVideoEngine.current
     if (engine == null) {
@@ -59,6 +65,10 @@ fun VideoPlayer(
     val fullscreenController = LocalVideoFullscreenController.current
     val fullscreenHost = LocalVideoFullscreenHost.current
     val session = remember(engine, source.id, source.url) { engine.create() }
+    DisposableEffect(session, controller) {
+        controller?.session = session
+        onDispose { if (controller?.session === session) controller.session = null }
+    }
     val state by session.state.collectAsState()
     val currentEvent by rememberUpdatedState(onEvent)
     val currentState by rememberUpdatedState(state)
@@ -246,6 +256,7 @@ fun VideoPlayer(
                 loadAttempt++
             },
             onExit = { exitFullscreen() },
+            overlay = overlay,
         )
     }
 
@@ -259,6 +270,7 @@ fun VideoPlayer(
         selectedCaption,
         spinnerVisible,
         effectiveControlsVisible,
+        overlay,
     ) {
         { FullscreenContent() }
     }
@@ -301,6 +313,8 @@ fun VideoPlayer(
                 interact()
                 loadAttempt++
             },
+            // 全屏时叠加层只画在全屏层里，小窗不重复画（否则可点元素有两份）。
+            overlay = if (fullscreen) null else overlay,
         )
     }
     if (fullscreen) {
@@ -332,3 +346,18 @@ private fun VideoPlaceholder(modifier: Modifier) {
         VideoCover()
     }
 }
+
+/**
+ * 调用方控制播放器：[VideoPlayer] 组合期间绑定到它的 session，离开组合自动解绑（解绑后调用无效）。
+ * 只开放暂停 / 继续 / 跳转；倍速、全屏仍由播放器自己的控制条负责，状态不会分成两份。
+ */
+class VideoController {
+    internal var session: VideoSession? = null
+
+    fun play() { session?.play() }
+    fun pause() { session?.pause() }
+    fun seekTo(positionMs: Long) { session?.seekTo(positionMs.coerceAtLeast(0L)) }
+}
+
+@Composable
+fun rememberVideoController(): VideoController = remember { VideoController() }

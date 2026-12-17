@@ -10,6 +10,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.echinese.core.designsystem.slot.VideoSession
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.update
  *
  * - 数据源用 MD-1 的 [MediaInfra]（共享 OkHttp + SimpleCache），mp4 边播边存，HLS 由
  *   DefaultMediaSourceFactory 按扩展名 / MIME 选 HlsMediaSource；
+ * - 安装包 / 本机文件（[MediaCacheRules.isLocal]，如视频 Demo 的 asset:///）走 DefaultDataSource，不进缓存；
  * - 音频焦点：USAGE_MEDIA + AUDIO_CONTENT_TYPE_MOVIE + handleAudioFocus=true；
  * - 倍速 [PlaybackParameters]；clipStart / clipEnd 用 [MediaItem.ClippingConfiguration]；
  * - 状态每 200ms 更新 position / buffered（只在真正播放时轮询；暂停 / 切后台 / 播完 / 释放即停，P2）；
@@ -37,6 +39,9 @@ internal class AndroidVideoSession(
     private val onStartedPlaying: (AndroidVideoSession) -> Unit,
     private val onReleased: (AndroidVideoSession) -> Unit,
 ) : VideoSession {
+
+    /** 安装包 / 本机文件的数据源（asset:/// file://）；网络地址仍走 [MediaInfra] 的 OkHttp + 缓存。 */
+    private val localSources = DefaultMediaSourceFactory(DefaultDataSource.Factory(context.applicationContext))
 
     /** 平台画面用：PlayerSurface(player …)。 */
     val player: ExoPlayer = ExoPlayer.Builder(context.applicationContext)
@@ -68,7 +73,12 @@ internal class AndroidVideoSession(
         if (released) return
         currentSource = source
         _state.value = VideoState(phase = VideoState.Phase.Loading, speed = _state.value.speed)
-        player.setMediaItem(mediaItem(source), startMs.coerceAtLeast(0L))
+        val item = mediaItem(source)
+        if (MediaCacheRules.isLocal(source.url)) {
+            player.setMediaSource(localSources.createMediaSource(item), startMs.coerceAtLeast(0L))
+        } else {
+            player.setMediaItem(item, startMs.coerceAtLeast(0L))
+        }
         player.playWhenReady = autoPlay
         player.prepare()
         if (autoPlay) onStartedPlaying(this)

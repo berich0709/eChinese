@@ -62,6 +62,8 @@ sealed interface Route {
     @Serializable @SerialName("ai_chat") data class AiChatRoute(val thread: String = "free", val scenarioId: String? = null) : Route
     /** AI 课文（探索）：每次进入生成一篇；[textId] 不为空时打开已保存的那篇。 */
     @Serializable @SerialName("ai_text") data class AiTextRoute(val textId: String? = null) : Route
+    /** 视频 Demo（探索 → Demo）：design/video-demo 原型的 App 版本，视频与内容都在安装包里。 */
+    @Serializable @SerialName("video_demo") data object VideoDemoRoute : Route
     /** 探索内容流里的一条（视频 / 阅读 / 文化 / 资讯）。 */
     @Serializable @SerialName("explore_item") data class ExploreItemRoute(val itemId: String) : Route
     // 书房与设置（产品设计 v1，docs/sop/19）

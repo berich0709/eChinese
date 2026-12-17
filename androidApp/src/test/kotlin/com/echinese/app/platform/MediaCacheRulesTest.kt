@@ -97,6 +97,9 @@ class MediaCacheRulesTest {
         assertTrue(MediaCacheRules.isHls("https://cdn.test/hls/lesson.m3u8"))
         assertTrue(MediaCacheRules.isHls("HTTPS://CDN.TEST/HLS/LESSON.M3U8"))
         assertTrue(!MediaCacheRules.isHls("https://cdn.test/lesson.mp4"))
+        assertTrue(MediaCacheRules.isLocal("asset:///video-demo/video.mp4"))
+        assertTrue(MediaCacheRules.isLocal("file:///data/user/0/x.mp4"))
+        assertTrue(!MediaCacheRules.isLocal("https://cdn.test/lesson.mp4"))
     }
 
     @Test

@@ -57,6 +57,7 @@ class ExploreTab(
             onFreeChat = { nav.go(Route.AiChatRoute(thread = THREAD_FREE)) },
             onAsk = { nav.go(Route.AiChatRoute(thread = THREAD_ASK)) },
             onAiText = { nav.go(Route.AiTextRoute()) },
+            onDemo = { nav.go(Route.VideoDemoRoute) },
             onItem = { itemId -> nav.go(Route.ExploreItemRoute(itemId)) },
             onSearch = { nav.go(Route.BookRoute(DICTIONARY_BOOK_ID)) },
         )

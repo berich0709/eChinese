@@ -48,6 +48,7 @@ import com.echinese.feature.practice.discover.AiTextEntry
 import com.echinese.feature.practice.discover.DiscoverStrings
 import com.echinese.feature.practice.discover.ExploreItemEntry
 import com.echinese.feature.practice.discover.ExploreTab
+import com.echinese.feature.practice.discover.VideoDemoEntry
 import com.echinese.feature.practice.session.ReviewEntry
 import com.echinese.feature.practice.session.ReviewStrings
 import com.echinese.feature.practice.points.PointEntry
@@ -233,6 +234,8 @@ object Plugins {
         AiChatEntry(g.ai, g.repos, g.platform.clock),
         // AI 课文（探索小工具，docs/sop/19 第 06 节）：生成 / 朗读 / 跟读 / 读后题。
         AiTextEntry(g.ai, g.repos, g.platform.audio),
+        // 视频 Demo（探索 → Demo）：可点字幕、查词、讲解、总结、生词本（design/video-demo）。
+        VideoDemoEntry(g.platform.audio),
         ExploreItemEntry(g.repos),
         // 设置页（我的 → 设置）：7 组；离线与存储跳 StorageRoute（E-1 注册页面）。
         SettingsEntry(g.repos, g.authApi, g.platform.links, g.platform.device.appVersionCode, g.onboarding),
