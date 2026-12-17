@@ -18,6 +18,7 @@
 - ① 视频全屏退出后停在横屏：MainActivity.setVideoFullscreen(false)（:170-175）把方向设回 UNSPECIFIED，手机平放时系统保持横屏。改为：手机（最短边 < 600dp）退出全屏设 SCREEN_ORIENTATION_PORTRAIT，App 平时也锁竖屏（manifest 或启动时设置）；平板（≥ 600dp）保持 UNSPECIFIED。全屏进入仍是 SENSOR_LANDSCAPE；configChanges 不动（转屏不重建、播放不中断）。
 - ② 课时详情页同时显示「掌握 0 / 6」和「本课暂无考点」，自相矛盾（CourseLessonScreen.kt:183-205、CourseLessonModel.kt）。查清两者数据来源为何不同（掌握数来自 knowledgeStates，考点列表来自 syllabus.pointsByIds(newPointIds)，后端课可能取不到后者）；修成同一来源：后端课能列出本课知识点（词 / 语法）就列出，分母与列表条数一致；确实没有知识点时两处都不显示数字。
 - ③ 退出确认写「进度已保存，随时可以从这道题继续」，但已学完的课重上一遍后保存退出，详情页只有「从头再上一遍」，没有继续入口。改为：详情页发现有断点（LessonResumeStore）时，已学完的课也显示主按钮「从第 N 题继续」+ 次按钮「从头再上一遍」；断点在学完 / 从头开始时清除。三语文案。
+- ③b 如果改了后端内容转换的输出（core/data/.../learn/ 的适配器 / 转换），LEARN_CONVERSION_REV（LearnVersion.kt）加 1，否则真机旧缓存不失效。
 - ④ 测试与截图：方向选择函数单测；详情页 有断点的已学完课、后端课考点列表 各一张截图；掌握数与列表一致的单测。
 
 ## 允许修改的路径

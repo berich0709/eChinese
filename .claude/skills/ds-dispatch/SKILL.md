@@ -16,6 +16,7 @@ description: 在 echinese-v2 里给 DeepSeek 写任务卡、派卡、验收、�
 ## 流程
 
 1. 契约 / 只读文件由 Claude 改；卡里需要放开的只读精确路径要**逐个列文件**（glob 不放开 `.ds/readonly.txt` 里的精确路径）。
+1b. 改动后端内容转换（`core/data/.../learn/` 的适配器 / 转换输出）的卡，要求里必须写「LEARN_CONVERSION_REV 加 1」：否则真机已有的转换缓存不失效，新逻辑不生效（XLG-FX-7 第 1 轮）。
 2. 写卡：`tools/tasks/tasks_data.py` → `python3 tools/tasks/gen_tasks.py docs/tasks` → 只提交卡相关文件。
 3. 预检：`tools/ds/preflight.sh <卡号>`（要求主分支干净、基线四项全绿）。
 4. 派卡：`nohup tools/ds/chain.sh <卡号…> > /tmp/ds-chain-<名>.log &`，用 Monitor 盯 `start|end|exit|FAIL|ALL DONE|wait merge`；重开监控前先看日志尾。
