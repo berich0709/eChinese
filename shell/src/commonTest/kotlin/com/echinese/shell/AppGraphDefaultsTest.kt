@@ -8,6 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -50,6 +51,15 @@ class AppGraphDefaultsTest {
 
             assertNull(graph.repos.study.goal().value)
             assertFalse(graph.repos.study.hasAttempts().first())
+        }
+    }
+
+    @Test
+    fun `课时断点仓库与 reposresume 是同一实例`() {
+        withGraph(AppGraph(fakePlatform())) { graph ->
+
+            // LessonEntry 注入的 graph.resume 与课时详情页读取的 repos.resume 必须共用一个断点库。
+            assertSame(graph.resume, graph.repos.resume)
         }
     }
 }

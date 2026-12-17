@@ -29,7 +29,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.JsonObject
 
 /*
  * 后端课程来源（docs/sop/24 第 3 节）：实现现有 ContentApi，壳在配了服务器地址时用它替换 MockContentApi。
@@ -86,6 +85,11 @@ class LearnCourseContent(
     private val itemsLock = Mutex()
     /** 课程文档按 packId@contentVersion 单飞：没有缓存时同一门课只下载 / 转换一次。 */
     private val documentLocks = mutableMapOf<String, Mutex>()
+    /** 后端课考点（本课学什么）的字词快照解析；只在本地考纲查不到时用。 */
+    private val coursePoints = LearnCoursePoints(
+        ::distinctSlotCourseIds, { catalog.meta(it) }, { m, f -> loadKnowledgeSnapshot(packs, m, f) },
+        ::mediaUrlFor, uiLang, ::levelOf,
+    )
 
     /** P0-1 ②：关闭远端 HTTP 客户端（AppGraph.close 调用）。 */
     fun close() { remote.close() }
@@ -102,7 +106,15 @@ class LearnCourseContent(
         limit: Int,
     ): Page<KnowledgePoint> = fallback.points(level, kind, updatedSince, cursor, limit)
 
-    override suspend fun point(pointId: String): KnowledgePoint? = fallback.point(pointId)
+    /** 后端课的考点：大纲 newPointIds 用字词 entryId 或 partId；本地考纲查不到时从课程字词快照组 Word。 */
+    override suspend fun point(pointId: String): KnowledgePoint? {
+        fallback.point(pointId)?.let { return it }
+        return coursePoints.resolve(pointId)
+    }
+
+    /** 按 id 批量取考点：本地考纲优先，其余从课程字词快照组；找不到的跳过，顺序同 [ids]。 */
+    suspend fun pointsByIds(ids: List<String>): List<KnowledgePoint> =
+        if (ids.isEmpty()) emptyList() else ids.mapNotNull { point(it) }
 
     override suspend fun questionTypes(level: Int): List<KnowledgePoint.QuestionType> = fallback.questionTypes(level)
 
@@ -155,7 +167,7 @@ class LearnCourseContent(
         val sourced = document(meta)
         val document = sourced.value
         val lesson = document.lessonDocument(lessonId) ?: return null
-        val knowledge = if (lesson.needsKnowledge()) loadKnowledge(meta, force = republished) else emptyMap()
+        val knowledge = if (lesson.needsKnowledge()) loadKnowledge(packs, meta, republished) else emptyMap()
         val items = mutableMapOf<String, Item>()
         val conversion = document.convertLesson(
             lessonId = lessonId,
@@ -199,7 +211,7 @@ class LearnCourseContent(
         val republished = meta.republished
         val document = document(meta).value
         val lesson = document.lessonDocument(lessonId) ?: return emptyList()
-        val knowledge = if (lesson.needsKnowledge()) loadKnowledge(meta, force = republished) else emptyMap()
+        val knowledge = if (lesson.needsKnowledge()) loadKnowledge(packs, meta, republished) else emptyMap()
         val assets = document.convertLesson(lessonId, version, mediaUrlFor(meta), knowledge, uiLang)?.lesson?.mediaUrls().orEmpty()
         state.withLock { mediaLists[key] = assets }
         return assets
@@ -217,7 +229,7 @@ class LearnCourseContent(
         val republished = meta.republished
         val document = document(meta).value
         val unit = document.unitDocument(unitId) ?: return emptyList()
-        val knowledge = if (unit.lessons.any { it.needsKnowledge() }) loadKnowledge(meta, force = republished) else emptyMap()
+        val knowledge = if (unit.lessons.any { it.needsKnowledge() }) loadKnowledge(packs, meta, republished) else emptyMap()
         val mediaUrl = mediaUrlFor(meta)
         val assets = unit.lessons.flatMap { lesson ->
             document.convertLesson(lesson.id, version, mediaUrl, knowledge, uiLang)?.lesson?.mediaUrls().orEmpty()
@@ -326,19 +338,7 @@ class LearnCourseContent(
         val version = meta.course.contentVersion.orEmpty()
         return { assetId -> remote.mediaUrl(packId, version, assetId) }
     }
-    private suspend fun loadKnowledge(meta: CatalogMeta, force: Boolean = meta.republished): Map<String, KnowledgeEntry> {
-        val course = meta.course
-        val version = course.contentVersion ?: return emptyMap()
-        val json: JsonObject = packs.knowledge(course.packId, version, force = force) ?: return emptyMap()
-        if (!json.supportsLearnClientKnowledge()) return emptyMap()
-        return try {
-            val snapshot = EJson.decodeFromJsonElement(KnowledgeSnapshot.serializer(), json)
-            if (snapshot.schemaVersion != LEARN_KNOWLEDGE_SCHEMA_VERSION) emptyMap() else snapshot.entries
-        } catch (_: Exception) {
-            // 字词快照坏了只让 word_card 降级（跳过那一步），整课照常播放。
-            emptyMap()
-        }
-    }
+
     // ── 索引 ──
     private suspend fun findCourseOfLesson(lessonId: String): String? {
         state.withLock { lessonCourses[lessonId] }?.let { return it }
@@ -376,7 +376,7 @@ class LearnCourseContent(
             val items = mutableMapOf<String, Item>()
             for (lesson in document.allLessonDocuments()) {
                 val knowledge = if (lesson.needsKnowledge()) {
-                    loadKnowledge(meta, force = republished)
+                    loadKnowledge(packs, meta, republished)
                 } else {
                     emptyMap()
                 }

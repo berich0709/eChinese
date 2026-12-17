@@ -49,6 +49,7 @@ internal fun CourseLessonScreen(
     onBack: () -> Unit,
     onSection: (String) -> Unit,
     onPrimary: () -> Unit,
+    onSecondary: () -> Unit,
     onPoint: (String) -> Unit,
 ) {
     val t = LocalTokens.current
@@ -70,7 +71,7 @@ internal fun CourseLessonScreen(
             } else {
                 Column(Modifier.fillMaxSize()) {
                     CourseLessonBody(state, Modifier.weight(1f), onSection, onPoint)
-                    CourseLessonBottom(state.action, onPrimary)
+                    CourseLessonBottom(state.action, onPrimary, onSecondary)
                 }
             }
         }
@@ -169,24 +170,35 @@ private fun CourseHero(state: CourseLessonUiState) {
                     maxLines = 3,
                 )
             }
-            EText(
-                text = heroMeta(state, s),
-                modifier = Modifier.padding(top = t.spacing.sm),
-                style = TextStyles.Small,
-                color = t.colors.onBrand.copy(alpha = 0.9f),
-                maxLines = 1,
-            )
+            val meta = heroMeta(state, s)
+            if (meta.isNotBlank()) {
+                EText(
+                    text = meta,
+                    modifier = Modifier.padding(top = t.spacing.sm),
+                    style = TextStyles.Small,
+                    color = t.colors.onBrand.copy(alpha = 0.9f),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
 
-/** 头图第二行：「约 25 分钟 · 掌握 3 / 8」；没有预计时长时只显示掌握数。 */
-internal fun heroMeta(state: CourseLessonUiState, strings: Strings): String =
-    if (state.estMinutes > 0) {
+/**
+ * 头图第二行：「约 25 分钟 · 掌握 3 / 8」；有考点但一条掌握状态都查不到时显示「本课 N 个生词」，
+ * 没有考点时不显示掌握数字；只有预计时长就只显示时长，都没有时返回空串（不画这一行）。
+ */
+internal fun heroMeta(state: CourseLessonUiState, strings: Strings): String = when {
+    state.estMinutes > 0 && state.pointCount > 0 && state.masteryKnown ->
         strings.format("learn.lessonpage.meta", state.estMinutes, state.mastered, state.pointCount)
-    } else {
+    state.estMinutes > 0 && state.pointCount > 0 ->
+        strings.format("learn.lessonpage.meta_words", state.estMinutes, state.pointCount)
+    state.estMinutes > 0 -> strings.format("learn.lessonpage.minutes", state.estMinutes)
+    state.pointCount > 0 && state.masteryKnown ->
         strings.format("learn.lessonpage.mastery", state.mastered, state.pointCount)
-    }
+    state.pointCount > 0 -> strings.format("learn.lessonpage.words", state.pointCount)
+    else -> ""
+}
 
 /** 「本课学什么」：词标签（汉字 + 拼音，可点去词条）、汉字标签（不是本课单字词的字）与语法标签。 */
 @OptIn(ExperimentalLayoutApi::class)

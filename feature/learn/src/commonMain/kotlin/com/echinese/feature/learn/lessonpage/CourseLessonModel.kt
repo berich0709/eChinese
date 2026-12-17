@@ -3,6 +3,7 @@ package com.echinese.feature.learn.lessonpage
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.KnowledgeState
 import com.echinese.core.model.course.LessonOutline
@@ -22,12 +23,14 @@ import kotlinx.coroutines.flow.flow
  * P08 课页的状态与计算（docs/sop/05-产品设计.md P08）。
  *
  * 数据只来自 Repositories：outline() 取课与环节列表，lessonProgress(courseId) 提供环节完成，
- * knowledgeStates() 提供「掌握 x / y」，syllabus.pointsByIds(newPointIds) 提供新词 / 语法标签。
+ * knowledgeStates() 提供「掌握 x / y」，syllabus.pointsByIds(newPointIds) 提供新词 / 语法标签；
+ * 后端课的字词考点由内容层从课程字词快照组出来（syllabus.pointsByIds 按大纲 newPointIds 取），
+ * 这里只认考纲返回的考点：列表与「掌握 x / y」都以列出来的考点为唯一来源。
  * 界面只渲染 [CourseLessonUiState]，不含任何仓库调用。
  */
 
-/** 主按钮的三种形态（原型 P08：开始学习 / 继续：语法 / 从头再上一遍）。 */
-internal enum class CourseLessonActionKind { Start, Continue, Replay }
+/** 主按钮的形态（原型 P08：开始学习 / 继续：语法 / 从头再上一遍 / 从第 N 题继续）。 */
+internal enum class CourseLessonActionKind { Start, Continue, Replay, Resume }
 
 internal data class CourseLessonAction(
     val kind: CourseLessonActionKind,
@@ -35,6 +38,8 @@ internal data class CourseLessonAction(
     val section: String? = null,
     /** 环节标题：后端课程的 kind 是 se_ id，按钮上的环节名用大纲里的 summary。 */
     val sectionSummary: LocalizedText = LocalizedText.Empty,
+    /** Resume 时断点在第几题（1 起）。 */
+    val step: Int = 0,
 )
 
 /** 一个考点标签：词显示汉字 + 拼音，语法显示标题（缺失时用 pattern）。 */
@@ -67,6 +72,8 @@ internal data class CourseLessonUiState(
     val estMinutes: Int = 0,
     val mastered: Int = 0,
     val pointCount: Int = 0,
+    /** 列出的考点里是否查得到至少一条掌握状态；查不到时头图改显示「本课 N 个生词」。 */
+    val masteryKnown: Boolean = false,
     val words: List<CoursePointUi> = emptyList(),
     val chars: List<CoursePointUi> = emptyList(),
     val grammar: List<CoursePointUi> = emptyList(),
@@ -90,14 +97,27 @@ internal class CourseLessonModel(
             emit(CourseLessonUiState(loaded = true, missing = true))
             return@flow
         }
-        val points = loadOrNull { repos.syllabus.pointsByIds(lesson.newPointIds.distinct()) }.orEmpty()
+        val pointIds = lesson.newPointIds.distinct()
+        val points = loadOrNull { repos.syllabus.pointsByIds(pointIds) }.orEmpty()
+        // 整课断点（与 LessonEntry 用同一个播放 id 保存）；读不到或下标非法时按没有断点显示。
+        val resumeStep = loadOrNull { repos.resume.load(lessonResumeKey(lessonId)) }
+            ?.stepIndex
+            ?.takeIf { it >= 0 }
         combine(
             safeFlow { repos.study.lessonProgress(courseId) },
             safeFlow { repos.study.knowledgeStates() },
         ) { progress, states -> progress to states }
             .distinctUntilChanged()
             .collect { (progress, states) ->
-                emit(courseLessonState(lesson, progress.firstOrNull { it.lessonId == lesson.id }, states, points))
+                emit(
+                    courseLessonState(
+                        lesson = lesson,
+                        progress = progress.firstOrNull { it.lessonId == lesson.id },
+                        states = states,
+                        points = points,
+                        resumeStep = resumeStep,
+                    ),
+                )
             }
     }
 }
@@ -114,6 +134,8 @@ internal fun courseLessonState(
     progress: LessonProgress?,
     states: Map<String, KnowledgeState>,
     points: List<KnowledgePoint>,
+    /** 整课断点的步骤下标（0 起）；null 表示没有断点。 */
+    resumeStep: Int? = null,
 ): CourseLessonUiState {
     // 后端课程的环节 kind 是后端的环节 id（se_…），按本课实际的环节列表显示；本地演示课就是固定五种。
     // 大纲没写环节（旧内容）时仍退回五种，显示与以前一致。
@@ -134,26 +156,38 @@ internal fun courseLessonState(
     }
     val pointIds = lesson.newPointIds.distinct()
     val byId = points.associateBy { it.id }
+    // 考点列表只认大纲 newPointIds：按声明顺序出考纲返回的考点，考纲外的点多出来也不列出。
     val tagged = pointIds.mapNotNull { id -> byId[id]?.let(::coursePointUi) }
     // 词一行、汉字一行：本课单字词已经占用的字（如 W-杯 与 C-杯 同时出现）只在词行显示，汉字行不再重复。
     val words = tagged.filter { !it.grammar && pointKindOf(it.id) != PointKind.CHAR }
     val singleCharWords = words.map { it.hanzi }.filter { it.length == 1 }.toSet()
     val chars = tagged.filter { pointKindOf(it.id) == PointKind.CHAR && it.hanzi !in singleCharWords }
+    val grammar = tagged.filter { it.grammar }
+    // 「掌握 x / y」与考点列表同一来源：分母就是列出来的标签条数（汉字行去重后隐藏的字不算），
+    // 分子是这些考点里已掌握的数量；没有考点时分母为 0，页面两处都不显示数字。
+    val listed = words + chars + grammar
+    // 后端课的掌握状态按 lessonId 记，字词考点可能一条都对不上：此时头图不显示「掌握 x / y」。
+    val masteryKnown = listed.any { states.containsKey(it.id) }
     return CourseLessonUiState(
         loaded = true,
         order = lesson.order,
         title = lesson.title,
         scene = lesson.scene,
         estMinutes = lesson.estMinutes,
-        mastered = pointIds.count { states[it]?.mastered == true },
-        pointCount = pointIds.size,
+        mastered = listed.count { states[it.id]?.mastered == true },
+        pointCount = listed.size,
+        masteryKnown = masteryKnown,
         words = words,
         chars = chars,
-        grammar = tagged.filter { it.grammar },
+        grammar = grammar,
         sections = sections,
-        action = courseLessonAction(ordered, done),
+        action = resumeStep?.let { CourseLessonAction(CourseLessonActionKind.Resume, step = it + 1) }
+            ?: courseLessonAction(ordered, done),
     )
 }
+
+/** 整课播放 id（断点键）：课时详情页与 LessonEntry 的 Lesson.id 必须一致。 */
+internal fun lessonResumeKey(lessonId: String): String = PlayIds.lesson(lessonId)
 
 /**
  * 环节预计分钟：内容里给了 [SectionOutline.estMinutes] 就直接用；没给时按题数估，

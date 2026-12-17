@@ -261,6 +261,8 @@ class AppGraph(
         }
     /** 欢迎页是否已经离开（onboarding/done）：退出登录时清除，App 回到欢迎页。 */
     val onboarding: OnboardingStore = createOnboardingStore(db)
+    /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
+    val resume: LessonResumeStore = db?.let { DbResumeStore(it, ::localOwner) } ?: MockResumeStore()
     /** 唯一的仓库容器：页面与引擎只用它。 */
     val repos: Repositories = Repositories(
         syllabus = syllabus,
@@ -274,12 +276,10 @@ class AppGraph(
         settings = settingsRepository,
         entitlements = entitlementsRepository,
         config = configRepository,
-        strings = uiStrings,
+        strings = uiStrings, resume = resume,
     )
     /** 登录 / 推送 token 登记的远端接口：配了后端用真实实现（sop/22），否则 Mock；壳只依赖 AuthApi。 */
     val authApi: AuthApi = if (apiConfig.enabled) createAuthApi(apiConfig) else MockAuthApi()
-    /** 课时断点（退出后从同一步继续）：有数据库时持久化，否则内存。 */
-    val resume: LessonResumeStore = db?.let { DbResumeStore(it, ::localOwner) } ?: MockResumeStore()
     val catalog = StepCatalog(Plugins.steps, Plugins.stems, Plugins.options)
     val scoring = ScoringEngine(builtInRules())
     /** 待出分服务：后端就绪前用 Mock（2 秒后给出 70–95 分与逐字标注；老师批改不回填）。 */

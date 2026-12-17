@@ -68,6 +68,7 @@ class CourseLessonBackendShotTest {
                                 onBack = {},
                                 onSection = {},
                                 onPrimary = {},
+                                onSecondary = {},
                                 onPoint = {},
                             )
                         }

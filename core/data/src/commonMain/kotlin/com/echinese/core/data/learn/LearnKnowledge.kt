@@ -8,6 +8,10 @@ import com.echinese.core.model.play.Example
 import com.echinese.core.model.play.HanziChar
 import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.play.Word
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.syllabus.PosLevel
+import com.echinese.core.model.syllabus.Sentence
+import com.echinese.core.model.syllabus.SentenceChar
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
@@ -92,6 +96,64 @@ internal fun KnowledgeSnapshot.word(
         audio = reading.audio?.toMediaRef(mediaUrl),
         examples = sense?.examples.orEmpty().mapNotNull { it.toPlayExample(mediaUrl, translationTexts, lang) },
         knowledge = listOfNotNull(partId?.takeIf { it.isNotBlank() } ?: entryId),
+    )
+}
+
+/** 字词快照里一个考点 id 指向的条目 / 义项；partId 为空表示直接用条目（entryId）。 */
+internal data class KnowledgePointRef(val entryId: String, val partId: String?)
+
+/**
+ * 字词快照里可以作为课时 newPointIds 的 id → 条目 / 义项：义项 id（partId）与条目 id（entryId）
+ * 都能查到，同一个 id 两边都命中时义项优先（大纲的 newPointIds 优先用 partId）。
+ */
+internal fun KnowledgeSnapshot.pointRefs(): Map<String, KnowledgePointRef> {
+    val refs = LinkedHashMap<String, KnowledgePointRef>()
+    for ((entryId, entry) in entries) {
+        refs[entryId] = KnowledgePointRef(entryId, null)
+        val payload = decodePayload(entry.payload) ?: continue
+        for (reading in payload.readings) {
+            for (sense in reading.senses) {
+                val id = sense.id?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+                refs[id] = KnowledgePointRef(entryId, id)
+            }
+        }
+    }
+    return refs
+}
+
+/**
+ * 按大纲 newPointIds 的 id 从字词快照组成本课考点（词）：[ref] 是 [pointRefs] 查到的条目 / 义项，
+ * 返回的 id 用大纲传入的 [id]（entryId 或 partId），掌握状态才能对得上。
+ */
+internal fun KnowledgeSnapshot.knowledgePoint(
+    id: String,
+    ref: KnowledgePointRef,
+    mediaUrl: (String) -> String,
+    lang: LangCode = Langs.ZH,
+    level: Int = 0,
+): KnowledgePoint.Word? {
+    val word = word(ref.entryId, ref.partId, mediaUrl, lang) ?: return null
+    return KnowledgePoint.Word(
+        id = id,
+        level = level,
+        hanzi = word.hanzi,
+        pinyin = word.pinyin,
+        meaning = word.meaning,
+        pos = word.partOfSpeech
+            ?.get(Langs.ZH)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { listOf(PosLevel(pos = it, level = level)) }
+            .orEmpty(),
+        audio = word.audio,
+        examples = word.examples.map { example ->
+            Sentence(
+                text = example.chars.joinToString("") { it.c },
+                chars = example.chars.map { SentenceChar(c = it.c, pinyin = it.pinyin.orEmpty()) },
+                translation = example.translation ?: LocalizedText.Empty,
+                audio = example.audio,
+            )
+        },
     )
 }
 

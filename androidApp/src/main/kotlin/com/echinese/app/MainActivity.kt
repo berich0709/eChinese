@@ -63,6 +63,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // 手机平时锁竖屏（平板交给系统）：与退出视频全屏后的方向恢复用同一条规则。
+        requestedOrientation = defaultOrientation(resources.configuration.smallestScreenWidthDp)
         // P0-1：Activity 在 STARTED 之前绑定自己：录音 / 通知权限 launcher 必须在
         // onCreate 阶段注册；解绑发生在 onDestroy。
         app.activityBinding.bind(this)
@@ -166,12 +168,14 @@ class MainActivity : ComponentActivity() {
     /**
      * 共享层的全屏层通过 [VideoFullscreenController] 通知平台：横屏 + 隐藏系统栏。
      * 退出时恢复竖屏 / 系统栏；播放本身在共享层，转屏不重新加载。
+     * 退出全屏按设备尺寸选方向（手机锁竖屏、平板交给系统），不能一律 UNSPECIFIED：
+     * 手机平放时 UNSPECIFIED 会让系统保持横屏（12-18 真机回归）。
      */
     private fun setVideoFullscreen(on: Boolean) {
         requestedOrientation = if (on) {
             ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         } else {
-            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            defaultOrientation(resources.configuration.smallestScreenWidthDp)
         }
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (on) {
@@ -194,3 +198,17 @@ class MainActivity : ComponentActivity() {
         const val NAV_STATE_KEY = "echinese.nav.state"
     }
 }
+
+/** 平板判定阈值（dp）：最短边 ≥ 600dp 按大屏处理，不锁方向。 */
+internal const val LARGE_SCREEN_SMALLEST_WIDTH_DP = 600
+
+/**
+ * 手机（最短边 < 600dp）锁竖屏；平板（≥ 600dp）保持系统方向（UNSPECIFIED）。
+ * App 启动时与退出视频全屏后用同一条规则：全屏进入固定 SENSOR_LANDSCAPE，退出回到这里选的方向。
+ */
+internal fun defaultOrientation(smallestScreenWidthDp: Int): Int =
+    if (smallestScreenWidthDp < LARGE_SCREEN_SMALLEST_WIDTH_DP) {
+        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    } else {
+        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
