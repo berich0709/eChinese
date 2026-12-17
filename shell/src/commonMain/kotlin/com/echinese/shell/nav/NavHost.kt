@@ -42,6 +42,7 @@ import com.echinese.core.designsystem.i18n.str
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.motion.PageMotion
+import com.echinese.core.designsystem.slot.BackInterceptors
 import com.echinese.core.designsystem.slot.LocalBackInterceptors
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.TabEntry
@@ -108,7 +109,14 @@ fun NavHost(
                         contentKey = { it.key },
                         label = "nav.page",
                     ) { target ->
-                        PageContent(target, tabs, screens, nav)
+                        // 这一页里的返回拦截器登记绑定到这一页：退出过渡期间它还在组合里，
+                        // 但已经不是当前页面，系统返回不能再交给它（见 NavState.backOrExit）。
+                        val back = remember(state, target.tab, target.route) {
+                            PageBackInterceptors(state, BackPage(target.tab, target.route))
+                        }
+                        CompositionLocalProvider(LocalBackInterceptors provides back) {
+                            PageContent(target, tabs, screens, nav)
+                        }
                     }
                 }
                 if (showTabBar) {
@@ -120,9 +128,27 @@ fun NavHost(
                     )
                 }
             }
-            NavSheetOverlay(sheet = frame.sheet, screens = screens, nav = nav, motion = spec.overlay)
+            NavSheetOverlay(
+                sheet = frame.sheet,
+                screens = screens,
+                nav = nav,
+                state = state,
+                motion = spec.overlay,
+            )
         }
     }
+}
+
+/**
+ * 一页的返回拦截登记：把这一页里 [com.echinese.core.designsystem.slot.InterceptBack] 的登记
+ * 绑定到 [page]。页面在退出过渡期间仍留在组合里，但已经出栈 —— 这种登记会被
+ * [NavState.backOrExit] 忽略，返回键交给新的栈顶页面。
+ */
+internal class PageBackInterceptors(
+    private val state: NavState,
+    private val page: BackPage,
+) : BackInterceptors {
+    override fun register(onBack: () -> Unit): () -> Unit = state.register(page, onBack)
 }
 
 /** 一帧页面的内容：二级页 → 对应 [ScreenEntry]；根页 → 当前 Tab 的 [TabEntry.Root]。 */

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import com.echinese.core.designsystem.motion.OverlayMotion
+import com.echinese.core.designsystem.slot.LocalBackInterceptors
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
@@ -29,6 +31,7 @@ internal fun NavSheetOverlay(
     sheet: Route?,
     screens: List<ScreenEntry>,
     nav: Navigator,
+    state: NavState,
     motion: OverlayMotion,
 ) {
     val targetEntry = sheet?.let { route -> screens.firstOrNull { it.route.isInstance(route) } }
@@ -53,6 +56,10 @@ internal fun NavSheetOverlay(
         label = "nav.sheet.scrim",
     )
     if (entry != null && route != null && (open || sheetProgress > 0f)) {
+        // 面板页的返回拦截器绑定到面板自己（它就是当前显示的页面，见 NavState.backOrExit）。
+        val back = remember(state, state.currentTab, route) {
+            PageBackInterceptors(state, BackPage(state.currentTab, route))
+        }
         Box(
             Modifier
                 .fillMaxSize()
@@ -62,7 +69,9 @@ internal fun NavSheetOverlay(
                     alpha = scrimAlpha
                 },
         ) {
-            entry.Content(route, nav)
+            CompositionLocalProvider(LocalBackInterceptors provides back) {
+                entry.Content(route, nav)
+            }
         }
     }
 }

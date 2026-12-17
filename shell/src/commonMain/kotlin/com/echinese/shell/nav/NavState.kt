@@ -27,12 +27,24 @@ data class NavSnapshot(
 }
 
 /**
+ * 页面返回拦截器绑定的那一页：Tab + 该页的 Route（Tab 根页为 null）。
+ *
+ * 导航宿主渲染一页时把页面里的 [com.echinese.core.designsystem.slot.InterceptBack] 登记绑定到这一页
+ * （见 NavHost 的 PageBackInterceptors）：页面在退出过渡期间还留在组合里、但已经不在栈顶，
+ * 它的拦截器不能再收系统返回。
+ */
+data class BackPage(val tab: String, val route: Route?)
+
+/**
  * 单个 Activity 内的导航状态机（纯 Kotlin，可在 commonTest 里直接测）。
  *
  * 规则：
  * - [go] 普通 Route 压入当前 Tab 的返回栈；[Route.TabRoute] 等同 [switchTab]。
- * - [backOrExit] 先弹当前 Tab 的二级页；当前 Tab 已在根页且不是首个 Tab 时回到首个 Tab；
+ * - [backOrExit] 有返回拦截器时先交给它；否则先弹当前 Tab 的二级页；当前 Tab 已在根页且不是首个 Tab 时回到首个 Tab；
  *   首个 Tab 已在根页时返回 false，由平台壳决定是否退出 App。
+ * - 返回拦截器按「属于哪一页」登记（[register] 带 [BackPage]）：只有当前显示的页面登记的拦截器才收
+ *   系统返回，已经出栈但还留在退出过渡里的页面的拦截器被忽略；应用根部（视频全屏层）不带页面绑定的
+ *   拦截器始终有效。后登记的优先。
  *
  * 注意：只读契约 `Navigator.back()` 的返回类型是 Unit，与任务卡要求的 `back(): Boolean`
  * 无法同时存在于一个类上（Kotlin 不允许只改返回类型的覆写）。这里保留 `Navigator` 实现，
@@ -46,11 +58,24 @@ data class NavSnapshot(
 class NavState(
     val initialTab: String = LEARN_TAB,
 ) : Navigator, BackInterceptors {
-    private val interceptors = mutableListOf<() -> Unit>()
+    /** 一条返回拦截器登记：[page] 为 null 表示应用根部（如视频全屏层），不看当前显示的是哪一页。 */
+    private class Registration(val page: BackPage?, val onBack: () -> Unit)
 
-    override fun register(onBack: () -> Unit): () -> Unit {
-        interceptors += onBack
-        return { interceptors.remove(onBack) }
+    private val registrations = mutableListOf<Registration>()
+
+    /** [BackInterceptors]：不带页面绑定的登记（应用根部，如视频全屏层），系统返回始终交给它。 */
+    override fun register(onBack: () -> Unit): () -> Unit = add(page = null, onBack = onBack)
+
+    /**
+     * 页面内登记：只有 [page] 是当前显示的页面时，系统返回才交给 [onBack]。
+     * 返回注销函数；页面离开组合时注销（[com.echinese.core.designsystem.slot.InterceptBack] 做这件事）。
+     */
+    fun register(page: BackPage, onBack: () -> Unit): () -> Unit = add(page = page, onBack = onBack)
+
+    private fun add(page: BackPage?, onBack: () -> Unit): () -> Unit {
+        val registration = Registration(page, onBack)
+        registrations += registration
+        return { registrations.remove(registration) }
     }
 
     private val _state = MutableStateFlow(NavSnapshot(initialTab))
@@ -100,10 +125,16 @@ class NavState(
      * false 表示学习 Tab 已在根页，平台壳可以退出 App。
      */
     fun backOrExit(): Boolean {
-        // 页面登记了返回拦截（考试中、课时中）：交给最后登记的那个处理，例如弹确认
-        interceptors.lastOrNull()?.let { it(); return true }
+        // 页面登记了返回拦截（考试中、课时中）：交给最后登记的那个处理，例如弹确认。
+        // 只认当前显示的页面登记的拦截器（或应用根部不带页面绑定的）；页面在退出过渡期间还留在组合里，
+        // 但已经出栈 —— 它的拦截器必须忽略，否则返回键会被交给一个正在离开的页面。
+        val page = currentPage()
+        registrations.lastOrNull { it.page == null || it.page == page }?.let { it.onBack(); return true }
         return pop()
     }
+
+    /** 当前显示的页面（Tab + 栈顶 Route；面板页在栈顶时就是面板页）。 */
+    private fun currentPage(): BackPage = BackPage(currentTab, top)
 
     /** 出栈规则：二级页回上一级；非首个 Tab 的根页回首个 Tab；首个 Tab 根页返回 false。 */
     private fun pop(): Boolean {

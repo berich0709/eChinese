@@ -234,4 +234,91 @@ class NavStateTest {
         nav.backOrExit()
         assertEquals(listOf("b", "a"), calls)
     }
+
+    @Test fun 页面绑定的拦截器只在页面位于栈顶时生效() {
+        val nav = NavState()
+        nav.go(course)
+        nav.go(lesson)
+        var asked = 0
+        val unregister = nav.register(BackPage(NavState.LEARN_TAB, lesson)) { asked++ }
+
+        assertTrue(nav.backOrExit())
+        assertEquals(1, asked, "课时页在栈顶：系统返回交给页面的拦截器")
+        assertEquals(lesson, nav.top, "被拦截时不出栈")
+
+        // 页面主动返回（保存并退出）：直接出栈到详情页，不经过拦截。
+        nav.back()
+        assertEquals(course, nav.top)
+
+        // 旧页在退出过渡里还留在组合里、还没注销拦截器：它已经不是显示的页面，系统返回不能交给它。
+        assertTrue(nav.backOrExit())
+        assertEquals(1, asked, "出栈后的旧页拦截器被忽略")
+        assertNull(nav.top, "返回键继续出栈到根页")
+        unregister()
+    }
+
+    @Test fun 页面拦截器注销后返回直接出栈() {
+        val nav = NavState()
+        nav.go(course)
+        var asked = 0
+        val unregister = nav.register(BackPage(NavState.LEARN_TAB, course)) { asked++ }
+        assertTrue(nav.backOrExit())
+        assertEquals(1, asked)
+        assertEquals(course, nav.top)
+
+        unregister()
+        assertTrue(nav.backOrExit())
+        assertEquals(1, asked, "注销后同页也不再拦截")
+        assertNull(nav.top)
+    }
+
+    @Test fun 不在栈顶的页面拦截器被忽略() {
+        val nav = NavState()
+        nav.go(scan)
+        nav.go(Route.PaperRoute("p1"))
+        var asked = 0
+        val unregister = nav.register(BackPage(NavState.LEARN_TAB, scan)) { asked++ }
+
+        assertTrue(nav.backOrExit())
+        assertEquals(0, asked, "拦截器属于下面那页：当前栈顶是试卷页")
+        assertEquals(scan, nav.top, "出栈的是栈顶的试卷页")
+        unregister()
+    }
+
+    @Test fun 别的Tab登记的页面拦截器不拦当前Tab() {
+        val nav = NavState()
+        nav.go(course)
+        var asked = 0
+        val unregister = nav.register(BackPage("practice", course)) { asked++ }
+
+        assertTrue(nav.backOrExit())
+        assertEquals(0, asked, "同一 Route 在别的 Tab 上不是当前页面")
+        assertNull(nav.top)
+        unregister()
+    }
+
+    @Test fun 应用根部不带页面绑定的拦截器始终有效且后登记优先() {
+        val nav = NavState()
+        val paper = Route.PaperRoute("p1")
+        nav.go(paper)
+        var pageAsked = 0
+        var rootAsked = 0
+        val unregisterPage = nav.register(BackPage(NavState.LEARN_TAB, paper)) { pageAsked++ }
+        // 视频全屏层在应用根部登记（不带页面）：比页面后登记，先收到系统返回。
+        val unregisterRoot = nav.register { rootAsked++ }
+
+        assertTrue(nav.backOrExit())
+        assertEquals(1, rootAsked, "根部的拦截器优先")
+        assertEquals(0, pageAsked)
+        assertEquals(paper, nav.top)
+
+        unregisterRoot()
+        assertTrue(nav.backOrExit())
+        assertEquals(1, pageAsked, "根部拦截器注销后交给页面的拦截器")
+        assertEquals(paper, nav.top)
+
+        unregisterPage()
+        assertTrue(nav.backOrExit())
+        assertNull(nav.top)
+    }
 }
