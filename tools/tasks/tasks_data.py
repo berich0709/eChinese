@@ -2704,6 +2704,19 @@ t(id="XLG-FX-8", ms="M22", title="真机回归小问题：全屏退出回竖屏�
                "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**"],
   accept=["./ci.sh 六项 0", "截图 2 张"])
 
+t(id="XLG-FX-9", ms="M22", title="查课时页离开后是否组合泄漏（返回拦截器长期未释放）", module=SH, pkg="", pre=["XLG-FX-8"],
+  goal="XLG-FX-6 评审 C1：修复前真机上保存并退出后等 3 秒以上、连按两次返回都失灵，说明课时页的 InterceptBack 登记（即课时页组合）离开后长期未释放，与 FX-6 报告的「只在约 320ms 退出过渡里残留」不符。FX-6 的页面绑定让用户看不到问题，但泄漏若存在，每上一节课就多留一份课时页（播放器、音频、状态）。",
+  ctx=[RT12,
+       "① debug 包可观测：NavState 每次登记 / 注销 / backOrExit 时打 `EchinesePerf: back registrations=N pages=[tab/route…]`（只在 debug，用现有日志 / 埋点通道，不加依赖）。",
+       "② 用 ① 在 JVM Compose 测试里挂真实的 LessonEntry（Demo 数据即可）走：课时页 → ✕ → 保存并退出 → 推进 3 秒时钟，断言课时页登记已注销、课时页组合已离开（可在测试里用 DisposableEffect 探针）。再测：学完一节走完成页 → 继续；错题订正中途退出。",
+       "③ 若 ② 发现不释放：查明原因（候选：AnimatedContent 退出过渡未结束 / 完成页最后一题快照 / LessonLoadingReveal / 协程作用域持有）并修复，单测锁定。若 ② 全部释放：在报告里写明，真机由 Claude 用 ① 的日志核对。",
+       "④ 不改 FX-6 的页面绑定逻辑。"],
+  reqs=["①–④"],
+  extra_allow=["shell/src/commonMain/**", "shell/src/commonTest/**", "shell/src/jvmTest/**",
+               "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/**", "engine/lesson/src/jvmTest/**",
+               "feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/lesson/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0", "报告写明是否泄漏及证据"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
