@@ -75,6 +75,32 @@ class LearnChoiceExtrasAdapterTest {
     }
 
     @Test
+    fun 选择题适配不再写layout与columns() {
+        // 短词（旧规则会选网格）现在也不写排版字段：单选 / 多选统一列表由插件固定。
+        val singlePayload = buildJsonObject {
+            put("optionsLanguage", "source")
+            put("mode", "single")
+            put("correctOptionIds", buildJsonArray { add(JsonPrimitive("opt_a")) })
+            put(
+                "options",
+                buildJsonArray {
+                    add(buildJsonObject { put("id", "opt_a"); put("text", "河") })
+                    add(buildJsonObject { put("id", "opt_b"); put("text", "海") })
+                },
+            )
+        }
+        val single = adapt(singlePayload)
+        assertEquals("single_choice", single.type)
+        assertNull(single.payload["layout"])
+        assertNull(single.payload["columns"])
+
+        val multiple = adaptMultiple(JsonPrimitive(2))
+        assertEquals("multi_choice", multiple.type)
+        assertNull(multiple.payload["layout"])
+        assertNull(multiple.payload["columns"])
+    }
+
+    @Test
     fun 提示照常进Item() {
         val choice = converted().first()
         assertEquals(2, choice.hints.size)
@@ -93,6 +119,18 @@ class LearnChoiceExtrasAdapterTest {
         assertEquals("「您」adalah bentuk hormat.", (trueFeedback["id"] as JsonPrimitive).content)
         val falseFeedback = tf.payload["feedbackFalse"] as JsonObject
         assertEquals("This sentence is true.", (falseFeedback["en"] as JsonPrimitive).content)
+    }
+
+    private fun adapt(payload: JsonObject): Item {
+        val component = ComponentInstance(id = "ci_choice", type = "choice", version = 1, payload = payload)
+        val context = LearnAdapterContext(
+            lessonId = "ls_choice",
+            itemId = "q_choice",
+            version = 1,
+            mediaUrl = { "https://cdn.test/media/$it" },
+            uiLang = { Langs.ZH },
+        )
+        return (LearnChoiceAdapter.adapt(component, context) as LearnAdaptation.Adapted).item
     }
 
     private fun adaptMultiple(selectCount: JsonElement?): Item {

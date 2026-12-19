@@ -72,7 +72,6 @@ class OptionMediaInteractionTest {
 
     private val multiPayload = MultiChoicePlugin.decode(
         buildJsonObject {
-            put("columns", 2)
             put(
                 "options",
                 buildJsonArray {

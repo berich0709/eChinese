@@ -6,6 +6,9 @@ import com.echinese.engine.step.api.OptionVisual
 import com.echinese.engine.step.api.PayloadException
 import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
+import com.echinese.engine.step.kit.AnswerMarkKind
+import com.echinese.engine.step.kit.AnswerMarkTone
+import com.echinese.engine.step.kit.optionLetter
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -29,15 +32,13 @@ class MultiChoicePluginTest {
         if (pinyin != null) put("pinyin", pinyin)
     }
 
-    private fun payload(columns: Int?, vararg options: JsonObject) = buildJsonObject {
-        if (columns != null) put("columns", columns)
+    private fun payload(vararg options: JsonObject) = buildJsonObject {
         put("options", buildJsonArray { options.forEach { add(it) } })
     }
 
-    /** 与 core/model/src/commonTest/resources/steps/multi_choice.json 同构：三列、六个选项。 */
+    /** 与 core/model/src/commonTest/resources/steps/multi_choice.json 同构：六个选项（旧数据的 columns 忽略）。 */
     private val sample = MultiChoicePlugin.decode(
         payload(
-            3,
             option("he2", "河", "hé"),
             option("he1", "喝", "hē"),
             option("hai", "海", "hǎi"),
@@ -55,10 +56,7 @@ class MultiChoicePluginTest {
     )
 
     @Test
-    fun 解码三列示例payload保留选项顺序() {
-        assertEquals(3, sample.columns)
-        assertEquals("grid", sample.layout)
-        assertFalse(sample.isList)
+    fun 解码示例payload保留选项顺序() {
         assertEquals(6, sample.options.size)
         assertEquals(listOf("he2", "he1", "hai", "chi", "tang", "jiu"), sample.options.map(sample::idOf))
         assertEquals("河", sample.options[0]["text"]?.jsonPrimitive?.content)
@@ -66,28 +64,101 @@ class MultiChoicePluginTest {
     }
 
     @Test
-    fun 解码layout_缺省grid_list保留_非法值退回grid() {
-        fun payloadWithLayout(layout: String?) = buildJsonObject {
-            if (layout != null) put("layout", layout)
-            put("options", buildJsonArray {
-                add(option("a", "河"))
-                add(option("b", "海"))
-            })
-        }
-        assertEquals("grid", MultiChoicePlugin.decode(payloadWithLayout(null)).layout)
-        assertEquals("grid", MultiChoicePlugin.decode(payloadWithLayout("grid")).layout)
-        assertEquals("list", MultiChoicePlugin.decode(payloadWithLayout("list")).layout)
-        assertTrue(MultiChoicePlugin.decode(payloadWithLayout("list")).isList)
-        // 不认识的排版值退回缺省网格，不让旧 / 新课程包直接降级。
-        assertEquals("grid", MultiChoicePlugin.decode(payloadWithLayout("columns")).layout)
-        assertEquals("grid", MultiChoicePlugin.decode(payloadWithLayout("LIST")).layout)
+    fun 旧grid载荷也能解码并按列表渲染() {
+        val legacy = MultiChoicePlugin.decode(
+            buildJsonObject {
+                put("layout", "grid")
+                put("columns", 3)
+                put("selectCount", 2)
+                put(
+                    "options",
+                    buildJsonArray {
+                        add(option("a", "河"))
+                        add(option("b", "海"))
+                    },
+                )
+            },
+        )
+        assertEquals(listOf("a", "b"), legacy.options.map(legacy::idOf))
+        assertEquals(2, legacy.selectCount)
     }
 
     @Test
-    fun 列表布局同样按selectCount报还差项数() {
-        val list = MultiChoicePlugin.decode(
+    fun 字母序号按位置从A开始() {
+        assertEquals("A", optionLetter(0))
+        assertEquals("B", optionLetter(1))
+        assertEquals("C", optionLetter(2))
+        assertEquals("D", optionLetter(3))
+        assertEquals("Z", optionLetter(25))
+        assertEquals("AA", optionLetter(26))
+    }
+
+    @Test
+    fun 提交后正确项标正确答案_错选标你的答案_整题答对只标你的答案() {
+        val response = MultiChoiceResponse(listOf("he2", "he1"))
+        val result = checkResult("he2", "hai")
+
+        // 整题答对：只给选中的正确项标「你的答案」（绿），不重复标「正确答案」。
+        val allCorrect = ScoreResult.Graded(
+            score = 1.0,
+            detail = buildJsonObject {
+                put("expected", buildJsonArray {
+                    add(JsonPrimitive("he2"))
+                    add(JsonPrimitive("hai"))
+                })
+            },
+        )
+        val correctResponse = MultiChoiceResponse(listOf("he2", "hai"))
+        assertEquals(
+            AnswerMarkKind.YourAnswer to AnswerMarkTone.Success,
+            MultiChoiceLogic.markOf("he2", correctResponse, StepPhase.Checked, StepMode.Learn, allCorrect)
+                ?.let { it.kind to it.tone },
+        )
+        assertNull(MultiChoiceLogic.markOf("he1", correctResponse, StepPhase.Checked, StepMode.Learn, allCorrect))
+
+        // 答错 / 部分分：正确项标「正确答案」（绿），选中的正确项标「你的答案」（绿），错选标「你的答案」（红）。
+        assertEquals(
+            AnswerMarkKind.CorrectAnswer to AnswerMarkTone.Success,
+            MultiChoiceLogic.markOf("hai", response, StepPhase.Checked, StepMode.Learn, result)?.let { it.kind to it.tone },
+        )
+        assertEquals(
+            AnswerMarkKind.YourAnswer to AnswerMarkTone.Success,
+            MultiChoiceLogic.markOf("he2", response, StepPhase.Checked, StepMode.Learn, result)?.let { it.kind to it.tone },
+        )
+        assertEquals(
+            AnswerMarkKind.YourAnswer to AnswerMarkTone.Danger,
+            MultiChoiceLogic.markOf("he1", response, StepPhase.Checked, StepMode.Learn, result)?.let { it.kind to it.tone },
+        )
+        assertNull(MultiChoiceLogic.markOf("chi", response, StepPhase.Checked, StepMode.Learn, result))
+        assertNull(MultiChoiceLogic.markOf("he1", response, StepPhase.Answering, StepMode.Learn, result))
+    }
+
+    @Test
+    fun 考试模式只标你的答案不显示对错() {
+        val response = MultiChoiceResponse(listOf("he2", "he1"))
+        val result = checkResult("he2", "hai")
+        assertEquals(
+            AnswerMarkKind.YourAnswer to AnswerMarkTone.Neutral,
+            MultiChoiceLogic.markOf("he1", response, StepPhase.Checked, StepMode.Exam, result)?.let { it.kind to it.tone },
+        )
+        // 没选的正确项在考试模式下不标「正确答案」。
+        assertNull(MultiChoiceLogic.markOf("hai", response, StepPhase.Checked, StepMode.Exam, result))
+    }
+
+    @Test
+    fun 答案标签三语齐全() {
+        listOf(MultiChoiceStrings.id, MultiChoiceStrings.en, MultiChoiceStrings.zh).forEach { table ->
+            assertTrue("multichoice.your_answer" in table, table.toString())
+            assertTrue("multichoice.correct_answer" in table, table.toString())
+        }
+        assertEquals("你的答案", MultiChoiceStrings.zh["multichoice.your_answer"])
+        assertEquals("正确答案", MultiChoiceStrings.zh["multichoice.correct_answer"])
+    }
+
+    @Test
+    fun 按selectCount报还差项数() {
+        val limited = MultiChoicePlugin.decode(
             buildJsonObject {
-                put("layout", "list")
                 put("selectCount", 2)
                 put(
                     "options",
@@ -99,20 +170,9 @@ class MultiChoicePluginTest {
                 )
             },
         )
-        assertEquals("list", list.layout)
-        assertTrue(list.isList)
-        assertEquals(2, MultiChoicePlugin.pendingCheckCount(list, null))
-        assertEquals(1, MultiChoicePlugin.pendingCheckCount(list, MultiChoiceResponse(listOf("a"))))
-        assertEquals(0, MultiChoicePlugin.pendingCheckCount(list, MultiChoiceResponse(listOf("a", "b"))))
-    }
-
-    @Test
-    fun 缺省或非法列数退回两列() {
-        val options = arrayOf(option("a", "河"), option("b", "海"))
-        assertEquals(2, MultiChoicePlugin.decode(payload(null, *options)).columns)
-        assertEquals(2, MultiChoicePlugin.decode(payload(4, *options)).columns)
-        assertEquals(2, MultiChoicePlugin.decode(payload(1, *options)).columns)
-        assertEquals(3, MultiChoicePlugin.decode(payload(3, *options)).columns)
+        assertEquals(2, MultiChoicePlugin.pendingCheckCount(limited, null))
+        assertEquals(1, MultiChoicePlugin.pendingCheckCount(limited, MultiChoiceResponse(listOf("a"))))
+        assertEquals(0, MultiChoicePlugin.pendingCheckCount(limited, MultiChoiceResponse(listOf("a", "b"))))
     }
 
     @Test
@@ -164,7 +224,7 @@ class MultiChoicePluginTest {
     fun 解码非法payload抛PayloadException() {
         assertFailsWith<PayloadException> { MultiChoicePlugin.decode(JsonObject(emptyMap())) }
         assertFailsWith<PayloadException> {
-            MultiChoicePlugin.decode(payload(2, option("a", "河")))
+            MultiChoicePlugin.decode(payload(option("a", "河")))
         }
         assertFailsWith<PayloadException> {
             MultiChoicePlugin.decode(
@@ -184,7 +244,7 @@ class MultiChoicePluginTest {
             )
         }
         assertFailsWith<PayloadException> {
-            MultiChoicePlugin.decode(payload(2, option("same", "河"), option("same", "海")))
+            MultiChoicePlugin.decode(payload(option("same", "河"), option("same", "海")))
         }
     }
 

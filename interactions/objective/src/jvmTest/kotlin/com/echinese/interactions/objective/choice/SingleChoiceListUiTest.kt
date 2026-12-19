@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -23,6 +24,7 @@ import com.echinese.core.designsystem.theme.ETheme
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
+import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.platform.fake.FakeAudioPlayer
 import com.echinese.core.platform.fake.FakeRecorder
 import com.echinese.engine.step.api.OptionRenderer
@@ -31,6 +33,8 @@ import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepUiState
 import com.echinese.engine.step.stem.TextOption
+import com.echinese.interactions.objective.multichoice.MultiChoiceStrings
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -38,10 +42,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * XLG-FX-7：短词单选走三列网格（适配器与多选共用排版函数），点选仍上报选项 id。
+ * XLG-CS-3 单选列表：字母徽章 A/B/C、旧 grid 载荷按列表画；提交后显示「你的答案 / 正确答案」标签。
  */
 @OptIn(ExperimentalTestApi::class)
-class SingleChoiceGridUiTest {
+class SingleChoiceListUiTest {
     private class Host(private val respond: (Any?) -> Unit) : StepHost {
         override val mode = StepMode.Learn
         override val explainLang: LangCode = Langs.ID
@@ -63,6 +67,7 @@ class SingleChoiceGridUiTest {
 
     private val payload = SingleChoice.decode(
         buildJsonObject {
+            // 旧课程包 / 本地演示内容里的 grid3：插件忽略 layout，按列表画。
             put("layout", "grid3")
             put(
                 "options",
@@ -77,31 +82,61 @@ class SingleChoiceGridUiTest {
     )
 
     @Composable
-    private fun Preview(response: String?, onResponse: (Any?) -> Unit) {
+    private fun Preview(state: StepUiState<String>, onResponse: (Any?) -> Unit) {
         val t = LocalTokens.current
         val host = remember { Host(onResponse) }
         Box(Modifier.fillMaxSize().background(t.colors.bg)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = t.spacing.page, vertical = 64.dp)) {
-                SingleChoice.Content(payload, StepUiState(response, StepPhase.Answering), host)
+                SingleChoice.Content(payload, state, host)
             }
         }
     }
 
     @Test
-    fun 三列网格渲染全部选项并可点选() {
+    fun 旧grid载荷按列表渲染字母并可点选() {
         System.setProperty("skiko.data.path", "build/skiko")
         runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
+            val response = mutableStateOf<String?>(null)
             val calls = mutableListOf<Any?>()
             setContent {
                 PhoneFrame {
-                    ETheme(strings = Strings("id", emptyList()), motion = MotionLevel.Off) {
-                        Preview(response = null, onResponse = { calls += it })
+                    ETheme(strings = Strings("id", listOf(MultiChoiceStrings)), motion = MotionLevel.Off) {
+                        Preview(StepUiState(response.value, StepPhase.Answering)) { raw ->
+                            calls += raw
+                            response.value = raw as? String
+                        }
                     }
                 }
             }
+            listOf("A", "B", "C", "D").forEach { onNodeWithText(it).assertExists() }
             listOf("河", "海", "汤", "酒").forEach { onNodeWithText(it).assertExists() }
             onNodeWithText("海").performClick()
             assertEquals(listOf<Any?>("b"), calls.toList())
+        }
+    }
+
+    @Test
+    fun 提交后显示你的答案与正确答案标签() {
+        System.setProperty("skiko.data.path", "build/skiko")
+        runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
+            setContent {
+                PhoneFrame {
+                    ETheme(strings = Strings("id", listOf(MultiChoiceStrings)), motion = MotionLevel.Off) {
+                        Preview(
+                            StepUiState(
+                                response = "a",
+                                phase = StepPhase.Checked,
+                                result = ScoreResult.Graded(
+                                    score = 0.0,
+                                    detail = buildJsonObject { put("expected", JsonPrimitive("b")) },
+                                ),
+                            ),
+                        ) {}
+                    }
+                }
+            }
+            onNodeWithText("Jawabanmu").assertExists()
+            onNodeWithText("Jawaban benar").assertExists()
         }
     }
 }

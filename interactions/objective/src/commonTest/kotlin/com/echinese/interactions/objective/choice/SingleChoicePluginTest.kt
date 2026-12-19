@@ -29,6 +29,7 @@ class SingleChoicePluginTest {
     }
 
     private fun payload(vararg options: JsonObject) = buildJsonObject {
+        // 旧课程包里的 layout / columns：插件忽略，统一按列表画（XLG-CS-3）。
         put("layout", "grid2")
         put("options", buildJsonArray { options.forEach { add(it) } })
     }

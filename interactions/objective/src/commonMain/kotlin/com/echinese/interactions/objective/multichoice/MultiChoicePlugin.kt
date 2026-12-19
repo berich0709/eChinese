@@ -1,41 +1,32 @@
 package com.echinese.interactions.objective.multichoice
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.str
-import com.echinese.core.designsystem.icons.EIcons
-import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.engine.step.api.OptionVisual
 import com.echinese.engine.step.api.StepHost
 import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
+import com.echinese.engine.step.kit.AnswerMarkSpec
+import com.echinese.engine.step.kit.ChoiceAnswerMark
 import com.echinese.engine.step.kit.OptionCard
+import com.echinese.engine.step.kit.OptionLetterBadge
 import com.echinese.engine.step.kit.OptionMediaContent
 import com.echinese.engine.step.kit.OptionMediaStyle
 import com.echinese.engine.step.kit.OptionMediaView
@@ -46,24 +37,25 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
-/** 勾选角标边长（原型 .opts.multi .opt::after 18px）。 */
-private val BadgeSize = 18.dp
+/** 列表选项之间的间距（对齐网页 .ak-options gap: 12px）。 */
+private val OptionListGap = 12.dp
 
-/** 角标里的对勾（原型 14px）。 */
-private val BadgeCheckSize = 14.dp
+/** 每个选项的触控热区下限（规范：≥ 44dp）。 */
+private val OptionRowMinHeight = 48.dp
 
-/** 列表布局下选项之间的间距（与单选列表一致）。 */
-private val ListGap = 10.dp
-
-/** 列表布局的内容左对齐；图 / 音布局沿用 CC-5 的默认规则。 */
-private val ListOptionMediaStyle = OptionMediaStyle(textAlign = TextAlign.Start)
+/** 列表选项内容左对齐；音频钮 44dp 独立点击区，点它不触发选中。 */
+private val ListOptionMediaStyle = OptionMediaStyle(
+    textAlign = TextAlign.Start,
+    columnAlignment = Alignment.Start,
+    audioButtonSize = 44.dp,
+)
 
 /**
- * 多选插件（原型 .opts.multi）：右上角勾选角标；每次切换都上报当前作答（可取消到空）。
+ * 多选插件（原型 .opts.multi）：选项统一为纵向卡片列表（对齐网页 choice.tsx）：
+ * 左侧 A/B/C 字母徽章（选中态画在徽章上，不再用右上角勾选框），右侧内容（文字 / 图片 / 音频，
+ * 音频钮独立点击不冒泡）。每次切换都上报当前作答（可取消到空）。
  * 有 selectCount 时按它限选，并用 [pendingCheckCount] 告诉引擎检查前还差几项。
- *
- * 网格（layout=grid，缺省）：方块选项 + 右上角角标；
- * 列表（layout=list，XLG-FX-7）：一行一个选项，左侧勾选框、右侧内容左对齐，勾选框不压内容。
+ * 提交后按对错标「你的答案 / 正确答案」（考试模式只标「你的答案」）。旧数据的 layout / columns 忽略。
  *
  * 插件只负责选项区（勾选、选中态、检查后的对错标记）；判分、计时、反馈、按钮都由引擎负责。
  * 作答按判分约定编码为 {"answer": [...]}，由 engine:scoring 的 set 规则判分。
@@ -104,82 +96,66 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
     override fun Content(payload: MultiChoicePayload, state: StepUiState<MultiChoiceResponse>, host: StepHost) {
         val limit = payload.selectCount
         val answering = state.phase == StepPhase.Answering
-        val showResult = !answering && host.mode != StepMode.Exam
-        if (payload.isList) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ListGap)) {
-                payload.options.forEach { option ->
-                    val id = payload.idOf(option)
-                    val visual = MultiChoiceLogic.visualOf(id, state.response, state.phase, host.mode, state.result, limit)
-                    OptionCard(
-                        visual = visual,
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            if (state.phase == StepPhase.Answering) {
-                                host.onResponse(MultiChoiceLogic.toggle(state.response, id, limit))
-                            }
-                        },
-                    ) {
-                        ListOptionContent(
-                            option = option,
-                            visual = visual,
-                            host = host,
-                            showFeedback = showResult && MultiChoiceLogic.isSelected(state.response, id),
-                        )
-                    }
-                }
-            }
-            return
-        }
-        val columns = payload.columns
-        val gap = if (columns == 3) 10.dp else 12.dp
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
-            payload.options.chunked(columns).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    row.forEach { option ->
-                        val id = payload.idOf(option)
-                        val visual = MultiChoiceLogic.visualOf(id, state.response, state.phase, host.mode, state.result, limit)
-                        OptionCard(
-                            visual = visual,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                if (state.phase == StepPhase.Answering) {
-                                    // 未选满也上报部分作答；引擎用 pendingCheckCount 禁用「检查」并提示还差几项。
-                                    host.onResponse(MultiChoiceLogic.toggle(state.response, id, limit))
-                                }
-                            },
-                        ) {
-                            OptionContent(
-                                option = option,
-                                visual = visual,
-                                columns = columns,
-                                host = host,
-                                showFeedback = showResult && MultiChoiceLogic.isSelected(state.response, id),
-                            )
+        val showFeedback = state.phase != StepPhase.Answering && host.mode != StepMode.Exam
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OptionListGap)) {
+            payload.options.forEachIndexed { index, option ->
+                val id = payload.idOf(option)
+                val visual = MultiChoiceLogic.visualOf(id, state.response, state.phase, host.mode, state.result, limit)
+                val mark = MultiChoiceLogic.markOf(id, state.response, state.phase, host.mode, state.result)
+                OptionCard(
+                    visual = visual,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        if (answering) {
+                            // 未选满也上报部分作答；引擎用 pendingCheckCount 禁用「检查」并提示还差几项。
+                            host.onResponse(MultiChoiceLogic.toggle(state.response, id, limit))
                         }
-                    }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    },
+                ) {
+                    OptionRowContent(
+                        option = option,
+                        visual = visual,
+                        index = index,
+                        mark = mark,
+                        host = host,
+                        showFeedback = showFeedback && MultiChoiceLogic.isSelected(state.response, id),
+                    )
                 }
             }
         }
     }
 
-    /** 列表选项：左侧勾选框独立占位，右侧内容可以换行；检查后 feedback 显示在整行下方。 */
+    /** 列表选项：左侧字母徽章独立占位，右侧内容可以换行；答案标签在内容下方，检查后 feedback 在整行下方。 */
     @Composable
-    private fun ListOptionContent(
+    private fun OptionRowContent(
         option: JsonObject,
         visual: OptionVisual,
+        index: Int,
+        mark: AnswerMarkSpec?,
         host: StepHost,
         showFeedback: Boolean,
     ) {
+        val checked = visual == OptionVisual.Selected || visual == OptionVisual.Right || visual == OptionVisual.Wrong
         Column(Modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = OptionRowMinHeight)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CheckBadge(visual = visual)
+                OptionLetterBadge(
+                    index = index,
+                    visual = visual,
+                    stateText = str(if (checked) "multichoice.checked" else "multichoice.unchecked"),
+                )
                 Spacer(Modifier.width(14.dp))
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    OptionBody(option, visual, host, alignStart = true)
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    OptionBody(option, visual, host)
+                    ChoiceAnswerMark(mark)
                 }
             }
             OptionFeedback(
@@ -191,44 +167,9 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
         }
     }
 
-    /** 选项内容交给选项渲染器；右上角角标由多选插件自己画，不改变选项尺寸。 */
-    @Composable
-    private fun OptionContent(
-        option: JsonObject,
-        visual: OptionVisual,
-        columns: Int,
-        host: StepHost,
-        showFeedback: Boolean,
-    ) {
-        val t = LocalTokens.current
-        val vertical = if (columns == 3) 14.dp else 18.dp
-        val horizontal = if (columns == 3) 4.dp else 8.dp
-        Column(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth()) {
-                Box(
-                    Modifier.fillMaxWidth().padding(vertical = vertical, horizontal = horizontal),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    OptionBody(option, visual, host)
-                }
-                CheckBadge(
-                    visual = visual,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp),
-                )
-            }
-            // 检查后，被选中的选项下方显示它的 feedback（CC-6）。
-            OptionFeedback(
-                option = option,
-                show = showFeedback,
-                explainLang = host.explainLang,
-                modifier = Modifier.padding(start = horizontal, end = horizontal, bottom = t.spacing.sm),
-            )
-        }
-    }
-
     /** 声调等特殊渲染类型先交给选项渲染器；其余内容项（文字 + 可选图片 + 可选音频）用多模态内容组件。 */
     @Composable
-    private fun OptionBody(option: JsonObject, visual: OptionVisual, host: StepHost, alignStart: Boolean = false) {
+    private fun OptionBody(option: JsonObject, visual: OptionVisual, host: StepHost) {
         val render = option["render"]?.jsonPrimitive?.content ?: "text"
         if (render != "text" && render != "image") {
             val special = host.optionRenderer(render)
@@ -242,51 +183,14 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
             OptionMediaView(
                 content = content,
                 host = host,
-                modifier = if (alignStart) Modifier.fillMaxWidth() else Modifier,
-                style = if (alignStart) ListOptionMediaStyle else OptionMediaStyle(),
+                modifier = Modifier.fillMaxWidth(),
+                style = ListOptionMediaStyle,
             )
             return
         }
         val renderer = host.optionRenderer(render)
         if (renderer != null) renderer.Render(option, visual, host)
         else EText(option["text"]?.jsonPrimitive?.content ?: option["id"]?.jsonPrimitive?.content.orEmpty(), style = TextStyles.HanziM)
-    }
-
-    /** 右上角勾选角标（原型 .opts.multi .opt::after）：未选白底描边，选中 / 应选 / 误选用对应底色 + 白色对勾。 */
-    @Composable
-    private fun CheckBadge(visual: OptionVisual, modifier: Modifier = Modifier) {
-        val t = LocalTokens.current
-        val checked = visual == OptionVisual.Selected || visual == OptionVisual.Right || visual == OptionVisual.Wrong
-        val fill = when (visual) {
-            OptionVisual.Selected -> t.colors.brand
-            OptionVisual.Right -> t.colors.ok
-            OptionVisual.Wrong -> t.colors.bad
-            OptionVisual.Normal, OptionVisual.Disabled -> t.colors.card
-        }
-        val edge = when (visual) {
-            OptionVisual.Normal, OptionVisual.Disabled -> t.colors.line
-            else -> fill
-        }
-        val shape = RoundedCornerShape(t.radii.xs)
-        val state = str(if (checked) "multichoice.checked" else "multichoice.unchecked")
-        Box(
-            modifier
-                .size(BadgeSize)
-                .semantics { stateDescription = state }
-                .clip(shape)
-                .background(fill, shape)
-                .border(2.dp, edge, shape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (checked) {
-                Image(
-                    painter = rememberVectorPainter(EIcons.Check),
-                    contentDescription = null,
-                    modifier = Modifier.size(BadgeCheckSize),
-                    colorFilter = ColorFilter.tint(t.colors.onBrand),
-                )
-            }
-        }
     }
 }
 

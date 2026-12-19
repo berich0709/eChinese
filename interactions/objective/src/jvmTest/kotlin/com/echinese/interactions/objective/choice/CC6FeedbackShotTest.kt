@@ -32,6 +32,7 @@ import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepUiState
 import com.echinese.engine.step.stem.TextOption
+import com.echinese.interactions.objective.multichoice.MultiChoiceStrings
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -117,7 +118,7 @@ class CC6FeedbackShotTest {
         runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
             setContent {
                 PhoneFrame {
-                    ETheme(strings = Strings("id", emptyList()), motion = MotionLevel.Off) {
+                    ETheme(strings = Strings("id", listOf(MultiChoiceStrings)), motion = MotionLevel.Off) {
                         Preview(StepUiState("c", StepPhase.Checked, checked))
                     }
                 }
@@ -139,7 +140,7 @@ class CC6FeedbackShotTest {
         runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
             setContent {
                 PhoneFrame {
-                    ETheme(strings = Strings("id", emptyList()), motion = MotionLevel.Off) {
+                    ETheme(strings = Strings("id", listOf(MultiChoiceStrings)), motion = MotionLevel.Off) {
                         Preview(StepUiState("c", StepPhase.Answering))
                     }
                 }

@@ -109,6 +109,8 @@ data class OptionMediaStyle(
     val pinyinStyle: TextStyle = TextStyles.Pinyin,
     /** null = 默认对齐（选项卡默认样式长句左对齐，其余居中）。 */
     val textAlign: TextAlign? = null,
+    /** 内容列的水平对齐；null = 沿用选项卡默认（长句 / 考试左对齐，其余居中），列表选项传 Start。 */
+    val columnAlignment: Alignment.Horizontal? = null,
     val maxLines: Int = Int.MAX_VALUE,
     val imageSize: Dp = 96.dp,
     val audioButtonSize: Dp = 36.dp,
@@ -150,7 +152,8 @@ fun OptionMediaView(
         else -> TextStyles.HanziM
     }
     val textAlign = style.textAlign ?: if (defaultStyle && long) TextAlign.Start else TextAlign.Center
-    val columnAlignment = if (defaultStyle && long) Alignment.Start else Alignment.CenterHorizontally
+    val columnAlignment = style.columnAlignment
+        ?: if (defaultStyle && long) Alignment.Start else Alignment.CenterHorizontally
     val textColor = style.textColor ?: t.colors.ink
 
     val body: @Composable () -> Unit = {

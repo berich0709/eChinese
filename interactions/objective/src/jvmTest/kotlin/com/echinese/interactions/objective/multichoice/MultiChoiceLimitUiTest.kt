@@ -55,7 +55,6 @@ class MultiChoiceLimitUiTest {
 
     private val payload = MultiChoicePlugin.decode(
         buildJsonObject {
-            put("columns", 2)
             put("selectCount", 2)
             put(
                 "options",

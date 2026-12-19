@@ -44,13 +44,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * XLG-FX-7 多选题按内容选排版：
- * - 本课「我是学生」的四个句子选项走列表：未选 / 选 1 项 / 判后三张截图；
- * - 短词仍走 3 列网格：一张截图；
- * - 列表与网格下 selectCount 限选、选项 feedback（CC-6）都工作。
+ * XLG-CS-3 多选列表：选项统一为纵向卡片列表（A/B/C 字母徽章，选中态在徽章上）。
+ * 旧 grid / columns 载荷按列表画；selectCount 限选、选项 feedback（CC-6）继续工作。
  */
 @OptIn(ExperimentalTestApi::class)
-class MultiChoiceLayoutShotTest {
+class MultiChoiceListShotTest {
     private fun option(id: String, text: String, pinyin: String? = null, feedback: String? = null) = buildJsonObject {
         put("id", id)
         put("render", "text")
@@ -64,7 +62,6 @@ class MultiChoiceLayoutShotTest {
     /** 本课「我是学生」的多选：四个句子，selectCount = 2。 */
     private val sentencePayload = MultiChoicePlugin.decode(
         buildJsonObject {
-            put("layout", "list")
             put("selectCount", 2)
             put(
                 "options",
@@ -78,8 +75,8 @@ class MultiChoiceLayoutShotTest {
         },
     )
 
-    /** 短词多选：显式 layout=grid，三列。 */
-    private val wordsGridPayload = MultiChoicePlugin.decode(
+    /** 旧课程包 / 本地演示内容里的 grid + columns：插件忽略这两个字段，按列表画。 */
+    private val legacyGridPayload = MultiChoicePlugin.decode(
         buildJsonObject {
             put("layout", "grid")
             put("columns", 3)
@@ -97,30 +94,13 @@ class MultiChoiceLayoutShotTest {
         },
     )
 
-    private val listFeedbackPayload = MultiChoicePlugin.decode(
+    private val feedbackPayload = MultiChoicePlugin.decode(
         buildJsonObject {
-            put("layout", "list")
             put(
                 "options",
                 buildJsonArray {
                     add(option("a", "我是学生。", feedback = "主语 + 是 + 名词，语序正确。"))
                     add(option("b", "他是老师。"))
-                },
-            )
-        },
-    )
-
-    private val gridFeedbackPayload = MultiChoicePlugin.decode(
-        buildJsonObject {
-            put("layout", "grid")
-            put("columns", 2)
-            put(
-                "options",
-                buildJsonArray {
-                    add(option("a", "河", feedback = "三点水加可，是「河」。"))
-                    add(option("b", "海"))
-                    add(option("c", "汤"))
-                    add(option("d", "酒"))
                 },
             )
         },
@@ -167,7 +147,6 @@ class MultiChoiceLayoutShotTest {
     }
 
     private fun capture(name: String, payload: MultiChoicePayload, state: StepUiState<MultiChoiceResponse>) {
-        // 把 Skiko 的缓存放到模块 build/ 下，避免写用户目录。
         System.setProperty("skiko.data.path", "build/skiko")
         runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
             setContent {
@@ -207,11 +186,31 @@ class MultiChoiceLayoutShotTest {
     )
 
     @Test
-    fun 短词多选网格() = capture(
-        "multi_words_grid",
-        wordsGridPayload,
-        StepUiState(null, StepPhase.Answering),
-    )
+    fun 旧grid载荷按列表渲染字母与选项() {
+        System.setProperty("skiko.data.path", "build/skiko")
+        runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
+            val response = mutableStateOf<MultiChoiceResponse?>(null)
+            val calls = mutableListOf<Any?>()
+            setContent {
+                PhoneFrame {
+                    ETheme(strings = Strings("id", listOf(MultiChoiceStrings)), motion = MotionLevel.Off) {
+                        Preview(
+                            state = StepUiState(response.value, StepPhase.Answering),
+                            payload = legacyGridPayload,
+                            onResponse = { raw ->
+                                calls += raw
+                                response.value = raw as? MultiChoiceResponse
+                            },
+                        )
+                    }
+                }
+            }
+            listOf("A", "B", "C", "D", "E", "F").forEach { onNodeWithText(it).assertExists() }
+            listOf("河", "喝", "海", "吃", "汤", "酒").forEach { onNodeWithText(it).assertExists() }
+            onNodeWithText("海").performClick()
+            assertEquals(listOf("hai"), (calls.last() as MultiChoiceResponse).answer)
+        }
+    }
 
     @Test
     fun 列表布局按selectCount限选() {
@@ -281,39 +280,12 @@ class MultiChoiceLayoutShotTest {
                                     },
                                 ),
                             ),
-                            payload = listFeedbackPayload,
+                            payload = feedbackPayload,
                         )
                     }
                 }
             }
             onNodeWithText("主语 + 是 + 名词，语序正确。").assertExists()
-        }
-    }
-
-    @Test
-    fun 网格布局检查后显示选中选项feedback() {
-        System.setProperty("skiko.data.path", "build/skiko")
-        runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
-            setContent {
-                PhoneFrame {
-                    ETheme(strings = Strings("id", listOf(MultiChoiceStrings)), motion = MotionLevel.Off) {
-                        Preview(
-                            state = StepUiState(
-                                response = MultiChoiceResponse(listOf("a")),
-                                phase = StepPhase.Checked,
-                                result = ScoreResult.Graded(
-                                    1.0,
-                                    detail = buildJsonObject {
-                                        put("expected", buildJsonArray { add(JsonPrimitive("a")) })
-                                    },
-                                ),
-                            ),
-                            payload = gridFeedbackPayload,
-                        )
-                    }
-                }
-            }
-            onNodeWithText("三点水加可，是「河」。").assertExists()
         }
     }
 

@@ -4,6 +4,8 @@ import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.step.api.OptionVisual
 import com.echinese.engine.step.api.StepMode
 import com.echinese.engine.step.api.StepPhase
+import com.echinese.engine.step.kit.AnswerMarkSpec
+import com.echinese.engine.step.kit.choiceAnswerMark
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -11,7 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
 data class MultiChoiceResponse(val answer: List<String> = emptyList())
 
 /**
- * 多选的纯逻辑：切换选中项、从判分结果读标准答案、算每个选项的视觉状态。
+ * 多选的纯逻辑：切换选中项、从判分结果读标准答案、算每个选项的视觉状态与提交后的答案标签。
  * 插件只负责界面；判分由 engine:scoring 的 set 规则做，这里只消费结果里的 detail.expected。
  */
 object MultiChoiceLogic {
@@ -76,5 +78,38 @@ object MultiChoiceLogic {
             selected -> OptionVisual.Wrong
             else -> OptionVisual.Disabled
         }
+    }
+
+    /**
+     * 选项提交后的标签（对齐网页 choice.tsx）：学习 / 复习按对错标「你的答案 / 正确答案」，
+     * 整题答对只标选中的「你的答案」；考试模式只给选中项标「你的答案」（不透露对错）。
+     */
+    fun markOf(
+        id: String,
+        response: MultiChoiceResponse?,
+        phase: StepPhase,
+        mode: StepMode,
+        result: ScoreResult?,
+    ): AnswerMarkSpec? {
+        if (phase == StepPhase.Answering) return null
+        val selected = isSelected(response, id)
+        if (mode == StepMode.Exam) {
+            return choiceAnswerMark(
+                selected = selected,
+                correct = null,
+                allCorrect = false,
+                graded = false,
+                exam = true,
+            )
+        }
+        val graded = result as? ScoreResult.Graded
+        val expected = expectedIds(result)
+        return choiceAnswerMark(
+            selected = selected,
+            correct = if (expected.isEmpty()) null else id in expected,
+            allCorrect = graded?.correct == true,
+            graded = graded != null,
+            exam = false,
+        )
     }
 }

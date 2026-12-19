@@ -22,8 +22,8 @@ import kotlinx.serialization.json.put
  * 选项 feedback（CC-6）：后端选项级 feedback（translatable + solution）按原样透传进选项 JSON，
  * 由插件在检查后显示；考生包会剥掉 feedback，所以缺失按无处理。
  * selectCount（CC-6）：后端多选的精确选择数量写进 multi_choice payload；缺失 / 非法不写（保持不限选）。
- * 排版（XLG-FX-7）：按选项内容选网格列数或列表（[choiceOptionLayout]），单选与多选共用同一规则；
- * 列表选项带图片 / 音频或句子，不再被折进方块。
+ * 排版（XLG-CS-3）：单选 / 多选统一为纵向卡片列表（对齐网页 choice.tsx），不再写 layout / columns；
+ * 旧课程包 / 本地演示内容里遗留的 layout / columns 由插件忽略。
  * 没有一个可判分的答案 / 选项不足两个时返回 null（跳过这道题，现有降级）。
  */
 internal object LearnChoiceAdapter : LearnComponentAdapter {
@@ -68,7 +68,6 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
     ): LearnAdaptation {
         if (correctIds.size != 1) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val payload = buildJsonObject {
-            put("layout", choiceOptionLayout(options).singleChoiceLayout())
             put("options", JsonArray(options))
         }
         return LearnAdaptation.Adapted(
@@ -96,11 +95,7 @@ internal object LearnChoiceAdapter : LearnComponentAdapter {
         if (correctIds.isEmpty()) return LearnAdaptation.Skipped(LearnSkipReason.MissingField)
         val proportional = payload.string("partialCredit") == "proportional"
         val selectCount = payload.string("selectCount")?.toIntOrNull()?.takeIf { it in 1..options.size }
-        val layout = choiceOptionLayout(options)
         val body = buildJsonObject {
-            put("layout", layout.multiChoiceLayout())
-            // 只有网格需要列数；列表一行一个选项，不写 columns。
-            if (layout != ChoiceOptionLayout.List) put("columns", layout.columns)
             put("options", JsonArray(options))
             if (selectCount != null) put("selectCount", selectCount)
         }

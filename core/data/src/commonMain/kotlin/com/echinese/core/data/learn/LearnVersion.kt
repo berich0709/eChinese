@@ -9,7 +9,8 @@ package com.echinese.core.data.learn
  */
 // XLG-FX-7：转换产物多了选项排版（layout / columns），真机上旧缓存（r4）导致新排版不生效，升一版让旧缓存失效。
 // XLG-CS-6：课程大纲 / 课时多了 goals（学习目的路线与当前课气泡用），升一版让旧缓存失效。
-internal const val LEARN_CONVERSION_REV = 6
+// XLG-CS-3：选择题去掉按内容选的 layout / columns（单选 / 多选统一列表），转换产物变了，升一版让旧缓存失效。
+internal const val LEARN_CONVERSION_REV = 7
 
 /*
  * 后端内容版本是 semver（如 0.1.0）；core:model 的 version 是 Int。

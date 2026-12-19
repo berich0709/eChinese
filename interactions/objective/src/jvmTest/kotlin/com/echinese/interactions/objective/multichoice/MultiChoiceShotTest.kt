@@ -56,10 +56,9 @@ class MultiChoiceShotTest {
         put("pinyin", pinyin)
     }
 
-    /** 与 core/model/src/commonTest/resources/steps/multi_choice.json 同构：三列六个选项。 */
+    /** 与 core/model/src/commonTest/resources/steps/multi_choice.json 同构：六个选项（旧数据的 columns 忽略）。 */
     private val payload = MultiChoicePlugin.decode(
         buildJsonObject {
-            put("columns", 3)
             put(
                 "options",
                 buildJsonArray {
@@ -76,7 +75,6 @@ class MultiChoiceShotTest {
 
     private val twoColumns = MultiChoicePlugin.decode(
         buildJsonObject {
-            put("columns", 2)
             put(
                 "options",
                 buildJsonArray {
@@ -224,7 +222,7 @@ class MultiChoiceShotTest {
     }
 
     @Test
-    fun 两列布局可以渲染四个选项() {
+    fun 四个选项都渲染() {
         System.setProperty("skiko.data.path", "build/skiko")
         runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
             setContent {
