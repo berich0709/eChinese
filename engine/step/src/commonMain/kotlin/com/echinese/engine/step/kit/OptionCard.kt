@@ -57,7 +57,13 @@ val LocalOptionStyle = staticCompositionLocalOf { OptionStyle.Game }
  *   1 → popScale → 1 的轻弹。MotionLevel.Off 时全部直接到终态。
  */
 @Composable
-fun OptionCard(visual: OptionVisual, modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
+fun OptionCard(
+    visual: OptionVisual,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onClickLabel: String? = null,
+    content: @Composable () -> Unit,
+) {
     val t = LocalTokens.current
     val level = LocalMotion.current
     val motion = remember(level) { MotionSpec.of(level) }
@@ -109,10 +115,16 @@ fun OptionCard(visual: OptionVisual, modifier: Modifier = Modifier, onClick: () 
             .clip(shape)
             .background(animatedBg, shape)
             .border(if (exam) 1.5.dp else 2.dp, animatedBorder, shape)
-            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = {
-                cues.tap()
-                onClick()
-            }),
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                enabled = enabled,
+                onClickLabel = onClickLabel,
+                onClick = {
+                    cues.tap()
+                    onClick()
+                },
+            ),
     ) { content() }
 }
 

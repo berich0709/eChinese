@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,17 +19,21 @@ import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.engine.step.kit.PinyinLabel
+import com.echinese.engine.step.kit.PinyinTextRules
 
 /** 汉字 36sp / 行高 1.2（原型 .rc b）；大字用于单词题干（原型 .stem-word .hz）。 */
 private val HanziStyle = TextStyles.HanziM.copy(fontSize = 36.sp, lineHeight = 43.sp)
 private val HanziLargeStyle = TextStyles.HanziL.copy(fontSize = 54.sp, lineHeight = 60.sp)
 
-/** 拼音 12sp / 行高 15sp（原型 .tc::before，任务卡要求 12sp）。 */
-private val PinyinStyle = TextStyles.Pinyin.copy(fontSize = 12.sp, lineHeight = 15.sp)
+/** 拼音字号 0.55em、全小写、默认 muted（规范第 4 节）。 */
+private val PinyinStyle = PinyinTextRules.style(HanziStyle)
 private val PinyinRowHeight = PinyinStyle.lineHeight.value.dp
 private val HanziSmallStyle = TextStyles.HanziS.copy(fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.Normal)
-private val SmallPinyinStyle = TextStyles.Pinyin.copy(fontSize = 10.sp, lineHeight = 12.sp)
+private val SmallPinyinStyle = PinyinTextRules.style(HanziSmallStyle)
 private val SmallPinyinRowHeight = SmallPinyinStyle.lineHeight.value.dp
+private val LargePinyinStyle = PinyinTextRules.style(HanziLargeStyle)
+private val LargePinyinRowHeight = LargePinyinStyle.lineHeight.value.dp
 
 /**
  * hanzi_text 的逐字排版：每个字上方可显示拼音，汉字在下方；整行居中、可换行。
@@ -73,32 +77,43 @@ private fun CharCell(
     val t = LocalTokens.current
     val pinyin = pinyinFor(char, pinyinMode)
     val reserve = reservesPinyinLine(char, pinyinMode)
+    val pinyinStyle = when (size) {
+        HanziTextSize.Large -> LargePinyinStyle
+        HanziTextSize.Small -> SmallPinyinStyle
+        HanziTextSize.Normal -> PinyinStyle
+    }
+    val pinyinRowHeight = when (size) {
+        HanziTextSize.Large -> LargePinyinRowHeight
+        HanziTextSize.Small -> SmallPinyinRowHeight
+        HanziTextSize.Normal -> PinyinRowHeight
+    }
     val clickable = if (!char.isPunctuation && onCharTap != null) {
         Modifier.clickable { onCharTap.invoke(char) }
     } else {
         Modifier
     }
-    val minWidth = when {
-        char.isPunctuation -> 0.dp
+    // 汉字格宽度固定，拼音只能借用相邻空白绘制，不能反过来把字距撑开。
+    val cellWidth = when {
+        char.isPunctuation -> null
         size == HanziTextSize.Large -> 56.dp
         size == HanziTextSize.Small -> 20.dp
         else -> 38.dp
     }
+    val fitWidth = (cellWidth ?: 0.dp) + if (size == HanziTextSize.Small) HanziSmallCellGap else 2.dp
     Column(
-        modifier = Modifier.widthIn(min = minWidth).then(clickable),
+        modifier = (cellWidth?.let { Modifier.width(it) } ?: Modifier).then(clickable),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (reserve) {
             // 固定高度的拼音槽：不同字的字形升降部不同，固定槽位才能保证汉字基线和
             // 拼音行都不跳动；标点不进入这里。
-            Box(Modifier.height(if (size == HanziTextSize.Small) SmallPinyinRowHeight else PinyinRowHeight), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.height(pinyinRowHeight), contentAlignment = Alignment.BottomCenter) {
                 if (pinyin != null) {
-                    EText(
+                    PinyinLabel(
                         text = pinyin,
-                        style = if (size == HanziTextSize.Small) SmallPinyinStyle else PinyinStyle,
-                        color = if (char.isNew) t.colors.brandInk else t.colors.muted,
-                        align = TextAlign.Center,
-                        maxLines = 1,
+                        style = pinyinStyle,
+                        color = t.colors.muted,
+                        fitWidth = fitWidth,
                     )
                 }
             }

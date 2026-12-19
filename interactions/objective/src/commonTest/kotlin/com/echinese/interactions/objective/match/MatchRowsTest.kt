@@ -1,5 +1,6 @@
 package com.echinese.interactions.objective.match
 
+import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.step.api.PayloadException
 import kotlinx.serialization.json.JsonArray
@@ -173,6 +174,54 @@ class MatchRowsTest {
         assertEquals(mapOf("r2" to "c1"), cleared.rows)
         assertEquals(cleared, MatchRowsLogic.clear(payload, cleared, "r3"))
         assertEquals(cleared, MatchRowsLogic.clear(payload, cleared, "r9"))
+    }
+
+    @Test
+    fun 没有待配对行时点已用候选解除所有用它的行() {
+        val response = MatchResponse(rows = linkedMapOf("r1" to "c1", "r2" to "c2"))
+        val cleared = MatchRowsLogic.clearByCandidate(payload, response, "c1")
+        assertEquals(mapOf("r2" to "c2"), cleared.rows)
+        // 同一个候选再清一次不再变化；未使用 / 未知候选原样返回。
+        assertEquals(cleared, MatchRowsLogic.clearByCandidate(payload, cleared, "c1"))
+        assertEquals(response, MatchRowsLogic.clearByCandidate(payload, response, "c3"))
+        assertEquals(response, MatchRowsLogic.clearByCandidate(payload, response, "c9"))
+    }
+
+    @Test
+    fun 编号从1起_示例行不编号_候选上并排显示复用的编号() {
+        val ordinals = MatchRowsLogic.rowOrdinals(payload)
+        assertEquals(mapOf("r1" to 1, "r2" to 2), ordinals)
+        val response = MatchResponse(rows = linkedMapOf("r1" to "c1", "r2" to "c1"))
+        assertEquals(
+            mapOf("c1" to listOf(1, 2)),
+            MatchRowsLogic.candidateBadges(payload, response, ordinals),
+        )
+        // 示例行预填的 c3 不出现在徽章里。
+        assertEquals(
+            emptyMap(),
+            MatchRowsLogic.candidateBadges(payload, MatchResponse(), ordinals),
+        )
+    }
+
+    @Test
+    fun 配对编号徽章色板去掉状态语义色并六色循环() {
+        val colors = Skins.default.colors
+        val expected = listOf(
+            colors.brand,
+            colors.ai,
+            colors.coverInk,
+            colors.coverOchre,
+            colors.blueDark,
+            colors.ink2,
+        )
+        val first = (1..6).map { matchPairColor(colors, it) }
+        assertEquals(expected, first)
+        assertEquals(first, (7..12).map { matchPairColor(colors, it) })
+        assertEquals(matchPairColor(colors, 1), matchPairColor(colors, 7))
+        // 徽章不借用成败 / 提示的语义色。
+        assertFalse(first.contains(colors.ok))
+        assertFalse(first.contains(colors.bad))
+        assertFalse(first.contains(colors.gold))
     }
 
     @Test

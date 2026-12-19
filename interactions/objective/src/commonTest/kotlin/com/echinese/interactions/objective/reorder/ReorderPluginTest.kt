@@ -1,6 +1,7 @@
 package com.echinese.interactions.objective.reorder
 
 import com.echinese.core.designsystem.i18n.problems
+import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.step.api.PayloadException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -185,6 +186,27 @@ class ReorderPluginTest {
                 },
             ),
         )
+    }
+
+    @Test
+    fun 从order结果读标准顺序并逐槽标记() {
+        val result = ScoreResult.Graded(
+            score = 1.0,
+            detail = buildJsonObject {
+                put(
+                    "expected",
+                    buildJsonArray { correctOrder.forEach { add(JsonPrimitive(it)) } },
+                )
+            },
+        )
+        assertEquals(correctOrder, ReorderLogic.expectedOrder(result))
+        assertEquals(ReorderMark.Right, ReorderLogic.mark(0, "t2", correctOrder))
+        assertEquals(ReorderMark.Wrong, ReorderLogic.mark(1, "t1", correctOrder))
+        // 多放的干扰词 / 没有标准答案时不误标。
+        assertEquals(ReorderMark.None, ReorderLogic.mark(0, "t2", emptyList()))
+        assertEquals(emptyList(), ReorderLogic.expectedOrder(null))
+        assertEquals(emptyList(), ReorderLogic.expectedOrder(ScoreResult.Graded(0.0)))
+        assertEquals(emptyList(), ReorderLogic.expectedOrder(ScoreResult.Graded(0.0, detail = buildJsonObject { put("expected", "bad") })))
     }
 
     @Test

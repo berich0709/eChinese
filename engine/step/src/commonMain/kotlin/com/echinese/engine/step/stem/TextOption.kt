@@ -13,6 +13,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.engine.step.api.OptionRenderer
 import com.echinese.engine.step.api.OptionVisual
 import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.kit.PinyinTextRules
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -37,7 +38,11 @@ object TextOption : OptionRenderer {
         }
         Column(horizontalAlignment = if (long) Alignment.Start else Alignment.CenterHorizontally) {
             EText(text, style = style, color = c.ink)
-            if (pinyin != null && host.pinyinDisplay != "off") EText(pinyin, style = TextStyles.Pinyin, color = c.muted)
+            if (host.pinyinDisplay != "off") {
+                PinyinTextRules.display(pinyin)?.let { shown ->
+                    EText(shown, style = PinyinTextRules.style(style), color = c.muted)
+                }
+            }
         }
     }
 }

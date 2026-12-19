@@ -1,24 +1,17 @@
 package com.echinese.interactions.objective.match
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,17 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.echinese.core.designsystem.components.basic.Chip
+import com.echinese.core.designsystem.components.basic.ChipTone
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
@@ -52,20 +37,17 @@ import com.echinese.engine.step.kit.LocalOptionStyle
 import com.echinese.engine.step.kit.OptionCard
 import com.echinese.engine.step.kit.OptionStyle
 
-/** 行右侧的答案槽：空槽虚线，填上后实线；检查后按对错换色。 */
-private val SlotMinWidth = 64.dp
-private val SlotMaxWidth = 140.dp
-private val SlotHeight = 36.dp
-
 /**
- * 新版配对（layout = rows，原型 #s-l-match 的候选 + 行变体）：
+ * 新版配对（layout = rows，对齐网页 match.tsx 的课程端呈现）：
  *
- * 上方候选区（候选可复用，右上角「·N」显示已用次数）；下方每行一个槽位。
- * 先点一行再点候选填入（同一候选可以填给多行），点已填的槽位清空；示例行预填答案、
- * 扁平无厚度、不可操作、不编号。作答只上报非示例行，编码 {rows:{rowId:candidateId}}，插件不判分。
- * 检查后按 per_row 结果的 detail.expected 给每行标对错；考试模式不显示对错（只看 host.mode）。
+ * 左右两列：左列是行、右列是候选。先点左行、再点右候选建立配对（同一候选可填给多行），
+ * 点已配对的行解绑；没有待配对行时点已用的候选，解除所有用它的行。示例行只读展示
+ * 「行 → 正确候选」并标「例」，不计分、不编号、不进入作答。
+ *
+ * 已配对的行和候选显示同色编号徽章（6 色循环取自 tokens），明确归属；做题只上报计分行，
+ * 编码 {rows:{rowId:candidateId}}，插件不判分。检查后按 per_row 结果的 detail.expected
+ * 给每行标对错；考试模式不显示对错（只看 host.mode）。
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MatchRowsContent(payload: MatchPayload, state: StepUiState<MatchResponse>, host: StepHost) {
     val t = LocalTokens.current
@@ -76,66 +58,90 @@ internal fun MatchRowsContent(payload: MatchPayload, state: StepUiState<MatchRes
         if (showResult) MatchRowsLogic.expectedRows(state.result) else emptyMap()
     }
     val answers = remember(payload, response) { MatchRowsLogic.answers(payload, response) }
-    val used = remember(payload, response) { MatchRowsLogic.usedCounts(payload, response) }
-    val numbers = remember(payload) { rowNumbers(payload) }
+    val ordinals = remember(payload) { MatchRowsLogic.rowOrdinals(payload) }
+    val badges = remember(payload, response, ordinals) {
+        MatchRowsLogic.candidateBadges(payload, response, ordinals)
+    }
     var selected by remember(payload) { mutableStateOf<String?>(null) }
+    val pendingRow = selected?.takeIf { rowId ->
+        val row = payload.rows.firstOrNull { it.id == rowId }
+        row != null && !row.example && answers[rowId] == null
+    }
+    val selectLabel = str("match.select")
     val clearLabel = str("match.row.clear")
+    val unpairLabel = str("match.unpair")
+    val exampleLabel = str("match.example")
 
     fun submit(next: MatchResponse) {
         host.onResponse(MatchRowsLogic.reported(payload, next))
     }
 
-    Column(Modifier.fillMaxWidth()) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(t.spacing.md),
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(t.spacing.sm),
         ) {
-            payload.candidates.forEach { candidate ->
-                CandidateCard(
-                    candidate = candidate,
-                    used = used[candidate.id] ?: 0,
-                    enabled = answering,
+            payload.rows.forEach { row ->
+                val exampleCandidate = if (row.example) {
+                    row.correctCandidateId?.let { id -> payload.candidates.firstOrNull { it.id == id } }
+                } else {
+                    null
+                }
+                val answerId = answers[row.id]
+                val paired = !row.example && answerId != null
+                MatchRowCard(
+                    row = row,
+                    exampleCandidate = exampleCandidate,
+                    exampleLabel = exampleLabel,
+                    pairedOrdinal = if (paired) ordinals[row.id] else null,
+                    mark = if (showResult && !row.example) {
+                        MatchRowsLogic.mark(row.id, answerId, expected)
+                    } else {
+                        RowMark.None
+                    },
+                    selected = answering && pendingRow == row.id,
+                    enabled = answering && !row.example,
+                    selectLabel = if (paired) clearLabel else selectLabel,
                     host = host,
-                    onClick = {
-                        val rowId = selected
-                        if (answering && rowId != null) {
-                            selected = null
-                            submit(MatchRowsLogic.assign(payload, response, rowId, candidate.id))
+                    onSelect = {
+                        if (answering && !row.example) {
+                            if (answers[row.id] != null) {
+                                // 点已配对的行 = 解绑这一行（网页 selectRow）。
+                                selected = null
+                                submit(MatchRowsLogic.clear(payload, response, row.id))
+                            } else {
+                                selected = if (selected == row.id) null else row.id
+                            }
                         }
                     },
                 )
             }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(top = t.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(t.spacing.md),
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(t.spacing.sm),
         ) {
-            payload.rows.forEach { row ->
-                val answerId = answers[row.id]
-                val mark = if (showResult && !row.example) {
-                    MatchRowsLogic.mark(row.id, answerId, expected)
-                } else {
-                    RowMark.None
-                }
-                RowCard(
-                    row = row,
-                    number = numbers[row.id],
-                    answer = answerId?.let { id -> payload.candidates.firstOrNull { it.id == id } },
-                    mark = mark,
-                    selected = answering && !row.example && selected == row.id,
-                    enabled = answering && !row.example,
-                    clearLabel = clearLabel,
+            payload.candidates.forEach { candidate ->
+                val numbers = badges[candidate.id].orEmpty()
+                CandidateCard(
+                    candidate = candidate,
+                    numbers = numbers,
+                    clickLabel = if (pendingRow != null) selectLabel else unpairLabel,
+                    clickable = answering && (pendingRow != null || numbers.isNotEmpty()),
                     host = host,
-                    onSelect = {
-                        if (answering && !row.example) {
-                            selected = if (selected == row.id) null else row.id
-                        }
-                    },
-                    onClear = {
-                        if (answering && !row.example) {
-                            selected = row.id
-                            submit(MatchRowsLogic.clear(payload, response, row.id))
+                    onClick = {
+                        if (answering) {
+                            if (pendingRow != null) {
+                                selected = null
+                                submit(MatchRowsLogic.assign(payload, response, pendingRow, candidate.id))
+                            } else if (numbers.isNotEmpty()) {
+                                // 没有待配对行时点已用候选：解除所有用它配的行（网页 selectCandidate）。
+                                selected = null
+                                submit(MatchRowsLogic.clearByCandidate(payload, response, candidate.id))
+                            }
                         }
                     },
                 )
@@ -144,95 +150,25 @@ internal fun MatchRowsContent(payload: MatchPayload, state: StepUiState<MatchRes
     }
 }
 
-/** 非示例行按顺序编号（1..n），示例行不编号。 */
-private fun rowNumbers(payload: MatchPayload): Map<String, Int> {
-    var number = 0
-    val result = LinkedHashMap<String, Int>()
-    payload.rows.forEach { row ->
-        if (!row.example) {
-            number += 1
-            result[row.id] = number
-        }
-    }
-    return result
-}
-
-/** 候选卡片：可复用，已用次数显示「·N」角标；点它把候选填进当前选中的行。 */
-@Composable
-private fun CandidateCard(
-    candidate: MatchItem,
-    used: Int,
-    enabled: Boolean,
-    host: StepHost,
-    onClick: () -> Unit,
-) {
-    val t = LocalTokens.current
-    val c = t.colors
-    OptionCard(
-        visual = if (enabled) OptionVisual.Normal else OptionVisual.Disabled,
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = t.spacing.md, vertical = t.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MatchItemText(candidate, host)
-            if (used > 0) {
-                Spacer(Modifier.width(t.spacing.xs))
-                Box(
-                    Modifier
-                        .background(c.bg, RoundedCornerShape(t.radii.sm))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    EText("·$used", style = TextStyles.Micro, color = c.muted, maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
 /**
- * 一行：序号 + 行内容 + 答案槽。示例行用扁平卡片（无厚度、不可点、不编号）；
- * 其它行沿用 OptionCard 风格（学习态有厚度，考试态由 LocalOptionStyle 给平面卡）。
+ * 一行：示例行用扁平只读卡展示「例 + 行 → 候选」；计分行用选项卡，配对后右侧显示编号徽章。
+ * 点已配对的行解绑，点未配对的行选中它等待候选。
  */
 @Composable
-private fun RowCard(
+private fun MatchRowCard(
     row: MatchRow,
-    number: Int?,
-    answer: MatchItem?,
+    exampleCandidate: MatchItem?,
+    exampleLabel: String,
+    pairedOrdinal: Int?,
     mark: RowMark,
     selected: Boolean,
     enabled: Boolean,
-    clearLabel: String,
+    selectLabel: String,
     host: StepHost,
     onSelect: () -> Unit,
-    onClear: () -> Unit,
 ) {
     val t = LocalTokens.current
     val c = t.colors
-    val body: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = t.spacing.md, vertical = t.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (number != null) {
-                Box(Modifier.size(24.dp).background(c.bg, CircleShape), contentAlignment = Alignment.Center) {
-                    EText(number.toString(), style = TextStyles.Micro, color = c.muted)
-                }
-                Spacer(Modifier.width(t.spacing.md))
-            }
-            Box(Modifier.weight(1f)) { MatchItemText(row.item, host) }
-            Spacer(Modifier.width(t.spacing.md))
-            AnswerSlot(
-                candidate = answer,
-                mark = mark,
-                example = row.example,
-                enabled = enabled,
-                clearLabel = clearLabel,
-                onClear = onClear,
-            )
-        }
-    }
     if (row.example) {
         val exam = LocalOptionStyle.current == OptionStyle.Exam
         ECard(
@@ -242,106 +178,102 @@ private fun RowCard(
             borderColor = c.line,
             background = c.card,
             radius = if (exam) t.radii.lg else t.radii.xl,
-            padding = PaddingValues(0.dp),
-        ) { body() }
-    } else {
-        val visual = when {
-            mark == RowMark.Right -> OptionVisual.Right
-            mark == RowMark.Wrong -> OptionVisual.Wrong
-            !enabled -> OptionVisual.Disabled
-            selected -> OptionVisual.Selected
-            else -> OptionVisual.Normal
+            padding = PaddingValues(horizontal = t.spacing.md, vertical = t.spacing.sm),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Chip(exampleLabel, tone = ChipTone.Grey)
+                    Spacer(Modifier.width(t.spacing.sm))
+                    Box(Modifier.weight(1f)) { MatchItemText(row.item, host) }
+                }
+                if (exampleCandidate != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        EText("→", style = TextStyles.Title, color = c.muted)
+                        Spacer(Modifier.width(t.spacing.xs))
+                        Box(Modifier.weight(1f)) { MatchItemText(exampleCandidate, host) }
+                    }
+                }
+            }
         }
-        OptionCard(visual = visual, modifier = Modifier.fillMaxWidth(), onClick = onSelect) { body() }
+        return
+    }
+    val visual = when {
+        mark == RowMark.Right -> OptionVisual.Right
+        mark == RowMark.Wrong -> OptionVisual.Wrong
+        !enabled -> OptionVisual.Disabled
+        selected -> OptionVisual.Selected
+        else -> OptionVisual.Normal
+    }
+    OptionCard(
+        visual = visual,
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onSelect,
+        onClickLabel = selectLabel,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = t.spacing.md, vertical = t.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f)) { MatchItemText(row.item, host) }
+            if (pairedOrdinal != null) {
+                Spacer(Modifier.width(t.spacing.sm))
+                PairBadge(pairedOrdinal)
+            }
+        }
     }
 }
 
-/** 行右侧的答案槽：空槽虚线；填入候选后实线；检查后按对错换色；点已填的槽清空。 */
+/** 候选卡片：可复用；已用时显示配对编号徽章，和行上的编号同色。 */
 @Composable
-private fun AnswerSlot(
-    candidate: MatchItem?,
-    mark: RowMark,
-    example: Boolean,
-    enabled: Boolean,
-    clearLabel: String,
-    onClear: () -> Unit,
+private fun CandidateCard(
+    candidate: MatchItem,
+    numbers: List<Int>,
+    clickLabel: String,
+    clickable: Boolean,
+    host: StepHost,
+    onClick: () -> Unit,
 ) {
     val t = LocalTokens.current
-    val c = t.colors
-    val shape = RoundedCornerShape(t.radii.md)
-    val filled = candidate != null
-    // 示例行是预填的样例答案，用中性色，不染成判分对错色。
-    val border = when {
-        example -> c.line
-        mark == RowMark.Right -> c.ok
-        mark == RowMark.Wrong -> c.bad
-        filled -> c.brand
-        else -> c.line
-    }
-    val background = when {
-        example -> c.bg
-        mark == RowMark.Right -> c.okBg
-        mark == RowMark.Wrong -> c.badBg
-        filled -> c.brandSoft
-        else -> c.card
-    }
-    val textColor = when {
-        example -> c.ink
-        mark == RowMark.Right -> c.okDark
-        mark == RowMark.Wrong -> c.badDark
-        filled -> c.brandInk
-        else -> c.muted
-    }
-    val clickable = enabled && filled
-    Box(
-        Modifier
-            .widthIn(min = SlotMinWidth, max = SlotMaxWidth)
-            .heightIn(min = SlotHeight)
-            .clip(shape)
-            .background(background, shape)
-            .rowSlotBorder(filled, border, t.radii.md)
-            .then(
-                if (clickable) {
-                    Modifier
-                        .clickable(onClickLabel = clearLabel, onClick = onClear)
-                        .semantics { contentDescription = clearLabel }
-                } else {
-                    Modifier
-                },
-            )
-            .padding(horizontal = t.spacing.sm, vertical = 4.dp),
-        contentAlignment = Alignment.Center,
+    OptionCard(
+        visual = if (clickable) OptionVisual.Normal else OptionVisual.Disabled,
+        onClick = onClick,
+        onClickLabel = clickLabel,
     ) {
-        if (candidate != null) {
-            EText(
-                text = candidate.answerLabel() ?: candidate.id,
-                style = TextStyles.Title,
-                color = textColor,
-                maxLines = 1,
-            )
+        Row(
+            modifier = Modifier.padding(horizontal = t.spacing.md, vertical = t.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f)) { MatchItemText(candidate, host) }
+            if (numbers.isNotEmpty()) {
+                Spacer(Modifier.width(t.spacing.xs))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    numbers.forEach { PairBadge(it) }
+                }
+            }
         }
     }
 }
 
-/** 空槽用虚线描边（原型 border-style: dashed），填上或判定后用实线。 */
-private fun Modifier.rowSlotBorder(filled: Boolean, color: Color, radius: Dp): Modifier =
-    if (filled) {
-        border(2.dp, color, RoundedCornerShape(radius))
-    } else {
-        drawBehind {
-            val stroke = 2.dp.toPx()
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(stroke / 2, stroke / 2),
-                size = Size(size.width - stroke, size.height - stroke),
-                cornerRadius = CornerRadius(radius.toPx() - stroke / 2),
-                style = Stroke(
-                    width = stroke,
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())),
-                ),
-            )
-        }
+/** 编号徽章：6 色循环取自当前皮肤 tokens，白字编号。 */
+@Composable
+private fun PairBadge(ordinal: Int) {
+    val t = LocalTokens.current
+    val color = matchPairColor(t.colors, ordinal)
+    Box(
+        modifier = Modifier.size(24.dp).clip(CircleShape).background(color),
+        contentAlignment = Alignment.Center,
+    ) {
+        EText(
+            text = ordinal.toString(),
+            style = TextStyles.Micro,
+            color = t.colors.onBrand,
+            maxLines = 1,
+        )
     }
+}
 
 /** 单元内容：多模态内容项（文字 / 图片 / 音频）走共用组件；声调等特殊类型交给选项渲染器。 */
 @Composable

@@ -60,6 +60,13 @@ class HanziTextModelTest {
     }
 
     @Test
+    fun 显示拼音全小写_数据里的大写原样保留() {
+        val char = HanziTextChar(text = "北", pinyin = "Běi")
+        assertEquals("Běi", char.pinyin)
+        assertEquals("běi", pinyinFor(char, PinyinMode.All))
+    }
+
+    @Test
     fun 未知设置回退到仅生字() {
         assertEquals(PinyinMode.NewWords, PinyinMode.from(null))
         assertEquals(PinyinMode.NewWords, PinyinMode.from("bogus"))

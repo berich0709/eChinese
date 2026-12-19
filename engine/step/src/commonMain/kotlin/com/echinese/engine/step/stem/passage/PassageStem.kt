@@ -42,6 +42,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.play.StemBlock
 import com.echinese.engine.step.api.StemRenderer
 import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.kit.PinyinTextRules
 import com.echinese.engine.step.stem.lookup.LocalLookupController
 import com.echinese.engine.step.stem.text.HanziSmallCellGap
 import com.echinese.engine.step.stem.text.HanziSmallLineGap
@@ -54,14 +55,14 @@ private val ToggleStyle = TextStyles.Label.copy(letterSpacing = 0.sp)
 
 /** 与 T-01 的 HanziTextSize.Small 排版一致，仅用于命中测试时测量字格宽度。 */
 private val HanziSmallStyle = TextStyles.HanziS.copy(fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.Normal)
-private val PinyinSmallStyle = TextStyles.Pinyin.copy(fontSize = 10.sp, lineHeight = 12.sp)
+private val PinyinSmallStyle = PinyinTextRules.style(HanziSmallStyle)
 
 /** 短文里每个字的水平最小宽度（与 T-01 Small 档一致）。 */
 private val CellMinWidth = 20.dp
 
 
 /** 拼音槽固定高度（与 T-01 Small 档一致）。 */
-private val PinyinSlotHeight = 12.dp
+private val PinyinSlotHeight = PinyinSmallStyle.lineHeight.value.dp
 
 
 /**
@@ -143,8 +144,7 @@ private fun PassageParagraph(
     val lookupController = LocalLookupController.current
     val displayChars = remember(chars) {
         chars.map { entry ->
-            val pinyin = entry.char.pinyin ?: return@map entry.char
-            entry.char.copy(pinyin = pinyin)
+            entry.char.copy(pinyin = PinyinTextRules.display(entry.char.pinyin))
         }
     }
 
@@ -153,21 +153,12 @@ private fun PassageParagraph(
         val flow = remember(chars, pinyinMode, maxWidthPx, density.density, density.fontScale) {
             val cells = chars.mapIndexed { index, entry ->
                 val char = displayChars[index]
-                val showPinyin = pinyinMode == PinyinMode.All ||
-                    (pinyinMode == PinyinMode.NewWords && char.isNew)
                 val hanziWidth = measurer.measure(char.text, HanziSmallStyle, maxLines = 1).size.width.toFloat()
-                val pinyinWidth = if (pinyinOn && showPinyin && !char.isPunctuation) {
-                    char.pinyin?.let {
-                        measurer.measure(it, PinyinSmallStyle, maxLines = 1).size.width.toFloat()
-                    } ?: 0f
-                } else {
-                    0f
-                }
-                val minWidth = if (char.isPunctuation) 0f else minWidthPx
+                // 汉字格宽度固定，拼音不参与字格宽度（拼音叠在字上方，可借相邻空白）。
                 PassageCell(
                     charIndex = index,
                     sentenceIndex = entry.sentenceIndex,
-                    widthPx = maxOf(minWidth, hanziWidth, pinyinWidth),
+                    widthPx = if (char.isPunctuation) hanziWidth else minWidthPx,
                 )
             }
             layoutPassage(cells, maxWidthPx, lineStepPx, gapPx = with(density) { HanziSmallCellGap.toPx() })

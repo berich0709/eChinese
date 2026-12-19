@@ -2,6 +2,7 @@ package com.echinese.engine.step.stem.text
 
 import com.echinese.core.model.EJson
 import com.echinese.core.model.LocalizedText
+import com.echinese.engine.step.kit.PinyinTextRules
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -93,7 +94,8 @@ internal fun pinyinFor(char: HanziTextChar, mode: PinyinMode): String? = when {
     char.isPunctuation -> null
     mode == PinyinMode.Off -> null
     mode == PinyinMode.NewWords && !char.isNew -> null
-    else -> char.pinyin
+    // 规范第 4 节：拼音全小写（句首、人名也小写）。
+    else -> PinyinTextRules.display(char.pinyin)
 }
 
 /**

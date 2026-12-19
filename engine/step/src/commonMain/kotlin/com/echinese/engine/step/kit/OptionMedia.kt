@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -155,6 +156,10 @@ fun OptionMediaView(
     val columnAlignment = style.columnAlignment
         ?: if (defaultStyle && long) Alignment.Start else Alignment.CenterHorizontally
     val textColor = style.textColor ?: t.colors.ink
+    // 规范第 4 节：拼音字号 0.55em、全小写、默认 muted。
+    val pinyinStyle = remember(textStyle, style.pinyinStyle) {
+        PinyinTextRules.style(textStyle, style.pinyinStyle)
+    }
 
     val body: @Composable () -> Unit = {
         Column(
@@ -181,10 +186,10 @@ fun OptionMediaView(
                     maxLines = style.maxLines,
                 )
             }
-            content.pinyin?.takeIf { host.pinyinDisplay != "off" }?.let { pinyin ->
+            PinyinTextRules.display(content.pinyin)?.takeIf { host.pinyinDisplay != "off" }?.let { pinyin ->
                 EText(
                     text = pinyin,
-                    style = style.pinyinStyle,
+                    style = pinyinStyle,
                     color = t.colors.muted,
                     align = textAlign,
                     maxLines = 1,

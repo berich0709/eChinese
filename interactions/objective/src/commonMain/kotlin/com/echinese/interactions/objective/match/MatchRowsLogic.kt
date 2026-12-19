@@ -90,6 +90,46 @@ internal object MatchRowsLogic {
         return response.copy(rows = response.rows - rowId)
     }
 
+    /** 清空所有用 [candidateId] 的计分行（网页 match.tsx：没有待配对行时点已用候选解除所有用它配的行）。 */
+    fun clearByCandidate(payload: MatchPayload, response: MatchResponse, candidateId: String): MatchResponse {
+        val gradedRowIds = payload.rows.filterNot { it.example }.mapTo(mutableSetOf()) { it.id }
+        val rows = response.rows.filterNot { (rowId, value) -> rowId in gradedRowIds && value == candidateId }
+        return response.copy(rows = rows)
+    }
+
+    /** 非示例行的配对编号（1 起，按 payload 行顺序）：rowId → 编号；示例行不编号。 */
+    fun rowOrdinals(payload: MatchPayload): Map<String, Int> {
+        var ordinal = 0
+        val result = LinkedHashMap<String, Int>()
+        payload.rows.forEach { row ->
+            if (!row.example) {
+                ordinal += 1
+                result[row.id] = ordinal
+            }
+        }
+        return result
+    }
+
+    /**
+     * 每个候选上要显示的配对编号（candidateId → 升序编号列表）：同一候选可被多行复用，
+     * 所以候选上可能并排显示多个编号徽章。示例行预填不计入（与 usedCounts 口径一致）。
+     */
+    fun candidateBadges(
+        payload: MatchPayload,
+        response: MatchResponse,
+        ordinals: Map<String, Int>,
+    ): Map<String, List<Int>> {
+        val candidateIds = payload.candidates.mapTo(mutableSetOf()) { it.id }
+        val collected = LinkedHashMap<String, MutableList<Int>>()
+        payload.rows.forEach { row ->
+            if (row.example) return@forEach
+            val candidateId = response.rows[row.id]?.takeIf { it in candidateIds } ?: return@forEach
+            val ordinal = ordinals[row.id] ?: return@forEach
+            collected.getOrPut(candidateId) { mutableListOf() }.add(ordinal)
+        }
+        return collected.mapValues { (_, values) -> values.sorted() }
+    }
+
     /** 只保留计分行的合法作答；作答为空时返回 null，让引擎禁用「检查」。 */
     fun reported(payload: MatchPayload, response: MatchResponse): MatchResponse? {
         val candidateIds = payload.candidates.mapTo(mutableSetOf()) { it.id }

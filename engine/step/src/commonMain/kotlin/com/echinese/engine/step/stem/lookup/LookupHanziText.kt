@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -36,6 +36,8 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
 import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.kit.PinyinLabel
+import com.echinese.engine.step.kit.PinyinTextRules
 import com.echinese.engine.step.stem.text.HanziTextChar
 import com.echinese.engine.step.stem.text.HanziTextData
 import com.echinese.engine.step.stem.text.HanziTextSize
@@ -46,11 +48,13 @@ import com.echinese.engine.step.stem.text.reservesPinyinLine
 /** 与 T-01 的 hanzi_text 排版保持同一组字号；查词版本只额外画出 .tc.on 选中态。 */
 private val HanziStyle = TextStyles.HanziM.copy(fontSize = 36.sp, lineHeight = 43.sp)
 private val HanziLargeStyle = TextStyles.HanziL.copy(fontSize = 54.sp, lineHeight = 60.sp)
-private val PinyinStyle = TextStyles.Pinyin.copy(fontSize = 12.sp, lineHeight = 15.sp)
+private val PinyinStyle = PinyinTextRules.style(HanziStyle)
 private val PinyinRowHeight = PinyinStyle.lineHeight.value.dp
 private val HanziSmallStyle = TextStyles.HanziS.copy(fontSize = 18.sp, lineHeight = 24.sp)
-private val SmallPinyinStyle = TextStyles.Pinyin.copy(fontSize = 10.sp, lineHeight = 12.sp)
+private val SmallPinyinStyle = PinyinTextRules.style(HanziSmallStyle)
 private val SmallPinyinRowHeight = SmallPinyinStyle.lineHeight.value.dp
+private val LargePinyinStyle = PinyinTextRules.style(HanziLargeStyle)
+private val LargePinyinRowHeight = LargePinyinStyle.lineHeight.value.dp
 
 /**
  * 带点字查词的文本题干内容：复用 T-01 的 [HanziTextData] / [PinyinMode] / 字号规则，
@@ -173,13 +177,25 @@ private fun LookupCharCell(
     val t = LocalTokens.current
     val pinyin = pinyinFor(char, pinyinMode)
     val reserve = reservesPinyinLine(char, pinyinMode)
+    val pinyinStyle = when (size) {
+        HanziTextSize.Large -> LargePinyinStyle
+        HanziTextSize.Small -> SmallPinyinStyle
+        HanziTextSize.Normal -> PinyinStyle
+    }
+    val pinyinRowHeight = when (size) {
+        HanziTextSize.Large -> LargePinyinRowHeight
+        HanziTextSize.Small -> SmallPinyinRowHeight
+        HanziTextSize.Normal -> PinyinRowHeight
+    }
     val clickable = !char.isPunctuation
-    val minWidth = when {
-        char.isPunctuation -> 0.dp
+    // 汉字格宽度固定，拼音只能借用相邻空白绘制，不能反过来把字距撑开。
+    val cellWidth = when {
+        char.isPunctuation -> null
         size == HanziTextSize.Large -> 56.dp
         size == HanziTextSize.Small -> 20.dp
         else -> 38.dp
     }
+    val fitWidth = (cellWidth ?: 0.dp) + if (size == HanziTextSize.Small) 0.dp else 2.dp
     val highlight = if (selected) {
         Modifier.clip(RoundedCornerShape(t.radii.sm)).background(t.colors.brandSoft)
     } else {
@@ -187,7 +203,7 @@ private fun LookupCharCell(
     }
     Column(
         modifier = Modifier
-            .widthIn(min = minWidth)
+            .then(if (cellWidth != null) Modifier.width(cellWidth) else Modifier)
             .then(highlight)
             .semantics {
                 this.selected = selected
@@ -204,17 +220,13 @@ private fun LookupCharCell(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (reserve) {
-            Box(
-                Modifier.height(if (size == HanziTextSize.Small) SmallPinyinRowHeight else PinyinRowHeight),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
+            Box(Modifier.height(pinyinRowHeight), contentAlignment = Alignment.BottomCenter) {
                 if (pinyin != null) {
-                    EText(
+                    PinyinLabel(
                         text = pinyin,
-                        style = if (size == HanziTextSize.Small) SmallPinyinStyle else PinyinStyle,
-                        color = if (selected || char.isNew) t.colors.brandInk else t.colors.muted,
-                        align = TextAlign.Center,
-                        maxLines = 1,
+                        style = pinyinStyle,
+                        color = if (selected) t.colors.brandInk else t.colors.muted,
+                        fitWidth = fitWidth,
                     )
                 }
             }

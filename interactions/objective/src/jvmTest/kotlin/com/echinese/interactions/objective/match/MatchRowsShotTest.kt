@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -199,13 +198,13 @@ class MatchRowsShotTest {
             }
             // 示例行（他）点不动；没选中任何行时点候选也不产生作答。
             onNodeWithText("他").performClick()
-            onAllNodesWithText("tā")[0].performClick()
+            onNodeWithText("nǐ").performClick()
             assertNull(response.value)
         }
     }
 
     @Test
-    fun 点行再点候选填入_候选可复用_点槽清空() {
+    fun 点行再点候选填入_候选可复用_点已配行解绑() {
         System.setProperty("skiko.data.path", "build/skiko")
         runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
             val response = mutableStateOf<MatchResponse?>(null)
@@ -216,7 +215,6 @@ class MatchRowsShotTest {
                     }
                 }
             }
-            val clear = MatchStrings.id.getValue("match.row.clear")
 
             // 第一行选 c1。
             onNodeWithText("你").performClick()
@@ -228,12 +226,37 @@ class MatchRowsShotTest {
             onAllNodesWithText("nǐ")[0].performClick()
             assertEquals(mapOf("r1" to "c1", "r2" to "c1"), response.value?.rows)
 
-            // 点已填的槽清空第一行。
-            onAllNodesWithContentDescription(clear)[0].performClick()
+            // 点已配对的行解绑第一行。
+            onNodeWithText("你").performClick()
             assertEquals(mapOf("r2" to "c1"), response.value?.rows)
 
-            // 清空最后一行后作答为空，上报 null（引擎据此禁用「检查」）。
-            onAllNodesWithContentDescription(clear)[0].performClick()
+            // 解绑最后一行后作答为空，上报 null（引擎据此禁用「检查」）。
+            onNodeWithText("好").performClick()
+            assertNull(response.value)
+        }
+    }
+
+    @Test
+    fun 没有待配对行时点已用候选解除所有用它配的行() {
+        System.setProperty("skiko.data.path", "build/skiko")
+        runDesktopComposeUiTest(width = PHONE_WIDTH_PX, height = PHONE_HEIGHT_PX) {
+            val response = mutableStateOf<MatchResponse?>(null)
+            setContent {
+                PhoneFrame {
+                    ETheme(strings = Strings("id", listOf(MatchStrings)), motion = MotionLevel.Off) {
+                        Preview(response.value) { raw -> response.value = raw as? MatchResponse }
+                    }
+                }
+            }
+
+            onNodeWithText("你").performClick()
+            onNodeWithText("nǐ").performClick()
+            onNodeWithText("好").performClick()
+            onNodeWithText("nǐ").performClick()
+            assertEquals(mapOf("r1" to "c1", "r2" to "c1"), response.value?.rows)
+
+            // 再点已用的候选 nǐ：两行都解除。
+            onNodeWithText("nǐ").performClick()
             assertNull(response.value)
         }
     }
