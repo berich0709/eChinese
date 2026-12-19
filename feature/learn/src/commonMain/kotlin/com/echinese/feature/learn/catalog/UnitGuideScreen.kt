@@ -127,7 +127,7 @@ private fun UnitGuideList(
     }
 }
 
-/** 纸墨单元头：朱红竖线 + 单元序号 + 能力句（宋体）+ 话题；不再显示旧的「Makan / 吃饭」场景名。 */
+/** 纸墨单元头：琥珀金竖线 + 单元序号 + 能力句（宋体）+ 话题；不再显示旧的「Makan / 吃饭」场景名。 */
 @Composable
 private fun GuideHeader(state: UnitGuideUiState) {
     val t = LocalTokens.current
@@ -140,13 +140,13 @@ private fun GuideHeader(state: UnitGuideUiState) {
         padding = PaddingValues(t.spacing.lg),
     ) {
         Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(GuideRailWidth).fillMaxHeight().background(t.colors.bad))
+            Box(Modifier.width(GuideRailWidth).fillMaxHeight().background(t.colors.gold))
             Column(Modifier.padding(start = t.spacing.md)) {
                 if (state.unitOrder > 0) {
                     EText(
                         text = s.format("learn.catalog.guide.unit", state.unitOrder),
                         style = TextStyles.Micro,
-                        color = t.colors.bad,
+                        color = t.colors.goldDark,
                         maxLines = 1,
                     )
                 }

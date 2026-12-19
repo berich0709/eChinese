@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.basic.MiniBar
+import com.echinese.core.designsystem.components.seal.Seal
+import com.echinese.core.designsystem.components.seal.SealShape
+import com.echinese.core.designsystem.components.seal.SealTone
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -88,47 +91,63 @@ private fun ReportList(state: PaperReportUiState, nav: Navigator, modifier: Modi
     }
 }
 
-/** 总分卡：估算标签、大号总分（/ 满分）、和上次比或交卷日期。 */
+/**
+ * 总分卡：估算标签、大号总分（/ 满分）、和上次比或交卷日期。
+ * 有及格线时右上角盖圆章：总分达到及格线盖绿章「通过 / PASSED」，否则盖朱砂章「未通过 / RETRY」；
+ * 没有及格线时不盖。印章本身是静态矢量，未通过也没有粒子 / 彩纸等庆祝动效。
+ */
 @Composable
 private fun TotalScoreCard(state: PaperReportUiState) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val result = state.result ?: return
+    val sealTone = reportSealTone(result, state.passLine)
     ECard(
         modifier = Modifier.fillMaxWidth(),
         radius = t.radii.xxl,
         padding = PaddingValues(horizontal = t.spacing.lg, vertical = t.spacing.xl),
     ) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            EText(
-                text = if (result.isEstimate) s["exam.prep.report_total_estimate"] else s["exam.prep.report_total"],
-                style = TextStyles.Small,
-                color = t.colors.muted,
-                maxLines = 1,
-            )
-            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = t.spacing.xs)) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 EText(
-                    text = formatScore(result.total),
-                    style = ReportScoreStyle,
-                    color = t.colors.ink,
-                    maxLines = 1,
-                )
-                EText(
-                    text = s.format("exam.prep.score_max", formatScore(result.totalMax)),
-                    modifier = Modifier.padding(start = t.spacing.xs, bottom = t.spacing.sm),
-                    style = TextStyles.Body,
+                    text = if (result.isEstimate) s["exam.prep.report_total_estimate"] else s["exam.prep.report_total"],
+                    style = TextStyles.Small,
                     color = t.colors.muted,
                     maxLines = 1,
                 )
+                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = t.spacing.xs)) {
+                    EText(
+                        text = formatScore(result.total),
+                        style = ReportScoreStyle,
+                        color = t.colors.ink,
+                        maxLines = 1,
+                    )
+                    EText(
+                        text = s.format("exam.prep.score_max", formatScore(result.totalMax)),
+                        modifier = Modifier.padding(start = t.spacing.xs, bottom = t.spacing.sm),
+                        style = TextStyles.Body,
+                        color = t.colors.muted,
+                        maxLines = 1,
+                    )
+                }
+                val line = comparisonText(state.comparison, s) ?: takenAtText(result, s)
+                if (line != null) {
+                    EText(
+                        text = line,
+                        modifier = Modifier.padding(top = t.spacing.xs),
+                        style = TextStyles.Small,
+                        color = trendColor(state.comparison),
+                        maxLines = 1,
+                    )
+                }
             }
-            val line = comparisonText(state.comparison, s) ?: takenAtText(result, s)
-            if (line != null) {
-                EText(
-                    text = line,
-                    modifier = Modifier.padding(top = t.spacing.xs),
-                    style = TextStyles.Small,
-                    color = trendColor(state.comparison),
-                    maxLines = 1,
+            if (sealTone != null) {
+                Seal(
+                    text = s[if (sealTone == SealTone.Pass) "exam.result.seal_pass" else "exam.result.seal_fail"],
+                    shape = SealShape.Round,
+                    tone = sealTone,
+                    size = ReportSealSize,
+                    modifier = Modifier.align(Alignment.TopEnd),
                 )
             }
         }
@@ -290,6 +309,8 @@ private val ReportScoreStyle = TextStyles.PageTitle.copy(
     lineHeight = 58.sp,
     fontWeight = FontWeight.Black,
 )
+
+private val ReportSealSize = 64.dp
 
 private const val ARROW_UP = "↑"
 private const val ARROW_DOWN = "↓"

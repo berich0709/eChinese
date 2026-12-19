@@ -45,7 +45,7 @@ private val DeskAiHintStyle = TextStyles.Small
 /**
  * 书房顶部的书桌卡（原型 .desk）：只推荐一件事。
  * 结构：11sp 品牌色眉标 → 宋体标题 → 灰色说明 → 左「✦ 为什么推荐这个」（可点，[onAiHint]）右「开始」（[onAction]）。
- * 底色 brandSoft、左侧 4dp 朱红竖条、14dp 内边距；AI 关闭时 [aiHint] 传 null，右侧只留按钮。
+ * 底色 brandSoft、左侧 4dp 琥珀金竖条、14dp 内边距；AI 关闭时 [aiHint] 传 null，右侧只留按钮。
  *
  * 说明：书桌按钮是原型 .btn 的小号实底按钮，designsystem 里现有的按钮（PrimaryButton 52dp、
  * SmallButton 描边、ExamButton 扁平）都不是这个尺寸，所以在组件内部按 token 画了一个最小实底按钮。
@@ -69,7 +69,7 @@ fun DeskCard(
             .fillMaxWidth()
             .clip(shape)
             .background(c.brandSoft, shape)
-            .drawBehind { drawRect(c.bad, size = Size(RailWidth.toPx(), size.height)) }
+            .drawBehind { drawRect(c.gold, size = Size(RailWidth.toPx(), size.height)) }
             .padding(DeskPadding),
         verticalArrangement = Arrangement.spacedBy(DeskGap),
     ) {

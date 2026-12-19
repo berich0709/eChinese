@@ -123,4 +123,19 @@ class MotionTest {
             spec.pulse?.let { assertTrue(it.durationMillis > 0) }
         }
     }
+
+    @Test
+    fun `落章动效三档：非 Off 播放一次 200ms，Off 直接终态`() {
+        assertEquals(200, MotionSpec.Full.seal.durationMillis)
+        assertTrue(MotionSpec.Full.seal.animated)
+        assertTrue(MotionSpec.Full.seal.startScale < 1f)
+
+        assertEquals(200, MotionSpec.Reduced.seal.durationMillis)
+        assertTrue(MotionSpec.Reduced.seal.animated)
+        assertTrue(MotionSpec.Reduced.seal.startScale < 1f)
+
+        assertEquals(0, MotionSpec.Off.seal.durationMillis)
+        assertEquals(1f, MotionSpec.Off.seal.startScale)
+        assertFalse(MotionSpec.Off.seal.animated)
+    }
 }

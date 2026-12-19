@@ -1,7 +1,6 @@
 package com.echinese.feature.account.onboard
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,60 +11,49 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.basic.MiniBar
+import com.echinese.core.designsystem.components.seal.Seal
+import com.echinese.core.designsystem.components.seal.SealShape
+import com.echinese.core.designsystem.components.seal.SealTone
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.tokens.LocalTokens
 
 /*
- * 定级结果页的卡片：朱红印章级别、听读写说四条、为你推荐的课程与起点。
+ * 定级结果页的卡片：绿色 Pass 方章级别、听读写说四条、为你推荐的课程与起点。
  * 图形只用静态布局（不做持续动画）；颜色全部来自 LocalTokens，文字全部来自 OnboardStrings。
  */
 
-/** 朱红印章级别（原型 .lvl）：110dp 方框、3dp 朱红描边、整体 -4°，里面是「相当于」+「HSK n」。 */
+/** 定级结果的 Pass 方章（原型 .lvl）：110dp；上面「相当于」，章面是绿方章「HSK n」。 */
 @Composable
 internal fun LevelSeal(level: Int) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
-    val shape = RoundedCornerShape(t.radii.sm)
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier
-                .size(LevelSealSize)
-                .graphicsLayer { rotationZ = SealRotation }
-                .border(SealBorderWidth, t.colors.bad, shape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
-            ) {
-                EText(
-                    text = strings["account.onboard.result_equivalent"],
-                    style = TextStyles.Small,
-                    color = t.colors.bad,
-                    maxLines = 1,
-                )
-                EText(
-                    text = strings.format("account.onboard.hsk_level", level),
-                    style = LevelSealTextStyle,
-                    color = t.colors.bad,
-                    maxLines = 1,
-                )
-            }
-        }
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
+    ) {
+        EText(
+            text = strings["account.onboard.result_equivalent"],
+            style = TextStyles.Small,
+            color = t.colors.muted,
+            maxLines = 1,
+        )
+        Seal(
+            text = strings.format("account.onboard.hsk_level", level),
+            shape = SealShape.Square,
+            tone = SealTone.Pass,
+            size = LevelSealSize,
+        )
     }
 }
 
@@ -146,15 +134,6 @@ internal fun RecommendCard(state: PlacementResultUiState) {
 }
 
 private val LevelSealSize = 110.dp
-private val SealBorderWidth = 3.dp
-private const val SealRotation = -4f
-
-/** 印章里的「HSK n」：宋体 30sp（原型 .lvl b 34px）。 */
-private val LevelSealTextStyle = TextStyles.SerifDisplay.copy(
-    fontSize = 30.sp,
-    lineHeight = 34.sp,
-    fontWeight = FontWeight.Black,
-)
 
 private val SkillBarHeight = 5.dp
 

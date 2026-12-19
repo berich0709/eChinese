@@ -16,13 +16,13 @@ import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 
-/** 倒计时胶囊（练习 / 正式模式共用）：剩最后一分钟变朱红。 */
+/** 倒计时胶囊（练习 / 正式模式共用）：剩最后一分钟变琥珀金（计时警示）。 */
 @Composable
 internal fun ExamTimerPill(remainingSec: Int) {
     val t = LocalTokens.current
     val warn = isLastMinute(remainingSec)
-    val background = if (warn) t.colors.badBg else t.colors.examSoft
-    val content = if (warn) t.colors.badDark else t.colors.exam2
+    val background = if (warn) t.colors.goldSoft else t.colors.examSoft
+    val content = if (warn) t.colors.goldDark else t.colors.exam2
     Row(
         Modifier
             .clip(RoundedCornerShape(t.radii.sm))

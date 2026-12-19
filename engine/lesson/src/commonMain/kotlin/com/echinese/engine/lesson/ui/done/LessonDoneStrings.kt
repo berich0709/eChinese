@@ -11,7 +11,7 @@ import com.echinese.core.designsystem.i18n.StringTable
 object LessonDoneStrings : StringTable {
     override val prefix = "lesson.done."
     override val id = mapOf(
-        "lesson.done.seal" to "完",
+        "lesson.done.seal" to "SELESAI",
         "lesson.done.points" to "Yang kamu pelajari di pelajaran ini",
         "lesson.done.points_more" to "+{0}",
         "lesson.done.grammar_line" to "Tata bahasa: {0}",
@@ -26,7 +26,7 @@ object LessonDoneStrings : StringTable {
         "lesson.done.signup" to "Simpan progres — daftar gratis",
     )
     override val en = mapOf(
-        "lesson.done.seal" to "完",
+        "lesson.done.seal" to "LESSON DONE",
         "lesson.done.points" to "What you learned in this lesson",
         "lesson.done.points_more" to "+{0}",
         "lesson.done.grammar_line" to "Grammar: {0}",
@@ -41,7 +41,7 @@ object LessonDoneStrings : StringTable {
         "lesson.done.signup" to "Save progress — sign up free",
     )
     override val zh = mapOf(
-        "lesson.done.seal" to "完",
+        "lesson.done.seal" to "课成",
         "lesson.done.points" to "这节课学会了",
         "lesson.done.points_more" to "+{0}",
         "lesson.done.grammar_line" to "语法：{0}",

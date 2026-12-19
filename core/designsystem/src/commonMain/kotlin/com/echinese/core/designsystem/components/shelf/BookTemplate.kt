@@ -67,7 +67,7 @@ private val MiniCoverTitleStyle = TextStyles.SerifSmall.copy(fontSize = 10.sp, l
 /** 小封面放不下长书名：只显示书名首两字（54dp 宽、6dp 内边距）。 */
 internal fun miniCoverTitle(title: String): String = title.trim().take(2)
 
-/** 章节 Tab（原型 .chap）：13sp，选中 ink 加粗 + 2dp 朱红下划线。 */
+/** 章节 Tab（原型 .chap）：13sp，选中 ink 加粗 + 2dp 琥珀金下划线。 */
 private val ChapterStyle = TextStyles.Small.copy(fontSize = 13.sp, lineHeight = 16.sp)
 private val ChapterGap = 18.dp
 private val ChapterPadding = 6.dp
@@ -88,7 +88,7 @@ private val FooterPaddingHorizontal = 16.dp
 private val FooterPaddingTop = 10.dp
 private val FooterPaddingBottom = 14.dp
 
-/** 章节 Tab：调用方先本地化，[selected] 的那一项画朱红下划线。 */
+/** 章节 Tab：调用方先本地化，[selected] 的那一项画琥珀金下划线。 */
 @Immutable
 data class BookTabUi(val id: String, val label: String, val selected: Boolean = false)
 
@@ -255,7 +255,7 @@ fun BookHeader(page: BookPageUi) {
     }
 }
 
-/** 章节 Tab（原型 .chap）：横向可滚，选中项 ink 加粗 + 朱红下划线 + 底部 1dp 分隔线。 */
+/** 章节 Tab（原型 .chap）：横向可滚，选中项 ink 加粗 + 琥珀金下划线 + 底部 1dp 分隔线。 */
 @Composable
 private fun ChapterTabs(tabs: List<BookTabUi>, onTab: (String) -> Unit) {
     val t = LocalTokens.current
@@ -284,7 +284,7 @@ private fun ChapterTabs(tabs: List<BookTabUi>, onTab: (String) -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .height(ChapterUnderlineHeight)
-                            .background(if (tab.selected) t.colors.bad else Color.Transparent),
+                            .background(if (tab.selected) t.colors.gold else Color.Transparent),
                     )
                 }
             }

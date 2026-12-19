@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 /**
  * B-4 截图 study_home：学习 Tab 只有课程表（sop/19 第 04 节第 1 张图）。
  * 考级目的、第 2 单元进行中：顶部「Kursus HSK 3 ▾」+ 连续 6 天；
- * 「今天这一课」是第 5 课（学到第 2 个环节）；单元 2 里第 4 课打勾、第 5 课朱红、第 6 课未开始。
+ * 「今天这一课」是第 5 课（学到第 2 个环节）；单元 2 里第 4 课打勾、第 5 课琥珀金、第 6 课未开始。
  */
 @OptIn(ExperimentalTestApi::class)
 class StudyHomeShotTest {

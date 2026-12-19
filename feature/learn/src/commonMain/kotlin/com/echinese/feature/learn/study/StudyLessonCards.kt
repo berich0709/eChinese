@@ -180,7 +180,7 @@ internal fun unitMeta(unit: UnitCardUi, strings: Strings): String {
     }
 }
 
-/** 一课一行（原型 .ls）：左侧状态圆点（完成打勾 / 当前朱红 / 未解锁），中间课名与副行，当前课右侧「进行中」。 */
+/** 一课一行（原型 .ls）：左侧状态圆点（完成打勾 / 当前琥珀金 / 未解锁），中间课名与副行，当前课右侧「进行中」。 */
 @Composable
 private fun LessonRow(courseId: String, lesson: UnitLessonUi, nav: Navigator) {
     val t = LocalTokens.current
@@ -221,7 +221,7 @@ private fun LessonRow(courseId: String, lesson: UnitLessonUi, nav: Navigator) {
     }
 }
 
-/** 课号圆点：完成式实心墨绿打勾，当前课朱红描边数字，未解锁显示锁。 */
+/** 课号圆点：完成式实心墨绿打勾，当前课琥珀金描边数字，未解锁显示锁。 */
 @Composable
 private fun LessonBadge(lesson: UnitLessonUi) {
     val t = LocalTokens.current
@@ -253,13 +253,13 @@ private fun LessonBadge(lesson: UnitLessonUi) {
             )
         }
         else -> Box(
-            circle.border(BadgeBorder, if (lesson.current) t.colors.bad else t.colors.line, CircleShape),
+            circle.border(BadgeBorder, if (lesson.current) t.colors.gold else t.colors.line, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             EText(
                 text = lesson.order.toString(),
                 style = TextStyles.Micro.copy(fontWeight = FontWeight.Bold),
-                color = if (lesson.current) t.colors.bad else t.colors.muted,
+                color = if (lesson.current) t.colors.goldDark else t.colors.muted,
                 maxLines = 1,
             )
         }

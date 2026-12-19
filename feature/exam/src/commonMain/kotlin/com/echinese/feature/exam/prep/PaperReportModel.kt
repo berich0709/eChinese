@@ -2,6 +2,7 @@ package com.echinese.feature.exam.prep
 
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.data.study.PaperHistory
+import com.echinese.core.designsystem.components.seal.SealTone
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.syllabus.KnowledgePoint
@@ -55,6 +56,8 @@ internal data class PaperReportUiState(
     val parts: List<ReportPartUi> = emptyList(),
     val comparison: LastComparison? = null,
     val weakPoints: List<WeakPointUi> = emptyList(),
+    /** 及格线（来自考纲级别）；为 null 时报告不盖通过 / 未通过印章。 */
+    val passLine: Double? = null,
 )
 
 /** 和上次比：没有上次成绩时为 null；差值四舍五入到整数，正数 ↑、负数 ↓、相等 →。 */
@@ -104,6 +107,7 @@ internal fun paperReportState(
     current: PaperResult?,
     previous: PaperResult?,
     points: List<KnowledgePoint>,
+    passLine: Double? = null,
 ): PaperReportUiState {
     if (current == null) return PaperReportUiState(loaded = true, paperId = paperId)
     val pointById = points.associateBy { it.id }
@@ -116,7 +120,17 @@ internal fun paperReportState(
         parts = reportPartRows(current),
         comparison = compareWithLast(current, previous),
         weakPoints = current.weakPointIds.map { pointId -> WeakPointUi(pointId, pointById[pointId]) },
+        passLine = passLine,
     )
+}
+
+/**
+ * 成绩报告的印章语义：成绩与及格线都有时，总分 ≥ 及格线盖 Pass，否则盖 Fail；
+ * 没有及格线（或没有成绩）时不盖印章。纯函数，界面和测试都直接调用。
+ */
+internal fun reportSealTone(result: PaperResult?, passLine: Double?): SealTone? {
+    if (result == null || passLine == null) return null
+    return if (result.total >= passLine) SealTone.Pass else SealTone.Fail
 }
 
 /** 报告的数据来源：本机成绩历史 + repos 内容仓库。 */
@@ -128,6 +142,12 @@ internal class PaperReportModel(
         val results = loadOrNull { history.results(paperId, PaperHistory.DEFAULT_LIMIT) }.orEmpty()
         val current = results.firstOrNull() ?: return PaperReportUiState(loaded = true, paperId = paperId)
         val paper = loadOrNull { repos.courses.paper(paperId) }
+        val passLine = paper?.let { content ->
+            loadOrNull { repos.syllabus.levels() }
+                ?.firstOrNull { it.level == content.level }
+                ?.passLine
+                ?.toDouble()
+        }
         val points = loadOrNull { repos.syllabus.pointsByIds(current.weakPointIds) }.orEmpty()
         return paperReportState(
             paperId = paperId,
@@ -135,6 +155,7 @@ internal class PaperReportModel(
             current = current,
             previous = results.getOrNull(1),
             points = points,
+            passLine = passLine,
         )
     }
 }

@@ -78,7 +78,7 @@ internal data class UnitCardUi(
     val lessons: List<UnitLessonUi> = emptyList(),
 )
 
-/** 单元里的一课：完成打勾、当前朱红、未解锁显示锁。 */
+/** 单元里的一课：完成打勾、当前琥珀金、未解锁显示锁。 */
 internal data class UnitLessonUi(
     val lessonId: String,
     val order: Int,

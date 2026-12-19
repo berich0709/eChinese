@@ -96,7 +96,7 @@ private fun DoneHeader(minutes: Int, learnedCount: Int, streakDays: Int) {
             Modifier.size(HeaderIconSize).background(t.colors.goldSoft, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            EIcon(EIcons.Flame, t.colors.flame, size = HeaderIconSize / 2)
+            EIcon(EIcons.Flame, t.colors.gold, size = HeaderIconSize / 2)
         }
         EText(
             text = s["learn.lesson.today_done.title"],

@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 
 /**
  * B-4 截图 lesson_done：第 5 课完成页（sop/19 第 04 节第 3 张图）。
- * 印章「完」+ 第 5 课 + 用时 14 分钟 · 正确率 86% +「这节课学会了」（6 个词标签 +3、语法一句）+
+ * 印章「SELESAI」+ 第 5 课 + 用时 14 分钟 · 正确率 86% +「这节课学会了」（6 个词标签 +3、语法一句）+
  * AI 小结入口 + 下一课第 6 课（teaser）+「继续下一课 / 今天先到这里」。
  */
 @OptIn(ExperimentalTestApi::class)

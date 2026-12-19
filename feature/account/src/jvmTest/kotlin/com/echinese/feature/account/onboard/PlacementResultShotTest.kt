@@ -57,7 +57,7 @@ import kotlin.test.assertTrue
 
 /**
  * D-1 截图：定级结果与推荐课程。
- * - placement_result：相当于 HSK 3（朱红印章）、听读写说四条、推荐「Kursus HSK 3」与起点课；
+ * - placement_result：相当于 HSK 3（绿色 Pass 方章）、听读写说四条、推荐「Kursus HSK 3」与起点课；
  * - 主按钮「开始第一课」用一次 replaceAll(learn, [起点课]) 清空所有 Tab 的栈，「换一门课」打开课程目录。
  */
 @OptIn(ExperimentalTestApi::class)

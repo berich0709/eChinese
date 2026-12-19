@@ -220,7 +220,7 @@ private fun ToolCard(modifier: Modifier, icon: androidx.compose.ui.graphics.vect
     }
 }
 
-/** 内容流筛选：选中项墨色加粗、下方 2dp 朱红短线（原型 .feed-tabs .on）。 */
+/** 内容流筛选：选中项墨色加粗、下方 2dp 琥珀金短线（原型 .feed-tabs .on）。 */
 @Composable
 private fun FeedFilterRow(selected: ExploreFilter, onFilter: (ExploreFilter) -> Unit) {
     val t = LocalTokens.current
@@ -248,7 +248,7 @@ private fun FeedFilterRow(selected: ExploreFilter, onFilter: (ExploreFilter) -> 
                     Modifier
                         .fillMaxWidth()
                         .height(2.dp)
-                        .background(if (isSelected) t.colors.bad else t.colors.bg),
+                        .background(if (isSelected) t.colors.gold else t.colors.bg),
                 )
             }
         }

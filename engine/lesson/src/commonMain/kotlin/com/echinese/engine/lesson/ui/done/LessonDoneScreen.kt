@@ -18,6 +18,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.NextCard
 import com.echinese.core.designsystem.components.seal.Seal
+import com.echinese.core.designsystem.components.seal.SealShape
+import com.echinese.core.designsystem.components.seal.SealTone
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -29,7 +31,7 @@ import com.echinese.core.model.ai.AiSlots
 import com.echinese.engine.lesson.LessonState
 
 /**
- * 课时完成页（产品设计 v1，sop/19 第 04 节第 3 张图）：朱红印章「完」代替庆祝动画，
+ * 课时完成页（产品设计 v1，sop/19 第 04 节第 3 张图）：翠绿方章「课成」代替庆祝动画，
  * 课名 + 用时 · 正确率、「这节课学会了」（新考点标签 + 语法一句）、AI 小结入口、下一课卡与两个按钮。
  *
  * 纯界面：连续天数、游客状态、学到什么、下一课都由宿主传入，本页不读仓库；AI 小结只放插槽。
@@ -150,7 +152,12 @@ private fun DoneHero(headline: String, meta: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(t.spacing.sm),
     ) {
-        Seal(text = s["lesson.done.seal"], modifier = Modifier.padding(top = t.spacing.xs))
+        Seal(
+            text = s["lesson.done.seal"],
+            shape = SealShape.Square,
+            tone = SealTone.Pass,
+            modifier = Modifier.padding(top = t.spacing.xs),
+        )
         if (headline.isNotBlank()) {
             EText(
                 text = headline,

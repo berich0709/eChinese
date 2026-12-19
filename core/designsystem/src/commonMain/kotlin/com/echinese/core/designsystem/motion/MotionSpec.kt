@@ -102,6 +102,17 @@ data class OverlayMotion(
 )
 
 /**
+ * 落章：一次性从 [startScale] 放大到 1，用时 [durationMillis]。
+ * [animated] 为 false 时（Off 档位）直接画终态；只播放一次，不循环。
+ */
+@Immutable
+data class SealMotion(
+    val durationMillis: Int,
+    val startScale: Float,
+    val animated: Boolean,
+)
+
+/**
  * 一套动效规格。界面只读 [LocalMotion] 选 [MotionSpec.of]，不要按动画类型各写一套时长。
  * 数值取自原型 `design/eChinese原型.html` 的 keyframes / transition。
  */
@@ -120,6 +131,8 @@ data class MotionSpec(
     val overlay: OverlayMotion,
     /** 按压时的缩放（与下沉同时发生）；1 表示不缩放。 */
     val pressScale: Float,
+    /** 印章落章：完成 / 通过 / 未通过通用的一次性缩放。 */
+    val seal: SealMotion,
 ) {
     /** 是否包含需要一直跑的动画（呼吸）。低端机和 Reduced 都应为 false。 */
     val hasContinuousMotion: Boolean get() = pulse != null
@@ -153,6 +166,7 @@ data class MotionSpec(
             count = CountMotion(durationMillis = 400, highlightMillis = 450),
             overlay = OverlayMotion(scrimMillis = 200, sheetMillis = 240, contentFadeMillis = 180),
             pressScale = 0.97f,
+            seal = SealMotion(durationMillis = 200, startScale = 0.86f, animated = true),
         )
 
         /** 缩减动效：保留短促的状态反馈，去掉循环呼吸和星星错峰。 */
@@ -178,6 +192,7 @@ data class MotionSpec(
             count = CountMotion(durationMillis = 250, highlightMillis = 0),
             overlay = OverlayMotion(scrimMillis = 120, sheetMillis = 140, contentFadeMillis = 100),
             pressScale = 1f,
+            seal = SealMotion(durationMillis = 200, startScale = 0.94f, animated = true),
         )
 
         /** 关闭动效：抖动和呼吸不播放，弹出直接到终态；按压和上滑只保留位姿变化。 */
@@ -202,6 +217,7 @@ data class MotionSpec(
             count = CountMotion(durationMillis = 0, highlightMillis = 0),
             overlay = OverlayMotion(scrimMillis = 0, sheetMillis = 0, contentFadeMillis = 0),
             pressScale = 1f,
+            seal = SealMotion(durationMillis = 0, startScale = 1f, animated = false),
         )
 
         fun of(level: MotionLevel): MotionSpec = when (level) {

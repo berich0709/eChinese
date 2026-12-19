@@ -40,7 +40,7 @@ internal fun CatalogTopBar(title: String, backLabel: String, onBack: () -> Unit)
 }
 
 /**
- * 小节标题（关键句 / 生词与语法）：纸墨样式的批注标题——朱红竖条 + 宋体标题 + 一条细横线。
+ * 小节标题（关键句 / 生词与语法）：纸墨样式的批注标题——琥珀金竖条 + 宋体标题 + 一条细横线。
  * 只用在单元要点页；目录页不用标题条。
  */
 @Composable
@@ -52,7 +52,7 @@ internal fun CatalogSectionTitle(text: String, modifier: Modifier = Modifier) {
             .padding(top = t.spacing.md, bottom = t.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(3.dp).height(14.dp).background(t.colors.bad))
+        Box(Modifier.width(3.dp).height(14.dp).background(t.colors.gold))
         EText(
             text = text,
             modifier = Modifier.padding(start = t.spacing.sm),
