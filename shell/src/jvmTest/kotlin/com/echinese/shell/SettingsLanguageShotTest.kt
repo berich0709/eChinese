@@ -101,7 +101,7 @@ class SettingsLanguageShotTest {
             waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { tabLabels() == thaiTabs }
             onAllNodes(isSelectable())[0].performClick()
             waitForIdle()
-            waitForText(thai["learn.study.today.continue"].uppercase())
+            waitForStudyHome(thai)
             onRoot().captureRoboImage("build/outputs/roborazzi/home_tab_th.png")
         }
     }

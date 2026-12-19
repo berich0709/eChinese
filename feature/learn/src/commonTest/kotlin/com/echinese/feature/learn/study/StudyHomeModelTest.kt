@@ -1,13 +1,17 @@
 package com.echinese.feature.learn.study
 
+import com.echinese.core.data.api.MemorySettings
+import com.echinese.core.data.api.NoResume
 import com.echinese.core.designsystem.i18n.Strings
-import com.echinese.core.designsystem.i18n.formatDate
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.Langs
-import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.course.SectionKind
-import com.echinese.core.model.course.SectionOutline
+import com.echinese.core.model.account.UserSettings
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.course.PlayIds
+import com.echinese.core.model.study.LessonProgress
 import com.echinese.core.model.study.LessonStatus
+import com.echinese.core.model.study.Purpose
+import com.echinese.core.data.mock.MockResumeStore
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -22,11 +26,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * 学习 Tab 课程表的状态计算：当前课、从当前单元开始的课程表、课行状态 / 副行，以及仓库数据汇总成 UiState。
+ * 学习页路线图（XLG-CS-6）的状态计算：课程路线过滤与排序、圆钮取字、单元生词合计、
+ * 当前课气泡（断点 0 的按钮文案 / 学到哪一环）、整门学完总结、主目的无课程的回退与当前课程设置。
  * 仓库用 [studyRepositories] 的假数据，不联网。
  */
 class StudyHomeModelTest {
     private val idStrings = Strings(Langs.ID, listOf(StudyStrings))
+    private val zhStrings = Strings(Langs.ZH, listOf(StudyStrings))
 
     @Test
     fun 文案三语一致() {
@@ -34,160 +40,253 @@ class StudyHomeModelTest {
     }
 
     @Test
-    fun 今天这一课是第一个没完成的课() {
-        val progress = testProgress.associateBy { it.lessonId }
-        val lesson = firstUnfinishedLesson(testOutline, progress)
-        assertEquals("L-3-05", lesson?.id)
-        assertEquals("U-3-2", currentUnit(testOutline, lesson)?.id)
-    }
-
-    @Test
-    fun 今天这一课从定级起点开始找() {
-        assertEquals("L-3-07", firstUnfinishedLesson(testOutline, emptyMap(), startLessonId = "L-3-07")?.id)
-        // 起点找不到时从第一课开始。
-        assertEquals("L-3-01", firstUnfinishedLesson(testOutline, emptyMap(), startLessonId = "L-x")?.id)
-    }
-
-    @Test
-    fun 全部完成时当前单元是最后一个单元() {
-        val allDone = testOutline.units
-            .flatMap { it.lessons }
-            .map { doneLesson(it.id) }
-            .associateBy { it.lessonId }
-        assertNull(firstUnfinishedLesson(testOutline, allDone))
-        assertEquals("U-3-3", currentUnit(testOutline, null)?.id)
-    }
-
-    @Test
-    fun 课程表从当前单元开始并按大纲顺序列课() {
-        val current = firstUnfinishedLesson(testOutline, testProgress.associateBy { it.lessonId })
-        val units = scheduleUnits(testOutline, testProgress.associateBy { it.lessonId }, current)
-        assertEquals(listOf("U-3-2", "U-3-3"), units.map { it.unitId })
-        assertEquals(listOf(4, 5, 6), units.first().lessons.map { it.order })
-        assertEquals(
-            listOf(LessonStatus.DONE, LessonStatus.IN_PROGRESS, LessonStatus.AVAILABLE),
-            units.first().lessons.map { it.state },
-        )
-        // 只有「今天这一课」带 current 标记；完成 / 未开始的不带。
-        assertEquals(listOf(false, true, false), units.first().lessons.map { it.current })
-        assertEquals(listOf(5, 2, 0), units.first().lessons.map { it.sectionsDone })
-        assertEquals(1_795_000_000_000, units.first().lessons.first().completedAtMs)
-        // 单元测验未开放（testOutPaperId 为空）。
-        assertFalse(units.first().unitTestOpen)
-    }
-
-    @Test
-    fun 全部学完时课程表列出最后一个单元() {
-        val allDone = testOutline.units.flatMap { it.lessons }.map { doneLesson(it.id) }
-        val units = scheduleUnits(testOutline, allDone.associateBy { it.lessonId }, current = null)
-        assertEquals(listOf("U-3-3"), units.map { it.unitId })
-        assertTrue(units.single().lessons.all { it.state == LessonStatus.DONE })
-    }
-
-    @Test
-    fun 课行副行按完成当前未开始显示() {
-        val base = UnitLessonUi(
-            lessonId = "L-3-05",
-            order = 5,
-            title = LocalizedText.Empty,
-            state = LessonStatus.IN_PROGRESS,
-            current = true,
-            sectionsDone = 2,
-            estMinutes = 21,
-        )
-        assertEquals("Sudah sampai bagian 2", lessonSubline(base, idStrings))
-        assertEquals("Belum dimulai", lessonSubline(base.copy(sectionsDone = 0), idStrings))
-        assertEquals("21 menit", lessonSubline(base.copy(current = false, state = LessonStatus.AVAILABLE), idStrings))
-        assertEquals(
-            idStrings.format("learn.study.unit.done_on", idStrings.formatDate(1_795_000_000_000)),
-            lessonSubline(
-                base.copy(state = LessonStatus.DONE, current = false, completedAtMs = 1_795_000_000_000),
-                idStrings,
-            ),
-        )
-        assertEquals("Belum terbuka", lessonSubline(base.copy(state = LessonStatus.LOCKED), idStrings))
-    }
-
-    @Test
-    fun 单元头显示本单元已学课数与单元测验状态() {
-        val lessons = listOf(
-            UnitLessonUi("L-1", 1, LocalizedText.Empty, LessonStatus.DONE),
-            UnitLessonUi("L-2", 2, LocalizedText.Empty, LessonStatus.IN_PROGRESS),
-            UnitLessonUi("L-3", 3, LocalizedText.Empty, LessonStatus.AVAILABLE),
-        )
-        val unit = UnitCardUi(unitId = "U-3-2", order = 2, title = LocalizedText.Empty, lessons = lessons)
-        assertEquals(
-            "Sudah belajar 1 / 3 pelajaran · Ujian unit belum dibuka",
-            unitMeta(unit, strings = idStrings),
-        )
-        assertEquals("Sudah belajar 1 / 3 pelajaran", unitMeta(unit.copy(unitTestOpen = true), strings = idStrings))
-    }
-
-    @Test
-    fun 课行环节进度按大纲顺序并标出已完成() {
+    fun 钮上的字取本课第一个生词的字没有生词取课名第一个字() {
+        val points = testLearnPoints.associateBy { it.id }
         val lesson = testOutline.units[1].lessons[1]
-        val sections = lessonSections(lesson, testProgress.last())
-        assertEquals(SectionKind.ALL, sections.map { it.kind })
-        assertEquals(listOf(true, true, false, false, false), sections.map { it.done })
-        // 整课完成时 5 段全部点亮。
-        assertTrue(lessonSections(lesson, doneLesson(lesson.id)).all { it.done })
-        // 没开始过的课全部是灰的。
-        assertTrue(lessonSections(lesson, null).none { it.done })
-        // 大纲没写环节（旧内容）时退回 5 个固定环节。
-        assertEquals(5, lessonSections(lesson.copy(sections = emptyList()), null).size)
+
+        assertEquals("是", firstVocabChar(lesson, points))
+        assertNull(firstVocabChar(lesson.copy(newPointIds = listOf("kp_missing")), points))
+
+        val withWord = LessonNodeUi("ls_h1l4", 4, localized("Saya pelajar", "I am a student", "我是学生"), "是")
+        assertEquals("是", lessonNodeChar(withWord, Langs.ZH))
+        assertEquals("是", lessonNodeChar(withWord, Langs.ID))
+
+        val noWord = LessonNodeUi("ls_h1l4", 4, localized("Halo", "Hello", "你好"))
+        assertEquals("你", lessonNodeChar(noWord, Langs.ZH))
+        assertEquals("H", lessonNodeChar(noWord, Langs.ID))
     }
 
     @Test
-    fun 后端课程的环节按本课实际列表点亮而不是固定五种() {
-        val lesson = testOutline.units[0].lessons[0].copy(
-            sections = listOf(
-                SectionOutline(kind = "se_h1l1s1000000", summary = LocalizedText.Empty, itemCount = 4),
-                SectionOutline(kind = "se_h1l1s2000000", summary = LocalizedText.Empty, itemCount = 2),
+    fun 单元生词合计按各课去重() {
+        assertEquals(4, unitWordCount(testOutline.units[0]))
+        assertEquals(12, unitWordCount(testOutline.units[1]))
+
+        val lesson = testOutline.units[0].lessons.first()
+        val duplicated = testOutline.units[0].copy(
+            lessons = listOf(
+                lesson.copy(newPointIds = listOf("a", "b")),
+                lesson.copy(newPointIds = listOf("b", "c")),
             ),
         )
-        val sections = lessonSections(lesson, doneLesson(lesson.id))
-        assertEquals(listOf("se_h1l1s1000000", "se_h1l1s2000000"), sections.map { it.kind })
-        assertTrue(sections.all { it.done })
-        // 进行中的课后端环节只点亮已完成的那些。
-        val partial = lessonSections(lesson, doneLesson(lesson.id).copy(state = LessonStatus.IN_PROGRESS, sectionsDone = listOf("se_h1l1s1000000")))
-        assertEquals(listOf(true, false), partial.map { it.done })
+        assertEquals(3, unitWordCount(duplicated))
     }
 
     @Test
-    fun 首页状态汇总课程表今天这一课与连续天数() = runTest {
-        val model = StudyHomeModel(studyRepositories(), FakeClock(), JAKARTA)
-        val state = model.state.first { it.loaded }
-        assertEquals(3, state.goal?.level)
-        assertEquals(6, state.streakDays)
-        assertEquals("hsk3", state.courseId)
-        assertEquals("Kursus HSK 3", state.courseTitle[Langs.ID])
-        assertEquals(3, state.unitCount)
-        assertEquals("L-3-05", state.today?.lessonId)
-        assertEquals(5, state.today?.order)
-        assertEquals("Memesan makanan", state.today?.title?.get(Langs.ID))
-        assertEquals("Melihat menu dan memesan makanan serta minuman.", state.today?.scene?.get(Langs.ID))
-        assertEquals(21, state.today?.estMinutes)
-        assertEquals(listOf(true, true, false, false, false), state.today?.sections?.map { it.done })
-        assertEquals(listOf("U-3-2", "U-3-3"), state.units.map { it.unitId })
+    fun 断点在第0题时气泡按钮是开始上课() {
+        val lesson = testOutline.units[1].lessons[1]
+        val bubble = buildLessonBubble(
+            lesson = lesson,
+            order = 4,
+            progress = null,
+            resumeStep = 0,
+            points = testLearnPoints.associateBy { it.id },
+        )
+
+        assertEquals(LessonBubbleAction.Start, bubble.action)
+        assertEquals("Mulai belajar", bubbleActionLabel(bubble.action, idStrings))
+        assertEquals("开始上课", bubbleActionLabel(bubble.action, zhStrings))
+        assertNull(bubble.currentSection)
+        assertEquals("第 4 课 · 学一学 · 练一练 · 读一读", bubbleKicker(bubble, zhStrings))
+        assertEquals(listOf("是", "学生", "老师", "中国"), bubble.words)
+        assertEquals(2, bubble.moreWords)
     }
 
     @Test
-    fun 全部学完后没有今天这一课() = runTest {
-        val allDone = testOutline.units.flatMap { it.lessons }.map { doneLesson(it.id) }
-        val model = StudyHomeModel(studyRepositories(progress = allDone), FakeClock(), JAKARTA)
-        val state = model.state.first { it.loaded }
-        assertNull(state.today)
-        assertEquals(listOf("U-3-3"), state.units.map { it.unitId })
+    fun 有断点时气泡显示学到的环节与继续上课() {
+        val lesson = testOutline.units[1].lessons[1]
+        val bubble = buildLessonBubble(
+            lesson = lesson,
+            order = 4,
+            progress = LessonProgress(
+                lessonId = lesson.id,
+                sectionsDone = listOf("se_h1l4s1"),
+                state = LessonStatus.IN_PROGRESS,
+            ),
+            resumeStep = 1,
+            points = testLearnPoints.associateBy { it.id },
+        )
+
+        assertEquals(LessonBubbleAction.Continue, bubble.action)
+        assertEquals("继续上课", bubbleActionLabel(bubble.action, zhStrings))
+        assertEquals("练一练", bubble.currentSection?.get(Langs.ZH))
+        assertEquals("第 4 课 · 学到「练一练」", bubbleKicker(bubble, zhStrings))
+        assertEquals(true, bubble.sections[0].done)
+        assertEquals(true, bubble.sections[1].current)
+    }
+
+    @Test
+    fun 按目的取路线课程并按级别排序() {
+        val work3 = CourseSummary(id = "work3", level = 3, track = Purpose.WORK, title = localized("Karier 3", "Work 3", "职场 3"))
+        val exam3 = CourseSummary(id = "exam3", level = 3, track = Purpose.EXAM, title = localized("Ujian 3", "Exam 3", "考级 3"))
+        val generic1 = CourseSummary(id = "gen1", level = 1, track = "", title = localized("Umum 1", "General 1", "通用 1"))
+        val heritage2 = CourseSummary(id = "life2", level = 2, track = Purpose.HERITAGE, title = localized("Harian 2", "Daily 2", "日常 2"))
+        val courses = listOf(work3, hsk2Course, exam3, generic1, heritage2, hsk1Course)
+
+        assertEquals(
+            listOf("gen1", "work3"),
+            routeCoursesForPurpose(courses, Purpose.WORK).map { it.id },
+        )
+        assertEquals(
+            listOf("gen1", "hsk1", "hsk2", "exam3"),
+            routeCoursesForPurpose(courses, Purpose.EXAM).map { it.id },
+        )
+        assertEquals(
+            listOf("gen1", "life2"),
+            routeCoursesForPurpose(courses, Purpose.DAILY).map { it.id },
+        )
+    }
+
+    @Test
+    fun 当前课程设置只在属于主目的或通用时生效() {
+        val work1 = CourseSummary(id = "work1", level = 1, track = Purpose.WORK, title = localized("Karier 1", "Work 1", "职场 1"))
+        val generic1 = CourseSummary(id = "gen1", level = 1, track = "", title = localized("Umum 1", "General 1", "通用 1"))
+        val courses = listOf(work1, hsk1Course, generic1)
+
+        assertEquals("work1", currentCourseForHome(courses, "work1", Purpose.WORK)?.id)
+        assertNull(currentCourseForHome(courses, "hsk1", Purpose.WORK))
+        assertEquals("gen1", currentCourseForHome(courses, "gen1", Purpose.EXAM)?.id)
+        assertNull(currentCourseForHome(courses, "missing", Purpose.EXAM))
+    }
+
+    @Test
+    fun 首页状态汇总课程路线与当前课气泡() = runTest {
+        val resume = MockResumeStore().apply { save(PlayIds.lesson("ls_h1l4"), 1, "{}") }
+        val model = StudyHomeModel(studyRepositories(resume = resume), FakeClock(), JAKARTA)
+        val state = model.state.first { it.loaded && it.units.size == 2 && it.bubble != null }
+
+        assertEquals("hsk1", state.courseId)
+        assertEquals(Purpose.EXAM, state.primaryPurpose)
+        assertFalse(state.purposeFallback)
+        assertEquals(3, state.streakDays)
+        assertEquals(listOf("hsk1", "hsk2"), state.route.map { it.courseId })
+        assertEquals(CourseRouteState.Current, state.route[0].state)
+        assertEquals(CourseRouteState.Todo, state.route[1].state)
+        assertEquals(listOf("un_h1u1", "un_h1u2"), state.units.map { it.unitId })
+        assertEquals(listOf("ls_h1l1", "ls_h1l2"), state.units[0].lessons.map { it.lessonId })
+        assertEquals(listOf("ls_h1l3", "ls_h1l4"), state.units[1].lessons.map { it.lessonId })
+        assertEquals(listOf("你", "谢"), state.units[0].lessons.map { it.wordChar })
+        assertEquals(listOf("我", "是"), state.units[1].lessons.map { it.wordChar })
+        assertEquals(4, state.units[0].wordCount)
+        assertEquals(12, state.units[1].wordCount)
+        assertTrue(state.units[0].done)
+        assertFalse(state.units[1].done)
+        assertEquals(listOf(1, 2, 3, 4), state.units.flatMap { it.lessons }.map { it.order })
+        assertEquals(LessonRouteState.Done, state.units[0].lessons[0].state)
+        assertEquals(LessonRouteState.Current, state.units[1].lessons[1].state)
+        assertEquals(DONE_DEC_15, state.units[0].lessons[0].completedAtMs)
+        assertEquals("ls_h1l4", state.currentLessonId)
+        assertNull(state.complete)
+        val bubble = state.bubble ?: error("bubble missing")
+        assertEquals(4, bubble.order)
+        assertEquals("是", bubble.words.first())
+        assertEquals(listOf("是", "学生", "老师", "中国"), bubble.words)
+        assertEquals(2, bubble.moreWords)
+        assertEquals(LessonBubbleAction.Continue, bubble.action)
+        assertEquals("练一练", bubble.currentSection?.get(Langs.ZH))
+        assertEquals(2, bubble.goals.size)
+    }
+
+    @Test
+    fun 单元学完时当前课是下一单元第一节且按钮开始上课() = runTest {
+        val model = StudyHomeModel(studyRepositories(progress = unitDoneProgress, resume = NoResume), FakeClock(), JAKARTA)
+        val state = model.state.first { it.loaded && it.currentLessonId == "ls_h1l3" && it.bubble != null }
+
+        assertTrue(state.units[0].done)
+        assertFalse(state.units[1].done)
+        val bubble = state.bubble ?: error("bubble missing")
+        assertEquals(3, bubble.order)
+        assertEquals(LessonBubbleAction.Start, bubble.action)
+        assertNull(bubble.currentSection)
+        assertEquals("第 3 课 · 学一学 · 练一练 · 读一读", bubbleKicker(bubble, zhStrings))
+    }
+
+    @Test
+    fun 整门课学完后给出总结卡与推荐的下一门() = runTest {
+        val model = StudyHomeModel(studyRepositories(progress = allDoneProgress), FakeClock(), JAKARTA)
+        val state = model.state.first { it.loaded && it.complete != null }
+
+        assertNull(state.currentLessonId)
+        assertNull(state.bubble)
+        assertEquals(CourseRouteState.Done, state.route.first { it.courseId == "hsk1" }.state)
+        val complete = state.complete ?: error("complete missing")
+        assertEquals(2, complete.unitCount)
+        assertEquals(4, complete.lessonCount)
+        assertEquals(16, complete.wordCount)
+        assertEquals(DONE_DEC_17, complete.completedAtMs)
+        assertEquals(2, complete.goals.size)
+        assertEquals("hsk2", complete.nextCourseId)
+        assertEquals("Kursus HSK 2 · Belanja dan angka", complete.nextCourseTitle[Langs.ID])
+    }
+
+    @Test
+    fun 主目的没有课程时回退考级路线且不改目标() = runTest {
+        val repos = studyRepositories(goal = testWorkGoal)
+        val model = StudyHomeModel(repos, FakeClock(), JAKARTA)
+        val state = model.state.first { it.loaded && it.courseId == "hsk1" && it.route.isNotEmpty() }
+
+        assertTrue(state.purposeFallback)
+        assertEquals(Purpose.WORK, state.primaryPurpose)
+        assertEquals(listOf("hsk1", "hsk2"), state.route.map { it.courseId })
+        assertEquals("hsk1", state.courseId)
+        assertEquals(listOf(Purpose.WORK), repos.study.goal().value?.purposes)
+        assertTrue(state.units.isNotEmpty())
+    }
+
+    @Test
+    fun 当前课程设置指向别的目的时被忽略() = runTest {
+        val work1 = CourseSummary(id = "work1", level = 1, track = Purpose.WORK, title = localized("Karier 1", "Work 1", "职场 1"))
+        val repos = studyRepositories(
+            goal = testExamGoal,
+            courses = listOf(work1, hsk1Course),
+            settings = MemorySettings(UserSettings(currentCourseId = "work1")),
+        )
+        val model = StudyHomeModel(repos, FakeClock(), JAKARTA)
+        val state = model.state.first { it.loaded && it.courseId.isNotEmpty() }
+
+        assertEquals("hsk1", state.courseId)
+        assertEquals(listOf("hsk1"), state.route.map { it.courseId })
+    }
+
+    @Test
+    fun 路线节点按整门课的完成情况显示绿色() = runTest {
+        val repos = studyRepositories(
+            progressByCourse = mapOf(
+                "hsk1" to testProgress,
+                "hsk2" to listOf(doneLesson("ls_h2l1", DONE_DEC_17)),
+            ),
+        )
+        val model = StudyHomeModel(repos, FakeClock(), JAKARTA)
+        val state = model.state.first {
+            it.loaded && it.route.size == 2 && it.route[1].state == CourseRouteState.Done
+        }
+
+        assertEquals(CourseRouteState.Current, state.route[0].state)
+        assertEquals(CourseRouteState.Done, state.route[1].state)
+    }
+
+    @Test
+    fun 点路线节点切课写currentCourseId() = runTest {
+        val settings = MemorySettings(UserSettings(currentCourseId = "hsk1"))
+        val model = StudyHomeModel(studyRepositories(settings = settings), FakeClock(), JAKARTA)
+
+        model.selectCourse("hsk2")
+
+        assertEquals("hsk2", settings.settings.value.currentCourseId)
+        val state = model.state.first { it.loaded && it.courseId == "hsk2" }
+        assertEquals("hsk2", state.courseId)
+        assertEquals(CourseRouteState.Current, state.route.first { it.courseId == "hsk2" }.state)
     }
 
     @Test
     fun 没有目标时进入引导状态() = runTest {
         val model = StudyHomeModel(studyRepositories(goal = null), FakeClock(), JAKARTA)
         val state = model.state.first { it.loaded }
+
         assertNull(state.goal)
         assertEquals("", state.courseId)
         assertTrue(state.units.isEmpty())
-        assertNull(state.today)
+        assertNull(state.bubble)
+        assertNull(state.complete)
     }
 
     @Test
@@ -201,9 +300,9 @@ class StudyHomeModelTest {
         val state = model.state.first { it.loaded }
 
         assertTrue(state.loadFailed)
-        assertEquals(3, state.goal?.level)
+        assertEquals(1, state.goal?.level)
         assertTrue(state.units.isEmpty())
-        assertNull(state.today)
+        assertNull(state.bubble)
         assertFalse(state.courseMissing)
     }
 
@@ -218,7 +317,6 @@ class StudyHomeModelTest {
         val states = mutableListOf<StudyHomeUiState>()
         val job = launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect { states += it } }
         runCurrent()
-        // 第一帧是 loaded=false 的框架态（PF-1 ①），随后才是取课失败态。
         assertFalse(states.first().loaded)
         assertTrue(states.last().loadFailed)
 
@@ -227,18 +325,19 @@ class StudyHomeModelTest {
         advanceUntilIdle()
 
         assertFalse(states.last().loadFailed)
-        assertEquals("hsk3", states.last().courseId)
-        assertEquals("L-3-05", states.last().today?.lessonId)
+        assertEquals("hsk1", states.last().courseId)
+        assertEquals("ls_h1l4", states.last().currentLessonId)
         job.cancel()
     }
 
     @Test
     fun 该级没有课程时标记课程缺失() = runTest {
-        val model = StudyHomeModel(studyRepositories(course = null), FakeClock(), JAKARTA)
+        val model = StudyHomeModel(studyRepositories(courses = emptyList(), outlines = emptyMap()), FakeClock(), JAKARTA)
         val state = model.state.first { it.loaded }
+
         assertTrue(state.courseMissing)
-        assertEquals(3, state.goal?.level)
+        assertEquals(1, state.goal?.level)
         assertTrue(state.units.isEmpty())
-        assertNull(state.today)
+        assertNull(state.bubble)
     }
 }

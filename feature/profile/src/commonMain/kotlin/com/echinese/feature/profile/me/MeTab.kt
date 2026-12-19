@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.Repositories
@@ -21,7 +20,6 @@ import com.echinese.core.platform.api.NoopLinks
 import com.echinese.feature.profile.LocalConfigRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 
 /**
  * 「我的」Tab（产品设计 v1，docs/sop/19 第 07 节）：学习足迹 + 我的学习 + 设置入口。
@@ -57,11 +55,9 @@ class MeTab(
             MeModel(repos, account, settings, repository, clock)
         }
         val state by model.state.collectAsState(MeUiState())
-        val scope = rememberCoroutineScope()
         MeScreen(
             state = state,
             nav = nav,
-            onPurpose = { purposes -> scope.launch { model.savePurposes(purposes) } },
             links = links,
         )
     }

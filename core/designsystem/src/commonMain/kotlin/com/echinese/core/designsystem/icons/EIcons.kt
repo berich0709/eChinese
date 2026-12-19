@@ -55,6 +55,8 @@ object EIcons {
     val Search: ImageVector get() = IconSearch
     val Compass: ImageVector get() = IconCompass
     val Gear: ImageVector get() = IconGear
+    /** 学习页背景的水墨山（XLG-CS-6）：单色墨形，使用方按皮肤主色着色并压低透明度。 */
+    val InkMountain: ImageVector get() = IconInkMountain
 
     val All: List<ImageVector> by lazy {
         listOf(

@@ -73,7 +73,13 @@ internal fun CourseDocument.toCourseOutline(courseId: String, level: Int, versio
         }
     }
     flushLoose()
-    return CourseOutline(id = courseId, level = level, version = version, units = units)
+    return CourseOutline(
+        id = courseId,
+        level = level,
+        version = version,
+        units = units,
+        goals = goals.map { it.text },
+    )
 }
 
 private fun LessonDocument.toOutline(version: Int, order: Int): LessonOutline {
@@ -94,6 +100,7 @@ private fun LessonDocument.toOutline(version: Int, order: Int): LessonOutline {
         estMinutes = sections.sumOf { it.estMinutes },
         version = version,
         sections = sections,
+        goals = goals.map { it.text },
     )
 }
 

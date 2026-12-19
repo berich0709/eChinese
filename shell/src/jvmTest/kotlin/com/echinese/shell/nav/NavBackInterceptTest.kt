@@ -37,6 +37,7 @@ import com.echinese.shell.AppGraph
 import com.echinese.shell.GraphScope
 import com.echinese.shell.Plugins
 import com.echinese.shell.ShellVideoFullscreenHost
+import com.echinese.shell.waitForStudyHome
 import kotlin.reflect.KClass
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -76,7 +77,7 @@ class NavBackInterceptTest {
             val strings = Strings(Langs.ID, Plugins.strings)
             setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Full) } }
             waitForIdle()
-            waitForText(strings["learn.study.today.continue"].uppercase())
+            waitForStudyHome(strings)
 
             graph.nav.go(Route.CourseLessonRoute(DEMO_COURSE, DEMO_LESSON))
             waitForIdle()
@@ -98,7 +99,7 @@ class NavBackInterceptTest {
 
             // 过渡被打断（课时退出 → 详情 → 学习页）后界面照样收敛，学习页内容可见。
             waitForIdle()
-            waitForText(strings["learn.study.today.continue"].uppercase())
+            waitForStudyHome(strings)
         }
     }
 
@@ -115,7 +116,7 @@ class NavBackInterceptTest {
             val strings = Strings(Langs.ID, Plugins.strings)
             setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Full) } }
             waitForIdle()
-            waitForText(strings["learn.study.today.continue"].uppercase())
+            waitForStudyHome(strings)
 
             graph.nav.go(Route.CourseLessonRoute(DEMO_COURSE, DEMO_LESSON))
             waitForIdle()

@@ -136,12 +136,7 @@ internal class MeModel(
     }
 
     /** 「学习目的」面板保存：只改 purposes，等级 / 日期 / 分钟保持不变；没有目标时等待引导先建目标。 */
-    suspend fun savePurposes(purposes: List<String>) {
-        val goal = repos.study.goal().value ?: return
-        val normalized = normalizePurposes(purposes)
-        if (normalized == goal.purposes) return
-        repos.study.setGoal(goal.copy(purposes = normalized))
-    }
+    suspend fun savePurposes(purposes: List<String>) = savePurposeSelection(repos.study, purposes)
 
     private data class MeInput(
         val goal: Goal?,

@@ -77,13 +77,13 @@ class AskTeacherShotTest {
                 }
             }
             waitUntil(timeoutMillis = 10_000) {
-                onAllNodesWithText(strings["learn.study.today.continue"].uppercase())
+                onAllNodesWithText(strings["learn.study.bubble.continue"].uppercase())
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }
-            onNode(hasScrollAction()).performScrollToNode(hasText(strings["learn.ask.title"]))
+            onAllNodes(hasScrollAction())[0].performScrollToNode(hasText(strings["learn.ask.title"]))
             // 再滑到列表底部，保证整张卡（含两个按钮）都在画面里，而不是只露出标题。
-            onNode(hasScrollAction()).performTouchInput { swipeUp() }
+            onAllNodes(hasScrollAction())[0].performTouchInput { swipeUp() }
             waitForIdle()
             waitUntil(timeoutMillis = 5_000) {
                 onAllNodesWithText(strings["learn.ask.title"]).fetchSemanticsNodes().isNotEmpty()
@@ -100,4 +100,3 @@ class AskTeacherShotTest {
         const val ASK_TEACHER = "ask_teacher"
     }
 }
-

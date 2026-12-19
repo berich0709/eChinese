@@ -25,6 +25,7 @@ import com.echinese.shell.GraphScope
 import com.echinese.shell.Plugins
 import com.echinese.shell.SHOT_WAIT_TIMEOUT_MILLIS
 import com.echinese.shell.tabOrderFor
+import com.echinese.shell.waitForStudyHome
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
@@ -36,7 +37,7 @@ import kotlin.test.assertTrue
  * V-20 / RV-01：repos Tab 的整机截图与内容断言。
  *
  * - tabBarNew：默认配置 + 考级目的（学习 / 书房 / 探索 / 我的）的文案与顺序，截图 tabs_default；
- * - learnTabShowsCourseSchedule：学习首页有课程表、今天这一课与单元课列表；
+ * - learnTabShowsCourseSchedule：学习首页有课程路线、单元横幅与当前课气泡；
  * - meTabShowsFootprintAndSettings：我的页有学习足迹（14 天日历）与设置入口。
  *
  * 考试 Tab 已在 B-3 下线（题型专项 / 模考搬进书房训练层），口语 Tab 已在 C-1 下线（情景对话进探索）。
@@ -56,7 +57,7 @@ class TabsShotTest {
         val graph = graphWithGoal()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        waitForText(strings["learn.study.today.continue"].uppercase())
+        waitForStudyHome(strings)
 
         val registered = Plugins.tabs(graph)
         val planned = planTabs(
@@ -95,12 +96,12 @@ class TabsShotTest {
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
 
-        waitForText(strings["learn.study.today.continue"].uppercase())
+        waitForStudyHome(strings)
         assertTrue(
-            onAllNodesWithText(strings["learn.study.today.kicker"].substringBefore("{0}").trim(), substring = true)
+            onAllNodesWithText(strings["learn.study.unit.guide"])
                 .fetchSemanticsNodes()
                 .isNotEmpty(),
-            "学习首页有「今天这一课」卡",
+            "学习首页有单元横幅",
         )
         onRoot().captureRoboImage("build/outputs/roborazzi/tab_learn.png")
     }

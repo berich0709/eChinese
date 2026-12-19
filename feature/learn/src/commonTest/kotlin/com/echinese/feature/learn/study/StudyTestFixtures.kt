@@ -1,50 +1,50 @@
 package com.echinese.feature.learn.study
 
 import com.echinese.core.data.api.CourseRepository
+import com.echinese.core.data.api.LessonResumeStore
+import com.echinese.core.data.api.MemorySettings
+import com.echinese.core.data.api.NoResume
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.api.SyllabusRepository
 import com.echinese.core.model.Langs
 import com.echinese.core.model.LocalizedText
-import com.echinese.core.model.study.Attempt
+import com.echinese.core.model.account.UserSettings
 import com.echinese.core.model.course.CourseLesson
 import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.course.CourseSummary
 import com.echinese.core.model.course.CourseUnit
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.course.LessonOutline
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.course.PaperSummary
+import com.echinese.core.model.course.SectionOutline
+import com.echinese.core.model.study.Attempt
 import com.echinese.core.model.study.DailySummaries
 import com.echinese.core.model.study.Goal
-import com.echinese.core.model.course.Item
-import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.KnowledgeState
-import com.echinese.core.model.course.LessonOutline
 import com.echinese.core.model.study.LessonProgress
 import com.echinese.core.model.study.LessonStatus
 import com.echinese.core.model.study.PaperResult
-import com.echinese.core.model.study.Purpose
-import com.echinese.core.model.course.PaperSummary
-import com.echinese.core.model.course.PaperContent
 import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.ScoreEstimate
-import com.echinese.core.model.course.SectionKind
-import com.echinese.core.model.course.SectionOutline
-import com.echinese.core.model.syllabus.Skill
 import com.echinese.core.model.study.SpeechAssessment
-import com.echinese.core.model.syllabus.SyllabusLevel
-import com.echinese.core.model.study.TodayKind
-import com.echinese.core.model.study.TodayPart
 import com.echinese.core.model.study.TodayPlan
-import com.echinese.core.model.study.TodayReason
 import com.echinese.core.model.study.WeeklyPlan
 import com.echinese.core.model.study.WeeklyReport
+import com.echinese.core.model.syllabus.KnowledgePoint
+import com.echinese.core.model.syllabus.SyllabusLevel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.TimeZone
 
 /*
- * V-10 测试数据：只构造界面需要的 repos 数据结构（不联网、不读文件）。
- * 首页的三种截图状态（有目标、无目标、今天已完成）都由这里的工厂组合出来。
+ * XLG-CS-6 测试数据：学习页路线图需要的课程 / 大纲 / 字词 / 进度 / 断点，全部在内存里构造，不联网、不读文件。
+ * 课程取自草图里的 HSK 1 · 问候与自我介绍（两个单元四课），另加一门 HSK 2 作为横向课程路线上的下一门。
  */
 
 internal val JAKARTA: TimeZone = TimeZone.of("Asia/Jakarta")
@@ -52,195 +52,328 @@ internal val JAKARTA: TimeZone = TimeZone.of("Asia/Jakarta")
 internal fun localized(id: String, en: String, zh: String): LocalizedText =
     LocalizedText.of(Langs.ID to id, Langs.EN to en, Langs.ZH to zh)
 
-internal val testGoal = Goal(level = 3, examDate = "2027-03-16", dailyMinutes = 15)
+internal fun learnWord(id: String, hanzi: String, pinyin: String): KnowledgePoint.Word =
+    KnowledgePoint.Word(id = id, level = 1, hanzi = hanzi, pinyin = pinyin)
 
-/** 考级目的、考期在 8 周内（2026-11-25 + 25 天）：今天有三段（复习 / 新课 / 题型练习）。 */
-internal val testExamGoal = testGoal.copy(purposes = listOf(Purpose.EXAM), examDate = "2026-12-20")
+internal val testGoal = Goal(level = 1, examDate = "2027-03-16", dailyMinutes = 15)
+internal val testExamGoal = testGoal.copy(purposes = listOf(Purpose.EXAM))
+internal val testWorkGoal = testGoal.copy(purposes = listOf(Purpose.WORK))
 
-/** 职场目的：今天只有复习与新课，没有题型练习段（RV-04 的 study_home_work 截图）。 */
-internal val testWorkGoal = testGoal.copy(purposes = listOf(Purpose.WORK), examDate = "2026-12-20")
-
-internal val testCourse = CourseSummary(
-    id = "hsk3",
-    level = 3,
-    title = localized("Kursus HSK 3", "HSK 3 Course", "HSK 3 课程"),
-    unitCount = 3,
-    lessonCount = 9,
+internal val hsk1Course = CourseSummary(
+    id = "hsk1",
+    level = 1,
+    track = Purpose.EXAM,
+    title = localized(
+        "Kursus HSK 1 · Sapaan dan perkenalan",
+        "HSK 1 · Greetings and introductions",
+        "HSK 1 · 问候与自我介绍",
+    ),
+    unitCount = 2,
+    lessonCount = 4,
 )
 
+internal val hsk2Course = CourseSummary(
+    id = "hsk2",
+    level = 2,
+    track = Purpose.EXAM,
+    title = localized(
+        "Kursus HSK 2 · Belanja dan angka",
+        "HSK 2 · Shopping and numbers",
+        "HSK 2 · 购物与数字",
+    ),
+    unitCount = 2,
+    lessonCount = 4,
+)
+
+internal val testCourses: List<CourseSummary> = listOf(hsk1Course, hsk2Course)
+internal val testCourse: CourseSummary = hsk1Course
+
+internal val testLearnPoints: List<KnowledgePoint> = listOf(
+    learnWord("kp_ni", "你", "nǐ"),
+    learnWord("kp_hao", "好", "hǎo"),
+    learnWord("kp_xie", "谢", "xiè"),
+    learnWord("kp_zaijian", "再", "zài"),
+    learnWord("kp_wo", "我", "wǒ"),
+    learnWord("kp_jiao", "叫", "jiào"),
+    learnWord("kp_shenme", "什么", "shénme"),
+    learnWord("kp_mingzi", "名字", "míngzi"),
+    learnWord("kp_pengyou", "朋友", "péngyou"),
+    learnWord("kp_xuexiao", "学校", "xuéxiào"),
+    learnWord("kp_shi", "是", "shì"),
+    learnWord("kp_xuesheng", "学生", "xuésheng"),
+    learnWord("kp_laoshi", "老师", "lǎoshī"),
+    learnWord("kp_zhongguo", "中国", "Zhōngguó"),
+    learnWord("kp_hanyu", "汉语", "Hànyǔ"),
+    learnWord("kp_xuexi", "学习", "xuéxí"),
+)
+
+internal const val DONE_DEC_15: Long = 1_797_310_800_000L
+internal const val DONE_DEC_16: Long = 1_797_397_200_000L
+internal const val DONE_DEC_17: Long = 1_797_483_600_000L
+
+private fun section(id: String, titleId: String, titleEn: String, titleZh: String, items: Int): SectionOutline =
+    SectionOutline(
+        kind = id,
+        summary = localized(titleId, titleEn, titleZh),
+        itemCount = items,
+        estMinutes = items * 2,
+    )
+
+private fun learn(
+    id: String,
+    order: Int,
+    title: LocalizedText,
+    goals: List<LocalizedText>,
+    points: List<String>,
+    sections: List<SectionOutline>,
+): LessonOutline = LessonOutline(
+    id = id,
+    order = order,
+    title = title,
+    newPointIds = points,
+    estMinutes = sections.sumOf { it.estMinutes },
+    sections = sections,
+    goals = goals,
+)
+
+private val learnSection = section("se_learn", "Belajar", "Learn", "学一学", 2)
+private val practiceSection = section("se_practice", "Latihan", "Practice", "练一练", 2)
+private val readSection = section("se_read", "Baca", "Read", "读一读", 1)
+
 internal val testOutline: CourseOutline = CourseOutline(
-    id = "hsk3",
-    level = 3,
+    id = "hsk1",
+    level = 1,
     version = 1,
+    goals = listOf(
+        localized(
+            "Bisa menyapa, berterima kasih, dan berpamitan dalam bahasa Mandarin",
+            "Can greet, thank, and say goodbye in Chinese",
+            "能用汉语打招呼、表示感谢和告别",
+        ),
+        localized(
+            "Bisa memperkenalkan nama dan identitas diri",
+            "Can introduce your name and identity",
+            "能简单介绍自己的名字和身份",
+        ),
+    ),
     units = listOf(
         CourseUnit(
-            id = "U-3-1",
+            id = "un_h1u1",
             order = 1,
-            title = localized("Bisa memperkenalkan diri", "Can introduce yourself", "能用中文介绍自己"),
+            title = localized("Sapaan", "Greetings", "问候"),
             lessons = listOf(
-                testLesson(1, localized("Halo", "Hello", "你好")),
-                testLesson(2, localized("Nama saya Ani", "My name is Ani", "我叫安妮")),
-                testLesson(3, localized("Apakah kamu bisa bahasa Mandarin?", "Can you speak Chinese?", "你会说汉语吗")),
+                learn(
+                    id = "ls_h1l1",
+                    order = 1,
+                    title = localized("Halo!", "Hello!", "你好！"),
+                    goals = listOf(
+                        localized(
+                            "Bisa menyapa dengan 「你好」「您好」「你们好」",
+                            "Can greet with 「你好」「您好」「你们好」",
+                            "会用「你好」「您好」「你们好」打招呼",
+                        ),
+                        localized(
+                            "Tahu kapan memakai 「您」",
+                            "Know when to use 「您」",
+                            "知道什么时候用「您」",
+                        ),
+                    ),
+                    points = listOf("kp_ni", "kp_hao"),
+                    sections = listOf(learnSection, practiceSection),
+                ),
+                learn(
+                    id = "ls_h1l2",
+                    order = 2,
+                    title = localized("Terima kasih, sampai jumpa", "Thank you, goodbye", "谢谢，再见"),
+                    goals = listOf(
+                        localized(
+                            "Bisa mengatakan 「谢谢」 dan 「不客气」",
+                            "Can say 「谢谢」 and 「不客气」",
+                            "会说「谢谢」和「不客气」",
+                        ),
+                        localized(
+                            "Bisa berpamitan dengan 「再见」「明天见」",
+                            "Can say goodbye with 「再见」「明天见」",
+                            "会用「再见」「明天见」告别",
+                        ),
+                    ),
+                    points = listOf("kp_xie", "kp_zaijian"),
+                    sections = listOf(learnSection, practiceSection),
+                ),
             ),
         ),
         CourseUnit(
-            id = "U-3-2",
+            id = "un_h1u2",
             order = 2,
-            title = localized("Bisa memesan makanan", "Can order food", "能在饭馆点菜"),
+            title = localized("Perkenalan diri", "Introducing yourself", "自我介绍"),
             lessons = listOf(
-                testLesson(4, localized("Di restoran", "At the restaurant", "在饭馆")),
-                testLesson(5, localized("Memesan makanan", "Ordering food", "点菜")),
-                testLesson(6, localized("Membayar", "Paying the bill", "结账")),
-            ),
-        ),
-        CourseUnit(
-            id = "U-3-3",
-            order = 3,
-            title = localized("Bisa tanya arah dan naik MRT", "Can ask the way and take the subway", "能问路并乘坐地铁"),
-            lessons = listOf(
-                testLesson(7, localized("Pergi ke bandara", "Going to the airport", "去机场")),
-                testLesson(8, localized("Naik kereta bawah tanah", "Taking the subway", "坐地铁")),
-                testLesson(9, localized("Di bank", "At the bank", "在银行")),
+                learn(
+                    id = "ls_h1l3",
+                    order = 1,
+                    title = localized("Nama saya Wang Ming", "My name is Wang Ming", "我叫王明"),
+                    goals = listOf(
+                        localized(
+                            "Bisa menyebut nama dengan 「我叫……」",
+                            "Can say your name with 「我叫……」",
+                            "会用「我叫……」说出自己的名字",
+                        ),
+                        localized(
+                            "Bisa bertanya 「你叫什么名字？」",
+                            "Can ask 「你叫什么名字？」",
+                            "会问别人「你叫什么名字？」",
+                        ),
+                    ),
+                    points = listOf("kp_wo", "kp_jiao", "kp_shenme", "kp_mingzi", "kp_pengyou", "kp_xuexiao"),
+                    sections = listOf(
+                        section("se_h1l3s1", "Belajar", "Learn", "学一学", 1),
+                        section("se_h1l3s2", "Latihan", "Practice", "练一练", 2),
+                        section("se_h1l3s3", "Baca", "Read", "读一读", 1),
+                    ),
+                ),
+                learn(
+                    id = "ls_h1l4",
+                    order = 2,
+                    title = localized("Saya pelajar", "I am a student", "我是学生"),
+                    goals = listOf(
+                        localized(
+                            "Bisa memperkenalkan diri dengan 「是」",
+                            "Can introduce yourself with 「是」",
+                            "会用「是」介绍身份",
+                        ),
+                        localized(
+                            "Bisa menyebut kewarganegaraan dan apa yang kamu pelajari",
+                            "Can say which country you are from and what you study",
+                            "会说自己是哪国人、学什么",
+                        ),
+                    ),
+                    points = listOf(
+                        "kp_shi", "kp_xuesheng", "kp_laoshi", "kp_zhongguo", "kp_hanyu", "kp_xuexi",
+                    ),
+                    sections = listOf(
+                        section("se_h1l4s1", "Belajar", "Learn", "学一学", 1),
+                        section("se_h1l4s2", "Latihan", "Practice", "练一练", 2),
+                        section("se_h1l4s3", "Baca", "Read", "读一读", 1),
+                    ),
+                ),
             ),
         ),
     ),
 )
 
-private fun testLesson(order: Int, title: LocalizedText): LessonOutline = LessonOutline(
-    id = "L-3-0$order",
-    order = order,
-    title = title,
-    scene = when (order) {
-        5 -> localized(
-            "Melihat menu dan memesan makanan serta minuman.",
-            "Read the menu and order food and drinks.",
-            "看菜单，点菜和饮料。",
-        )
-        else -> localized(
-            "Percakapan singkat di pelajaran $order.",
-            "A short conversation in lesson $order.",
-            "第 $order 课的情景对话。",
-        )
-    },
-    estMinutes = 21,
-    sections = SectionKind.ALL.map { kind -> SectionOutline(kind = kind, itemCount = 2, estMinutes = 4) },
+internal val hsk2Outline: CourseOutline = CourseOutline(
+    id = "hsk2",
+    level = 2,
+    version = 1,
+    goals = listOf(localized("Bisa berbelanja dan menyebut angka", "Can shop and say numbers", "能购物和说数字")),
+    units = listOf(
+        CourseUnit(
+            id = "un_h2u1",
+            order = 1,
+            title = localized("Belanja", "Shopping", "购物"),
+            lessons = listOf(
+                learn(
+                    id = "ls_h2l1",
+                    order = 1,
+                    title = localized("Berapa harganya?", "How much is it?", "多少钱？"),
+                    goals = listOf(localized("Bisa bertanya harga", "Can ask the price", "会问价格")),
+                    points = listOf("kp_duoshao"),
+                    sections = listOf(learnSection, practiceSection),
+                ),
+            ),
+        ),
+    ),
 )
 
-/** 第 1–4 课已完成，第 5 课学到「生词」环节（第 2 单元进行中），后一课没开始。 */
+internal fun doneLesson(id: String, completedAt: Long = DONE_DEC_15): LessonProgress = LessonProgress(
+    lessonId = id,
+    sectionsDone = listOf("se_learn", "se_practice"),
+    stars = 0,
+    state = LessonStatus.DONE,
+    completedAt = completedAt,
+)
+
+/** 正在学：第 1 单元学完，第 4 课学到「练一练」（第 4 课断点停在第二环节）。 */
 internal val testProgress: List<LessonProgress> = listOf(
-    doneLesson("L-3-01"),
-    doneLesson("L-3-02"),
-    doneLesson("L-3-03"),
-    doneLesson("L-3-04"),
+    doneLesson("ls_h1l1", DONE_DEC_15),
+    doneLesson("ls_h1l2", DONE_DEC_15),
+    doneLesson("ls_h1l3", DONE_DEC_16),
     LessonProgress(
-        lessonId = "L-3-05",
-        sectionsDone = listOf(SectionKind.DIALOGUE, SectionKind.WORDS),
-        stars = 0,
+        lessonId = "ls_h1l4",
+        sectionsDone = listOf("se_h1l4s1"),
         state = LessonStatus.IN_PROGRESS,
     ),
 )
 
-internal fun doneLesson(id: String): LessonProgress = LessonProgress(
-    lessonId = id,
-    sectionsDone = SectionKind.ALL,
-    stars = 3,
-    state = LessonStatus.DONE,
-    completedAt = 1_795_000_000_000,
+/** 第 1 单元学完、第 3 课还没开始（单元学完的截图）。 */
+internal val unitDoneProgress: List<LessonProgress> = listOf(
+    doneLesson("ls_h1l1", DONE_DEC_15),
+    doneLesson("ls_h1l2", DONE_DEC_15),
 )
 
-internal fun testScore(
-    total: Double,
-    at: String,
-    passLine: Double? = 180.0,
-    totalMax: Double = 300.0,
-    isEstimate: Boolean = true,
-): ScoreEstimate = ScoreEstimate(
-    level = 3,
-    total = total,
-    totalMax = totalMax,
-    passLine = passLine,
-    isEstimate = isEstimate,
-    at = at,
+/** 整门课学完（第 4 课 12-17 学完）。 */
+internal val allDoneProgress: List<LessonProgress> = listOf(
+    doneLesson("ls_h1l1", DONE_DEC_15),
+    doneLesson("ls_h1l2", DONE_DEC_15),
+    doneLesson("ls_h1l3", DONE_DEC_16),
+    doneLesson("ls_h1l4", DONE_DEC_17),
 )
 
-internal val testScoreHistory: List<ScoreEstimate> = listOf(
-    testScore(131.0, "2026-11-23"),
-    testScore(142.0, "2026-11-25"),
-)
-
-internal fun testTodayPlan(parts: Boolean = true, date: String = "2026-11-25"): TodayPlan = TodayPlan(
-    date = date,
-    minutes = if (parts) 12 else 0,
-    expectedGain = if (parts) 3.0 else 0.0,
-    parts = if (!parts) {
-        emptyList()
-    } else {
-        listOf(
-            TodayPart(
-                kind = TodayKind.REVIEW,
-                itemIds = List(6) { index -> "R-$index" },
-                reason = TodayReason.DUE,
-            ),
-            TodayPart(
-                kind = TodayKind.LESSON_SECTION,
-                lessonId = "L-3-04",
-                sectionKind = SectionKind.GRAMMAR,
-                reason = TodayReason.NEXT_LESSON,
-            ),
-            TodayPart(
-                kind = TodayKind.DRILL,
-                itemIds = List(3) { index -> "D-$index" },
-                reason = TodayReason.WEAK_QTYPE,
-            ),
-        )
-    },
-)
-
-internal val testItems: List<Item> = List(3) { index ->
-    Item(id = "D-$index", type = "single_choice", primaryPointId = "W-菜单", qtypeId = "Q-3-listening")
-}
-
-internal val testPoints: List<KnowledgePoint> = listOf(
-    KnowledgePoint.QuestionType(
-        id = "Q-3-listening",
-        level = 3,
-        part = Skill.LISTENING,
-        name = localized("Mendengarkan", "Listening", "听力"),
-    ),
-)
-
-/** 组合出一套假仓库；参数覆盖课程表的今天这一课 / 全部学完 / 无课程三种验收状态。 */
+/** 组合出一套假仓库；参数覆盖课程路线、进度、断点、设置与失败态。 */
 internal fun studyRepositories(
-    goal: Goal? = testGoal,
-    estimate: ScoreEstimate? = testScore(142.0, "2026-11-25"),
-    plan: TodayPlan = testTodayPlan(),
-    history: List<ScoreEstimate> = testScoreHistory,
+    goal: Goal? = testExamGoal,
     progress: List<LessonProgress> = testProgress,
-    summaries: DailySummaries = DailySummaries(streakDays = 6),
-    course: CourseSummary? = testCourse,
-    outline: CourseOutline = testOutline,
+    courses: List<CourseSummary> = testCourses,
+    outlines: Map<String, CourseOutline> = mapOf("hsk1" to testOutline, "hsk2" to hsk2Outline),
+    points: List<KnowledgePoint> = testLearnPoints,
+    settings: SettingsRepository = MemorySettings(UserSettings(currentCourseId = hsk1Course.id)),
+    resume: LessonResumeStore = NoResume,
+    summaries: DailySummaries = DailySummaries(streakDays = 3),
     outlineFailure: (() -> Exception?)? = null,
-    items: List<Item> = testItems,
-    points: List<KnowledgePoint> = testPoints,
+    progressByCourse: Map<String, List<LessonProgress>>? = null,
 ): Repositories = Repositories(
     syllabus = FakeSyllabusRepository(points),
-    courses = FakeCourseRepository(course, outline, items, outlineFailure),
-    study = FakeStudyRepository(goal, estimate, progress, plan, history, summaries),
+    courses = FakeCourseRepository(courses, outlines, outlineFailure),
+    study = FakeStudyRepository(
+        goal = goal,
+        progressByCourse = progressByCourse ?: mapOf(hsk1Course.id to progress),
+        summaries = summaries,
+    ),
     speech = FakeSpeechRepository,
+    settings = settings,
+    resume = resume,
 )
+
+private class FakeCourseRepository(
+    private val allCourses: List<CourseSummary>,
+    private val outlines: Map<String, CourseOutline>,
+    private val outlineFailure: (() -> Exception?)?,
+) : CourseRepository {
+    override suspend fun courses(): List<CourseSummary> = allCourses
+
+    override suspend fun outline(courseId: String): CourseOutline {
+        outlineFailure?.invoke()?.let { throw it }
+        return outlines[courseId] ?: error("no outline for $courseId")
+    }
+
+    override suspend fun lesson(lessonId: String): CourseLesson = error("lesson() is not used by the study home")
+
+    override suspend fun items(ids: List<String>): List<Item> = emptyList()
+
+    override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = emptyList()
+
+    override suspend fun paper(paperId: String): PaperContent = error("paper() is not used by the study home")
+}
 
 private class FakeStudyRepository(
     goal: Goal?,
-    private val estimate: ScoreEstimate?,
-    progress: List<LessonProgress>,
-    private val plan: TodayPlan,
-    private val history: List<ScoreEstimate>,
+    progressByCourse: Map<String, List<LessonProgress>>,
     private val summaries: DailySummaries,
 ) : StudyRepository {
     private val goalState = MutableStateFlow(goal)
-    private val scoreState = MutableStateFlow(estimate)
-    private val progressState = MutableStateFlow(progress)
+    private val progressStates = progressByCourse.mapValues { MutableStateFlow(it.value) }
+    private val emptyProgress = MutableStateFlow(emptyList<LessonProgress>())
     private val knowledgeState = MutableStateFlow<Map<String, KnowledgeState>>(emptyMap())
+    private val scoreState = MutableStateFlow<ScoreEstimate?>(null)
     private val favoriteState = MutableStateFlow<Set<String>>(emptySet())
 
     override fun goal(): MutableStateFlow<Goal?> = goalState
@@ -250,8 +383,8 @@ private class FakeStudyRepository(
 
     override suspend fun submitPlacement(paperId: String, attempts: List<Attempt>): PlacementResult =
         PlacementResult(
-            estimate = estimate ?: testScore(0.0, "2026-11-25"),
-            startLessonId = "L-3-04",
+            estimate = ScoreEstimate(level = 1, total = 0.0, totalMax = 200.0),
+            startLessonId = "ls_h1l1",
         )
 
     override suspend fun lastPlacement(): PlacementResult? = null
@@ -260,7 +393,8 @@ private class FakeStudyRepository(
     override suspend fun completeSection(lessonId: String, sectionKind: String, correctRate: Double?): LessonProgress =
         LessonProgress(lessonId = lessonId)
 
-    override fun lessonProgress(courseId: String): Flow<List<LessonProgress>> = progressState
+    override fun lessonProgress(courseId: String): Flow<List<LessonProgress>> =
+        progressStates[courseId] ?: emptyProgress
 
     override suspend fun submitPaper(
         paperId: String,
@@ -272,32 +406,13 @@ private class FakeStudyRepository(
     override fun knowledgeStates(): Flow<Map<String, KnowledgeState>> = knowledgeState
     override suspend fun setFamiliar(pointId: String, familiar: Boolean) = Unit
     override fun scoreEstimate(): Flow<ScoreEstimate?> = scoreState
-    override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> = history
-    override suspend fun today(date: String): TodayPlan = plan.copy(date = date)
+    override suspend fun scoreHistory(from: String, to: String): List<ScoreEstimate> = emptyList()
+    override suspend fun today(date: String): TodayPlan = TodayPlan(date = date, minutes = 0)
     override suspend fun weeklyPlan(): WeeklyPlan = WeeklyPlan()
     override suspend fun dailySummaries(from: String, to: String): DailySummaries = summaries
     override suspend fun weeklyReport(week: String): WeeklyReport = WeeklyReport(week = week)
     override fun favorites(): Flow<Set<String>> = favoriteState
     override suspend fun setFavorite(pointId: String, on: Boolean) = Unit
-}
-
-private class FakeCourseRepository(
-    private val course: CourseSummary?,
-    private val outline: CourseOutline,
-    private val items: List<Item>,
-    private val outlineFailure: (() -> Exception?)? = null,
-) : CourseRepository {
-    override suspend fun courses(): List<CourseSummary> = listOfNotNull(course)
-    override suspend fun courseForLevel(level: Int, purpose: String): CourseSummary? = course
-    override suspend fun outline(courseId: String): CourseOutline {
-        outlineFailure?.invoke()?.let { throw it }
-        return outline
-    }
-    override suspend fun lesson(lessonId: String): CourseLesson = error("lesson() is not used by the study home")
-    override suspend fun items(ids: List<String>): List<Item> =
-        ids.mapNotNull { id -> items.firstOrNull { it.id == id } }
-    override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = emptyList()
-    override suspend fun paper(paperId: String): PaperContent = error("paper() is not used by the study home")
 }
 
 private class FakeSyllabusRepository(private val points: List<KnowledgePoint>) : SyllabusRepository {

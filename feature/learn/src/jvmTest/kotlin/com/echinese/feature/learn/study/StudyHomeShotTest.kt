@@ -25,9 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * B-4 截图 study_home：学习 Tab 只有课程表（sop/19 第 04 节第 1 张图）。
- * 考级目的、第 2 单元进行中：顶部「Kursus HSK 3 ▾」+ 连续 6 天；
- * 「今天这一课」是第 5 课（学到第 2 个环节）；单元 2 里第 4 课打勾、第 5 课琥珀金、第 6 课未开始。
+ * 截图 study_home：学习 Tab 路线图（XLG-CS-6）：课程名 + 连续天数、目的标签、课程横向路线、
+ * 第 1 单元 / 第 2 单元横幅 + 当前课气泡（第 4 课学到练一练，继续上课）。
  */
 @OptIn(ExperimentalTestApi::class)
 class StudyHomeShotTest {
@@ -41,7 +40,7 @@ class StudyHomeShotTest {
     fun studyHome() {
         System.setProperty("skiko.data.path", "build/skiko")
         val strings = Strings(Langs.ID, listOf(StudyStrings, DesignStrings))
-        val continueLabel = strings["learn.study.today.continue"].uppercase()
+        val continueLabel = strings["learn.study.bubble.continue"].uppercase()
         runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
             setContent {
                 PhoneFrame {

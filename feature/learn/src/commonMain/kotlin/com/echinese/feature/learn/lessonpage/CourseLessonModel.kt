@@ -99,10 +99,11 @@ internal class CourseLessonModel(
         }
         val pointIds = lesson.newPointIds.distinct()
         val points = loadOrNull { repos.syllabus.pointsByIds(pointIds) }.orEmpty()
-        // 整课断点（与 LessonEntry 用同一个播放 id 保存）；读不到或下标非法时按没有断点显示。
+        // 整课断点（与 LessonEntry 用同一个播放 id 保存）；读不到、下标非法或停在第 1 步（0）时按没有断点显示
+        // （XLG-CS-6 修 XLG-FX-8 评审 C1：stepIndex = 0 不能显示「从第 1 题继续」）。
         val resumeStep = loadOrNull { repos.resume.load(lessonResumeKey(lessonId)) }
             ?.stepIndex
-            ?.takeIf { it >= 0 }
+            ?.takeIf { it > 0 }
         combine(
             safeFlow { repos.study.lessonProgress(courseId) },
             safeFlow { repos.study.knowledgeStates() },
@@ -181,7 +182,7 @@ internal fun courseLessonState(
         chars = chars,
         grammar = grammar,
         sections = sections,
-        action = resumeStep?.let { CourseLessonAction(CourseLessonActionKind.Resume, step = it + 1) }
+        action = resumeStep?.takeIf { it > 0 }?.let { CourseLessonAction(CourseLessonActionKind.Resume, step = it + 1) }
             ?: courseLessonAction(ordered, done),
     )
 }

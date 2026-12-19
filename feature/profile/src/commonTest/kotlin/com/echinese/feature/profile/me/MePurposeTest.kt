@@ -3,6 +3,7 @@ package com.echinese.feature.profile.me
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.Langs
 import com.echinese.core.model.study.Purpose
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -34,5 +35,17 @@ class MePurposeTest {
         assertEquals(selected, next.selected)
         assertEquals(true, next.limitHit)
         assertEquals(listOf("a", "b"), togglePurpose(selected, "c").selected)
+    }
+
+    @Test
+    fun 面板保存只改目的并保留其他字段() = runTest {
+        val repos = meRepositories()
+
+        savePurposeSelection(repos.study, listOf(Purpose.WORK, "unknown", Purpose.WORK))
+
+        assertEquals(listOf(Purpose.WORK), repos.study.goal().value?.purposes)
+        assertEquals(3, repos.study.goal().value?.level)
+        assertEquals("2027-03-12", repos.study.goal().value?.examDate)
+        assertEquals(15, repos.study.goal().value?.dailyMinutes)
     }
 }

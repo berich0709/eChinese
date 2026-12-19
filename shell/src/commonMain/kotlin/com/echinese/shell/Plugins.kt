@@ -67,6 +67,7 @@ import com.echinese.feature.practice.studyroom.WordsBook
 import com.echinese.feature.profile.ProfileStrings
 import com.echinese.feature.profile.me.MeTab
 import com.echinese.feature.profile.me.MeStrings
+import com.echinese.feature.profile.me.PurposeEntry
 import com.echinese.feature.profile.me.SettingsEntry
 import com.echinese.feature.profile.me.SettingsStrings
 import com.echinese.feature.profile.me.WeeklyReportEntry
@@ -230,6 +231,8 @@ object Plugins {
         DrillsEntry(g.repos),
         PaperReportEntry(g.repos, g.paperHistory),
         WeeklyReportEntry(g.repos, g.repos.account, g.platform.share),
+        // 学习目的面板（XLG-CS-6）：学习页与「我的」页共用的底部面板。
+        PurposeEntry(g.repos),
         // AI 对话（free / ask / scenario/<id>）与探索内容详情（docs/sop/19 第 06 节）。
         AiChatEntry(g.ai, g.repos, g.platform.clock),
         // AI 课文（探索小工具，docs/sop/19 第 06 节）：生成 / 朗读 / 跟读 / 读后题。

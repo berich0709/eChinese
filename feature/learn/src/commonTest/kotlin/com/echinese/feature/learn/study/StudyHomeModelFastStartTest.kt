@@ -45,9 +45,9 @@ class StudyHomeModelFastStartTest {
 
         val state = states.last()
         assertTrue(state.loaded)
-        assertEquals("hsk3", state.courseId)
-        assertEquals("L-3-05", state.today?.lessonId)
-        assertEquals(listOf("U-3-2", "U-3-3"), state.units.map { it.unitId })
+        assertEquals("hsk1", state.courseId)
+        assertEquals("ls_h1l4", state.currentLessonId)
+        assertEquals(listOf("un_h1u1", "un_h1u2"), state.units.map { it.unitId })
         assertTrue(courses.requests.isEmpty(), "10 秒的网络请求在后台，没有挡住 100ms 内的状态")
         job.cancel()
     }
@@ -69,8 +69,8 @@ class StudyHomeModelFastStartTest {
         assertTrue(courses.activeValidations > 0, "后台校验已经发出，仍挂在 10 秒网络上")
         val state = states.last()
         assertTrue(state.loaded, "有本机缓存时 100ms 内就要 loaded")
-        assertEquals("hsk3", state.courseId)
-        assertEquals("L-3-05", state.today?.lessonId)
+        assertEquals("hsk1", state.courseId)
+        assertEquals("ls_h1l4", state.currentLessonId)
         assertTrue(courses.requests.isEmpty(), "没有等后台校验完成")
         job.cancel()
     }
@@ -91,8 +91,8 @@ class StudyHomeModelFastStartTest {
         advanceUntilIdle()
 
         assertTrue(states.last().loaded)
-        assertEquals("hsk3", states.last().courseId)
-        assertEquals("L-3-05", states.last().today?.lessonId)
+        assertEquals("hsk1", states.last().courseId)
+        assertEquals("ls_h1l4", states.last().currentLessonId)
         job.cancel()
     }
 
@@ -100,14 +100,14 @@ class StudyHomeModelFastStartTest {
     fun 切走再收集时先发上一次的状态() = runTest {
         val model = StudyHomeModel(studyRepositories(), FakeClock(), JAKARTA)
         val first = model.state.first { it.loaded }
-        assertEquals("hsk3", first.courseId)
+        assertEquals("hsk1", first.courseId)
 
         // 模拟切走（取消收集）后切回：新的收集立刻拿到上一次的内容，再静默刷新。
         val again = model.state.first()
         assertTrue(again.loaded)
-        assertEquals("hsk3", again.courseId)
-        assertEquals("L-3-05", again.today?.lessonId)
-        assertEquals(listOf("U-3-2", "U-3-3"), again.units.map { it.unitId })
+        assertEquals("hsk1", again.courseId)
+        assertEquals("ls_h1l4", again.currentLessonId)
+        assertEquals(listOf("un_h1u1", "un_h1u2"), again.units.map { it.unitId })
     }
 
     /** 缓存优先的假仓库：前台立即返回本地数据，10 秒的「远端请求」在后台协程里跑。 */

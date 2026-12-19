@@ -25,6 +25,7 @@ import com.echinese.shell.GraphScope
 import com.echinese.shell.Plugins
 import com.echinese.shell.SHOT_WAIT_TIMEOUT_MILLIS
 import com.echinese.shell.seedDemoStudyHistory
+import com.echinese.shell.waitForStudyHome
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
@@ -47,7 +48,7 @@ class ScenarioGroupsShotTest {
         val graph = demoGraph()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        waitForText(strings["learn.study.today.continue"].uppercase())
+        waitForStudyHome(strings)
         graph.nav.switchTab("explore")
         waitForText(strings["discover.tool.scenario"])
         onNodeWithText(strings["discover.tool.scenario"]).performClick()

@@ -55,8 +55,8 @@ class Z1ShotTest {
 
     @Test
     fun studyHome() = screenshot("study_home") { _ ->
-        waitForText(strings["learn.study.today.continue"].uppercase())
-        waitForText(strings["learn.study.unit.number"].substringBefore(" {0}").trim(), substring = true)
+        waitForStudyHome(strings)
+        waitForText(strings["learn.study.unit.guide"])
     }
 
     @Test
@@ -71,7 +71,7 @@ class Z1ShotTest {
         val graph = demoGraph()
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        waitForText(strings["learn.study.today.continue"].uppercase())
+        waitForStudyHome(strings)
         // 配置先读缓存再拉远端：等 MockConfigApi 带回隐私 / 协议地址再进设置页。
         waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { graph.repos.config.config.value.support.privacyUrl != null }
         graph.nav.go(Route.SettingsRoute)
@@ -106,7 +106,7 @@ class Z1ShotTest {
         }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        waitForText(strings["learn.study.today.continue"].uppercase())
+        waitForStudyHome(strings)
         graph.nav.go(Route.AiChatRoute(thread = SCENARIO_THREAD, scenarioId = SCENARIO_ID))
         waitForText(strings["discover.chat.goals"])
         waitForText(note)
@@ -120,7 +120,7 @@ class Z1ShotTest {
             val graph = demoGraph()
             setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
             waitForIdle()
-            waitForText(strings["learn.study.today.continue"].uppercase())
+            waitForStudyHome(strings)
             after(graph)
             waitForIdle()
             onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")

@@ -43,8 +43,8 @@ import com.echinese.core.model.route.Route
 import com.echinese.core.platform.api.Links
 import com.echinese.core.platform.api.NoopLinks
 
-/** 「我的」页里的底部面板：学习目的、联系老师。语言 / 皮肤 / 声音 / 提醒已挪到设置页。 */
-internal enum class MeSheet { Purpose, Contact }
+/** 「我的」页里的底部面板：联系老师（学习目的走 [Route.PurposeRoute] 底部面板）。语言 / 皮肤 / 声音 / 提醒已挪到设置页。 */
+internal enum class MeSheet { Contact }
 
 /**
  * 「我的」Tab（产品设计 v1，docs/sop/19 第 07 节）：
@@ -58,7 +58,6 @@ internal enum class MeSheet { Purpose, Contact }
 internal fun MeScreen(
     state: MeUiState,
     nav: Navigator,
-    onPurpose: (List<String>) -> Unit,
     links: Links = NoopLinks,
 ) {
     val t = LocalTokens.current
@@ -83,20 +82,11 @@ internal fun MeScreen(
             ) {
                 item(key = "me-header") { MeHeader(state, nav) }
                 item(key = "me-footprint") { FootprintCard(state, onReport = openReport) }
-                item(key = "me-study") { MeStudyGroup(state, nav, onPurpose = { sheet = MeSheet.Purpose }) }
+                item(key = "me-study") { MeStudyGroup(state, nav) }
                 item(key = "me-other") { MeOtherGroup(state, nav, onContact = { sheet = MeSheet.Contact }) }
             }
         }
         when (sheet) {
-            MeSheet.Purpose -> PurposeSheet(
-                selected = state.goal?.purposes.orEmpty(),
-                onDismiss = { sheet = null },
-                onSave = { purposes ->
-                    sheet = null
-                    onPurpose(purposes)
-                },
-            )
-
             MeSheet.Contact -> ContactSheet(
                 support = state.support,
                 displayName = state.displayName,
@@ -195,7 +185,7 @@ private fun MeHeader(state: MeUiState, nav: Navigator) {
 
 /** 我的学习组：目的 / 课程 / 每天目标 / 考试日期 / 成绩单与证书。 */
 @Composable
-private fun MeStudyGroup(state: MeUiState, nav: Navigator, onPurpose: () -> Unit) {
+private fun MeStudyGroup(state: MeUiState, nav: Navigator) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val goal = state.goal
@@ -203,7 +193,7 @@ private fun MeStudyGroup(state: MeUiState, nav: Navigator, onPurpose: () -> Unit
         SettingsRow(
             label = s["profile.me.row.purpose"],
             value = purposeLabels(goal?.purposes.orEmpty(), s).ifBlank { s["profile.me.value.none"] },
-            onClick = onPurpose,
+            onClick = { nav.go(Route.PurposeRoute) },
         )
         SettingsRow(
             label = s["profile.me.row.course"],

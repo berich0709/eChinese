@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.Repositories
 import com.echinese.core.designsystem.icons.EIcon
@@ -15,10 +16,11 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.platform.api.Clock
 import com.echinese.feature.learn.LocalPerfLog
+import kotlinx.coroutines.launch
 
 /**
- * 学习 Tab 的课程表（产品设计 v1，sop/19 第 04 节）：课程名 ▾、连续天数、今天这一课、按单元列出课；
- * 底部保留 homeModules（问老师）。复习已归书房，本 Tab 不再注入复习题源。
+ * 学习 Tab 的路线图（XLG-CS-6）：课程名 ▾、连续天数、学习目的标签、该目的下的课程横向路线、
+ * 按单元分段的之字形课路线 + 当前课气泡；整门学完时顶部换成总结卡。底部保留 homeModules（问老师）。
  *
  * 只依赖 [Repositories]；数据由 [StudyHomeModel] 汇总，本类只负责订阅和渲染。
  *
@@ -52,9 +54,17 @@ class StudyTab(
         val enteredAt = remember { clock.nowMs() }
         // 第一帧组合时框架已经能画出来；内容出现时再算一次，两个数合成一行日志。
         val frameMs = remember { clock.nowMs() - enteredAt }
+        val scope = rememberCoroutineScope()
         LaunchedEffect(state.loaded) {
             if (state.loaded) perf.log("learn frame=${frameMs}ms content=${clock.nowMs() - enteredAt}ms")
         }
-        StudyHomeScreen(state, nav, homeModules, config, onRetry = model::retry)
+        StudyHomeScreen(
+            state = state,
+            nav = nav,
+            homeModules = homeModules,
+            config = config,
+            onRetry = model::retry,
+            onSelectCourse = { courseId -> scope.launch { model.selectCourse(courseId) } },
+        )
     }
 }

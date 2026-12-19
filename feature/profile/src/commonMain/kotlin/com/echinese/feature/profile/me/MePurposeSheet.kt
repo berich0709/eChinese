@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.overlay.BottomSheet
@@ -59,6 +60,17 @@ internal fun togglePurpose(selected: List<String>, purpose: String): PurposeTogg
     purpose in selected -> PurposeToggle(selected - purpose, false)
     selected.size >= ME_MAX_PURPOSES -> PurposeToggle(selected, true)
     else -> PurposeToggle(selected + purpose, false)
+}
+
+/**
+ * 面板保存：只改 Goal.purposes（归一、去重、最多 3 项），等级 / 日期 / 分钟保持原样。
+ * 「我的」页与学习页共用 [Route.PurposeRoute] 的底部面板，保存逻辑只有这一份。
+ */
+internal suspend fun savePurposeSelection(study: StudyRepository, purposes: List<String>) {
+    val goal = study.goal().value ?: return
+    val normalized = normalizePurposes(purposes)
+    if (normalized == goal.purposes) return
+    study.setGoal(goal.copy(purposes = normalized))
 }
 
 /** 修改学习目的的底部面板；保存时把选中的目的交给 [onSave]，由页面写回目标。 */

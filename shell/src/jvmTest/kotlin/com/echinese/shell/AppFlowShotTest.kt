@@ -41,7 +41,7 @@ import kotlinx.coroutines.runBlocking
  * V-20 / RV-01 整机流程（repos）：
  * - 首次启动：欢迎 → 演示账号登录 → 学习目的问卷 → 目标页 →「下一步：定级测试」说明页 → 开始测试进入课时页（placement 题组）；
  * - 已设目标的再次启动：直接到学习首页；
- * - 学习首页「继续上课」打开当前课的课页；
+ * - 学习首页当前课气泡的主按钮（没进度时是「开始上课」）打开当前课的课页；
  * - 4 个 Tab（旧探索、口语 Tab 已下线）都能切换，界面语言切到中文后 Tab 文案跟着变。
  *
  * 演示内容只有 HSK 3（AppGraph 的 repos 仓库），所以目标统一设 3 级；不联网。
@@ -104,7 +104,7 @@ class AppFlowShotTest {
             onAllNodesWithText(strings["account.form.signin_title"]).fetchSemanticsNodes().isEmpty(),
             "已登录不再显示登录页",
         )
-        waitForText(strings["learn.study.today.continue"].uppercase())
+        waitForStudyHome(strings)
         onRoot().captureRoboImage("build/outputs/roborazzi/second_launch_learn.png")
         assertNull(second.nav.snapshot.top, "直接停在 Tab 根页")
         assertEquals("learn", second.nav.currentTab)
@@ -118,14 +118,17 @@ class AppFlowShotTest {
         }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        val continueLabel = strings["learn.study.today.continue"].uppercase()
-        waitForText(continueLabel)
+        // 没有进度时当前课气泡的主按钮是「开始上课」（XLG-CS-6 换了按钮文案）。
+        val startLabel = strings["learn.study.bubble.start"].uppercase()
+        waitForStudyHome(strings)
+        waitForText(startLabel)
         onRoot().captureRoboImage("build/outputs/roborazzi/app_learn_tab.png")
 
-        onNode(hasScrollAction()).performScrollToNode(hasText(continueLabel))
-        onAllNodesWithText(continueLabel)[0].performClick()
+        // 新学习页里还有一条横向课程路线（LazyRow）；取第一个可滚动节点是竖向的课程列表。
+        onAllNodes(hasScrollAction())[0].performScrollToNode(hasText(startLabel))
+        onAllNodesWithText(startLabel)[0].performClick()
         waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) { graph.nav.snapshot.top is Route.CourseLessonRoute }
-        val lesson = assertNotNull(graph.nav.snapshot.top as? Route.CourseLessonRoute, "「继续上课」应打开课页")
+        val lesson = assertNotNull(graph.nav.snapshot.top as? Route.CourseLessonRoute, "「开始上课」应打开课页")
         assertEquals("hsk3", lesson.courseId, "演示内容只有 HSK 3 一门课")
         assertEquals("L-3-01", lesson.lessonId, "没有进度时当前课是第一课")
         onRoot().captureRoboImage("build/outputs/roborazzi/app_lesson_open.png")
@@ -144,7 +147,7 @@ class AppFlowShotTest {
         }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        waitForText(strings["learn.study.today.continue"].uppercase())
+        waitForStudyHome(strings)
 
         val planned = planTabs(
             Plugins.tabs(graph),
@@ -206,7 +209,7 @@ class AppFlowShotTest {
         }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        waitForText(strings["learn.study.today.continue"].uppercase())
+        waitForStudyHome(strings)
 
         // 设置页「退出登录」：先本地登出，再清欢迎标记（SettingsEntry.onSignOut 的两步）。
         runBlocking {
@@ -221,7 +224,7 @@ class AppFlowShotTest {
     /** 切 Tab 后等到该页的内容出现，避免截到空白页。 */
     private fun ComposeUiTest.waitForTabContent(tab: String) {
         when (tab) {
-            "learn" -> waitForText(strings["learn.study.today.continue"].uppercase())
+            "learn" -> waitForStudyHome(strings)
             "studyroom" -> waitForText(strings["studyroom.title"])
             // 探索页标题和 Tab 文案同名，用 AI 大卡标题确认页面内容已出现。
             "explore" -> waitForText(strings["discover.ai.title"])

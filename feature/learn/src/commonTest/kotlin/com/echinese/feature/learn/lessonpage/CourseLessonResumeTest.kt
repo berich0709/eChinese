@@ -69,6 +69,34 @@ class CourseLessonResumeTest {
     }
 
     @Test
+    fun 断点在第0题时按开始上课而不是从第1题继续() {
+        val state = courseLessonState(
+            lesson = lesson,
+            progress = null,
+            states = emptyMap(),
+            points = emptyList(),
+            resumeStep = 0,
+        )
+
+        assertEquals(CourseLessonAction(CourseLessonActionKind.Start), state.action)
+        assertEquals("Mulai belajar", primaryLabel(state.action, strings(Langs.ID)))
+        assertEquals("开始学习", primaryLabel(state.action, strings(Langs.ZH)))
+    }
+
+    @Test
+    fun 已学完课断点在第0题时按从头再上一遍() {
+        val state = courseLessonState(
+            lesson = lesson,
+            progress = LessonProgress(lessonId = lesson.id, sectionsDone = SectionKind.ALL, state = LessonStatus.DONE),
+            states = emptyMap(),
+            points = emptyList(),
+            resumeStep = 0,
+        )
+
+        assertEquals(CourseLessonAction(CourseLessonActionKind.Replay), state.action)
+    }
+
+    @Test
     fun 详情页用reposresume读出整课断点() = runTest {
         val store = MockResumeStore().apply { save(PlayIds.lesson("L-3-04"), 4, "{}") }
         val repos = catalogRepositories(

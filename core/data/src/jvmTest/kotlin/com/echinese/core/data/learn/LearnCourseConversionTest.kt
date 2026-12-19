@@ -33,6 +33,11 @@ class LearnCourseConversionTest {
         assertEquals(LearnSamples.HSK1, outline.id)
         assertEquals(1, outline.level)
         assertEquals(version, outline.version)
+        // XLG-CS-6：课程目标与课时目标按后端顺序带过来（学习页整门学完 / 当前课气泡用）。
+        assertEquals(
+            listOf("能用汉语打招呼、表示感谢和告别", "能简单介绍自己的名字和身份"),
+            outline.goals.map { it[Langs.ZH] },
+        )
         assertEquals(listOf("un_h1u100000000", "un_h1u200000000"), outline.units.map { it.id })
         assertEquals(listOf(1, 2), outline.units.map { it.order })
         assertEquals("第一单元 · 问候", outline.units[0].title[Langs.ZH])
@@ -51,6 +56,10 @@ class LearnCourseConversionTest {
         // 讲解卡一张一步（composite_card）、题按题数、题组按组内题数计。
         assertEquals(listOf(2, 2), first.sections.map { it.itemCount })
         assertEquals(8, first.estMinutes)
+        assertEquals(
+            listOf("会用「你好」「您好」「你们好」打招呼", "知道什么时候用「您」"),
+            first.goals.map { it[Langs.ZH] },
+        )
         // entries → newPointIds（义项 id）。
         assertTrue("kp_ni0000000001" in first.newPointIds)
     }
