@@ -10,13 +10,14 @@ import com.echinese.engine.step.api.StepUiState
 import com.echinese.interactions.cards.common.WordCardContent
 import kotlinx.serialization.json.JsonObject
 
-/** 词卡数据：直接复用协议里的 [Word]（词条、释义、词性、HSK 等级、音频、例句）。 */
+/** 词卡数据：直接复用协议里的 [Word]（词条、释义、词性、音频、例句；其余字段解码保留，卡片不显示）。 */
 data class WordCardPayload(val word: Word)
 
 /**
  * 词卡（word_card）：展示类步骤，`answerable = false`，引擎底部直接显示「继续」。
  *
- * 插件只负责词卡本身：汉字、拼音、发音、释义（讲解语言）、词性、HSK 等级、例句。
+ * 插件只负责词卡本身（XLG-CS-5 四块结构）：head（米字格 + 拼音 / 发音 + 词性全称）→ sense（释义）
+ * → examples（「例句」+ 首条例句原文 / 译文 + 独立发音钮）→ 例句多于一条时「展开更多」。
  * 展示部分抽成公共组件 [WordCardContent]（XLG-CC-3：组合讲解卡的 entry 块复用同一份）。
  * 作答为空：展示类步骤不需要作答，`R = Unit` 只是接口占位。
  */

@@ -2,6 +2,8 @@ package com.echinese.interactions.cards.sentence
 
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.engine.step.api.PayloadException
+import com.echinese.engine.step.stem.text.HanziTextChar
+import com.echinese.engine.step.stem.text.PinyinMode
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -169,5 +171,21 @@ class SentencePluginTest {
     @Test
     fun 文案表三种语言完整() {
         assertTrue(SentenceStrings.problems().isEmpty(), SentenceStrings.problems().toString())
+    }
+
+    @Test
+    fun 句子拼音全小写并按档位显示() {
+        val hot = HanziTextChar("热", "Rè", isNew = true)
+        assertEquals("rè", pinyinOf(hot, PinyinMode.All))
+        assertEquals("rè", pinyinOf(hot, PinyinMode.NewWords))
+        assertNull(pinyinOf(HanziTextChar("茶", "Chá"), PinyinMode.NewWords))
+        assertNull(pinyinOf(hot, PinyinMode.Off))
+        assertNull(pinyinOf(HanziTextChar("，"), PinyinMode.All))
+    }
+
+    @Test
+    fun 句子拼音字号是汉字的零点五五倍() {
+        assertEquals(32f * 0.55f, SentencePinyinStyle.fontSize.value, 0.001f)
+        assertEquals(SentencePinyinStyle.lineHeight.value, 21.12f, 0.001f)
     }
 }

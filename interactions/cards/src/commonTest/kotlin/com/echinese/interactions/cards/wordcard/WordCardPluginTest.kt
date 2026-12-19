@@ -1,7 +1,14 @@
 package com.echinese.interactions.cards.wordcard
 
+import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
+import com.echinese.core.model.Langs
+import com.echinese.core.model.play.Example
+import com.echinese.core.model.play.HanziChar
 import com.echinese.engine.step.api.PayloadException
+import com.echinese.interactions.cards.common.PartOfSpeechLabels
+import com.echinese.interactions.cards.common.hasMoreExamples
+import com.echinese.interactions.cards.common.visibleExamples
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -10,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WordCardPluginTest {
@@ -156,5 +164,59 @@ class WordCardPluginTest {
     @Test
     fun 文案表三种语言完整() {
         assertTrue(WordCardStrings.problems().isEmpty(), WordCardStrings.problems().toString())
+    }
+
+    @Test
+    fun 已知词性代码映射成三语全称() {
+        val id = Strings(Langs.ID, listOf(WordCardStrings))
+        val en = Strings(Langs.EN, listOf(WordCardStrings))
+        val zh = Strings(Langs.ZH, listOf(WordCardStrings))
+        assertEquals("kata benda", PartOfSpeechLabels.label("noun", { id[it] }))
+        assertEquals("Noun", PartOfSpeechLabels.label("noun", { en[it] }))
+        assertEquals("名词", PartOfSpeechLabels.label("noun", { zh[it] }))
+        assertEquals("kata penggolong", PartOfSpeechLabels.label(" Measure ", { id[it] }))
+        assertEquals("partikel", PartOfSpeechLabels.label("particle", { id[it] }))
+        assertEquals("frasa", PartOfSpeechLabels.label("phrase", { id[it] }))
+        assertEquals("idiom", PartOfSpeechLabels.label("idiom", { id[it] }))
+    }
+
+    @Test
+    fun 旧数据的本地化词性原样显示_不是代码时不映射() {
+        val id = Strings(Langs.ID, listOf(WordCardStrings))
+        assertEquals("kata benda", PartOfSpeechLabels.label("kata benda", { id[it] }))
+        assertEquals("名词", PartOfSpeechLabels.label("名词", { id[it] }))
+        assertEquals("n.", PartOfSpeechLabels.label("n.", { id[it] }))
+        assertEquals("", PartOfSpeechLabels.label("  ", { id[it] }))
+        assertEquals("", PartOfSpeechLabels.label(null, { id[it] }))
+        assertNull(PartOfSpeechLabels.key("kata benda"))
+        assertNull(PartOfSpeechLabels.key("名词"))
+        assertNull(PartOfSpeechLabels.key(""))
+        assertNull(PartOfSpeechLabels.key(null))
+    }
+
+    @Test
+    fun 所有已知词性代码在三语文案表里都有全称() {
+        val codes = listOf(
+            "noun", "verb", "adjective", "adverb", "pronoun", "numeral", "measure",
+            "preposition", "conjunction", "particle", "interjection", "onomatopoeia", "phrase", "idiom",
+        )
+        codes.forEach { code ->
+            val key = PartOfSpeechLabels.key(code)
+            assertTrue(key != null, "缺少映射：$code")
+            assertTrue(key!!.startsWith("wordcard.pos."))
+            assertTrue(WordCardStrings.id.getValue(key).isNotBlank())
+            assertTrue(WordCardStrings.en.getValue(key).isNotBlank())
+            assertTrue(WordCardStrings.zh.getValue(key).isNotBlank())
+        }
+    }
+
+    @Test
+    fun 例句多于一条才出现展开更多_展开显示其余例句() {
+        val one = listOf(Example(chars = listOf(HanziChar("茶"))))
+        val two = one + Example(chars = listOf(HanziChar("水")))
+        assertFalse(hasMoreExamples(one))
+        assertTrue(hasMoreExamples(two))
+        assertEquals(one, visibleExamples(two, expanded = false))
+        assertEquals(two, visibleExamples(two, expanded = true))
     }
 }

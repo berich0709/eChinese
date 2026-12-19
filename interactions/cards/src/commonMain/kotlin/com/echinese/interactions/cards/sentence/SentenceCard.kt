@@ -55,6 +55,8 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ai.AiSlots
 import com.echinese.core.model.play.MediaRef
 import com.echinese.engine.step.api.StepHost
+import com.echinese.engine.step.kit.PinyinLabel
+import com.echinese.engine.step.kit.PinyinTextRules
 import com.echinese.engine.step.stem.lookup.LocalLookupController
 import com.echinese.engine.step.stem.text.HanziTextChar
 import com.echinese.engine.step.stem.text.PinyinMode
@@ -71,8 +73,10 @@ private val SentenceHanziStyle = TextStyles.HanziM.copy(
     lineHeight = 37.sp,
     fontWeight = FontWeight.SemiBold,
 )
-private val SentencePinyinStyle = TextStyles.Pinyin.copy(fontSize = 12.sp, lineHeight = 15.sp)
-private val PinyinSlotHeight = 15.dp
+/** 拼音字号为汉字 0.55 倍、全小写、默认 muted（规范第 4 节）；与 engine/step 的 HanziTextRow 保持一致。 */
+internal val SentencePinyinStyle = PinyinTextRules.style(SentenceHanziStyle)
+private val PinyinSlotHeight = SentencePinyinStyle.lineHeight.value.dp
+private val SentenceCharMinWidth = 34.dp
 
 /**
  * 句子卡片（原型 #s-l-sentence 的 .sent-card）：发音、逐字拼音、可点的句子、译文，下面是点字提示。
@@ -229,7 +233,7 @@ private fun SentenceChar(
     )
     Column(
         modifier = Modifier
-            .widthIn(min = if (char.isPunctuation) 0.dp else 34.dp)
+            .widthIn(min = if (char.isPunctuation) 0.dp else SentenceCharMinWidth)
             .then(highlight)
             .semantics {
                 this.selected = selected
@@ -242,12 +246,11 @@ private fun SentenceChar(
         if (reserve) {
             Box(Modifier.height(PinyinSlotHeight), contentAlignment = Alignment.BottomCenter) {
                 if (pinyin != null) {
-                    EText(
+                    PinyinLabel(
                         text = pinyin,
                         style = SentencePinyinStyle,
-                        color = if (selected || char.isNew) t.colors.brandInk else t.colors.muted,
-                        align = TextAlign.Center,
-                        maxLines = 1,
+                        color = t.colors.muted,
+                        fitWidth = SentenceCharMinWidth + t.spacing.xs,
                     )
                 }
             }
@@ -300,12 +303,12 @@ private fun TapHint(char: String) {
     }
 }
 
-/** 当前拼音档位下这个字是否显示拼音；与 T-01 的规则一致。 */
-private fun pinyinOf(char: HanziTextChar, mode: PinyinMode): String? = when {
+/** 当前拼音档位下这个字是否显示拼音；全小写、与 T-01 的规则一致。 */
+internal fun pinyinOf(char: HanziTextChar, mode: PinyinMode): String? = when {
     char.isPunctuation -> null
     mode == PinyinMode.Off -> null
     mode == PinyinMode.NewWords && !char.isNew -> null
-    else -> char.pinyin
+    else -> PinyinTextRules.display(char.pinyin)
 }
 
 /** 非标点且拼音档位不是 off 时保留拼音槽，保证每个字的汉字基线对齐。 */
