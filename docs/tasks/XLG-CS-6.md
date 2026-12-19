@@ -44,6 +44,7 @@
 - 允许：`core/data/src/commonTest/**`
 - 允许：`core/data/src/jvmTest/**`
 - 允许：`shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt`
+- 允许：`shell/src/jvmTest/**`
 - 允许：`core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/icons/**`
 - 禁止：`**/build.gradle.kts`、`settings.gradle.kts`、`gradle/**`、`build-logic/**`、`.ds/**`、其他模块
 - 其余路径一律不动。
@@ -54,7 +55,7 @@
 
 ## 验收标准
 
-- [ ] ./ci.sh 六项 0
+- [ ] ./ci.sh 六项 0（test 必须跑全量 ./ci.sh test，不只 :feature:learn）
 - [ ] 截图 5 张
 - [ ] 改动只在「允许修改的路径」内
 - [ ] 不新增依赖

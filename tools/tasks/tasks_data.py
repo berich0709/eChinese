@@ -2816,9 +2816,9 @@ t(id="XLG-CS-6", ms="M23", title="学习页改版（标杆屏）：学习目的�
   extra_allow=["feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**",
                "feature/profile/src/commonMain/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**",
                "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**",
-               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt",
+               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt", "shell/src/jvmTest/**",
                "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/icons/**"],
-  accept=["./ci.sh 六项 0", "截图 5 张"])
+  accept=["./ci.sh 六项 0（test 必须跑全量 ./ci.sh test，不只 :feature:learn）", "截图 5 张"])
 
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
