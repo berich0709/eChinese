@@ -2720,6 +2720,83 @@ t(id="XLG-FX-9", ms="M22", title="查课时页离开后是否组合泄漏（返�
                "feature/learn/src/commonMain/kotlin/com/echinese/feature/learn/lesson/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**"],
   accept=["./ci.sh 六项 0", "报告写明是否泄漏及证据"])
 
+CSPEC = ("规范：后端 C 端设计红线 `docs/frontend/c-side-design-spec.md`（~/code/learn，origin/main 8a487ad5，用 `git -C ~/code/learn show origin/main:docs/frontend/c-side-design-spec.md` 读），"
+         "适用范围写明包括原生 App（eChinese）；产品负责人 12-19 定：App 与后端统一。交互语法以网页组件为唯一真源（packages/edu/components/src/views/*.tsx、"
+         "packages/edu/subjects/zh/web/src/term/*.tsx），只升视觉、不另造交互。冲突时以本规范为准，覆盖 sop/19 的「朱红印章 / 金色下一步」等旧约定。"
+         "学习者可见文字不得出现工程词、组件名、版本号（规范第 3 节）；文案三语，印尼语 +40% 不截断。")
+
+t(id="XLG-CS-1", ms="M23", title="皮肤对齐后端：语义色、5 套亮色皮肤 + 暗色、印章风格", module=DS, pkg="",
+  goal="按后端规范第 5 节重做皮肤：状态语义（绿 = 正确 / 完成，红 = 错误，琥珀金 = 部分得分 / 提示 / 计时警示）；默认皮肤改为「景德青花」，另有宋瓷霁青、暮山紫靛、暖宣纸墨（= 现在的 paper）、活力珊瑚橘 4 套可选，暗色独立；皮肤带 sealStyle。",
+  ctx=[CSPEC,
+       "契约（本卡放开精确文件）：core/designsystem/.../tokens/Tokens.kt 的 Palette 新增 `exam` 已有不动；新增 `seal: Color`（课成 / 通过印章色，默认取 ok）、`sealFail: Color`（未通过印章，默认取 bad）、`lip: Color`（立体底边，默认取 brandDark）；Tokens 新增 `sealStyle: SealStyle = SealStyle.JadeGold`（enum JadeGold / CarvedInk，放 tokens 包）。全部带默认值，服务端皮肤 SkinSpec 可按字段名覆盖（Skins.withColor 补这 3 个键）。",
+       "契约已由 Claude 改（只读，已提交）：AppConfig.skins 默认 = porcelain、celadon、indigo、paper、coral，defaultSkin = porcelain；dark 不在列表里，由深色模式开关切换。DbSettingsRepository 的旧皮肤迁移（OLD_SKINS → MIGRATED_SKIN）改为 jade / sky / batik → porcelain；paper 用户保留 paper，不强迁。",
+       "① Skins.kt：新增 porcelain（景德青花：brand #2E5382、lip/brandDark #1F3B5F、brandSoft #EEF3F9、bg #F9F8F5、gold #D9922B、exam #1B2A41）、celadon（宋瓷霁青 #2C6975 / #1E4D57 / bg #F9FAF8 / exam #1A333B）、indigo（暮山紫靛 #52589C / #3B407A / bg #FAF9F7 / exam #24284A）、paper 保留并改 sealStyle = CarvedInk、exam #1E2F42、coral（活力珊瑚橘 #FF5733 / #D43818 / bg #FFFBF8 / exam #1E293B）、dark（深青花暗夜：bg #0F172A、brand #5C8BC2、exam #0B1120，ink 等文字色反转）。未给的色（card、ink、muted、line、soft 色）按各皮肤主色推一套，与主色同色相的低饱和中性色，写在注释里。Skins.default = porcelain；all 顺序 porcelain、celadon、indigo、paper、coral、dark。旧 id jade / sky / batik 映射到 porcelain（resolve 时），不再出现在列表。",
+       "② 所有皮肤 ok 一律绿色系（规范：绿 = 正确 / 完成），bad 红色系，gold 琥珀金；paper 皮肤 ok 现为墨绿可保留，但 bad 朱红只用于错误。",
+       "③ 暗色模式独立于亮色皮肤：设置里「深色模式」开关（设置页已有未接线项，见 sop/28 RB-4）这次接上：开 → dark，关 → 用户选的亮色皮肤；跟随系统为默认。",
+       "④ 截图：6 套皮肤各一张（组件画廊页或学习页 + 一道选择题），放 build/outputs/roborazzi/skin_<id>.png；单测：Skins.resolve 旧 id 映射、SkinSpec 覆盖新字段、每套皮肤 ok/bad/gold 的色相区间断言（绿 / 红 / 琥珀）。"],
+  reqs=["①–④"],
+  extra_allow=["core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/tokens/**", "core/designsystem/src/commonTest/**", "core/designsystem/src/jvmTest/**",
+               "feature/profile/src/commonMain/**", "feature/profile/src/commonTest/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**", "core/data/src/commonTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt"],
+  accept=["./ci.sh 六项 0", "截图 6 张"])
+
+t(id="XLG-CS-2", ms="M23", title="印章与完成态：课成绿方章、通过绿圆章、未通过朱砂圆章；当前位置改琥珀金", module=DS, pkg="", pre=["XLG-CS-1"], ui=True,
+  goal="规范第 5、6、8 节：完成 / 通过必须是绿色，严禁用红色。课时完成页的朱红「完」改为翠绿方章「课成」；考试交卷按及格线盖绿圆章「通过」或朱砂圆章「未通过」；定级结果页同理。凡用朱红表示「当前 / 进行中」的地方改琥珀金。",
+  ctx=[CSPEC,
+       "现状：core/designsystem/.../components/seal/Seal.kt 只有朱红方章（colors.bad）；使用处 engine/lesson/.../ui/done/LessonDoneScreen.kt、feature/account/.../onboard/PlacementResultScreen.kt、PlacementResultCards.kt、PlacementZeroResult.kt。",
+       "① Seal 组件改为 `Seal(text, shape = Square | Round, tone = Pass | Fail, size)`：Pass 用 colors.seal，Fail 用 colors.sealFail；按 tokens.sealStyle 画两种静态矢量样式：JadeGold（立体底边 + 金色描边 + 四角回纹）、CarvedInk（微残边刀刻 + 宣纸底纹）。规范里的 Lottie 动画、粒子、扫光这次不做（包体与低端机），只做静态矢量；MotionLevel 非 Off 时可加一次 200ms 落章缩放。",
+       "② 课时完成页：「课成」绿方章（印尼语 / 英语文案按三语表，英文 LESSON DONE）。定级结果页：用 Pass 方章。考试成绩页（feature/exam 的结果页）：有及格线时按结果盖「通过 / 未通过」圆章，未通过不带任何庆祝动效。",
+       "③ 全仓搜朱红表示「当前 / 进行中 / 下一步」的用法（colors.bad / flame 用作非错误语义），改用 gold；错误仍是 bad。列出改动清单写进报告。",
+       "④ 截图：课成、通过、未通过各一张（porcelain 与 paper 两套皮肤），单测覆盖 Seal 的 tone → 颜色。"],
+  reqs=["①–④"],
+  extra_allow=["core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/components/**", "core/designsystem/src/commonTest/**", "core/designsystem/src/jvmTest/**",
+               "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/ui/**", "engine/lesson/src/commonMain/kotlin/com/echinese/engine/lesson/LessonStrings.kt", "engine/lesson/src/jvmTest/**",
+               "feature/account/src/commonMain/**", "feature/account/src/jvmTest/**", "feature/exam/src/commonMain/**", "feature/exam/src/jvmTest/**",
+               "feature/learn/src/commonMain/**", "feature/learn/src/jvmTest/**", "feature/practice/src/commonMain/**"],
+  accept=["./ci.sh 六项 0", "截图 6 张"])
+
+t(id="XLG-CS-3", ms="M23", title="选择题对齐网页：纵向卡片列表 + A/B/C、提交后「你的答案 / 正确答案」", module=OBJ, pkg="", pre=["XLG-CS-2"], ui=True,
+  goal="规范第 1 节：choice 统一为纵向选项卡片列表，带 A/B/C 字母，选项内容含独立不冒泡的音频钮，提交后标「你的答案 / 正确答案」。XLG-FX-7 刚做的按内容选网格的规则撤掉，单选 / 多选都用列表。",
+  ctx=[CSPEC,
+       "网页真源：packages/edu/components/src/views/choice.tsx、answer-marks.tsx、content-item-view.tsx（用 git -C ~/code/learn show origin/main:<路径> 读）。",
+       "① single_choice 与 multi_choice：都改为纵向列表，每行左侧字母徽章 A/B/C…（多选同样是字母，选中态在徽章上体现，不再用右上角勾选框），右侧内容（文 / 图 / 音，沿用 CC-5 的 OptionMediaView，音频钮点击不触发选中）。触控热区 ≥ 44dp。",
+       "② 提交后：被选中的错误项标「你的答案」，正确项标「正确答案」（小标签，三语）；颜色按语义（绿对、红错）。考试模式只显示「你的答案」，不显示对错（与现在一致，看 host.mode）。",
+       "③ 撤掉网格：core/data/.../learn/LearnChoiceLayout.kt 的选排版函数删除，适配器不再写 layout / columns（单选 layout 固定 list）；插件里旧 grid payload（本地演示内容）也按列表画，不报错。改了转换输出 → LEARN_CONVERSION_REV 加 1。",
+       "④ 判断题（true_false）、配对中的选项不在本卡范围。截图：单选文字、单选图片 + 音频、多选判后三张；单测覆盖字母序号与标签。"],
+  reqs=["①–④"],
+  extra_allow=["interactions/objective/src/commonMain/kotlin/com/echinese/interactions/objective/choice/**", "interactions/objective/src/commonMain/kotlin/com/echinese/interactions/objective/multichoice/**",
+               "interactions/objective/src/commonTest/**", "interactions/objective/src/jvmTest/**", "engine/step/src/commonMain/kotlin/com/echinese/engine/step/kit/**",
+               "core/data/src/commonMain/kotlin/com/echinese/core/data/learn/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0", "截图 3 张"])
+
+t(id="XLG-CS-4", ms="M23", title="配对 / 填空 / 排序与拼音逐条对照网页规范", module=OBJ, pkg="", pre=["XLG-CS-3"], ui=True,
+  goal="规范第 1、4 节逐条核对并改齐：配对左右两列点击配对 + 色彩编号徽章 + 示例行标「例」；填空句内底线式空位（2px 实底线、宽度对齐最宽候选、填入后同主色居中、示例空只读标「例」）；排序上方答案框 + 下方词块池、点击飞入 / 点槽位移回、原位占位；拼音一字一音、全小写、0.55em、默认灰色。",
+  ctx=[CSPEC,
+       "网页真源：packages/edu/components/src/views/match.tsx、cloze.tsx、order.tsx、order-ops.ts、text.tsx（git -C ~/code/learn show origin/main:<路径>）。手机端：interactions/objective 下 match/、fillblank/、reorder/；拼音排版在 engine/step/.../stem/text/HanziText*、kit/OptionMedia.kt。",
+       "① 先出一张对照表写进报告：每条规范 → 网页实现位置 → 手机现状 → 是否改。只改「不一致」的；网页没有而手机有的交互（如句库匹配 pool、打字填空）保留，报告里列出。",
+       "② 配对：两列（左行、右候选），选中后已配对的行和候选显示同色编号徽章（色板 6 色循环，来自 tokens，不写死）；示例行显示「例」；点已配行解绑。",
+       "③ 填空：空位改为底线式（2dp 实底线，不用大圆角框打断句子基线），宽度对齐该空最宽候选；填入后文字用主色居中在底线上；示例空只读并标「例」。",
+       "④ 排序：保持上方答案框 + 下方词块池；词块飞入用现有动效分级；点答案框里的词回到原位（原位留占位，已有）。",
+       "⑤ 拼音：一字一音、全小写（句首、人名也小写）、字号 0.55em、默认颜色 muted；声调色这次不做（规范说是可选开关）。",
+       "⑥ 截图：配对、填空、排序各作答中 + 判后；拼音句子一张。"],
+  reqs=["①–⑥"],
+  extra_allow=["interactions/objective/src/commonMain/**", "interactions/objective/src/commonTest/**", "interactions/objective/src/jvmTest/**",
+               "engine/step/src/commonMain/kotlin/com/echinese/engine/step/stem/**", "engine/step/src/commonMain/kotlin/com/echinese/engine/step/kit/**", "engine/step/src/commonTest/**", "engine/step/src/jvmTest/**"],
+  accept=["./ci.sh 六项 0", "截图 7 张", "报告含对照表"])
+
+t(id="XLG-CS-5", ms="M23", title="生词卡与词条页对齐网页 TermStudyCard + StrokeBox", module=CARDS, pkg="", pre=["XLG-CS-4"], ui=True,
+  goal="规范第 4 节：生词卡四块结构（head：左侧米字格字框 + 右侧大拼音与发音钮、词性全称；sense：释义 + 4:3 配图（有才显示）；examples：「例句」+ 首条例句原文 / 译文 + 独立发音钮；展开更多：其余例句、量词搭配、其他读音义项）。课内生词卡与词条页（PointRoute）都用它。",
+  ctx=[CSPEC,
+       "网页真源：packages/edu/subjects/zh/web/src/term/term-card-study.tsx、stroke-box.tsx、fields.tsx（git -C ~/code/learn show origin/main:<路径>）。手机端：interactions/cards/.../wordcard/、compositecard/；词条页 feature/practice/.../points/PointEntry.kt。",
+       "① StrokeBox：≤2 字 64dp、>2 字 28dp 每字一格；外框实线 + 横竖与两条对角共 4 条虚线；只画字，不顶拼音。笔顺动画不做（规范：法务过审后启用）。",
+       "② 词性显示全称（代词、名词…，三语），不要 noun 这样的缩写。",
+       "③ 数据：后端字词快照（LearnKnowledge）有的字段都显示；没有的块不占位。",
+       "④ 截图：课内生词卡（单字、双字、三字以上）三张，词条页一张。"],
+  reqs=["①–④"],
+  extra_allow=["interactions/cards/src/commonMain/**", "interactions/cards/src/commonTest/**", "interactions/cards/src/jvmTest/**",
+               "feature/practice/src/commonMain/kotlin/com/echinese/feature/practice/points/**", "feature/practice/src/jvmTest/**",
+               "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/components/**"],
+  accept=["./ci.sh 六项 0", "截图 4 张"])
+
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
     if _x["id"].startswith("T-"):
