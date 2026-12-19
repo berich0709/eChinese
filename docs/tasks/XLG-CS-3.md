@@ -3,7 +3,7 @@
 - 里程碑：M23
 - 执行：DeepSeek
 - 模块：`:interactions:objective`
-- 前置：XLG-CS-2
+- 前置：XLG-CS-6
 
 ## 目标
 

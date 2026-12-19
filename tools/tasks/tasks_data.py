@@ -2754,7 +2754,7 @@ t(id="XLG-CS-2", ms="M23", title="印章与完成态：课成绿方章、通过�
                "feature/learn/src/commonMain/**", "feature/learn/src/jvmTest/**", "feature/practice/src/commonMain/**"],
   accept=["./ci.sh 六项 0", "截图 6 张"])
 
-t(id="XLG-CS-3", ms="M23", title="选择题对齐网页：纵向卡片列表 + A/B/C、提交后「你的答案 / 正确答案」", module=OBJ, pkg="", pre=["XLG-CS-2"], ui=True,
+t(id="XLG-CS-3", ms="M23", title="选择题对齐网页：纵向卡片列表 + A/B/C、提交后「你的答案 / 正确答案」", module=OBJ, pkg="", pre=["XLG-CS-6"], ui=True,
   goal="规范第 1 节：choice 统一为纵向选项卡片列表，带 A/B/C 字母，选项内容含独立不冒泡的音频钮，提交后标「你的答案 / 正确答案」。XLG-FX-7 刚做的按内容选网格的规则撤掉，单选 / 多选都用列表。",
   ctx=[CSPEC,
        "网页真源：packages/edu/components/src/views/choice.tsx、answer-marks.tsx、content-item-view.tsx（用 git -C ~/code/learn show origin/main:<路径> 读）。",
