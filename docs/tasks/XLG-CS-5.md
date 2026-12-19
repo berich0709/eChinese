@@ -21,6 +21,7 @@
 - ③ 数据：后端字词快照（LearnKnowledge）有的字段都显示；没有的块不占位。
 - ③b（XLG-CS-4 评审转来）interactions/cards 的 SentenceCard 句子拼音与课文拼音按规范第 4 节：全小写、字号为汉字 0.55 倍、默认 muted；与 engine/step 的 HanziTextRow 保持一致。
 - ④ 截图：课内生词卡（单字、双字、三字以上）三张，词条页一张，句子卡一张。
+- ⓪（第 1 轮阻塞的处理，以 ⓪ 为准，覆盖上面与它冲突的条目）本卡缩小范围：只做课内生词卡与句子卡（interactions:cards），词条页（PointRoute）和后端字词的完整字段（配图、量词、搭配、多读音多义项）移到后续卡 XLG-CS-7（Claude 先设计契约）。本卡做：A. StrokeBox（① 原样）放在 interactions/cards/common 下，不放 designsystem；B. 生词卡改成四块结构，只用现有 Word 字段：head（StrokeBox + 右侧大拼音与发音钮、词性全称）→ sense（释义）→ examples（「例句」+ 第一条例句原文 / 译文 + 独立发音钮）→「展开更多」只在例句多于一条时出现，展开显示其余例句；配图、量词、搭配这次不显示、不占位；C. 词性全称：partOfSpeech 是已知英文代码（noun、verb、pronoun、adjective、adverb、measure、numeral、particle、preposition、conjunction、interjection、phrase 等）时按本模块文案表映射成三语全称；不是已知代码（旧数据已是本地化文本）时原样显示；D. ③b 句子卡拼音；E. 文案键放 interactions/cards 现有文案表（WordCardStrings 等），三语齐全。检查只跑 :interactions:cards 的六项（加全量 ./ci.sh test）；截图 4 张：生词卡单字、双字、三字以上各一张、句子卡一张。
 
 ## 允许修改的路径
 
@@ -31,9 +32,6 @@
 - 允许：`interactions/cards/src/commonMain/**`
 - 允许：`interactions/cards/src/commonTest/**`
 - 允许：`interactions/cards/src/jvmTest/**`
-- 允许：`feature/practice/src/commonMain/kotlin/com/echinese/feature/practice/points/**`
-- 允许：`feature/practice/src/jvmTest/**`
-- 允许：`core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/components/**`
 - 禁止：`**/build.gradle.kts`、`settings.gradle.kts`、`gradle/**`、`build-logic/**`、`.ds/**`、其他模块
 - 其余路径一律不动。
 
@@ -43,7 +41,7 @@
 
 ## 验收标准
 
-- [ ] ./ci.sh 六项 0
+- [ ] ./ci.sh 六项 0（:interactions:cards；test 跑全量）
 - [ ] 截图 4 张
 - [ ] 改动只在「允许修改的路径」内
 - [ ] 不新增依赖

@@ -2791,12 +2791,12 @@ t(id="XLG-CS-5", ms="M23", title="生词卡与词条页对齐网页 TermStudyCar
        "② 词性显示全称（代词、名词…，三语），不要 noun 这样的缩写。",
        "③ 数据：后端字词快照（LearnKnowledge）有的字段都显示；没有的块不占位。",
        "③b（XLG-CS-4 评审转来）interactions/cards 的 SentenceCard 句子拼音与课文拼音按规范第 4 节：全小写、字号为汉字 0.55 倍、默认 muted；与 engine/step 的 HanziTextRow 保持一致。",
-       "④ 截图：课内生词卡（单字、双字、三字以上）三张，词条页一张，句子卡一张。"],
+       "④ 截图：课内生词卡（单字、双字、三字以上）三张，词条页一张，句子卡一张。",
+       "⓪（第 1 轮阻塞的处理，以 ⓪ 为准，覆盖上面与它冲突的条目）本卡缩小范围：只做课内生词卡与句子卡（interactions:cards），词条页（PointRoute）和后端字词的完整字段（配图、量词、搭配、多读音多义项）移到后续卡 XLG-CS-7（Claude 先设计契约）。本卡做：A. StrokeBox（① 原样）放在 interactions/cards/common 下，不放 designsystem；B. 生词卡改成四块结构，只用现有 Word 字段：head（StrokeBox + 右侧大拼音与发音钮、词性全称）→ sense（释义）→ examples（「例句」+ 第一条例句原文 / 译文 + 独立发音钮）→「展开更多」只在例句多于一条时出现，展开显示其余例句；配图、量词、搭配这次不显示、不占位；C. 词性全称：partOfSpeech 是已知英文代码（noun、verb、pronoun、adjective、adverb、measure、numeral、particle、preposition、conjunction、interjection、phrase 等）时按本模块文案表映射成三语全称；不是已知代码（旧数据已是本地化文本）时原样显示；D. ③b 句子卡拼音；E. 文案键放 interactions/cards 现有文案表（WordCardStrings 等），三语齐全。检查只跑 :interactions:cards 的六项（加全量 ./ci.sh test）；截图 4 张：生词卡单字、双字、三字以上各一张、句子卡一张。"],
   reqs=["①–④"],
   extra_allow=["interactions/cards/src/commonMain/**", "interactions/cards/src/commonTest/**", "interactions/cards/src/jvmTest/**",
-               "feature/practice/src/commonMain/kotlin/com/echinese/feature/practice/points/**", "feature/practice/src/jvmTest/**",
-               "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/components/**"],
-  accept=["./ci.sh 六项 0", "截图 4 张"])
+               ],
+  accept=["./ci.sh 六项 0（:interactions:cards；test 跑全量）", "截图 4 张"])
 
 t(id="XLG-CS-6", ms="M23", title="学习页改版（标杆屏）：学习目的路线 + 一门课的路线图 + 当前课气泡", module=LRN, pkg="", pre=["XLG-CS-2"], ui=True,
   goal="学习页从一张列表改成一门课的路线图。按后端规范第 2 节「先定调后铺量」，本卡只做学习页这一屏作为标杆，经产品确认后再铺其它页面。不做游戏化（无星星、积分、目标环）。",
