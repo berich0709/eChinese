@@ -52,6 +52,8 @@ sealed interface Route {
     @Serializable @SerialName("login") data class LoginRoute(val reason: String = "save_progress") : Route
     /** 目标设置（新用户引导、「我的」页修改目标）。[onboarding] 为 true 时「继续」进入学习 Tab，否则返回上一页。 */
     @Serializable @SerialName("goal") data class GoalRoute(val onboarding: Boolean = false) : Route
+    /** 学习目的面板（底部面板，XLG-CS-6）：我的页与学习页共用一个入口，保存写回 Goal.purposes。 */
+    @Serializable @SerialName("purpose") data object PurposeRoute : Route
     /** 新手引导第一页（欢迎 → 界面语言 → 学习目的 → 每日目标 → 快速测试 → 第一课）。 */
     @Serializable @SerialName("welcome") data object WelcomeRoute : Route
     // AI 老师

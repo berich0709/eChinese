@@ -51,6 +51,8 @@ data class CourseOutline(
     val version: Int = 1,
     @Serializable(with = UnitListSerializer::class)
     val units: List<CourseUnit> = emptyList(),
+    /** 课程目标（后端 CourseDocument.goals，按后端顺序）：学习页整门学完时「学完你能」（XLG-CS-6）。 */
+    val goals: List<LocalizedText> = emptyList(),
 )
 
 /** 单元（「Unit」与 Kotlin 关键字冲突，类名用 CourseUnit）。 */
@@ -89,6 +91,8 @@ data class LessonOutline(
     val sections: List<SectionOutline> = emptyList(),
     /** 解锁规则（服务端判断，客户端只显示）。 */
     val unlock: UnlockRule? = null,
+    /** 课时学习目标（后端 LessonDocument.goals，按后端顺序）：学习页当前课气泡（XLG-CS-6）。 */
+    val goals: List<LocalizedText> = emptyList(),
 )
 
 @Serializable
