@@ -15,7 +15,8 @@ class DbSettingsRepositoryTest {
         val repo = DbSettingsRepository(db)
         assertEquals("id", repo.settings.value.uiLang)
         assertEquals("id", repo.settings.value.explainLang)
-        assertEquals(UserSettings(), repo.settings.value)
+        // 首次启动的皮肤取 AppConfig 默认皮肤（景德青花），其余字段为 UserSettings 默认值。
+        assertEquals(UserSettings(skinId = "porcelain"), repo.settings.value)
     }
 
     @Test fun 没有记录时语言跟随系统其余默认值来自传入值() = withDatabase { db ->
@@ -101,19 +102,19 @@ class DbSettingsRepositoryTest {
 
     @Test fun 损坏的JSON回退到默认设置() = withDatabase { db ->
         db.kvQueries.put("settings", "{not-json")
-        assertEquals(UserSettings(), DbSettingsRepository(db).settings.value)
+        assertEquals(UserSettings(skinId = "porcelain"), DbSettingsRepository(db).settings.value)
     }
 
-    @Test fun 老用户旧皮肤一次性迁到纸墨且之后不再改() = runTest {
+    @Test fun 老用户旧皮肤一次性迁到景德青花且之后不再改() = runTest {
         withDatabase { db ->
             val old = UserSettings(uiLang = "id", skinId = "jade", currentCourseId = "hsk3")
             db.kvQueries.put("settings", EJson.encodeToString(UserSettings.serializer(), old))
 
             val migrated = DbSettingsRepository(db)
-            assertEquals("paper", migrated.settings.value.skinId)
+            assertEquals("porcelain", migrated.settings.value.skinId)
             assertEquals("hsk3", migrated.settings.value.currentCourseId)
             val raw = assertNotNull(db.kvQueries.get("settings").executeAsOneOrNull())
-            assertEquals("paper", EJson.decodeFromString(UserSettings.serializer(), raw).skinId)
+            assertEquals("porcelain", EJson.decodeFromString(UserSettings.serializer(), raw).skinId)
 
             // 用户自己改回旧皮肤：标记已存在，重启不再迁移。
             migrated.update { it.copy(skinId = "jade") }
@@ -121,10 +122,21 @@ class DbSettingsRepositoryTest {
         }
     }
 
+    @Test fun 老用户保存的纸墨皮肤保留不强迁() = runTest {
+        withDatabase { db ->
+            val old = UserSettings(uiLang = "id", skinId = "paper", currentCourseId = "hsk3")
+            db.kvQueries.put("settings", EJson.encodeToString(UserSettings.serializer(), old))
+
+            val repo = DbSettingsRepository(db)
+            assertEquals("paper", repo.settings.value.skinId)
+            assertEquals("hsk3", repo.settings.value.currentCourseId)
+        }
+    }
+
     @Test fun 新用户选择旧皮肤后不会被迁移() = runTest {
         withDatabase { db ->
             val repo = DbSettingsRepository(db)
-            assertEquals("paper", repo.settings.value.skinId)
+            assertEquals("porcelain", repo.settings.value.skinId)
             repo.update { it.copy(skinId = "sky") }
 
             assertEquals("sky", DbSettingsRepository(db).settings.value.skinId)
@@ -137,6 +149,7 @@ class DbSettingsRepositoryTest {
         val settings = DbSettingsRepository(db).settings.value
         assertEquals("zh", settings.uiLang)
         assertEquals("id", settings.explainLang)
+        // 缺 skinId 时取 UserSettings 默认的纸墨；纸墨用户保留，不强迁到景德青花。
         assertEquals("paper", settings.skinId)
         assertEquals("new_words", settings.pinyinDisplay)
         assertFalse(settings.dataSaver)

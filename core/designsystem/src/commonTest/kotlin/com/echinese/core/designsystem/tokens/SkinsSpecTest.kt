@@ -9,6 +9,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** Y-02：服务端 SkinSpec → Tokens 的解析、回退与可选皮肤列表。 */
 class SkinsSpecTest {
@@ -37,14 +38,14 @@ class SkinsSpecTest {
     @Test
     fun `Palette 的每个字段都能被服务端覆盖`() {
         for ((key, read) in paletteFields) {
-            val tokens = Skins.fromSpec(SkinSpec("x", colors = mapOf(key to "#0A0B0C")), base = Skins.jade)
+            val tokens = Skins.fromSpec(SkinSpec("x", colors = mapOf(key to "#0A0B0C")), base = Skins.porcelain)
             assertEquals(Color(0xFF0A0B0C), read(assertNotNull(tokens, key).colors), key)
         }
     }
 
     @Test
     fun `非法值和未知键跳过，有效项照常生效`() {
-        val base = Skins.sky
+        val base = Skins.celadon
         val tokens = assertNotNull(
             Skins.fromSpec(
                 SkinSpec(
@@ -84,7 +85,7 @@ class SkinsSpecTest {
 
     @Test
     fun `没给的字段沿用 base`() {
-        val base = Skins.sky
+        val base = Skins.celadon
         val tokens = assertNotNull(
             Skins.fromSpec(
                 SkinSpec("sunset", name = "Sunset", colors = mapOf("brand" to "#E8702A")),
@@ -119,21 +120,21 @@ class SkinsSpecTest {
 
     @Test
     fun `服务端定义可以覆盖内置皮肤`() {
-        val spec = SkinSpec("jade", "Emerald", mapOf("brand" to "#E8702A"))
-        val tokens = Skins.resolve("jade", listOf(spec))
+        val spec = SkinSpec("porcelain", "Emerald", mapOf("brand" to "#E8702A"))
+        val tokens = Skins.resolve("porcelain", listOf(spec))
 
-        assertEquals("jade", tokens.skinId)
+        assertEquals("porcelain", tokens.skinId)
         assertEquals(Color(0xFFE8702A), tokens.colors.brand)
-        assertEquals(Skins.jade.colors.brandDark, tokens.colors.brandDark)
-        assertNotEquals(Skins.jade.colors, tokens.colors)
+        assertEquals(Skins.porcelain.colors.brandDark, tokens.colors.brandDark)
+        assertNotEquals(Skins.porcelain.colors, tokens.colors)
         // 内置皮肤本身不被修改。
-        assertEquals(Color(0xFF16A36F), Skins.jade.colors.brand)
+        assertEquals(Color(0xFF2E5382), Skins.porcelain.colors.brand)
     }
 
     @Test
     fun `可选皮肤列表来自配置并保留内置与显示名规则`() {
         val config = AppConfig(
-            skins = listOf("jade", "sunset", "night", "ghost", "sky"),
+            skins = listOf("porcelain", "sunset", "night", "ghost", "celadon"),
             skinThemes = listOf(
                 SkinSpec("sunset", "Sunset", mapOf("brand" to "#E8702A")),
                 SkinSpec("night", "", mapOf("brand" to "#101820")),
@@ -142,10 +143,10 @@ class SkinsSpecTest {
         )
 
         val expected: List<Pair<String, String?>> = listOf(
-            "jade" to null,
+            "porcelain" to null,
             "sunset" to "Sunset",
             "night" to "night",
-            "sky" to null,
+            "celadon" to null,
         )
         assertEquals(expected, Skins.available(config))
     }
@@ -153,12 +154,60 @@ class SkinsSpecTest {
     @Test
     fun `覆盖内置 id 时显示名仍用内置文案键`() {
         val config = AppConfig(
-            skins = listOf("jade"),
-            skinThemes = listOf(SkinSpec("jade", "Emerald", mapOf("brand" to "#123456"))),
+            skins = listOf("porcelain"),
+            skinThemes = listOf(SkinSpec("porcelain", "Emerald", mapOf("brand" to "#123456"))),
         )
 
-        val expected: List<Pair<String, String?>> = listOf("jade" to null)
+        val expected: List<Pair<String, String?>> = listOf("porcelain" to null)
         assertEquals(expected, Skins.available(config))
+    }
+
+    @Test
+    fun `旧皮肤 id 映射到景德青花`() {
+        for (legacy in listOf("jade", "sky", "batik")) {
+            assertSame(Skins.porcelain, Skins.byId(legacy), legacy)
+            assertSame(Skins.porcelain, Skins.resolve(legacy, emptyList()), legacy)
+        }
+        assertTrue(Skins.all.none { it.skinId in setOf("jade", "sky", "batik") })
+    }
+
+    @Test
+    fun `SkinSpec 覆盖印章与立体底边新字段`() {
+        val tokens = assertNotNull(
+            Skins.fromSpec(
+                SkinSpec(
+                    id = "stamp",
+                    colors = mapOf("seal" to "#112233", "sealFail" to "#445566", "lip" to "#778899"),
+                ),
+            ),
+        )
+
+        assertEquals(Color(0xFF112233), tokens.colors.seal)
+        assertEquals(Color(0xFF445566), tokens.colors.sealFail)
+        assertEquals(Color(0xFF778899), tokens.colors.lip)
+    }
+
+    @Test
+    fun `印章色默认跟随 ok 与 bad，立体底边跟随品牌深色`() {
+        for (skin in Skins.all) {
+            assertEquals(skin.colors.ok, skin.colors.seal, skin.skinId)
+            assertEquals(skin.colors.bad, skin.colors.sealFail, skin.skinId)
+            assertEquals(skin.colors.brandDark, skin.colors.lip, skin.skinId)
+        }
+    }
+
+    @Test
+    fun `深色模式独立于亮色皮肤`() {
+        assertEquals("dark", Skins.effectiveSkinId("paper", Skins.DARK_MODE_DARK, systemDark = false))
+        assertEquals("paper", Skins.effectiveSkinId("paper", Skins.DARK_MODE_LIGHT, systemDark = true))
+        assertEquals("paper", Skins.effectiveSkinId("paper", Skins.DARK_MODE_SYSTEM, systemDark = false))
+        assertEquals("dark", Skins.effectiveSkinId("paper", Skins.DARK_MODE_SYSTEM, systemDark = true))
+        assertEquals("porcelain", Skins.effectiveSkinId("jade", Skins.DARK_MODE_LIGHT, systemDark = false))
+        assertEquals("dark", Skins.effectiveSkinId("jade", Skins.DARK_MODE_DARK, systemDark = false))
+        // 未知的深色模式取值按跟随系统处理。
+        assertEquals("dark", Skins.effectiveSkinId("paper", "auto", systemDark = true))
+        assertSame(Skins.dark, Skins.resolve("paper", emptyList(), darkMode = Skins.DARK_MODE_DARK))
+        assertSame(Skins.paper, Skins.resolve("paper", emptyList(), darkMode = Skins.DARK_MODE_LIGHT, systemDark = true))
     }
 
     private companion object {
@@ -198,6 +247,9 @@ class SkinsSpecTest {
             "gridPaper" to { it.gridPaper },
             "onBrand" to { it.onBrand },
             "scrim" to { it.scrim },
+            "seal" to { it.seal },
+            "sealFail" to { it.sealFail },
+            "lip" to { it.lip },
         )
     }
 }

@@ -40,7 +40,7 @@ class LineIconShotTest {
     fun lineIcon() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         setContent {
             PhoneFrame {
-                ETheme(tokens = Skins.jade, strings = Strings("id", listOf(DesignStrings))) {
+                ETheme(tokens = Skins.porcelain, strings = Strings("id", listOf(DesignStrings))) {
                     val t = LocalTokens.current
                     Column(
                         Modifier

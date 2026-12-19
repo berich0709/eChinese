@@ -156,11 +156,12 @@ internal fun OfflineGroup(
     }
 }
 
-/** 外观组：界面语言、皮肤。字号（fontScale）与深色模式（darkMode）先隐藏（P1-11）。 */
+/** 外观组：界面语言、深色模式、皮肤。字号（fontScale）先隐藏（P1-11）；深色模式由 XLG-CS-1 接上。 */
 @Composable
 internal fun AppearanceGroup(
     state: SettingsUiState,
     onOpen: (SettingsSheet) -> Unit,
+    onChange: (SettingsChange) -> Unit,
 ) {
     val s = LocalStrings.current
     val settings = state.settings
@@ -169,6 +170,11 @@ internal fun AppearanceGroup(
             label = s["profile.lang.ui"],
             value = languageName(settings.uiLang, state.config.langNames),
             onClick = { onOpen(SettingsSheet.Language) },
+        )
+        SettingsRow(
+            label = s["profile.settings.appearance.dark"],
+            value = s[DarkModeSetting.from(settings.darkMode).labelKey],
+            onClick = { onOpen(SettingsSheet.DarkMode) },
         )
         SettingsRow(
             label = s["profile.row.theme"],

@@ -22,15 +22,17 @@ class ProfileSettingsLogicTest {
     @Test
     fun 皮肤列表与显示名来自服务端配置() {
         val config = AppConfig(
-            skins = listOf("jade", "sunset"),
+            skins = listOf("porcelain", "sunset"),
             skinThemes = listOf(SkinSpec("sunset", "Sunset", mapOf("brand" to "#E8702A"))),
         )
 
-        assertEquals(listOf("jade", "sunset"), Skins.available(config).map { it.first })
-        assertEquals("Hijau giok", skinName("jade", config, strings))
+        assertEquals(listOf("porcelain", "sunset"), Skins.available(config).map { it.first })
+        assertEquals("Porselen biru", skinName("porcelain", config, strings))
         assertEquals("Sunset", skinName("sunset", config, strings))
-        // 配置里已经没有 / 客户端不认识的 id：回退默认皮肤显示名。
-        assertEquals("Kertas & tinta", skinName("ghost", config, strings))
+        // 配置里已经没有 / 客户端不认识的 id：回退默认皮肤（景德青花）显示名。
+        assertEquals("Porselen biru", skinName("ghost", config, strings))
+        // 已下线的旧皮肤 id 同样映射到景德青花。
+        assertEquals("Porselen biru", skinName("jade", config, strings))
 
         val noName = config.copy(skinThemes = listOf(SkinSpec("sunset", "", mapOf("brand" to "#E8702A"))))
         assertEquals("sunset", skinName("sunset", noName, strings))

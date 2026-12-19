@@ -4,10 +4,10 @@ import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.StringTable
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.problems
+import com.echinese.core.designsystem.tokens.SealStyle
 import com.echinese.core.designsystem.tokens.Skins
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class DesignSystemTest {
@@ -36,13 +36,15 @@ class DesignSystemTest {
     }
 
     @Test
-    fun 三套皮肤只换品牌色() {
-        val jade = Skins.jade; val sky = Skins.sky; val batik = Skins.batik
-        assertEquals(listOf("paper", "jade", "sky", "batik"), Skins.all.map { it.skinId })
-        assertNotEquals(jade.colors.brand, sky.colors.brand)
-        assertNotEquals(jade.colors.brand, batik.colors.brand)
-        assertEquals(jade.colors.copy(brand = sky.colors.brand, brandDark = sky.colors.brandDark, brandSoft = sky.colors.brandSoft, brandInk = sky.colors.brandInk), sky.colors)
-        assertEquals(jade.colors.exam, batik.colors.exam)
+    fun 皮肤清单与默认皮肤() {
+        assertEquals(
+            listOf("porcelain", "celadon", "indigo", "paper", "coral", "dark"),
+            Skins.all.map { it.skinId },
+        )
+        assertEquals("porcelain", Skins.default.skinId)
+        assertTrue(Skins.all.none { it.skinId in setOf("jade", "sky", "batik") })
+        assertEquals(SealStyle.JadeGold, Skins.porcelain.sealStyle)
+        assertEquals(SealStyle.CarvedInk, Skins.paper.sealStyle)
         assertTrue(Skins.byId("nope") === Skins.default)
     }
 }

@@ -49,7 +49,7 @@ class SkinSpecShotTest {
     @Test
     fun skinSunset() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val config = AppConfig(
-            skins = listOf("jade", "sky", "batik", SUNSET_ID),
+            skins = listOf("porcelain", "celadon", "paper", SUNSET_ID),
             skinThemes = listOf(SUNSET),
         )
         val tokens = requireNotNull(Skins.resolve(SUNSET_ID, config.skinThemes))
@@ -138,7 +138,11 @@ class SkinSpecShotTest {
         )
 
         /** 内置皮肤的演示显示名；真实界面用 profile.skin.<id> 文案键。 */
-        val SKIN_LABELS = mapOf("jade" to "Hijau giok", "sky" to "Biru langit", "batik" to "Merah batik")
+        val SKIN_LABELS = mapOf(
+            "porcelain" to "Porselen biru",
+            "celadon" to "Seladon",
+            "paper" to "Kertas & tinta",
+        )
 
         val SWATCH = 18.dp
         val CHECK = 20.dp

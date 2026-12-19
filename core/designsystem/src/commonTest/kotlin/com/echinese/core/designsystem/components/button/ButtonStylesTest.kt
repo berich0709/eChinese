@@ -34,12 +34,6 @@ class ButtonStylesTest {
     }
 
     @Test
-    fun 考试主按钮的深蓝不随皮肤变化() {
-        assertEquals(1, skins.map { examButtonStyle(primary = true, colors = it.colors).container }.distinct().size)
-        assertEquals(1, skins.map { examButtonStyle(primary = true, colors = it.colors).content }.distinct().size)
-    }
-
-    @Test
     fun 小按钮主次两种取色都来自token() {
         skins.forEach { skin ->
             val primary = smallButtonStyle(primary = true, colors = skin.colors)

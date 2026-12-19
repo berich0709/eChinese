@@ -1,5 +1,6 @@
 package com.echinese.shell
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -66,6 +67,8 @@ fun App(
 ) {
     val settings by graph.repos.settings.settings.collectAsState()
     val session by graph.repos.account.session.collectAsState()
+    // 暗色独立于亮色皮肤：深色模式开 → dark，关 → 用户选的亮色皮肤，跟随系统（默认）看系统是否深色。
+    val systemDark = isSystemInDarkTheme()
     // 回到前台（窗口重新获得焦点）时补发学习记录：engine 的课时页不感知生命周期，
     // 由根组合观察 LocalWindowInfo，平台壳不需要额外接线（CT-3）。
     val windowInfo = LocalWindowInfo.current
@@ -181,7 +184,7 @@ fun App(
         LocalAutoplayAudioSetting provides settings.autoplayAudio,
     ) {
         ETheme(
-            tokens = Skins.resolve(settings.skinId, config.skinThemes),
+            tokens = Skins.resolve(settings.skinId, config.skinThemes, settings.darkMode, systemDark),
             strings = strings,
             motion = motion,
             fontFamily = fontFamily,

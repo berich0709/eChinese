@@ -34,8 +34,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * P1-11 ④ 截图 settings_hidden：还没有接线的深色模式 / 字号 / 繁简 / 视频清晰度 / 复习提醒
- * 不再出现在设置页；接上的语速、自动发音、仅 Wi-Fi 下载仍保留。
+ * P1-11 ④ 截图 settings_hidden：还没有接线的字号 / 繁简 / 视频清晰度 / 复习提醒
+ * 不再出现在设置页；接上的语速、自动发音、仅 Wi-Fi 下载与深色模式（XLG-CS-1）仍保留。
  */
 @OptIn(ExperimentalTestApi::class)
 class SettingsHiddenShotTest {
@@ -50,7 +50,7 @@ class SettingsHiddenShotTest {
     }
 
     @Test
-    fun `P1-11 设置页不渲染未接线选项_接线的三项仍在`() {
+    fun `P1-11 设置页不渲染未接线选项_接线的选项仍在`() {
         showSettings {
             scrollToGroup("profile.settings.group.learning")
             assertAbsent(listOf("profile.settings.script"))
@@ -65,12 +65,9 @@ class SettingsHiddenShotTest {
             assertPresent("profile.settings.offline.wifi_only")
 
             scrollToGroup("profile.settings.group.appearance")
-            assertAbsent(
-                listOf(
-                    "profile.settings.appearance.font_size",
-                    "profile.settings.appearance.dark",
-                ),
-            )
+            assertAbsent(listOf("profile.settings.appearance.font_size"))
+            assertPresent("profile.settings.appearance.dark")
+            assertPresent("profile.settings.dark.system")
         }
     }
 

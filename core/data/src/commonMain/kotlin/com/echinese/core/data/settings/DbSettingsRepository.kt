@@ -54,7 +54,8 @@ class DbSettingsRepository(
     }
 
     /**
-     * 产品设计 v1 换纸墨（Z-1）：老用户本机保存的 jade / sky / batik 一次性改成 paper。
+     * 老用户本机保存的旧皮肤 jade / sky / batik 一次性改成 porcelain（景德青花，默认皮肤）；
+     * 纸墨（paper）用户保留 paper，不强迁。
      * 迁移标记存在 kv 里，只做一次；之后用户自己改回旧皮肤不会再被改。
      */
     private fun migrateOldSkin(settings: UserSettings): UserSettings {
@@ -77,10 +78,10 @@ class DbSettingsRepository(
         /** 旧皮肤迁移标记：有值表示已经迁移过。 */
         const val SKIN_MIGRATION_KEY = "settings.skinPaperMigrated"
 
-        /** 产品设计 v1 之前的旧皮肤。 */
+        /** 已下线的旧皮肤，统一迁到景德青花（paper 不在列表里，保留原选择）。 */
         val OLD_SKINS = setOf("jade", "sky", "batik")
 
-        /** 产品设计 v1 的默认纸墨皮肤。 */
-        const val MIGRATED_SKIN = "paper"
+        /** 新默认皮肤：景德青花。 */
+        const val MIGRATED_SKIN = "porcelain"
     }
 }

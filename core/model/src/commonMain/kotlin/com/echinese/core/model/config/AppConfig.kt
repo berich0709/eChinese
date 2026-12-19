@@ -43,11 +43,16 @@ data class AppConfig(
     val explainLangs: List<LangCode> = listOf("id", "en", "zh"),
     /** 语言在设置页的显示名（用该语言自己写）；列表里有、这里没有的语言用代码本身显示。 */
     val langNames: Map<LangCode, String> = mapOf("id" to "Bahasa Indonesia", "en" to "English", "zh" to "中文"),
-    val skins: List<String> = listOf("paper", "jade", "sky", "batik"),
-    val defaultSkin: String = "paper",
+    /**
+     * 可选亮色皮肤（按设置页显示顺序）：景德青花、宋瓷霁青、暮山紫靛、暖宣纸墨、活力珊瑚橘。
+     * 深色皮肤（dark）不在列表里，由深色模式开关切换（system / light / dark）。
+     */
+    val skins: List<String> = listOf("porcelain", "celadon", "indigo", "paper", "coral"),
+    /** 默认皮肤（首次启动、未知 id 回退）：景德青花。 */
+    val defaultSkin: String = "porcelain",
     /**
      * 服务端下发的皮肤定义（需求池 13）：id 与 [skins] 对应；客户端内置没有这个 id 时按 [SkinSpec.colors]
-     * 生成 Tokens，解析失败回默认皮肤。内置皮肤（jade / sky / batik）也可以在这里被覆盖。
+     * 生成 Tokens，解析失败回默认皮肤。内置皮肤（porcelain / celadon / indigo / paper / coral / dark）也可以在这里被覆盖。
      */
     val skinThemes: List<SkinSpec> = emptyList(),
     /** 联系老师 / 客服的渠道（需求池 18 一期：深链到 WhatsApp / LINE，不内置 IM）。都为空时不显示入口。 */
