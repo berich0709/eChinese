@@ -2797,7 +2797,7 @@ t(id="XLG-CS-5", ms="M23", title="生词卡与词条页对齐网页 TermStudyCar
                "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/components/**"],
   accept=["./ci.sh 六项 0", "截图 4 张"])
 
-t(id="XLG-CS-6", ms="M23", title="学习页改版（标杆屏）：一门课的路线图 + 当前课气泡", module=LRN, pkg="", pre=["XLG-CS-5"], ui=True,
+t(id="XLG-CS-6", ms="M23", title="学习页改版（标杆屏）：学习目的路线 + 一门课的路线图 + 当前课气泡", module=LRN, pkg="", pre=["XLG-CS-2"], ui=True,
   goal="学习页从一张列表改成一门课的路线图。按后端规范第 2 节「先定调后铺量」，本卡只做学习页这一屏作为标杆，经产品确认后再铺其它页面。不做游戏化（无星星、积分、目标环）。",
   ctx=[CSPEC,
        "设计草图：~/Desktop/学习页改版草图.html（Claude 12-18 按后端数据重画，四个画面 + 每个元素的数据出处表）。后端只有「一门课」的结构（outline：单元 → 课时；课时 goals、entries、sections；进度 startedAt / completedAt），没有学习路径、课程系列、单元测验、课程封面、课时得分。",
@@ -2806,12 +2806,17 @@ t(id="XLG-CS-6", ms="M23", title="学习页改版（标杆屏）：一门课的�
        "③ 当前课气泡（多邻国式，自动展开在当前钮下方）：第几课、学到哪个环节（本机断点，sections 标题）、学习目标（goals，最多 2 条）、生词（entries 前 4 个 + 「+N」）、主按钮「继续上课 / 开始上课」。断点 stepIndex = 0 时按「开始上课」（并修 FX-8 评审 C1：课时详情页 stepIndex = 0 不显示「从第 1 题继续」）。",
        "④ 整门课学完：顶部一张总结卡：课成绿方章（XLG-CS-2 的 Seal）+ 学完日期 + 单元数 / 课数 / 生词数 + 「学完你能」（课程 goals）+ 推荐下一门（用现有 courseForLevel(level + 1, 目的)，没有就不显示）+「换一门课 · 课程目录」。",
        "⑤ 删掉「单元测验未开放」（后端没有单元测验）。「问老师」模块保留在最后。",
+       "⑤b（12-19 产品负责人：「还是没有路线之类的，以及开始前也没有人群选择」）学习目的路线放在学习页最上面：一行「学习目的标签 ▾」（考级 / 留学、职场、日常生活，取 Goal.purposes 主目的），点开就是现有的学习目的面板（feature/account 的 PurposeEntry / PurposeScreen，复用，不另做），保存后学习页按新目的换课。下面一条横向路线：该目的下的全部课程按级别排开（repos.courses.courses() 过滤 track = 主目的或通用、按 level 排序；课程来源是选课表 AppConfig.courseSlots），每门一个小节点「HSK 1」「HSK 2」…：学完的绿、当前的琥珀金、没开始的灰，点节点切换当前课程（写 Goal / settings.currentCourseId，沿用课程目录切课的逻辑）。",
+       "⑤c 主目的下没有任何课程时（例如职场、日常生活，后端暂时只有考级课）：路线位置显示「这个学习目的的课程正在准备」+ 两个按钮「换学习目的」「先学考级课程」，不显示空白页；学习页其它部分照常按考级课显示。三语文案。",
+       "⑤d 首次启动的人群选择（欢迎 → 登录 → 学习目的 → 定级）已有，本卡不改流程；只确认学习页显示的目的与 Goal 一致。",
        "⑥ 背景：一张很淡的水墨山矢量（单个 ImageVector，透明度 ≤ 0.1，随皮肤主色），不加动画。长课程用 LazyColumn，低端机流畅。",
-       "⑦ 截图：正在学、单元学完、整门学完三张（porcelain 皮肤）+ paper 皮肤正在学一张；单测覆盖：钮上的字取法、单元生词合计、断点 0 的按钮文案。"],
+       "⑦ 截图：正在学、单元学完、整门学完三张（porcelain 皮肤）+ paper 皮肤正在学一张 + 职场目的无课程一张；单测覆盖：钮上的字取法、单元生词合计、断点 0 的按钮文案、按目的取路线课程与排序。"],
   reqs=["①–⑦"],
   extra_allow=["feature/learn/src/commonMain/**", "feature/learn/src/commonTest/**", "feature/learn/src/jvmTest/**",
+               "feature/account/src/commonMain/kotlin/com/echinese/feature/account/onboard/**", "feature/account/src/commonTest/**",
+               "shell/src/commonMain/kotlin/com/echinese/shell/Plugins.kt",
                "core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/icons/**"],
-  accept=["./ci.sh 六项 0", "截图 4 张"])
+  accept=["./ci.sh 六项 0", "截图 5 张"])
 
 for _x in T:
     # 题干块与选项渲染器需要在 shell/Plugins.kt 注册
