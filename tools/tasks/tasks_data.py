@@ -2729,14 +2729,14 @@ t(id="XLG-CS-1", ms="M23", title="皮肤对齐后端：语义色、5 套亮色�
   goal="按后端规范第 5 节重做皮肤：状态语义（绿 = 正确 / 完成，红 = 错误，琥珀金 = 部分得分 / 提示 / 计时警示）；默认皮肤改为「景德青花」，另有宋瓷霁青、暮山紫靛、暖宣纸墨（= 现在的 paper）、活力珊瑚橘 4 套可选，暗色独立；皮肤带 sealStyle。",
   ctx=[CSPEC,
        "契约（本卡放开精确文件）：core/designsystem/.../tokens/Tokens.kt 的 Palette 新增 `exam` 已有不动；新增 `seal: Color`（课成 / 通过印章色，默认取 ok）、`sealFail: Color`（未通过印章，默认取 bad）、`lip: Color`（立体底边，默认取 brandDark）；Tokens 新增 `sealStyle: SealStyle = SealStyle.JadeGold`（enum JadeGold / CarvedInk，放 tokens 包）。全部带默认值，服务端皮肤 SkinSpec 可按字段名覆盖（Skins.withColor 补这 3 个键）。",
-       "契约已由 Claude 改（只读，已提交）：AppConfig.skins 默认 = porcelain、celadon、indigo、paper、coral，defaultSkin = porcelain；dark 不在列表里，由深色模式开关切换。DbSettingsRepository 的旧皮肤迁移（OLD_SKINS → MIGRATED_SKIN）改为 jade / sky / batik → porcelain；paper 用户保留 paper，不强迁。",
+       "契约（本卡放开精确文件 core/model/src/commonMain/kotlin/com/echinese/core/model/config/AppConfig.kt，只改 skins / defaultSkin 两个默认值与注释）：skins = porcelain、celadon、indigo、paper、coral，defaultSkin = porcelain；dark 不在列表里，由深色模式开关切换。默认值变了，相关单测（如 DbSettingsRepositoryTest 期望 paper 的几条）按新默认改。DbSettingsRepository 的旧皮肤迁移（OLD_SKINS → MIGRATED_SKIN）改为 jade / sky / batik → porcelain；paper 用户保留 paper，不强迁。",
        "① Skins.kt：新增 porcelain（景德青花：brand #2E5382、lip/brandDark #1F3B5F、brandSoft #EEF3F9、bg #F9F8F5、gold #D9922B、exam #1B2A41）、celadon（宋瓷霁青 #2C6975 / #1E4D57 / bg #F9FAF8 / exam #1A333B）、indigo（暮山紫靛 #52589C / #3B407A / bg #FAF9F7 / exam #24284A）、paper 保留并改 sealStyle = CarvedInk、exam #1E2F42、coral（活力珊瑚橘 #FF5733 / #D43818 / bg #FFFBF8 / exam #1E293B）、dark（深青花暗夜：bg #0F172A、brand #5C8BC2、exam #0B1120，ink 等文字色反转）。未给的色（card、ink、muted、line、soft 色）按各皮肤主色推一套，与主色同色相的低饱和中性色，写在注释里。Skins.default = porcelain；all 顺序 porcelain、celadon、indigo、paper、coral、dark。旧 id jade / sky / batik 映射到 porcelain（resolve 时），不再出现在列表。",
        "② 所有皮肤 ok 一律绿色系（规范：绿 = 正确 / 完成），bad 红色系，gold 琥珀金；paper 皮肤 ok 现为墨绿可保留，但 bad 朱红只用于错误。",
        "③ 暗色模式独立于亮色皮肤：设置里「深色模式」开关（设置页已有未接线项，见 sop/28 RB-4）这次接上：开 → dark，关 → 用户选的亮色皮肤；跟随系统为默认。",
        "④ 截图：6 套皮肤各一张（组件画廊页或学习页 + 一道选择题），放 build/outputs/roborazzi/skin_<id>.png；单测：Skins.resolve 旧 id 映射、SkinSpec 覆盖新字段、每套皮肤 ok/bad/gold 的色相区间断言（绿 / 红 / 琥珀）。"],
   reqs=["①–④"],
   extra_allow=["core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/tokens/**", "core/designsystem/src/commonTest/**", "core/designsystem/src/jvmTest/**",
-               "feature/profile/src/commonMain/**", "feature/profile/src/commonTest/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**", "core/data/src/commonTest/**", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt"],
+               "feature/profile/src/commonMain/**", "feature/profile/src/commonTest/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**", "core/model/src/commonMain/kotlin/com/echinese/core/model/config/AppConfig.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt"],
   accept=["./ci.sh 六项 0", "截图 6 张"])
 
 t(id="XLG-CS-2", ms="M23", title="印章与完成态：课成绿方章、通过绿圆章、未通过朱砂圆章；当前位置改琥珀金", module=DS, pkg="", pre=["XLG-CS-1"], ui=True,

@@ -16,7 +16,7 @@
 - 不新增依赖；不修改任何构建脚本；不修改 `.ds/readonly.txt` 里登记的接口文件。
 - 规范：后端 C 端设计红线 `docs/frontend/c-side-design-spec.md`（~/code/learn，origin/main 8a487ad5，用 `git -C ~/code/learn show origin/main:docs/frontend/c-side-design-spec.md` 读），适用范围写明包括原生 App（eChinese）；产品负责人 12-19 定：App 与后端统一。交互语法以网页组件为唯一真源（packages/edu/components/src/views/*.tsx、packages/edu/subjects/zh/web/src/term/*.tsx），只升视觉、不另造交互。冲突时以本规范为准，覆盖 sop/19 的「朱红印章 / 金色下一步」等旧约定。学习者可见文字不得出现工程词、组件名、版本号（规范第 3 节）；文案三语，印尼语 +40% 不截断。
 - 契约（本卡放开精确文件）：core/designsystem/.../tokens/Tokens.kt 的 Palette 新增 `exam` 已有不动；新增 `seal: Color`（课成 / 通过印章色，默认取 ok）、`sealFail: Color`（未通过印章，默认取 bad）、`lip: Color`（立体底边，默认取 brandDark）；Tokens 新增 `sealStyle: SealStyle = SealStyle.JadeGold`（enum JadeGold / CarvedInk，放 tokens 包）。全部带默认值，服务端皮肤 SkinSpec 可按字段名覆盖（Skins.withColor 补这 3 个键）。
-- 契约已由 Claude 改（只读，已提交）：AppConfig.skins 默认 = porcelain、celadon、indigo、paper、coral，defaultSkin = porcelain；dark 不在列表里，由深色模式开关切换。DbSettingsRepository 的旧皮肤迁移（OLD_SKINS → MIGRATED_SKIN）改为 jade / sky / batik → porcelain；paper 用户保留 paper，不强迁。
+- 契约（本卡放开精确文件 core/model/src/commonMain/kotlin/com/echinese/core/model/config/AppConfig.kt，只改 skins / defaultSkin 两个默认值与注释）：skins = porcelain、celadon、indigo、paper、coral，defaultSkin = porcelain；dark 不在列表里，由深色模式开关切换。默认值变了，相关单测（如 DbSettingsRepositoryTest 期望 paper 的几条）按新默认改。DbSettingsRepository 的旧皮肤迁移（OLD_SKINS → MIGRATED_SKIN）改为 jade / sky / batik → porcelain；paper 用户保留 paper，不强迁。
 - ① Skins.kt：新增 porcelain（景德青花：brand #2E5382、lip/brandDark #1F3B5F、brandSoft #EEF3F9、bg #F9F8F5、gold #D9922B、exam #1B2A41）、celadon（宋瓷霁青 #2C6975 / #1E4D57 / bg #F9FAF8 / exam #1A333B）、indigo（暮山紫靛 #52589C / #3B407A / bg #FAF9F7 / exam #24284A）、paper 保留并改 sealStyle = CarvedInk、exam #1E2F42、coral（活力珊瑚橘 #FF5733 / #D43818 / bg #FFFBF8 / exam #1E293B）、dark（深青花暗夜：bg #0F172A、brand #5C8BC2、exam #0B1120，ink 等文字色反转）。未给的色（card、ink、muted、line、soft 色）按各皮肤主色推一套，与主色同色相的低饱和中性色，写在注释里。Skins.default = porcelain；all 顺序 porcelain、celadon、indigo、paper、coral、dark。旧 id jade / sky / batik 映射到 porcelain（resolve 时），不再出现在列表。
 - ② 所有皮肤 ok 一律绿色系（规范：绿 = 正确 / 完成），bad 红色系，gold 琥珀金；paper 皮肤 ok 现为墨绿可保留，但 bad 朱红只用于错误。
 - ③ 暗色模式独立于亮色皮肤：设置里「深色模式」开关（设置页已有未接线项，见 sop/28 RB-4）这次接上：开 → dark，关 → 用户选的亮色皮肤；跟随系统为默认。
@@ -33,6 +33,8 @@
 - 允许：`feature/profile/src/commonTest/**`
 - 允许：`core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**`
 - 允许：`core/data/src/commonTest/**`
+- 允许：`core/data/src/jvmTest/**`
+- 允许：`core/model/src/commonMain/kotlin/com/echinese/core/model/config/AppConfig.kt`
 - 允许：`shell/src/commonMain/kotlin/com/echinese/shell/App.kt`
 - 允许：`shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt`
 - 禁止：`**/build.gradle.kts`、`settings.gradle.kts`、`gradle/**`、`build-logic/**`、`.ds/**`、其他模块
