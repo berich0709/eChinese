@@ -2736,7 +2736,7 @@ t(id="XLG-CS-1", ms="M23", title="皮肤对齐后端：语义色、5 套亮色�
        "④ 截图：6 套皮肤各一张（组件画廊页或学习页 + 一道选择题），放 build/outputs/roborazzi/skin_<id>.png；单测：Skins.resolve 旧 id 映射、SkinSpec 覆盖新字段、每套皮肤 ok/bad/gold 的色相区间断言（绿 / 红 / 琥珀）。"],
   reqs=["①–④"],
   extra_allow=["core/designsystem/src/commonMain/kotlin/com/echinese/core/designsystem/tokens/**", "core/designsystem/src/commonTest/**", "core/designsystem/src/jvmTest/**",
-               "feature/profile/src/commonMain/**", "feature/profile/src/commonTest/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**", "core/model/src/commonMain/kotlin/com/echinese/core/model/config/AppConfig.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt"],
+               "feature/profile/src/commonMain/**", "feature/profile/src/commonTest/**", "feature/profile/src/jvmTest/**", "core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**", "core/data/src/commonTest/**", "core/data/src/jvmTest/**", "core/model/src/commonMain/kotlin/com/echinese/core/model/config/AppConfig.kt", "shell/src/commonMain/kotlin/com/echinese/shell/App.kt", "shell/src/commonMain/kotlin/com/echinese/shell/AppGraph.kt"],
   accept=["./ci.sh 六项 0", "截图 6 张"])
 
 t(id="XLG-CS-2", ms="M23", title="印章与完成态：课成绿方章、通过绿圆章、未通过朱砂圆章；当前位置改琥珀金", module=DS, pkg="", pre=["XLG-CS-1"], ui=True,

@@ -31,6 +31,7 @@
 - 允许：`core/designsystem/src/jvmTest/**`
 - 允许：`feature/profile/src/commonMain/**`
 - 允许：`feature/profile/src/commonTest/**`
+- 允许：`feature/profile/src/jvmTest/**`
 - 允许：`core/data/src/commonMain/kotlin/com/echinese/core/data/settings/**`
 - 允许：`core/data/src/commonTest/**`
 - 允许：`core/data/src/jvmTest/**`
