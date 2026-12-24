@@ -54,7 +54,15 @@ internal class LearnSampleServer(private val pageSize: Int = 100) {
         val path = request.url.encodedPath
         return when {
             path == "/v1/catalog/courses" -> json(this, catalogPage(request.url.parameters["cursor"]))
+            path.startsWith("/v1/catalog/courses/") && path.endsWith("/versions") -> {
+                val courseId = path.removePrefix("/v1/catalog/courses/").removeSuffix("/versions")
+                courseVersions(this, courseId)
+            }
             path.startsWith("/v1/catalog/courses/") -> catalogCourse(this, path.substringAfterLast('/'))
+            path.startsWith("/v1/delivery/packs/") && path.endsWith("/releases") -> {
+                val packId = path.removePrefix("/v1/delivery/packs/").removeSuffix("/releases")
+                packReleases(this, packId)
+            }
             path.startsWith("/v1/delivery/packs/") -> delivery(this, path)
             else -> notFound(this)
         }
@@ -78,6 +86,57 @@ internal class LearnSampleServer(private val pageSize: Int = 100) {
             course + mapOf("updatedAt" to JsonPrimitive("2026-12-09T00:00:00.000Z")),
         )
         return json(scope, EJson.encodeToString(JsonObject.serializer(), detail))
+    }
+
+    private fun courseVersions(scope: MockRequestHandleScope, courseId: String): HttpResponseData {
+        val course = catalogCourses().firstOrNull { idOf(it) == courseId } ?: return notFound(scope)
+        val active = course["activeVersion"] as? JsonObject
+        val activeVer = (active?.get("contentVersion") as? JsonPrimitive)?.content ?: contentVersion
+        val activeHash = (active?.get("contentHash") as? JsonPrimitive)?.content ?: "sha256:${"a".repeat(64)}"
+        val body = buildJsonObject {
+            put(
+                "versions",
+                JsonArray(
+                    listOf(
+                        buildJsonObject {
+                            put("contentVersion", JsonPrimitive(activeVer))
+                            put("contentHash", JsonPrimitive(activeHash))
+                            put("publishedAt", JsonPrimitive("2026-12-20T08:00:00.000Z"))
+                            put("isActive", JsonPrimitive(true))
+                        },
+                        buildJsonObject {
+                            put("contentVersion", JsonPrimitive("0.0.1"))
+                            put("contentHash", JsonPrimitive("sha256:${"0".repeat(64)}"))
+                            put("publishedAt", JsonPrimitive("2026-12-01T08:00:00.000Z"))
+                            put("isActive", JsonPrimitive(false))
+                        },
+                    ),
+                ),
+            )
+        }
+        return json(scope, EJson.encodeToString(JsonObject.serializer(), body))
+    }
+
+    private fun packReleases(scope: MockRequestHandleScope, packId: String): HttpResponseData {
+        val exists = catalogCourses().any { (it["packId"] as? JsonPrimitive)?.content == packId }
+        val releases = if (!exists) {
+            emptyList()
+        } else {
+            listOf(
+                buildJsonObject {
+                    put("contentVersion", JsonPrimitive(contentVersion))
+                    put("contentHash", JsonPrimitive("sha256:${"b".repeat(64)}"))
+                    put("publishedAt", JsonPrimitive("2026-12-20T08:00:00.000Z"))
+                },
+                buildJsonObject {
+                    put("contentVersion", JsonPrimitive("0.0.1"))
+                    put("contentHash", JsonPrimitive("sha256:${"c".repeat(64)}"))
+                    put("publishedAt", JsonPrimitive("2026-12-01T08:00:00.000Z"))
+                },
+            )
+        }
+        val body = buildJsonObject { put("releases", JsonArray(releases)) }
+        return json(scope, EJson.encodeToString(JsonObject.serializer(), body))
     }
 
     private fun delivery(scope: MockRequestHandleScope, path: String): HttpResponseData {

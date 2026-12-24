@@ -19,6 +19,7 @@ import kotlin.math.min
  *   reps ≥ 2 且最后一次答对为 review；其余 learning；
  * - mastery = 0.7 × 最近 5 次正确率 + 0.3 × min(1, stability / 7)；
  * - familiar 为 true 时 mastery = 1 且 due = null；lastWrongItemId = 最近一次答错的题。
+ * - REQ-012 自评作答（RecallRating.kt）：「模糊」按吃力的答对算（稳定度增长小），「忘记」不改 lastWrongItemId。
  *
  * 纯函数：不读时钟、不碰数据库，now 只用于 updatedAt。
  */
@@ -31,6 +32,10 @@ private const val CORRECT_DIFFICULTY_STEP = 0.3
 private const val WRONG_DIFFICULTY_STEP = 1.0
 private const val FIRST_STABILITY_DAYS = 1.0
 private const val STABILITY_GROWTH = 2.5
+/** 自评「模糊」（答对但吃力，REQ-012）：首次稳定度减半、之后只 ×1.2，difficulty +0.15。 */
+private const val HARD_FIRST_STABILITY_DAYS = 0.5
+private const val HARD_STABILITY_GROWTH = 1.2
+private const val HARD_DIFFICULTY_STEP = 0.15
 private const val MAX_STABILITY_DAYS = 365.0
 private const val WRONG_STABILITY_FACTOR = 0.3
 private const val MIN_STABILITY_DAYS = 0.2
@@ -90,7 +95,14 @@ private fun stateOf(
 
     for (attempt in history) {
         val correct = attempt.correct == true
-        if (correct) {
+        if (correct && attempt.isHardRecall()) {
+            stability = if (stability == 0.0) {
+                HARD_FIRST_STABILITY_DAYS
+            } else {
+                min(MAX_STABILITY_DAYS, stability * HARD_STABILITY_GROWTH)
+            }
+            difficulty = (difficulty + HARD_DIFFICULTY_STEP).coerceIn(MIN_DIFFICULTY, MAX_DIFFICULTY)
+        } else if (correct) {
             stability = if (stability == 0.0) {
                 FIRST_STABILITY_DAYS
             } else {
@@ -101,7 +113,8 @@ private fun stateOf(
             stability = maxOf(MIN_STABILITY_DAYS, stability * WRONG_STABILITY_FACTOR)
             difficulty = (difficulty + WRONG_DIFFICULTY_STEP).coerceIn(MIN_DIFFICULTY, MAX_DIFFICULTY)
             lapses++
-            lastWrongItemId = attempt.itemId
+            // 自评「忘记」不是做错题：不进错题本（保留上一次真正做错的题）。
+            if (!attempt.isRecallRating()) lastWrongItemId = attempt.itemId
         }
         reps++
         lastReview = attempt.atMs

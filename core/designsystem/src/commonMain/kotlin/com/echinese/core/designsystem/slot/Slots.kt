@@ -10,6 +10,7 @@ import com.echinese.core.model.Registry
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.JsonObject
 import kotlin.reflect.KClass
 
@@ -18,12 +19,17 @@ import kotlin.reflect.KClass
  * 又不会产生「板块依赖板块」（规则 R1）。新增 Tab、首页卡片、节点类型、课程展示方式都只新增实现。
  */
 
-/** 底部 Tab。[type]：learn / practice / exam / class / me ……；顺序和是否出现来自 AppConfig。 */
+/** 应用壳层四种展示模式：由业务 [ScreenEntry] 自声明，拒绝在 shell 硬编码业务路由。 */
+enum class ScreenShellMode { Browse, Reading, Onboarding, Immersive }
+
+/** 底部 Tab。[type]：learn / courses / exam / me ……；顺序和是否出现来自 AppConfig。 */
 interface TabEntry : Keyed {
     val labelKey: String
     @Composable fun Icon(selected: Boolean)
     /** 例如班级 Tab 只对机构学员显示。 */
     fun visible(session: Session?): Boolean = true
+    /** 可选角标数字流（如待复习数）；默认不展示角标。 */
+    fun badgeCount(): Flow<Int>? = null
     @Composable fun Root(nav: Navigator)
 }
 
@@ -35,6 +41,13 @@ interface ScreenEntry {
     val route: KClass<out Route>
     /** true：盖住底部 Tab 栏（课时、考试作答这类沉浸页）；false：Tab 栏保留。 */
     val fullScreen: Boolean get() = true
+    /** 页面自声明的壳层模式；默认根据 [fullScreen] 推导为 Immersive 或 Browse。 */
+    val shellMode: ScreenShellMode
+        get() = if (fullScreen) ScreenShellMode.Immersive else ScreenShellMode.Browse
+    /** Browse 态二级页归属的高亮底部 Tab（如 `"courses"` / `"exam"` / `"me"`）；null 沿用当前栈所在 Tab。 */
+    val ownerTab: String? get() = null
+    /** 三级皮肤强度：1 = 大厅双主题全表达，2 = 护眼学习纸面，3 = 严肃零干扰考场。 */
+    val skinTier: Int get() = if (fullScreen) 2 else 1
     /**
      * true：底部面板（课程切换、解锁面板）。宿主先照常渲染下面那一页，再把本页画在最上层；
      * Content 自己用 designsystem 的 BottomSheet 画面板，关闭时调 nav.back()。此时 [fullScreen] 不起作用。

@@ -128,7 +128,7 @@ internal fun ReminderGroup(
     }
 }
 
-/** 离线与存储组：占用占位「—」跳 StorageRoute（页面在 E-1），自动下载与仅 Wi-Fi 下载。视频清晰度（videoQuality）先隐藏（P1-11）。 */
+/** 离线与存储组（Figma E-ST4：主动下载与存储管理延后 Phase 2，首期隐藏未注册的 StorageRoute 入口，仅保留自动下载与仅 Wi-Fi 开关）。 */
 @Composable
 internal fun OfflineGroup(
     state: SettingsUiState,
@@ -138,11 +138,6 @@ internal fun OfflineGroup(
     val s = LocalStrings.current
     val settings = state.settings
     SettingsGroup(title = s["profile.settings.group.offline"]) {
-        SettingsRow(
-            label = s["profile.settings.offline.used"],
-            value = s["profile.settings.value.none"],
-            onClick = { nav.go(Route.StorageRoute) },
-        )
         SettingsToggle(
             label = s["profile.settings.offline.auto_next"],
             checked = settings.autoDownloadNextUnit,
@@ -210,6 +205,13 @@ internal fun AccountGroup(
                 onClick = { nav.go(Route.LoginRoute("save_progress")) },
             )
         } else {
+            // 已登录真实账号（非游客）开放账号安全中心入口（REQ-003）。
+            if (session?.guest == false) {
+                SettingsRow(
+                    label = s["profile.settings.account.security"],
+                    onClick = { nav.go(Route.AccountSecurityRoute) },
+                )
+            }
             SettingsRow(
                 label = s["profile.logout"],
                 onClick = onOpenLogout,

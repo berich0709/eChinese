@@ -65,7 +65,27 @@ class ProtocolTest {
 
     @Test
     fun 路由可以序列化() {
-        val routes = listOf<Route>(Route.LessonRoute("hsk2", "u3l3", "ls-u3l3"), Route.PaperRoute("pp-1"), Route.ScanRoute, Route.TabRoute("exam"))
+        val routes = listOf<Route>(
+            Route.LessonRoute("hsk2", "u3l3", "ls-u3l3"),
+            Route.PaperRoute("pp-1"),
+            Route.ScanRoute,
+            Route.TabRoute("exam"),
+            Route.AccountSecurityRoute,
+            Route.OnlineExamRoute("ex-1", "att-1"),
+            Route.OnboardingRoute,
+            Route.MistakesRoute("exam"),
+            Route.DemoLessonRoute,
+            Route.ExamDetailRoute("mock-1"),
+            Route.ExamNoticeRoute("mock-1"),
+            Route.AttemptReviewRoute("mock-1", 3, "att-2"),
+            Route.StaticPageRoute("terms"),
+            Route.MicroReviewRoute,
+            Route.GlobalSearchRoute("你好"),
+            Route.VocabBookRoute,
+            Route.NotificationsRoute,
+            Route.SpeakingHubRoute("coffee"),
+            Route.ThemeStoreRoute,
+        )
         routes.forEach { assertEquals(it, EJson.decodeFromString(Route.serializer(), EJson.encodeToString(Route.serializer(), it))) }
     }
 
@@ -87,9 +107,10 @@ class ProtocolTest {
     }
 
     @Test
-    fun 默认配置包含五个Tab和三种语言() {
+    fun 默认配置包含四个Tab和三种语言() {
         val c = AppConfig()
-        assertEquals(listOf("learn", "studyroom", "speak", "explore", "exam", "me"), c.tabs)
+        assertEquals(listOf("learn", "courses", "exam", "me"), c.tabs)
         assertEquals(listOf("id", "en", "zh"), c.uiLangs)
+        assertEquals(10, c.skins.size)
     }
 }

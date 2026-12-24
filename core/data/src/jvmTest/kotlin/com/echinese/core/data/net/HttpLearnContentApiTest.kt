@@ -5,6 +5,11 @@ import com.echinese.core.data.learn.LearnContentException
 import com.echinese.core.data.learn.LearnSamples
 import com.echinese.core.data.learn.LearnSampleServer
 import com.echinese.core.model.EJson
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -108,6 +113,151 @@ class HttpLearnContentApiTest {
         val knowledge = api.knowledge(LearnSamples.PACK1, LearnSamples.VERSION)
         assertTrue(knowledge is JsonObject)
         assertTrue((knowledge["entries"] as? JsonObject)?.isNotEmpty() == true)
+    }
+
+    @Test
+    fun courseVersions返回版本历史且未知课程404返回空列表() = runTest {
+        val server = LearnSampleServer()
+        val api = HttpLearnContentApi(config, server.engine)
+
+        val versions = api.courseVersions(LearnSamples.HSK1, limit = 10)
+        assertEquals(2, versions.size)
+        assertEquals(LearnSamples.VERSION, versions[0].contentVersion)
+        assertTrue(versions[0].isActive)
+        assertEquals("2026-12-20T08:00:00.000Z", versions[0].publishedAt)
+        assertEquals("0.0.1", versions[1].contentVersion)
+        assertTrue(!versions[1].isActive)
+        assertTrue(server.hasRequest("/v1/catalog/courses/${LearnSamples.HSK1}/versions?limit=10"))
+
+        assertEquals(emptyList(), api.courseVersions("cr_missing"))
+    }
+
+    @Test
+    fun packReleases返回发布摘要且私有或未知包返回空列表() = runTest {
+        val server = LearnSampleServer()
+        val api = HttpLearnContentApi(config, server.engine)
+
+        val releases = api.packReleases(LearnSamples.PACK1, limit = 15)
+        assertEquals(2, releases.size)
+        assertEquals(LearnSamples.VERSION, releases[0].contentVersion)
+        assertTrue(releases[0].contentHash?.startsWith("sha256:") == true)
+        assertEquals("2026-12-20T08:00:00.000Z", releases[0].publishedAt)
+        assertTrue(server.hasRequest("/v1/delivery/packs/${LearnSamples.PACK1}/releases?limit=15"))
+
+        assertEquals(emptyList(), api.packReleases("pack-unknown"))
+    }
+
+    @Test
+    fun catalog与catalogCourse解析REQ021新增富字段并兼容缺省老后端() = runTest {
+        val richEngine = MockEngine { req ->
+            when (req.url.encodedPath) {
+                "/v1/catalog/courses" -> respond(
+                    content = """
+                        {
+                          "courses": [
+                            {
+                              "courseId": "cr_rich1",
+                              "packId": "pk_rich1",
+                              "subject": "zh",
+                              "title": "HSK 1 问候",
+                              "visibility": "public",
+                              "activeVersion": {
+                                "contentVersion": "1.2.0",
+                                "contentHash": "sha256:${"a".repeat(64)}",
+                                "publishedAt": "2026-12-20T00:00:00.000Z"
+                              },
+                              "localizedTitle": {"zh-Hans": "HSK 1 问候", "en": "HSK 1 Greetings", "id": "HSK 1 Sapaan"},
+                              "summary": {"zh-Hans": "从零开口", "en": "Start speaking", "id": "Mulai berbicara"},
+                              "unitCount": 3,
+                              "lessonCount": 12,
+                              "estimatedMinutes": 90,
+                              "translationLocales": ["en", "id"],
+                              "tags": ["hsk1", "beginner"]
+                            },
+                            {
+                              "courseId": "cr_legacy",
+                              "packId": "pk_legacy",
+                              "subject": "zh",
+                              "title": "HSK 2 旧后端课",
+                              "activeVersion": {
+                                "contentVersion": "0.1.0",
+                                "contentHash": "sha256:${"b".repeat(64)}",
+                                "publishedAt": "2026-12-01T00:00:00.000Z"
+                              }
+                            }
+                          ],
+                          "nextCursor": null
+                        }
+                    """.trimIndent(),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+                "/v1/catalog/courses/cr_rich1" -> respond(
+                    content = """
+                        {
+                          "courseId": "cr_rich1",
+                          "packId": "pk_rich1",
+                          "subject": "zh",
+                          "title": "HSK 1 问候",
+                          "visibility": "unlisted",
+                          "activeVersion": {
+                            "contentVersion": "1.2.0",
+                            "contentHash": "sha256:${"a".repeat(64)}",
+                            "publishedAt": "2026-12-20T00:00:00.000Z"
+                          },
+                          "localizedTitle": {"zh-Hans": "HSK 1 问候", "id": "HSK 1 Sapaan"},
+                          "summary": {"id": "Mulai berbicara"},
+                          "unitCount": 3,
+                          "lessonCount": 12,
+                          "estimatedMinutes": 90,
+                          "translationLocales": ["en", "id"],
+                          "tags": ["hsk1", "beginner"],
+                          "lessons": [
+                            {
+                              "lessonId": "ls_1",
+                              "unitId": "un_1",
+                              "unitTitle": {"zh-Hans": "第一单元", "id": "Unit 1"},
+                              "title": {"zh-Hans": "你好", "id": "Halo"},
+                              "order": 1
+                            }
+                          ],
+                          "updatedAt": "2026-12-20T00:00:00.000Z"
+                        }
+                    """.trimIndent(),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+                else -> respond("{}", HttpStatusCode.NotFound)
+            }
+        }
+        val api = HttpLearnContentApi(config, richEngine)
+
+        val list = api.catalog()
+        assertEquals(2, list.size)
+        val rich = list[0]
+        assertEquals("HSK 1 Sapaan", rich.localizedTitle["id"])
+        assertEquals("Start speaking", rich.summary["en"])
+        assertEquals(3, rich.unitCount)
+        assertEquals(12, rich.lessonCount)
+        assertEquals(90, rich.estimatedMinutes)
+        assertEquals(listOf("en", "id"), rich.translationLocales)
+        assertEquals(listOf("hsk1", "beginner"), rich.tags)
+        assertEquals("public", rich.visibility)
+
+        val legacy = list[1]
+        assertEquals("cr_legacy", legacy.courseId)
+        assertEquals(emptyMap(), legacy.localizedTitle)
+        assertEquals(0, legacy.lessonCount)
+        assertEquals(0, legacy.estimatedMinutes)
+        assertEquals("public", legacy.visibility)
+
+        val detail = api.catalogCourse("cr_rich1")!!
+        assertEquals("unlisted", detail.visibility)
+        assertEquals(1, detail.lessons.size)
+        assertEquals("ls_1", detail.lessons.single().lessonId)
+        assertEquals("un_1", detail.lessons.single().unitId)
+        assertEquals("Halo", detail.lessons.single().title["id"])
+        assertEquals(1, detail.lessons.single().order)
     }
 
     private fun manifestWithArtifactHash(role: String, hash: String): String {

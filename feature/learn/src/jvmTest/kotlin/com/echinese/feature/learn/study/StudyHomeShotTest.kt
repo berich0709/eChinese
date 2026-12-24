@@ -39,8 +39,8 @@ class StudyHomeShotTest {
     @Test
     fun studyHome() {
         System.setProperty("skiko.data.path", "build/skiko")
-        val strings = Strings(Langs.ID, listOf(StudyStrings, DesignStrings))
-        val continueLabel = strings["learn.study.bubble.continue"].uppercase()
+        val strings = Strings(Langs.ID, listOf(LearnerHomeStrings, StudyStrings, DesignStrings))
+        val continueLabel = strings["learner.home.continue_lesson"]
         runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
             setContent {
                 PhoneFrame {
@@ -58,8 +58,8 @@ class StudyHomeShotTest {
                 onAllNodesWithText(continueLabel).fetchSemanticsNodes().isNotEmpty()
             }
             assertTrue(
-                onAllNodesWithText(strings["learn.study.unit.guide"]).fetchSemanticsNodes().isNotEmpty(),
-                "单元头右侧有「要点」入口",
+                onAllNodesWithText(strings["learner.home.open_course"]).fetchSemanticsNodes().isNotEmpty(),
+                "Web Learner 首页首屏渲染课程主舞台",
             )
             onRoot().captureRoboImage("build/outputs/roborazzi/study_home.png")
         }

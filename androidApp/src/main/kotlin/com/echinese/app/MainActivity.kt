@@ -18,10 +18,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.echinese.app.platform.AndroidRemoteImage
 import com.echinese.app.platform.ReminderNotification
 import com.echinese.app.push.EXTRA_PUSH_ROUTE
 import com.echinese.core.designsystem.components.video.LocalVideoFullscreenController
 import com.echinese.core.designsystem.components.video.VideoFullscreenController
+import com.echinese.core.designsystem.slot.LocalRemoteImage
 import com.echinese.core.designsystem.slot.LocalVideoEngine
 import com.echinese.feature.profile.LocalProfileDebugInfo
 import com.echinese.feature.profile.ProfileDebugInfo
@@ -96,6 +98,10 @@ class MainActivity : ComponentActivity() {
                     recentCrashes = { app.localCrash.recentCrashFiles().map { it.name } },
                     // 实测入口：2 分钟后发一条测试提醒（权限未授予时先请求）。
                     testReminder = { app.reminders.scheduleTestIn() },
+                    // REQ-020 / REQ-026：后端健康探针、实时 SSE 状态与诊断日志分享。
+                    checkBackendHealth = graph.backendHealth?.let { probe -> { probe.check() } },
+                    realtimeState = graph.realtimeState,
+                    share = graph.platform.share,
                 )
             }
             // 音效 / 震动开关来自设置流（「我的」→ 声音与震动）；引擎通过 CompositionLocal 使用，
@@ -111,6 +117,7 @@ class MainActivity : ComponentActivity() {
                 LocalFeedbackCues provides cues,
                 LocalVideoEngine provides app.video,
                 LocalVideoFullscreenController provides videoFullscreen,
+                LocalRemoteImage provides AndroidRemoteImage,
             ) {
                 App(graph, fontFamily = uiFont, serifFontFamily = serifFont)
             }
@@ -160,8 +167,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        // 切后台暂停视频（sop/26：回来不自动播）；播放器内核留给共享层继续持有画面。
+        // 切后台暂停视频并断开 SSE 长连接（sop/26 / REQ-019）。
         app.video.pauseAll()
+        graph.onAppBackground()
         super.onStop()
     }
 

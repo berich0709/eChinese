@@ -46,7 +46,7 @@ class StudyRouteShotTest {
         override fun switchTab(tab: String) = Unit
     }
 
-    private val strings = Strings(Langs.ID, listOf(StudyStrings, DesignStrings))
+    private val strings = Strings(Langs.ID, listOf(LearnerHomeStrings, StudyStrings, DesignStrings))
 
     private fun continuedResume(): LessonResumeStore = object : LessonResumeStore {
         override suspend fun save(lessonId: String, stepIndex: Int, statsJson: String) = Unit
@@ -91,9 +91,8 @@ class StudyRouteShotTest {
     fun studyRouteLearning() {
         shot(
             name = "study_route_learning",
-            expected = strings["learn.study.bubble.continue"].uppercase(),
+            expected = strings["learner.home.continue_lesson"],
             repositories = studyRepositories(goal = testExamGoal, resume = continuedResume()),
-            scrollTo = strings["learn.study.bubble.continue"].uppercase(),
         )
     }
 
@@ -101,9 +100,8 @@ class StudyRouteShotTest {
     fun studyRouteUnitDone() {
         shot(
             name = "study_route_unit_done",
-            expected = strings["learn.study.bubble.start"].uppercase(),
+            expected = strings["learner.home.continue_lesson"],
             repositories = studyRepositories(goal = testExamGoal, progress = unitDoneProgress),
-            scrollTo = strings["learn.study.bubble.start"].uppercase(),
         )
     }
 
@@ -111,7 +109,7 @@ class StudyRouteShotTest {
     fun studyRouteCourseDone() {
         shot(
             name = "study_route_course_done",
-            expected = strings["learn.study.done.seal"],
+            expected = strings["learner.home.continue_lesson"],
             repositories = studyRepositories(goal = testExamGoal, progress = allDoneProgress),
         )
     }
@@ -120,10 +118,9 @@ class StudyRouteShotTest {
     fun studyRouteLearningPaper() {
         shot(
             name = "study_route_learning_paper",
-            expected = strings["learn.study.bubble.continue"].uppercase(),
+            expected = strings["learner.home.continue_lesson"],
             repositories = studyRepositories(goal = testExamGoal, resume = continuedResume()),
             tokens = Skins.paper,
-            scrollTo = strings["learn.study.bubble.continue"].uppercase(),
         )
     }
 
@@ -131,10 +128,7 @@ class StudyRouteShotTest {
     fun studyRouteNoCourseWork() {
         shot(
             name = "study_route_no_course_work",
-            expected = strings.format(
-                "learn.study.purpose.fallback",
-                strings["learn.study.purpose.work"],
-            ),
+            expected = strings["learner.home.switch_course"],
             repositories = studyRepositories(goal = testWorkGoal),
         )
     }

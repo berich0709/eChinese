@@ -257,6 +257,7 @@ internal data class PlacementResultUiState(
     val hasResult: Boolean = false,
     /** 「完全零基础」分流：没有定级结果，结果页推荐先看拼音表再上第一课。 */
     val zeroBasis: Boolean = false,
+    val primaryPurpose: String = Purpose.EXAM,
     val level: Int = 0,
     /** 这一级能做什么（LevelProfiles 的 canDo）；没有这一级时为空。 */
     val canDo: LocalizedText = LocalizedText.Empty,
@@ -331,11 +332,13 @@ internal fun placementResultState(
     lessonTitle: LocalizedText = LocalizedText.Empty,
     dailyMinutes: Int? = null,
     plan: WeeklyPlan? = result.plan,
+    primaryPurpose: String = Purpose.EXAM,
 ): PlacementResultUiState {
     val estimate = result.estimate
     return PlacementResultUiState(
         loaded = true,
         hasResult = true,
+        primaryPurpose = Purpose.normalize(primaryPurpose).ifBlank { Purpose.EXAM },
         level = estimate.level,
         canDo = LevelProfiles.of(estimate.level)?.canDo ?: LocalizedText.Empty,
         courseId = courseId,

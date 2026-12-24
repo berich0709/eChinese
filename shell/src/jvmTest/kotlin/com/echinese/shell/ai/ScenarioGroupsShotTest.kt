@@ -8,14 +8,18 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.echinese.core.data.api.ConfigApi
 import com.echinese.core.data.db.EchineseDb
+import com.echinese.core.data.mock.MockConfigApi
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
 import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
 import com.echinese.core.designsystem.preview.PhoneFrame
+import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
 import com.echinese.core.model.account.Session
+import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.study.Purpose
 import com.echinese.core.platform.fake.fakePlatform
 import com.echinese.shell.App
@@ -64,7 +68,22 @@ class ScenarioGroupsShotTest {
         EchineseDb.Schema.create(driver)
         val platform = fakePlatform()
         runBlocking { seedDemoStudyHistory(driver, platform) }
-        val graph = graphs.track(AppGraph(platform, mode = DataSourceMode.Demo, driver = driver))
+        val graph = graphs.track(
+            AppGraph(
+                platform,
+                mode = DataSourceMode.Demo,
+                driver = driver,
+                configApi = object : ConfigApi {
+                    private val base = MockConfigApi()
+                    override suspend fun appConfig(): AppConfig {
+                        val c = base.appConfig()
+                        val withExplore = listOf("learn", "explore", "me")
+                        return c.copy(tabs = withExplore, tabsByPurpose = mapOf(Purpose.EXAM to withExplore))
+                    }
+                    override suspend fun uiStrings(lang: LangCode, knownVersion: Int?) = base.uiStrings(lang, knownVersion)
+                },
+            ),
+        )
         runBlocking {
             graph.onboarding.complete()
             graph.repos.account.signIn(Session("u-demo", displayName = "Rina", orgIds = listOf("org-jaya")))

@@ -8,6 +8,7 @@ import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.course.Item
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.model.study.LessonProgress
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.syllabus.SyllabusLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,12 +57,32 @@ internal class StudyContentLoader(
         return found
     }
 
-    suspend fun outlineFor(level: Int?): CourseOutline? {
+    /**
+     * 按级别与学习目的选大纲（REQ-015）：优先按 [purpose] 匹配同级对应 track 课程，
+     * 找不到再回退通用课（track 为空）与同级课程；[purpose] 为空时保持旧逻辑。
+     */
+    suspend fun outlineFor(level: Int?, purpose: String? = null): CourseOutline? {
         val summaries = tryOrNull { courses.courses() }.orEmpty()
+        val track = purpose?.let { Purpose.normalize(it) }.orEmpty()
         val summary = if (level == null) {
-            summaries.firstOrNull()
+            if (track.isNotEmpty()) {
+                summaries.firstOrNull { Purpose.normalize(it.track) == track }
+                    ?: summaries.firstOrNull { it.track.isBlank() }
+                    ?: summaries.firstOrNull()
+            } else {
+                summaries.firstOrNull()
+            }
         } else {
-            summaries.firstOrNull { it.level == level } ?: tryOrNull { courses.courseForLevel(level) }
+            val atLevel = summaries.filter { it.level == level }
+            if (track.isNotEmpty()) {
+                atLevel.firstOrNull { Purpose.normalize(it.track) == track }
+                    ?: tryOrNull { courses.courseForLevel(level, track) }
+                    ?: atLevel.firstOrNull { it.track.isBlank() }
+                    ?: atLevel.firstOrNull()
+                    ?: tryOrNull { courses.courseForLevel(level) }
+            } else {
+                atLevel.firstOrNull() ?: tryOrNull { courses.courseForLevel(level) }
+            }
         } ?: return null
         return tryOrNull { courses.outline(summary.id) }
     }

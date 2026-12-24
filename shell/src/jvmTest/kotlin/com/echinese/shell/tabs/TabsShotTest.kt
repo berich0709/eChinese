@@ -66,19 +66,19 @@ class TabsShotTest {
             graph.repos.account.session.value,
         )
         assertEquals(
-            listOf("learn", "studyroom", "explore", "me"),
+            listOf("learn", "courses", "exam", "me"),
             planned.map { it.type },
-            "考级目的下显示 4 个 Tab（口语 / 考试 Tab 已下线）",
+            "Figma C 端默认四栏 Tab：首页 / 课程 / 考试 / 我的",
         )
         assertEquals(
             listOf(
                 strings["learn.tab"],
-                strings["studyroom.tab"],
-                strings["discover.tab"],
+                strings["nav.courses"],
+                strings["nav.exams"],
                 strings["profile.me.tab"],
             ),
             tabLabels(),
-            "Tab 栏按考级目的的顺序显示 4 个文案",
+            "Tab 栏按四栏顺序显示文案",
         )
         onRoot().captureRoboImage("build/outputs/roborazzi/tabs_default.png")
 
@@ -98,10 +98,10 @@ class TabsShotTest {
 
         waitForStudyHome(strings)
         assertTrue(
-            onAllNodesWithText(strings["learn.study.unit.guide"])
+            onAllNodesWithText(strings["learner.home.open_course"])
                 .fetchSemanticsNodes()
                 .isNotEmpty(),
-            "学习首页有单元横幅",
+            "首页首屏渲染课程 Hero 主舞台",
         )
         onRoot().captureRoboImage("build/outputs/roborazzi/tab_learn.png")
     }
@@ -113,8 +113,7 @@ class TabsShotTest {
         waitForIdle()
         openTab(3)
 
-        waitForText(strings["profile.me.footprint.title"])
-        waitForText(strings["profile.me.row.settings"])
+        waitForText(strings["learner.figma.assets_title"])
         onRoot().captureRoboImage("build/outputs/roborazzi/tab_me.png")
     }
 

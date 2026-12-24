@@ -5,31 +5,29 @@ import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.config.SkinSpec
 
 /**
- * 内置皮肤（规范第 5 节）：景德青花（默认）、宋瓷霁青、暮山紫靛、暖宣纸墨、活力珊瑚橘 5 套亮色皮肤，
- * 以及独立于亮色皮肤的深青花暗夜（由深色模式开关切换，不在可选亮色皮肤列表里）。
- * 每套皮肤带印章风格 [Tokens.sealStyle]；状态语义色固定：绿 = 正确 / 完成，红 = 错误，
- * 琥珀金 = 部分得分 / 提示 / 计时警示。
+ * 内置两级双主题 10 套亮色皮肤 + 2 套家族联动暗色皮肤：
+ * - 画报策展风（Editorial 5 色）：porcelain（景德青花，默认）、celadon（宋瓷霁青）、indigo（暮山紫靛）、paper（暖宣纸墨）、coral（珊瑚暖橘）
+ * - 潮流色块风（Pop-Bento 5 色）：tangerine-pop（蜜桃汽水）、matcha-soda（青提苏打）、berry-cream（莓果奶油）、terracotta-clay（陶土拿铁）、neo-ink-lime（黑胶青柠）
+ * - 暗色联动：画报风切深色为 [dark]（深青花暗夜），潮流色块风切深色为 [darkPop]（暗黑潮酷微块）。
  */
 object Skins {
-    /** 深色模式（UserSettings.darkMode）的三种取值：跟随系统 / 浅色 / 深色。 */
     const val DARK_MODE_SYSTEM: String = "system"
     const val DARK_MODE_LIGHT: String = "light"
     const val DARK_MODE_DARK: String = "dark"
 
-    /** 独立暗色皮肤的 id（不在可选亮色皮肤列表里）。 */
     const val DARK_SKIN_ID: String = "dark"
+    const val DARK_POP_SKIN_ID: String = "dark-pop"
 
-    /** 已下线的旧皮肤 id（jade / sky / batik）→ 景德青花。 */
+    /** 旧皮肤与 Web 同义 id 归一映射。 */
     private val LEGACY_SKIN_IDS: Map<String, String> = mapOf(
         "jade" to "porcelain",
         "sky" to "porcelain",
         "batik" to "porcelain",
+        "misty-indigo" to "indigo",
+        "paper-ink" to "paper",
+        "amber" to "coral",
     )
 
-    /**
-     * 结构色底：AI、书架、封面、书写格等各皮肤没单独指定的通用颜色沿用这一份；
-     * 主色、文字中性色、状态色与考场色由每套皮肤覆盖。
-     */
     private val base = Palette(
         brand = Color(0xFF16A36F), brandDark = Color(0xFF0D7F53), brandSoft = Color(0xFFE2F5EC), brandInk = Color(0xFF0B6B45),
         gold = Color(0xFFFFB31A), goldDark = Color(0xFFE08F00), goldSoft = Color(0xFFFFF4D9), flame = Color(0xFFFF7A1A),
@@ -44,37 +42,27 @@ object Skins {
         onBrand = Color(0xFFFFFFFF), scrim = Color(0x800C1612),
     )
 
-    /**
-     * 景德青花（默认，规范第 5 节「景德青花 × 哑光鎏金」）：主色 #2E5382、立体底边 #1F3B5F、
-     * 浅底 #EEF3F9、温瓷白画布 #F9F8F5、点缀金 #D9922B、考场深色 #1B2A41。
-     * 未给的色按主色同色相推：card 为瓷白 #FFFFFF；ink / ink2 / muted / line 为低饱和青灰蓝
-     * （#1B2430 / #3D4654 / #6C7584 / #E4E7EC）；ok 绿 #2E9C6B、bad 红 #D94B43、gold 琥珀 #D9922B；
-     * seal 默认取 ok、sealFail 默认取 bad、lip 默认取 brandDark；印章风格 jade-gold。
-     */
     val porcelain = Tokens(
         "porcelain",
         base.copy(
             brand = Color(0xFF2E5382), brandDark = Color(0xFF1F3B5F), brandSoft = Color(0xFFEEF3F9), brandInk = Color(0xFF24456E),
-            gold = Color(0xFFD9922B), goldDark = Color(0xFFB5751C), goldSoft = Color(0xFFFBF0DD), flame = Color(0xFFC25A2E),
-            blue = Color(0xFF3E6DA8), blueDark = Color(0xFF2C537F), blueSoft = Color(0xFFE9EFF7),
-            bg = Color(0xFFF9F8F5), card = Color(0xFFFFFFFF), ink = Color(0xFF1B2430), ink2 = Color(0xFF3D4654),
-            muted = Color(0xFF6C7584), line = Color(0xFFE4E7EC),
-            ok = Color(0xFF2E9C6B), okDark = Color(0xFF217E55), okBg = Color(0xFFE6F4EC),
-            bad = Color(0xFFD94B43), badDark = Color(0xFFB3352F), badBg = Color(0xFFFBEAE8),
-            seal = Color(0xFF2E9C6B), sealFail = Color(0xFFD94B43), lip = Color(0xFF1F3B5F),
-            exam = Color(0xFF1B2A41), exam2 = Color(0xFF24395A), examSoft = Color(0xFFEDF1F7),
+            gold = Color(0xFFD9922B), goldDark = Color(0xFF8F5908), goldSoft = Color(0xFFFDF8EE), flame = Color(0xFFC25A2E),
+            blue = Color(0xFF2E5382), blueDark = Color(0xFF1F3B5F), blueSoft = Color(0xFFEEF3F9),
+            bg = Color(0xFFF9F8F5), card = Color(0xFFFFFFFF), ink = Color(0xFF182026), ink2 = Color(0xFF475569),
+            muted = Color(0xFF586678), line = Color(0xFFE5E2DA),
+            ok = Color(0xFF059669), okDark = Color(0xFF047857), okBg = Color(0xFFECFDF5),
+            bad = Color(0xFFC92A2A), badDark = Color(0xFFB42318), badBg = Color(0xFFFFF5F5),
+            seal = Color(0xFF059669), sealFail = Color(0xFFC92A2A), lip = Color(0xFF1F3B5F),
+            exam = Color(0xFF1B2A41), exam2 = Color(0xFF2E4565), examSoft = Color(0xFFEEF3F9),
             lock = Color(0xFFE7EAEF), lockDark = Color(0xFFD2D7DF), lockInk = Color(0xFFA6AEBB),
             gridBorder = Color(0xFFE6BDB8), gridLine = Color(0xFFEFD3CF), gridPaper = Color(0xFFFFFDFA),
-            scrim = Color(0x80101820),
+            scrim = Color(0x731B2A41),
+            ai = Color(0xFF2E5382), aiSoft = Color(0xFFEEF3F9),
+            sunken = Color(0xFFF1F3F5), lineSubtle = Color(0xFFEFEDE7), infoBorder = Color(0xFFC6D6E8),
+            warningBorder = Color(0xFFF2DCA8), successBorder = Color(0xFFA7F3D0), dangerBorder = Color(0xFFFFC9C9),
         ),
     )
 
-    /**
-     * 宋瓷霁青（可选皮肤 1，宋瓷护眼）：主色 #2C6975、立体底边 #1E4D57、柔玉白画布 #F9FAF8、考场深色 #1A333B。
-     * 未给的色按主色同色相推：card 为玉白 #FFFFFF；ink / ink2 / muted / line 为低饱和青灰
-     * （#18262A / #36474C / #64767B / #DFE8E6）；gold 琥珀金 #CE9A35、ok 绿 #3D9A6E、bad 红 #C94C43；
-     * seal 默认取 ok、sealFail 默认取 bad、lip 默认取 brandDark；印章风格 jade-gold。
-     */
     val celadon = Tokens(
         "celadon",
         base.copy(
@@ -90,15 +78,11 @@ object Skins {
             lock = Color(0xFFE3ECEA), lockDark = Color(0xFFCEDAD7), lockInk = Color(0xFFA2B1AD),
             gridBorder = Color(0xFFE4C0B9), gridLine = Color(0xFFEDD5D0), gridPaper = Color(0xFFFFFDFA),
             scrim = Color(0x800D1A1C),
+            ai = Color(0xFF2C6975), aiSoft = Color(0xFFE6F0EF),
+            sunken = Color(0xFFEEF4F3), lineSubtle = Color(0xFFE8EFEE), infoBorder = Color(0xFFBDD6D8),
         ),
     )
 
-    /**
-     * 暮山紫靛（可选皮肤 2，莫兰迪书卷）：主色 #52589C、立体底边 #3B407A、柔暖白画布 #FAF9F7、考场深色 #24284A。
-     * 未给的色按主色同色相推：card 为暖白 #FFFFFF；ink / ink2 / muted / line 为低饱和靛灰
-     * （#1F2033 / #3C3E52 / #6A6C7F / #E4E3EC）；gold 琥珀金 #CE9632、ok 绿 #3A9A6A、bad 红 #CC4A4A；
-     * seal 默认取 ok、sealFail 默认取 bad、lip 默认取 brandDark；印章风格 jade-gold。
-     */
     val indigo = Tokens(
         "indigo",
         base.copy(
@@ -114,14 +98,11 @@ object Skins {
             lock = Color(0xFFE6E5EE), lockDark = Color(0xFFD1D0DD), lockInk = Color(0xFFA5A4B6),
             gridBorder = Color(0xFFE4C0B9), gridLine = Color(0xFFEDD5D0), gridPaper = Color(0xFFFFFDFA),
             scrim = Color(0x80101120),
+            ai = Color(0xFF52589C), aiSoft = Color(0xFFECECF7),
+            sunken = Color(0xFFF2F1F7), lineSubtle = Color(0xFFECEBF3), infoBorder = Color(0xFFCBCBE6),
         ),
     )
 
-    /**
-     * 暖宣纸墨（可选皮肤 3，东方文创，沿用原 paper 配色）：主色 #1F5D45、立体底边 #174836、暖宣底 #F4F1EA。
-     * 考场深色改为规范给的 #1E2F42；未给的色沿用原纸墨：card #FBF9F4、ink #1F2622、muted #6B6F68、line #DDD6C7。
-     * 墨绿 ok 保留、朱红 bad 只用于错误（规范第 5 节）；印章风格为金石拓印 [SealStyle.CarvedInk]。
-     */
     val paper = Tokens(
         "paper",
         base.copy(
@@ -135,16 +116,12 @@ object Skins {
             seal = Color(0xFF2F6B4F), sealFail = Color(0xFFB3372B), lip = Color(0xFF174836),
             exam = Color(0xFF1E2F42),
             gridPaper = Color(0xFFFBF9F4),
+            ai = Color(0xFF1F5D45), aiSoft = Color(0xFFE2EBE5),
+            sunken = Color(0xFFEBE6DA), lineSubtle = Color(0xFFE5DFD2), infoBorder = Color(0xFFBFD3C7),
         ),
         sealStyle = SealStyle.CarvedInk,
     )
 
-    /**
-     * 活力珊瑚橘（可选皮肤 4，年轻活力）：主色 #FF5733、立体底边 #D43818、晴白画布 #FFFBF8、考场深色 #1E293B。
-     * 未给的色按主色同色相推：card 为晴白 #FFFFFF；ink / ink2 / muted / line 为低饱和暖灰
-     * （#2B201C / #4A3A34 / #7D6A63 / #F0E2DC）；gold 琥珀金 #D99A2B、ok 绿 #2E9E6B、bad 红 #D6403A；
-     * seal 默认取 ok、sealFail 默认取 bad、lip 默认取 brandDark；印章风格 jade-gold。
-     */
     val coral = Tokens(
         "coral",
         base.copy(
@@ -160,16 +137,17 @@ object Skins {
             lock = Color(0xFFF0E6E1), lockDark = Color(0xFFDCCDC6), lockInk = Color(0xFFB3A39B),
             gridBorder = Color(0xFFE6C0B8), gridLine = Color(0xFFEFD7D2), gridPaper = Color(0xFFFFFDFA),
             scrim = Color(0x80180D0A),
+            ai = Color(0xFFFF5733), aiSoft = Color(0xFFFFF0EA),
+            sunken = Color(0xFFFAF0EC), lineSubtle = Color(0xFFF5EAE5), infoBorder = Color(0xFFFFD2C2),
         ),
     )
 
-    /**
-     * 深青花暗夜（独立暗色，由深色模式开关切换，不在可选亮色皮肤列表里）：
-     * 画布 #0F172A、主色 #5C8BC2、考场深底 #0B1120。
-     * 未给的色按主色反向推：card #172033；ink / ink2 / muted / line 反转成浅色文字
-     * （#EDF2FA / #C3CDDD / #8694AB / #2A3550）；ok 绿 #4CC38A、bad 红 #E56B65、gold 琥珀 #E6B04C；
-     * seal 默认取 ok、sealFail 默认取 bad、lip 默认取 brandDark；印章风格 jade-gold。
-     */
+    val tangerinePop: Tokens = PopBentoSkins.tangerinePop
+    val matchaSoda: Tokens = PopBentoSkins.matchaSoda
+    val berryCream: Tokens = PopBentoSkins.berryCream
+    val terracottaClay: Tokens = PopBentoSkins.terracottaClay
+    val neoInkLime: Tokens = PopBentoSkins.neoInkLime
+
     val dark = Tokens(
         DARK_SKIN_ID,
         base.copy(
@@ -185,41 +163,48 @@ object Skins {
             lock = Color(0xFF1F2A40), lockDark = Color(0xFF172133), lockInk = Color(0xFF66758C),
             gridBorder = Color(0xFF5A3B46), gridLine = Color(0xFF3A3340), gridPaper = Color(0xFF141D2E),
             scrim = Color(0xB3050A14),
-            ai = Color(0xFF7C8FD6), aiSoft = Color(0xFF202A47),
+            ai = Color(0xFF5C8BC2), aiSoft = Color(0xFF1B2A44),
+            sunken = Color(0xFF1E293B), lineSubtle = Color(0xFF1F2A40), infoBorder = Color(0xFF2E4565),
+            warningBorder = Color(0xFF5A4620), successBorder = Color(0xFF1F543D), dangerBorder = Color(0xFF5C2B30),
         ),
     )
 
-    /** 内置皮肤（亮色在前，独立暗色在后）；可选亮色皮肤由 AppConfig.skins 决定，默认不含 dark。 */
-    val all: List<Tokens> = listOf(porcelain, celadon, indigo, paper, coral, dark)
+    val darkPop: Tokens = PopBentoSkins.darkPop
+
+    val editorialSkins: List<Tokens> = listOf(porcelain, celadon, indigo, paper, coral)
+    val popBentoSkins: List<Tokens> = PopBentoSkins.lightSkins
+
+    /** 内置全部皮肤（10 套亮色 + 2 套家族暗色）。 */
+    val all: List<Tokens> = editorialSkins + popBentoSkins + listOf(dark, darkPop)
     val default: Tokens = porcelain
 
-    /** 旧 id jade / sky / batik 映射到 porcelain；其它 id 原样返回。 */
-    private fun normalizeId(id: String?): String? = if (id == null) null else LEGACY_SKIN_IDS[id] ?: id
+    fun normalizeSkinId(id: String?): String? = if (id == null) null else LEGACY_SKIN_IDS[id] ?: id
 
     fun byId(id: String?): Tokens {
-        val normalized = normalizeId(id)
+        val normalized = normalizeSkinId(id)
         return all.firstOrNull { it.skinId == normalized } ?: default
     }
 
+    fun familyOf(skinId: String?): LearnerThemeFamily = byId(skinId).family
+
+    fun defaultSkinForFamily(family: LearnerThemeFamily): Tokens =
+        if (family == LearnerThemeFamily.PopBento) tangerinePop else porcelain
+
     /**
-     * 生效皮肤 id：深色模式打开（`dark`）→ dark；关闭（`light`）→ 用户选的亮色皮肤；
-     * 跟随系统（`system`，默认）→ 系统深色时 dark，否则用户选的亮色皮肤。
-     * 未知的深色模式值按跟随系统处理；旧皮肤 id 映射到 porcelain。
+     * 生效皮肤 id：
+     * - 浅色模式：用户所选亮色皮肤；
+     * - 深色模式：按用户所选亮色皮肤所属家族联动——画报策展风用 `dark`（深青花暗夜），潮流色块风用 `dark-pop`（暗黑潮酷微块）。
      */
     fun effectiveSkinId(skinId: String?, darkMode: String?, systemDark: Boolean): String {
-        val lightId = normalizeId(skinId) ?: default.skinId
+        val lightId = normalizeSkinId(skinId) ?: default.skinId
+        val darkId = if (familyOf(lightId) == LearnerThemeFamily.PopBento) DARK_POP_SKIN_ID else DARK_SKIN_ID
         return when (darkMode) {
-            DARK_MODE_DARK -> DARK_SKIN_ID
+            DARK_MODE_DARK -> darkId
             DARK_MODE_LIGHT -> lightId
-            else -> if (systemDark) DARK_SKIN_ID else lightId
+            else -> if (systemDark) darkId else lightId
         }
     }
 
-    /**
-     * 服务端皮肤定义 → Tokens（需求池 13）。[colors] 的键是 [Palette] 字段名，值是 `#RRGGBB` /
-     * `#AARRGGBB`；没给的字段沿用 [base]，不认识的键和解析不了的值直接跳过。
-     * 一个颜色都解析不出来时返回 null（调用方回退内置 / 默认皮肤）。
-     */
     fun fromSpec(spec: SkinSpec, base: Tokens = default): Tokens? {
         var colors = base.colors
         var parsed = 0
@@ -230,14 +215,14 @@ object Skins {
             parsed++
         }
         if (parsed == 0) return null
-        return base.copy(skinId = spec.id, colors = colors)
+        val nextBento = if (base.family == LearnerThemeFamily.Editorial) {
+            BentoTokens.editorialFrom(colors)
+        } else {
+            base.bento
+        }
+        return base.copy(skinId = spec.id, colors = colors, bento = nextBento)
     }
 
-    /**
-     * 当前生效的皮肤：深色模式打开用 dark，关闭用用户选的亮色皮肤，跟随系统时看 [systemDark]；
-     * 服务端有同 id 的定义就用它（可覆盖内置；覆盖内置时以该内置皮肤为底），否则回退内置 / 默认皮肤。
-     * 定义在但颜色全解析失败时同样回退。
-     */
     fun resolve(
         id: String?,
         specs: List<SkinSpec>,
@@ -248,22 +233,16 @@ object Skins {
         return specs.firstOrNull { it.id == effective }?.let { fromSpec(it, base = byId(it.id)) } ?: byId(effective)
     }
 
-    /**
-     * 设置页可选的皮肤（按 [AppConfig.skins] 的顺序）：
-     * - 内置皮肤：显示名为 null，界面用文案键 `profile.skin.<id>`；
-     * - 服务端皮肤：显示名为 [SkinSpec.name]，空时用 id；
-     * - `config.skins` 里既不是内置、也没有对应 SkinSpec 的 id 忽略。
-     */
     fun available(config: AppConfig): List<Pair<String, String?>> =
         config.skins.distinct().mapNotNull { id ->
+            val norm = normalizeSkinId(id) ?: id
             when {
-                all.any { it.skinId == id } -> id to null
+                all.any { it.skinId == norm } -> norm to null
                 else -> config.skinThemes.firstOrNull { it.id == id }?.let { id to it.name.ifBlank { id } }
             }
-        }
+        }.distinctBy { it.first }
 }
 
-/** `#RRGGBB`（不透明）/ `#AARRGGBB`（带 alpha）；其它格式返回 null。 */
 private fun parseHexColor(raw: String): Color? {
     val text = raw.trim()
     if (!text.startsWith("#")) return null
@@ -275,7 +254,6 @@ private fun parseHexColor(raw: String): Color? {
     return Color(argb)
 }
 
-/** 按 [Palette] 字段名替换一个颜色；不认识的键返回 null。 */
 private fun Palette.withColor(key: String, color: Color): Palette? = when (key) {
     "brand" -> copy(brand = color)
     "brandDark" -> copy(brandDark = color)
@@ -319,6 +297,12 @@ private fun Palette.withColor(key: String, color: Color): Palette? = when (key) 
     "coverInk" -> copy(coverInk = color)
     "coverOchre" -> copy(coverOchre = color)
     "onCover" -> copy(onCover = color)
+    "sunken" -> copy(sunken = color)
+    "lineSubtle" -> copy(lineSubtle = color)
+    "infoBorder" -> copy(infoBorder = color)
+    "warningBorder" -> copy(warningBorder = color)
+    "successBorder" -> copy(successBorder = color)
+    "dangerBorder" -> copy(dangerBorder = color)
     "seal" -> copy(seal = color)
     "sealFail" -> copy(sealFail = color)
     "lip" -> copy(lip = color)

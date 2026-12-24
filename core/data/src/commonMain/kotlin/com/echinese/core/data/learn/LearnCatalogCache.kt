@@ -394,6 +394,4 @@ private fun CatalogMeta.toSummary(slot: Slot): CourseSummary? {
     )
 }
 
-private fun CatalogMeta.courseTitle(): LocalizedText =
-    course.title?.trim()?.takeIf { it.isNotEmpty() }?.let { LocalizedText.of(Langs.ZH to it) }
-        ?: LocalizedText.Empty
+private fun CatalogMeta.courseTitle(): LocalizedText = course.resolvedLocalizedTitle()

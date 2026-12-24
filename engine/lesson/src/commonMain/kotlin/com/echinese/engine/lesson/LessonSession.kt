@@ -5,6 +5,7 @@ import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.model.ParseIssues
 import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.play.Step
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.course.SectionKind
 import com.echinese.core.model.learning.EventContext
 import com.echinese.core.model.learning.LearningEvent
@@ -57,6 +58,10 @@ data class LessonState(
     val progressBefore: Int = 0,
     /** 错题重做：不计连对（XP 由 mode = Review 关掉）。 */
     val retry: Boolean = false,
+    /** 是否为定级测试会话（REQ-014）：显示「还不认识」防瞎蒙按钮。 */
+    val isPlacement: Boolean = false,
+    /** 定级测点击「还不认识」的步骤 id：定级交卷计为答错，但不进 wrongStepIds（不进课末错题重做）。 */
+    val unknownStepIds: List<String> = emptyList(),
 ) {
     /** 空步骤保护（P1-16）：没有可学内容时界面显示空态，不读取 [step]。 */
     val empty: Boolean get() = resolution == null
@@ -124,11 +129,16 @@ class LessonSession(
     val retry: Boolean = false,
     /** 跟读评测仓库：「我读对了」申诉（[event] 的 appeal）落库；为 null 时只记学习事件（B-5）。 */
     private val speech: SpeechRepository? = null,
+    /** 定级测试标记（REQ-014）；为 true 或 lesson.id 带 placement: 前缀时启用「还不认识」按钮。 */
+    val isPlacement: Boolean = false,
 ) {
+    private val placementSession: Boolean = isPlacement || isPlacementLessonId(lesson.id)
     private val steps = lesson.steps
     private val _state = MutableStateFlow(initialState())
     val state: StateFlow<LessonState> = _state
     private var stepStartedMs = clock.nowMs()
+    /** 会话内事件递增序号（REQ-015）：避免同毫秒连续事件 id 碰撞。 */
+    private var eventSeq: Long = 0L
     /** 当前题提交后拿到的待出分票据（跟读评测 id），申诉时用；换题清空。 */
     private var pendingTicket: String? = null
 
@@ -161,6 +171,7 @@ class LessonSession(
                 startedAtMs = startedAtMs,
                 progressBefore = progressBefore,
                 retry = retry,
+                isPlacement = placementSession,
             )
         }
         return stateAt(
@@ -173,6 +184,7 @@ class LessonSession(
                 startedAtMs = startedAtMs,
                 progressBefore = progressBefore,
                 retry = retry,
+                isPlacement = placementSession,
             ),
         )
     }
@@ -257,6 +269,26 @@ class LessonSession(
         advance(s)
     }
 
+    /**
+     * 定级测试「还不认识」（REQ-014）：直接记该题答错并推进下一题，不弹连对动画、
+     * 不进 wrongStepIds（不进课末错题重做）、发 dont_know 事件（不进错题本）。
+     */
+    fun dontKnow() {
+        val current = _state.value
+        if (!placementSession || !current.answerable || current.phase != StepPhase.Answering) return
+        val playable = current.resolution as? Resolution.Playable ?: return
+        val wrong = ScoreResult.Graded(score = 0.0, max = 1.0)
+        val next = current.copy(
+            answered = current.answered + 1,
+            combo = 0,
+            xpGain = 0,
+            unknownStepIds = current.unknownStepIds + playable.step.id,
+            answers = current.answers + LessonAnswer(playable.step.id, null, wrong),
+        )
+        record(EVENT_DONT_KNOW, playable.step, null, wrong)
+        advance(next)
+    }
+
     private fun advance(s: LessonState) {
         val step = s.step ?: return
         var i = s.index + 1
@@ -302,10 +334,11 @@ class LessonSession(
         extra: Map<String, String>,
     ): LearningEvent {
         val now = clock.nowMs()
+        val seq = ++eventSeq
         // 契约 repos：环节与题目来源随事件带上，作答桥接据此写 Attempt.context.sectionKind / tag。
         val allExtra = extra + listOfNotNull(step.section?.let { "section" to it }, step.tag?.let { "tag" to it })
         return LearningEvent(
-            id = "${lesson.id}:${step.id}:$kind:$now",
+            id = "${lesson.id}:${step.id}:$kind:$now:$seq",
             atMs = now,
             kind = kind,
             context = context,
@@ -325,6 +358,8 @@ class LessonSession(
         const val EVENT_APPEAL = "appeal"
         /** 展开提示事件（课时页面点「提示」时上报，序号见 [EXTRA_INDEX]）。 */
         const val EVENT_HINT_USED = "hint_used"
+        /** 定级测「还不认识」事件（不进错题本，REQ-014）。 */
+        const val EVENT_DONT_KNOW = "dont_know"
         /** appeal 事件 extra：评测 id（判分结果 detail 里带的 assessmentId；缺失时用待出分票据）。 */
         const val EXTRA_ASSESSMENT_ID = "assessmentId"
         /** appeal / hint_used 事件 extra：序号（0 起：申诉的字序号 / 展开的提示序号）。 */
@@ -355,3 +390,10 @@ fun orderSections(kinds: List<String>): List<String> {
     val present = kinds.filter { it.isNotBlank() }.distinct()
     return SectionKind.ALL.filter { it in present } + present.filter { it !in SectionKind.ALL }
 }
+
+private const val PLACEMENT_PREFIX = "placement:"
+
+/** 识别定级测试播放 id（支持 placement:... 与 PlayIds.items("placement:...", ...)）。 */
+internal fun isPlacementLessonId(lessonId: String): Boolean =
+    lessonId.startsWith(PLACEMENT_PREFIX) ||
+        (PlayIds.parse(lessonId) as? PlayIds.Target.Items)?.key?.startsWith(PLACEMENT_PREFIX) == true

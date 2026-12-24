@@ -80,6 +80,10 @@ class SessionRenewalTest {
             renewSession(MemoryAccount(session.copy(accessToken = null)), api, config),
         )
         assertEquals(SessionRenewalResult.Skipped, renewSession(MemoryAccount(null), api, config))
+        assertEquals(
+            SessionRenewalResult.Skipped,
+            renewSession(MemoryAccount(session.copy(guest = true)), api, config),
+        )
         assertNull(api.requested)
     }
 

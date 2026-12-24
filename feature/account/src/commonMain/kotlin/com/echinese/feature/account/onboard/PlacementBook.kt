@@ -1,6 +1,7 @@
 package com.echinese.feature.account.onboard
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -11,6 +12,7 @@ import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.slot.BookStatus
 import com.echinese.core.designsystem.slot.BookType
 import com.echinese.core.model.ext.Navigator
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.studyroom.BookSpec
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -31,17 +33,20 @@ class PlacementBook(private val repos: Repositories) : BookType {
     @Composable
     override fun Content(book: BookSpec, nav: Navigator) {
         val scope = rememberCoroutineScope()
+        val goal by repos.study.goal().collectAsState()
+        val purpose = Purpose.primary(goal?.purposes.orEmpty())
         // 开始 / 跳过只处理一次（快速连点不会开两次课）。
         var busy by remember(repos) { mutableStateOf(false) }
         PlacementIntroScreen(
             onboard = false,
+            purpose = purpose,
             onBack = { if (!busy) nav.back() },
             onStart = {
                 if (!busy) {
                     busy = true
                     scope.launch {
                         val level = repos.study.goal().value?.level ?: DEFAULT_LEVEL
-                        val lesson = placementLessonRoute(repos, level)
+                        val lesson = placementLessonRoute(repos, level, purpose)
                         if (lesson != null) nav.go(lesson) else nav.back()
                         busy = false
                     }

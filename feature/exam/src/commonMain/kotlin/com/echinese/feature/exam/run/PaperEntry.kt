@@ -66,6 +66,7 @@ class PaperEntry(
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.PaperRoute::class
     override val fullScreen = true
+    override val skinTier: Int = 3
 
     @Composable
     override fun Content(route: Route, nav: Navigator) {

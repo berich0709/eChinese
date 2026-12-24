@@ -73,8 +73,56 @@ sealed interface Route {
     @Serializable @SerialName("book") data class BookRoute(val bookId: String) : Route
     /** 设置页（我的 → 设置）。 */
     @Serializable @SerialName("settings") data object SettingsRoute : Route
+    /** 账号安全中心（设置 → 账号与安全：改密码、登录设备、登录记录、条款同意）。 */
+    @Serializable @SerialName("account_security") data object AccountSecurityRoute : Route
     /** 离线与存储（设置 → 离线与存储）。 */
     @Serializable @SerialName("storage") data object StorageRoute : Route
+    // Figma v6 & C 端双主题全量路由（考前预检 / 在线正式考场 / 微复习 / 搜索 / 生词本 / 错题本 / AI 开口 / 通知 / 主题商店 / 静态页）
+    /** Figma M-E2：考前须知、并行预下载与必检设备试音页。 */
+    @Serializable @SerialName("exam_prep") data class ExamPrepRoute(val paperId: String, val mode: String = "exam") : Route
+    /** 后端正式考试全流程（REQ-006：准备 → 开考 → 作答与节流保存/会话接管 → 交卷 → 轮询出分 → 逐题解析）。 */
+    @Serializable @SerialName("online_exam") data class OnlineExamRoute(val examId: String, val attemptId: String? = null) : Route
+    /** 课程广场二级页（Style A 封面选课，首页「换课」直达）。 */
+    @Serializable @SerialName("courses_square") data object CoursesSquareRoute : Route
+    /** Web #/onboarding：两步四场景学习引导流。 */
+    @Serializable @SerialName("onboarding_flow") data object OnboardingRoute : Route
+    /** Web #/mistakes：错题本浏览页（保留顶栏与底栏，归属「我的」Tab）。 */
+    @Serializable @SerialName("mistakes") data class MistakesRoute(val source: String = "all") : Route
+    /** Web #/demo：免登录 3 分钟互动演示课（沉浸态，不写账号同步）。 */
+    @Serializable @SerialName("demo_lesson") data object DemoLessonRoute : Route
+    /** Web #/exams/:examId：考试详情页（保留顶栏与底栏，归属「考试」Tab）。 */
+    @Serializable @SerialName("exam_detail") data class ExamDetailRoute(val examId: String) : Route
+    /** Web #/exams/:examId/notice：考试须知与试音/资源预下载沉浸页。 */
+    @Serializable @SerialName("exam_notice") data class ExamNoticeRoute(val examId: String) : Route
+    /** Web #/attempts/:attemptId/review：模考逐题解析回看页（沉浸态，支持传入真实云端 attemptId 触发 AI 解析）。 */
+    @Serializable @SerialName("attempt_review") data class AttemptReviewRoute(
+        val paperId: String,
+        val questionNumber: Int? = null,
+        val attemptId: String? = null,
+    ) : Route
+    /** Web #/pages/:slug：服务条款 / 隐私政策 / 常见问题静态文档页（阅读态：返回顶栏，隐藏底栏）。 */
+    @Serializable @SerialName("static_page") data class StaticPageRoute(val slug: String) : Route
+    /** 沉浸态 3 分钟微复习流（同时兼容无参 object 与旧字符串参数调用）。 */
+    @Serializable @SerialName("micro_review") data object MicroReviewRoute : Route {
+        const val source: String = "due"
+        operator fun invoke(source: String = "due"): MicroReviewRoute = this
+    }
+    /** 三合一全局搜索与词典页。 */
+    @Serializable @SerialName("global_search") data class GlobalSearchRoute(val query: String = "") : Route
+    /** 我的生词本二级页。 */
+    @Serializable @SerialName("vocab_book") data object VocabBookRoute : Route
+    /** 顶栏铃铛通知中心页。 */
+    @Serializable @SerialName("notifications") data object NotificationsRoute : Route
+    /** 2 分钟 AI 情景开口沉浸练习页。 */
+    @Serializable @SerialName("speaking_hub") data class SpeakingHubRoute(val scenarioId: String = "coffee") : Route
+    /** 两级双主题商店二级页。 */
+    @Serializable @SerialName("theme_store") data object ThemeStoreRoute : Route
+    /** Figma R-19：课内一键题目纠错抽屉。 */
+    @Serializable @SerialName("question_feedback") data class QuestionFeedbackRoute(
+        val lessonId: String,
+        val stepId: String,
+        val title: String = "",
+    ) : Route
     // Tab
     @Serializable @SerialName("tab") data class TabRoute(val tab: String) : Route
 }

@@ -45,6 +45,7 @@ import com.echinese.core.designsystem.motion.PageMotion
 import com.echinese.core.designsystem.slot.BackInterceptors
 import com.echinese.core.designsystem.slot.LocalBackInterceptors
 import com.echinese.core.designsystem.slot.ScreenEntry
+import com.echinese.core.designsystem.slot.ScreenShellMode
 import com.echinese.core.designsystem.slot.TabEntry
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.account.Session
@@ -54,17 +55,8 @@ import kotlinx.coroutines.delay
 
 /**
  * 导航宿主：按 [NavState] 的当前快照渲染一个 Tab 根页或栈顶二级页，并在页面之间播放过渡。
- *
- * - 栈顶 Route 用 [ScreenEntry.route] 的类型匹配；没有注册的页面显示「暂不支持」占位页，而不是崩溃。
- * - 栈为空时渲染当前 Tab 的 [TabEntry.Root]；当前 Tab 没有注册时同样走占位页。
- * - [ScreenEntry.fullScreen] 为 true 的页面盖住底部 Tab 栏；未知 Route 按全屏页处理。
- * - 页面用 [AnimatedContent] 只保留「旧页 + 新页」两层，过渡结束立即释放旧页；
- *   方向由 [pageDirection] 推导：推入 / 返回 / 全屏上滑 / Tab 淡入淡出。
- * - [ScreenEntry.sheet] 为 true 的页面由 [NavSheetOverlay] 在上一页之上淡入并上滑，关闭时反向。
- * - 过渡窗口内忽略页面发起的导航，避免连点连续压栈。
- *
- * [session] 只用于 [TabEntry.visible] 的过滤（例如班级 Tab 只对机构学员显示）；
- * 不传时按游客/未登录处理，所有默认实现的 Tab 都会显示。
+ * 壳层形态（[ScreenEntry.shellMode]）、底栏归属（[ScreenEntry.ownerTab]）、皮肤强度（[ScreenEntry.skinTier]）
+ * 与角标流（[TabEntry.badgeCount]）全部由插件自声明驱动，不在 shell 硬编码业务路由。
  */
 @Composable
 fun NavHost(
@@ -72,17 +64,41 @@ fun NavHost(
     screens: List<ScreenEntry>,
     state: NavState,
     session: Session? = null,
+    chrome: LearnerChromeState? = null,
 ) {
     val snapshot by state.state.collectAsState()
     val level = LocalMotion.current
     val spec = remember(level) { MotionSpec.of(level) }
     val frame = remember(snapshot, screens) { navFrameOf(snapshot, screens) }
     val page = frame.page
-    val showTabBar = page.route == null || !page.fullScreen
+    val isTabRoot = page.route == null
+    val entry = remember(page.route, screens) {
+        page.route?.let { target -> screens.firstOrNull { it.route.isInstance(target) } }
+    }
+    val shellMode = remember(isTabRoot, entry) { resolveShellMode(isTabRoot, entry) }
+    val showTabBar = if (chrome != null) {
+        shellMode == ScreenShellMode.Browse
+    } else {
+        isTabRoot || !page.fullScreen
+    }
+    val activeTab = remember(snapshot.currentTab, isTabRoot, entry) {
+        resolveActiveTab(snapshot.currentTab, isTabRoot, entry)
+    }
+    val skinTier = remember(isTabRoot, entry) { resolveSkinTier(isTabRoot, entry) }
     val nav = remember(state) { NavGate(state) }
-    val t = LocalTokens.current
+    val rawTokens = LocalTokens.current
+    val t = remember(rawTokens, skinTier) { rawTokens.forSkinTier(skinTier) }
 
-    // 页面 / 面板开始过渡后锁住导航；[MotionLevel.Off] 的时长为 0，不锁、直接到终态。
+    val tabBadges = buildMap {
+        for (tab in tabs) {
+            val flow = remember(tab) { tab.badgeCount() }
+            if (flow != null) {
+                val count by flow.collectAsState(initial = 0)
+                if (count > 0) put(tab.type, count)
+            }
+        }
+    }
+
     var previousFrame by remember { mutableStateOf<NavFrame?>(null) }
     LaunchedEffect(frame, spec) {
         val before = previousFrame
@@ -98,9 +114,22 @@ fun NavHost(
         }
     }
 
-    CompositionLocalProvider(LocalBackInterceptors provides state) {
+    CompositionLocalProvider(
+        LocalBackInterceptors provides state,
+        LocalTokens provides t,
+    ) {
         Box(Modifier.fillMaxSize().background(t.colors.bg)) {
             Column(Modifier.fillMaxSize()) {
+                if (chrome != null && shellMode != ScreenShellMode.Immersive) {
+                    LearnerTopBar(
+                        mode = shellMode,
+                        session = session,
+                        chrome = chrome,
+                    )
+                    if (!chrome.online) {
+                        LearnerOfflineStrip()
+                    }
+                }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     AnimatedContent(
                         targetState = page,
@@ -109,8 +138,6 @@ fun NavHost(
                         contentKey = { it.key },
                         label = "nav.page",
                     ) { target ->
-                        // 这一页里的返回拦截器登记绑定到这一页：退出过渡期间它还在组合里，
-                        // 但已经不是当前页面，系统返回不能再交给它（见 NavState.backOrExit）。
                         val back = remember(state, target.tab, target.route) {
                             PageBackInterceptors(state, BackPage(target.tab, target.route))
                         }
@@ -122,9 +149,10 @@ fun NavHost(
                 if (showTabBar) {
                     TabBar(
                         tabs = tabs,
-                        currentTab = snapshot.currentTab,
+                        currentTab = activeTab,
                         onSelect = nav::switchTab,
                         session = session,
+                        badges = tabBadges,
                     )
                 }
             }
@@ -139,11 +167,6 @@ fun NavHost(
     }
 }
 
-/**
- * 一页的返回拦截登记：把这一页里 [com.echinese.core.designsystem.slot.InterceptBack] 的登记
- * 绑定到 [page]。页面在退出过渡期间仍留在组合里，但已经出栈 —— 这种登记会被
- * [NavState.backOrExit] 忽略，返回键交给新的栈顶页面。
- */
 internal class PageBackInterceptors(
     private val state: NavState,
     private val page: BackPage,
@@ -151,7 +174,6 @@ internal class PageBackInterceptors(
     override fun register(onBack: () -> Unit): () -> Unit = state.register(page, onBack)
 }
 
-/** 一帧页面的内容：二级页 → 对应 [ScreenEntry]；根页 → 当前 Tab 的 [TabEntry.Root]。 */
 @Composable
 private fun PageContent(
     page: NavPage,
@@ -170,11 +192,6 @@ private fun PageContent(
     }
 }
 
-/**
- * 页面过渡：推入时新页从右侧 [PageMotion.slideFraction] 滑入、旧页向左移约 1/3 滑出并淡出；
- * 返回反向；全屏页从底部 [PageMotion.fullScreenFraction] 上滑；Tab 切换只淡入淡出。
- * 数值全部来自 [MotionSpec]；MotionLevel.Off 时直接换页。
- */
 private fun AnimatedContentTransitionScope<NavPage>.pageTransform(motion: PageMotion): ContentTransform {
     val direction = pageDirection(initialState, targetState)
     val duration = motion.durationMillis
@@ -235,12 +252,6 @@ private fun AnimatedContentTransitionScope<NavPage>.pageTransform(motion: PageMo
     }
 }
 
-/**
- * 页面内容拿到的 [Navigator]：过渡窗口内忽略新的导航。
- *
- * 典型场景是从课时完成页先 `back()` 再 `go()` 下一课：两次调用在同一个事件回调里、
- * 动画还没开始，都会被放行；用户连点两次按钮时，第二次落在过渡窗口里，被忽略。
- */
 private class NavGate(private val delegate: Navigator) : Navigator {
     var locked: Boolean = false
 
@@ -265,7 +276,6 @@ private class NavGate(private val delegate: Navigator) : Navigator {
     }
 }
 
-/** 未注册 Route / Tab 的兜底页。文案来自 [NavStrings]。 */
 @Composable
 private fun UnsupportedScreen(onBack: (() -> Unit)?) {
     val t = LocalTokens.current
@@ -292,7 +302,6 @@ private fun UnsupportedScreen(onBack: (() -> Unit)?) {
                     style = TextStyles.Body.copy(textAlign = TextAlign.Center),
                     color = t.colors.muted,
                 )
-                // iOS 没有系统返回键，占位页必须自带出口
                 if (onBack != null) GhostButton(str("nav.back"), onClick = onBack)
             }
         }

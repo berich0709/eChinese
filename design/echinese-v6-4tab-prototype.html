@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eChinese v6 · 4-Tab 交互原型（学习路径 · 温瓷书房 · 探索 · 我的）</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #F2F4F7;
+      --card: #FFFFFF;
+      --foreground: #18212F;
+      --muted-foreground: #64748B;
+      --border: #E2E6EE;
+      --secondary: #EEF3F9;
+      --secondary-foreground: #24456E;
+      --primary: #2E5382;
+      --primary-foreground: #FFFFFF;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Inter", system-ui, sans-serif;
+    }
+
+    /* 手机预览壳内专属皮肤变量（与 core/designsystem/tokens/Skins.kt 完全一致） */
+    .ec-phone-scope {
+      --ec-brand: #2E5382;
+      --ec-brand-dark: #1F3B5F;
+      --ec-brand-soft: #EEF3F9;
+      --ec-brand-ink: #24456E;
+      --ec-gold: #D9922B;
+      --ec-gold-dark: #B5751C;
+      --ec-gold-soft: #FBF0DD;
+      --ec-flame: #C25A2E;
+      --ec-bg: #F9F8F5;
+      --ec-card: #FFFFFF;
+      --ec-ink: #1B2430;
+      --ec-ink2: #3D4654;
+      --ec-muted: #6C7584;
+      --ec-line: #E5E2DA;
+      --ec-ok: #2E9C6B;
+      --ec-ok-dark: #217E55;
+      --ec-ok-bg: #E6F4EC;
+      --ec-bad: #D94B43;
+      --ec-bad-dark: #B3352F;
+      --ec-bad-bg: #FBEAE8;
+      --ec-exam: #1B2A41;
+      --ec-exam2: #24395A;
+      --ec-exam-soft: #EDF1F7;
+      --ec-ai: #4F56B0;
+      --ec-ai-soft: #EEEEFA;
+      --ec-on-brand: #FFFFFF;
+      --ec-shadow: 0 2px 10px rgba(27, 36, 48, 0.045);
+      --ec-shadow-lg: 0 8px 24px rgba(27, 36, 48, 0.09);
+      color: var(--ec-ink);
+      background: var(--ec-bg);
+    }
+
+    .ec-phone-scope[data-skin="celadon"] {
+      --ec-brand: #2C6975; --ec-brand-dark: #1E4D57; --ec-brand-soft: #E6F0EF; --ec-brand-ink: #235560;
+      --ec-gold: #CE9A35; --ec-gold-dark: #AD7F25; --ec-gold-soft: #F7EFDF; --ec-flame: #B96A32;
+      --ec-bg: #F9FAF8; --ec-card: #FFFFFF; --ec-ink: #18262A; --ec-ink2: #36474C; --ec-muted: #64767B; --ec-line: #DFE8E6;
+      --ec-ok: #3D9A6E; --ec-ok-dark: #2C7B56; --ec-ok-bg: #E7F4ED;
+      --ec-bad: #C94C43; --ec-bad-dark: #A33831; --ec-bad-bg: #F8E9E7;
+      --ec-exam: #1A333B; --ec-exam2: #23454F; --ec-exam-soft: #EBF2F3;
+    }
+
+    .ec-phone-scope[data-skin="indigo"] {
+      --ec-brand: #52589C; --ec-brand-dark: #3B407A; --ec-brand-soft: #ECECF7; --ec-brand-ink: #40467F;
+      --ec-gold: #CE9632; --ec-gold-dark: #AB7A22; --ec-gold-soft: #F7EFDF; --ec-flame: #B95B3A;
+      --ec-bg: #FAF9F7; --ec-card: #FFFFFF; --ec-ink: #1F2033; --ec-ink2: #3C3E52; --ec-muted: #6A6C7F; --ec-line: #E4E3EC;
+      --ec-ok: #3A9A6A; --ec-ok-dark: #28774F; --ec-ok-bg: #E7F4EC;
+      --ec-bad: #CC4A4A; --ec-bad-dark: #A63737; --ec-bad-bg: #F9E9E9;
+      --ec-exam: #24284A; --ec-exam2: #30355E; --ec-exam-soft: #ECEDF5;
+    }
+
+    .ec-phone-scope[data-skin="paper"] {
+      --ec-brand: #2F5C4A; --ec-brand-dark: #1F4032; --ec-brand-soft: #E2EBE5; --ec-brand-ink: #1F5D45;
+      --ec-gold: #A8823A; --ec-gold-dark: #8A6A2E; --ec-gold-soft: #F3EBD9; --ec-flame: #B3372B;
+      --ec-bg: #F4F1EA; --ec-card: #FBF9F4; --ec-ink: #1F2622; --ec-ink2: #3B423D; --ec-muted: #6B6F68; --ec-line: #DDD6C7;
+      --ec-ok: #2F6B4F; --ec-ok-dark: #1F5D45; --ec-ok-bg: #E2EBE5;
+      --ec-bad: #B3372B; --ec-bad-dark: #8E2A21; --ec-bad-bg: #F5E2DD;
+      --ec-exam: #1E2F42; --ec-exam2: #283E56; --ec-exam-soft: #EAEFF3;
+    }
+
+    .ec-phone-scope[data-skin="coral"] {
+      --ec-brand: #FF5733; --ec-brand-dark: #D43818; --ec-brand-soft: #FFF0EA; --ec-brand-ink: #C23A1C;
+      --ec-gold: #D99A2B; --ec-gold-dark: #B67E1C; --ec-gold-soft: #FBF1DE; --ec-flame: #E85D2A;
+      --ec-bg: #FFFBF8; --ec-card: #FFFFFF; --ec-ink: #2B201C; --ec-ink2: #4A3A34; --ec-muted: #7D6A63; --ec-line: #F0E2DC;
+      --ec-ok: #2E9E6B; --ec-ok-dark: #207D54; --ec-ok-bg: #E7F4EC;
+      --ec-bad: #D6403A; --ec-bad-dark: #AE2E29; --ec-bad-bg: #FBEAE9;
+      --ec-exam: #1E293B; --ec-exam2: #2B3A52; --ec-exam-soft: #ECEFF4;
+    }
+
+    .ec-phone-scope[data-skin="dark"] {
+      --ec-brand: #5C8BC2; --ec-brand-dark: #3E6A99; --ec-brand-soft: #1B2A44; --ec-brand-ink: #A9C6E7;
+      --ec-gold: #E6B04C; --ec-gold-dark: #F1C974; --ec-gold-soft: #332A1A; --ec-flame: #E0743A;
+      --ec-bg: #0F172A; --ec-card: #172033; --ec-ink: #EDF2FA; --ec-ink2: #C3CDDD; --ec-muted: #8694AB; --ec-line: #2A3550;
+      --ec-ok: #4CC38A; --ec-ok-dark: #6AD7A4; --ec-ok-bg: #143126;
+      --ec-bad: #E56B65; --ec-bad-dark: #F18F8A; --ec-bad-bg: #3A1E22;
+      --ec-exam: #0B1120; --ec-exam2: #15213A; --ec-exam-soft: #18233A;
+      --ec-ai: #8B9CE8; --ec-ai-soft: #202A47;
+      --ec-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --ec-shadow-lg: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .ec-serif {
+      font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+    }
+
+    .ec-card {
+      background: var(--ec-card);
+      border: 1px solid var(--ec-line);
+      border-radius: 18px;
+      box-shadow: var(--ec-shadow);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .ec-card-click { cursor: pointer; }
+    .ec-card-click:hover { border-color: color-mix(in srgb, var(--ec-brand) 38%, var(--ec-line)); }
+    .ec-card-click:active { transform: translateY(1px) scale(0.99); }
+
+    .ec-btn-3d {
+      background: var(--ec-brand);
+      color: var(--ec-on-brand);
+      border-bottom: 3px solid var(--ec-brand-dark);
+      border-radius: 999px;
+      font-weight: 700;
+      transition: transform 0.1s ease, filter 0.1s ease;
+      cursor: pointer;
+    }
+    .ec-btn-3d:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+    }
+
+    .ec-hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      color: #FFFFFF;
+      box-shadow: var(--ec-shadow-lg);
+    }
+
+    /* 手机滚动条隐藏但保持流畅滚动 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 学习路径呼吸光环 */
+    @keyframes ecPulse {
+      0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ec-brand) 35%, transparent); }
+      50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--ec-brand) 0%, transparent); }
+    }
+    .ec-node-pulse { animation: ecPulse 2.4s ease-in-out infinite; }
+
+    /* 手机外框 */
+    .phone-frame {
+      width: 390px;
+      height: 824px;
+      border-radius: 40px;
+      border: 7px solid #1E2430;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(255,255,255,0.08) inset;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .ec-spine-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .ec-spine-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--spine-color, var(--ec-brand));
+    }
+
+    .ec-tabbar {
+      background: color-mix(in srgb, var(--ec-card) 94%, transparent);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--ec-line);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+
+  <!-- 顶部工作台控制栏 -->
+  <header class="sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--border)] px-4 py-3">
+    <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-white text-sm shrink-0" style="background:#2E5382;">
+          汉
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm font-bold tracking-tight truncate">eChinese v6 · 4-Tab 重构网页原型</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium">学习路径 + 温瓷书房 + 探索 + 我的</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">支持切换 4 种首页视角、6 套皮肤、三语实时切换与四屏同框比对</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <!-- 布局模式 -->
+        <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
+          <button id="btn-mode-single" onclick="setViewMode('single')" class="px-2.5 py-1 rounded-md font-semibold transition">单机交互</button>
+          <button id="btn-mode-quad" onclick="setViewMode('quad')" class="px-2.5 py-1 rounded-md font-semibold transition">四屏并排对比</button>
+        </div>
+
+        <!-- 首页视角 -->
+        <select id="sel-persona" onchange="setPersona(this.value)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-medium">
+          <option value="daily">首页视角：日常路径</option>
+          <option value="exam">首页视角：备考冲刺</option>
+          <option value="work">首页视角：职场碎片</option>
+          <option value="guest">首页视角：游客冷启动</option>
+        </select>
+
+        <!-- 语言 -->
+        <select id="sel-lang" onchange="setLang(this.value)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-medium">
+          <option value="zh">简体中文</option>
+          <option value="id">Bahasa Indonesia</option>
+          <option value="en">English</option>
+        </select>
+
+        <!-- 6套皮肤 -->
+        <div id="skin-picker" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <button title="景德青花" onclick="setSkin('porcelain')" data-skin-btn="porcelain" class="w-5 h-5 rounded-full border-2 transition" style="background:#2E5382;"></button>
+          <button title="宋瓷霁青" onclick="setSkin('celadon')" data-skin-btn="celadon" class="w-5 h-5 rounded-full border-2 transition" style="background:#2C6975;"></button>
+          <button title="暮山紫靛" onclick="setSkin('indigo')" data-skin-btn="indigo" class="w-5 h-5 rounded-full border-2 transition" style="background:#52589C;"></button>
+          <button title="暖宣纸墨" onclick="setSkin('paper')" data-skin-btn="paper" class="w-5 h-5 rounded-full border-2 transition" style="background:#2F5C4A;"></button>
+          <button title="活力珊瑚橘" onclick="setSkin('coral')" data-skin-btn="coral" class="w-5 h-5 rounded-full border-2 transition" style="background:#FF5733;"></button>
+          <button title="深青花暗夜" onclick="setSkin('dark')" data-skin-btn="dark" class="w-5 h-5 rounded-full border-2 transition" style="background:#0F172A;"></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主画布区域 -->
+  <main class="max-w-[1680px] mx-auto px-4 py-6">
+    <!-- 顶部设计说明条（可收起） -->
+    <div id="design-notes" class="mb-6 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+        <div class="font-bold mb-1 flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full" style="background:#2E5382;"></span>
+          学习页：Figma v6 顶部 Hero + 首屏直见 S 形学习路径
+        </div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">去掉重叠的旧课头与过长卡片堆叠：顶部 Hero 聚焦当前课，往下紧接 1 条轻量微复习/速听栏，首屏即可直接看到「单元 1 S 形课程路径 + 当前课悬浮气泡 + 单元通关印章」。</p>
+      </div>
+      <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+        <div class="font-bold mb-1 flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full" style="background:#D9922B;"></span>
+          书房页：彻底融入 Figma v6 温瓷视觉体系
+        </div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">告别厚重实心暗色书块与木板：保留「今日书桌 Hero + 我的积累 + 模考与专项 + 工具资料书」完整结构，改用温瓷白卡、柔和语义徽标、Style A 模考封面与 4px 彩色细书脊卡片，四页风格高度统一。</p>
+      </div>
+      <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+        <div class="font-bold mb-1 flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full" style="background:#2E9C6B;"></span>
+          可点交互：验证真实产品闭环
+        </div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">点击路径上的任意课时、底部 4-Tab、首页「换课 →」选课广场、书房「3 分钟微复习」翻卡、「进入考场」试音预检、「情景对话」6 大类抽屉，或切「四屏并排对比」一眼检视四页一致性。</p>
+      </div>
+    </div>
+
+    <!-- 手机画布挂载点 -->
+    <div id="stage" class="flex justify-center items-start gap-6 overflow-x-auto pb-8"></div>
+  </main>
+
+  <script>
+    // ===================== 1. 业务状态与三语文案 =====================
+    const STATE = {
+      viewMode: 'single', // 'single' | 'quad'
+      activeTab: 'learn', // 'learn' | 'studyroom' | 'explore' | 'me'
+      persona: 'daily',   // 'daily' | 'exam' | 'work' | 'guest'
+      lang: 'zh',         // 'zh' | 'id' | 'en'
+      skin: 'porcelain',  // porcelain | celadon | indigo | paper | coral | dark
+      exploreFilter: 'all',
+      modal: null,        // null | 'courses' | 'micro' | 'examprep' | 'scenarios' | 'unitguide' | 'lesson' | 'notif' | 'aichat'
+      modalPayload: null,
+      microIndex: 0,
+      microFlipped: false,
+      audioTested: false,
+      completedLessons: new Set(['L1', 'L2']),
+      toast: null,
+    };
+
+    const I18N = {
+      zh: {
+        tabs: { learn: '学习', studyroom: '书房', explore: '探索', me: '我的' },
+        langPill: '中 / ID',
+        login: '登录',
+        greeting: {
+          daily: '你好，林明',
+          exam: '你好，林明',
+          work: '午休好，陈安',
+          guest: '欢迎来到 eChinese',
+        },
+        subtitle: {
+          daily: 'HSK 3 同步精讲 · 连续 7 天',
+          exam: '备考 HSK 3 · 最近模考 156/200',
+          work: '职场实用 · 每天 5 分钟开口',
+          guest: '免登录体验 · 随时同步进度',
+        },
+        hero: {
+          daily: { badgeAccent: '已置顶', badge: 'HSK 3 同步精讲', trailing: '换课 →', title: '第 3 课 · 点菜与结账', sub: '单元 1 · 已完成 2 / 5 课 · 约 6 分钟', cta: '继续上课 →' },
+          exam: { badgeAccent: 'HSK 3', badge: '备考冲刺', trailing: '全部试卷 →', title: 'HSK 3 全真模拟卷（一）', sub: '40 题 · 40 分钟 · 含考前试音与弱项清单', cta: '开始模考 →' },
+          work: { badgeAccent: '5 分钟', badge: '职场碎片', trailing: '换场景 →', title: '和同事确认明天开会时间', sub: '办公实景跟读 3 句 · 附母语对比点拨', cta: '立即开口 →' },
+          guest: { badgeAccent: '3 分钟', badge: '双维摸底', trailing: '浏览课程 →', title: '3 分钟测出你的中文起步课', sub: '听说与识字分开评估，免登录直接体验', cta: '立即测试 →' },
+        },
+        microStrip: { title: '3 分钟微复习', sub: '5 个到期生词待巩固', cta: '开始 →' },
+        vocabQuick: { title: '本课速听', all: '生词本 →' },
+        path: {
+          section: '学习路径',
+          courseSwitch: 'HSK 3 · 12 课',
+          unit1Tag: '单元 1',
+          unit1Title: '日常生活与点餐',
+          unit1Prog: '2 / 5 课',
+          guide: '单元导学 ›',
+          done: '已完成',
+          current: '正在学习',
+          upcoming: '待解锁',
+          checkpoint: '阶段通关印章',
+          startLesson: '开始学习 →',
+          reviewLesson: '再练一遍',
+          estMin: '约 6 分钟 · 4 个核心词',
+          unit2Tag: '单元 2',
+          unit2Title: '职场沟通与出行',
+          unit2Prog: '0 / 4 课',
+          examPathTip: '考前路径：先补薄弱课，再进全真模考',
+          rhythmTitle: '本周节奏',
+          rhythmSub: '已活跃 5 天',
+          bridgeTitle: '学考衔接 · 检验成果',
+          bridgeSub: '学完单元 1 随时做套 HSK 3 自测',
+          bridgeCta: '去模考 →',
+        },
+        studyroom: {
+          title: '书房',
+          sub: '我的积累、全真模考与工具资料',
+          deskKicker: '今日书桌 · 为你推荐',
+          deskAccent: '12 题待巩固',
+          deskTitle: '高频错题与到期生词复盘',
+          deskSub: '聚焦第 2 课量词与上次模考听力薄弱项',
+          deskWhy: '为什么推荐这个',
+          deskCta: '开始复盘 →',
+          secAccum: '我的积累',
+          secAccumSub: '随学随沉淀',
+          words: { t: '我的生词本', s: '128 词 · 12 到期', tag: '12 到期' },
+          mistakes: { t: '分层错题本', s: '18 道原题 · 3 待重做', tag: '3 待重做' },
+          favs: { t: '句型与收藏', s: '24 条笔记与例句', tag: '已整理' },
+          micro: { t: '3 分钟微复习', s: '翻卡记忆 · 隐拼音自测', tag: '推荐' },
+          secTrain: '模考与专项',
+          secTrainAll: '全部试卷 →',
+          mock1Tag: '已通过 · 156/200',
+          mock1Title: 'HSK 3 全真模拟卷（一）',
+          mock1Sub: '40 题 · 40 分钟 · 含考前试音预检',
+          mock1Cta: '进入考场 →',
+          drillTag: '弱项提分',
+          drillTitle: '听力与易混量词专项',
+          drillSub: '针对最近错题率最高的 2 类题型',
+          drillCta: '刷 10 题 →',
+          secRef: '工具资料书',
+          secRefSub: '随时查考纲、拼音与笔顺',
+          syllabus: { t: 'HSK 3 考纲', s: '973 词 · 已掌握 42%' },
+          dict: { t: '考纲词典', s: '11,000 词 · 例句发音' },
+          pinyin: { t: '拼音声调表', s: '声母 · 韵母 · 变调' },
+          hanzi: { t: '汉字笔顺表', s: '286 字 · 田字格描红' },
+        },
+        explore: {
+          title: '探索',
+          sub: 'AI 情景私教与分级中文精选',
+          aiBadge: 'AI 老师',
+          aiTitle: '用中文聊点什么？',
+          aiSub: '只用你学过的词自然对话，说错了用母语温和纠错。',
+          aiCta: '开始对话 →',
+          tools: [
+            { id: 'aitext', t: 'AI 课文', s: '定制分级短文', tone: 'brand' },
+            { id: 'scenarios', t: '情景对话', s: '6 大真实场景', tone: 'ai' },
+            { id: 'ask', t: '问一个问题', s: '词义对比答疑', tone: 'gold' },
+            { id: 'demo', t: '视频精讲', s: '点字幕查生词', tone: 'ok' },
+          ],
+          filters: { all: '为你推荐', video: '视频', reading: '阅读', culture: '文化', exam: '考试' },
+        },
+        me: {
+          title: '我的',
+          name: '林明 · Budi',
+          meta: 'HSK 3 同步精讲 · 已同步云端',
+          stats: [
+            { v: '14', l: '已完成课' },
+            { v: '3', l: '完成模考' },
+            { v: '156', l: '最近得分' },
+          ],
+          levelBadge: '当前相当于 HSK 3',
+          retest: '重新摸底 →',
+          footprintTitle: '学习足迹（近 14 天）',
+          weeklyCta: '本周学习周报 · 分享给家长',
+          settingsTitle: '学习与偏好',
+          rows: [
+            { k: '学习目的', v: '日常交流 / 考级' },
+            { k: '每日目标', v: '每天 10 分钟' },
+            { k: '外观皮肤', v: '6 套东方瓷色主题' },
+            { k: '界面与讲解语言', v: '简体中文 / 印尼语' },
+          ],
+        },
+        days: ['一', '二', '三', '四', '五', '六', '日'],
+      },
+      id: {
+        tabs: { learn: 'Belajar', studyroom: 'Pustaka', explore: 'Jelajahi', me: 'Saya' },
+        langPill: 'ID / 中',
+        login: 'Masuk',
+        greeting: {
+          daily: 'Halo, Budi',
+          exam: 'Halo, Budi',
+          work: 'Halo, Andi',
+          guest: 'Halo, eChinese',
+        },
+        subtitle: {
+          daily: 'HSK 3 · Beruntun 7 hari',
+          exam: 'Persiapan HSK 3 · Skor 156/200',
+          work: 'Mandarin kerja · 5 mnt/hari',
+          guest: 'Coba gratis · Progres tersinkron',
+        },
+        hero: {
+          daily: { badgeAccent: 'Utama', badge: 'Kursus HSK 3', trailing: 'Ganti →', title: 'Pelajaran 3 · Pesan makan', sub: 'Unit 1 · Selesai 2 / 5 pelajaran · 6 mnt', cta: 'Lanjut →' },
+          exam: { badgeAccent: 'HSK 3', badge: 'Fokus ujian', trailing: 'Semua →', title: 'Simulasi Penuh HSK 3 (1)', sub: '40 soal · 40 mnt · Cek audio & laporan', cta: 'Mulai ujian →' },
+          work: { badgeAccent: '5 mnt', badge: 'Karier', trailing: 'Topik →', title: 'Atur jadwal rapat besok', sub: 'Dialog kantor 3 kalimat + tips Indonesia', cta: 'Mulai →' },
+          guest: { badgeAccent: '3 mnt', badge: 'Tes level', trailing: 'Kursus →', title: 'Cek level Mandarin dalam 3 mnt', sub: 'Ukur dengar & baca, langsung dapat kursus pas', cta: 'Mulai tes →' },
+        },
+        microStrip: { title: 'Review 3 menit', sub: '5 kosakata jatuh tempo', cta: 'Mulai →' },
+        vocabQuick: { title: 'Dengar cepat', all: 'Kosakata →' },
+        path: {
+          section: 'Jalur belajar',
+          courseSwitch: 'HSK 3 · 12 bab',
+          unit1Tag: 'Unit 1',
+          unit1Title: 'Makan & keseharian',
+          unit1Prog: '2 / 5 bab',
+          guide: 'Panduan ›',
+          done: 'Selesai',
+          current: 'Sedang dipelajari',
+          upcoming: 'Berikutnya',
+          checkpoint: 'Tantangan stempel',
+          startLesson: 'Mulai belajar →',
+          reviewLesson: 'Ulangi',
+          estMin: '6 mnt · 4 kata inti',
+          unit2Tag: 'Unit 2',
+          unit2Title: 'Kerja & perjalanan',
+          unit2Prog: '0 / 4 bab',
+          examPathTip: 'Alur ujian: perkuat bab lemah lalu simulasi',
+          rhythmTitle: 'Ritme minggu ini',
+          rhythmSub: 'Aktif 5 hari',
+          bridgeTitle: 'Uji hasil belajar',
+          bridgeSub: 'Coba simulasi HSK 3 setelah Unit 1',
+          bridgeCta: 'Simulasi →',
+        },
+        studyroom: {
+          title: 'Pustaka',
+          sub: 'Koleksi, simulasi HSK & referensi',
+          deskKicker: 'Meja belajar · Untukmu',
+          deskAccent: '12 soal siap',
+          deskTitle: 'Ulang soal salah & kata jatuh tempo',
+          deskSub: 'Fokus kata penggolong Bab 2 & latihan dengar',
+          deskWhy: 'Mengapa ini?',
+          deskCta: 'Mulai →',
+          secAccum: 'Koleksi saya',
+          secAccumSub: 'Tersimpan otomatis',
+          words: { t: 'Buku kosakata', s: '128 kata · 12 jatuh tempo', tag: '12 due' },
+          mistakes: { t: 'Buku kesalahan', s: '18 soal · 3 perlu ulang', tag: '3 ulang' },
+          favs: { t: 'Favorit & catatan', s: '24 kalimat tersimpan', tag: 'Rapi' },
+          micro: { t: 'Review 3 mnt', s: 'Kartu kilat tanpa pinyin', tag: 'Cepat' },
+          secTrain: 'Simulasi & latihan',
+          secTrainAll: 'Semua →',
+          mock1Tag: 'Lulus · 156/200',
+          mock1Title: 'Simulasi Penuh HSK 3 (1)',
+          mock1Sub: '40 soal · 40 mnt · Termasuk cek audio',
+          mock1Cta: 'Masuk ujian →',
+          drillTag: 'Fokus skor',
+          drillTitle: 'Latihan dengar & kata penggolong',
+          drillSub: 'Tipe soal paling sering salah akhir ini',
+          drillCta: 'Latih 10 →',
+          secRef: 'Buku referensi',
+          secRefSub: 'Silabus, kamus, pinyin & hanzi',
+          syllabus: { t: 'Silabus HSK 3', s: '973 kata · 42% dikuasai' },
+          dict: { t: 'Kamus silabus', s: '11.000 kata + audio' },
+          pinyin: { t: 'Tabel pinyin', s: 'Inisial · final · nada' },
+          hanzi: { t: 'Urutan guratan', s: '286 hanzi · latihan tulis' },
+        },
+        explore: {
+          title: 'Jelajahi',
+          sub: 'Guru AI & bacaan sesuai levelmu',
+          aiBadge: 'Guru AI',
+          aiTitle: 'Mau ngobrol apa dalam Mandarin?',
+          aiSub: 'Hanya memakai kata yang sudah dipelajari, langsung dibetulkan dengan ramah.',
+          aiCta: 'Mulai ngobrol →',
+          tools: [
+            { id: 'aitext', t: 'Teks AI', s: 'Bacaan pintar', tone: 'brand' },
+            { id: 'scenarios', t: 'Dialog situasi', s: '6 topik nyata', tone: 'ai' },
+            { id: 'ask', t: 'Tanya cepat', s: 'Beda kata & pola', tone: 'gold' },
+            { id: 'demo', t: 'Video interaktif', s: 'Ketuk subtitle', tone: 'ok' },
+          ],
+          filters: { all: 'Untukmu', video: 'Video', reading: 'Bacaan', culture: 'Budaya', exam: 'Ujian' },
+        },
+        me: {
+          title: 'Saya',
+          name: 'Budi · 林明',
+          meta: 'Kursus HSK 3 · Sinkron cloud',
+          stats: [
+            { v: '14', l: 'Bab selesai' },
+            { v: '3', l: 'Simulasi' },
+            { v: '156', l: 'Skor terakhir' },
+          ],
+          levelBadge: 'Setara HSK 3',
+          retest: 'Tes ulang →',
+          footprintTitle: 'Jejak belajar (14 hari)',
+          weeklyCta: 'Laporan minggu ini · Bagikan',
+          settingsTitle: 'Belajar & preferensi',
+          rows: [
+            { k: 'Tujuan belajar', v: 'Harian / Ujian HSK' },
+            { k: 'Target harian', v: '10 menit / hari' },
+            { k: 'Tema tampilan', v: '6 tema porselen' },
+            { k: 'Bahasa aplikasi', v: 'Bahasa Indonesia' },
+          ],
+        },
+        days: ['Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb', 'Mg'],
+      },
+      en: {
+        tabs: { learn: 'Learn', studyroom: 'Library', explore: 'Explore', me: 'Me' },
+        langPill: 'EN / 中',
+        login: 'Sign in',
+        greeting: {
+          daily: 'Hi, Lin Ming',
+          exam: 'Hi, Lin Ming',
+          work: 'Hi, Chen An',
+          guest: 'Welcome to eChinese',
+        },
+        subtitle: {
+          daily: 'HSK 3 Core · 7-day streak',
+          exam: 'HSK 3 Prep · Latest 156/200',
+          work: 'Workplace Chinese · 5 min/day',
+          guest: 'Try free · Sync anytime',
+        },
+        hero: {
+          daily: { badgeAccent: 'Pinned', badge: 'HSK 3 Core', trailing: 'Switch →', title: 'Lesson 3 · Ordering & Paying', sub: 'Unit 1 · 2 / 5 lessons done · 6 min', cta: 'Continue →' },
+          exam: { badgeAccent: 'HSK 3', badge: 'Exam Sprint', trailing: 'All exams →', title: 'HSK 3 Full Mock Exam 1', sub: '40 Qs · 40 min · Audio check & report', cta: 'Start mock →' },
+          work: { badgeAccent: '5 min', badge: 'Work Bite', trailing: 'Scenes →', title: 'Confirm Tomorrow’s Meeting', sub: '3 office phrases + tone coaching', cta: 'Speak now →' },
+          guest: { badgeAccent: '3 min', badge: 'Placement', trailing: 'Courses →', title: 'Find Your Starting Lesson in 3 Min', sub: 'Separate listening & character check', cta: 'Take check →' },
+        },
+        microStrip: { title: '3-min review', sub: '5 due words ready', cta: 'Review →' },
+        vocabQuick: { title: 'Quick listen', all: 'Wordbook →' },
+        path: {
+          section: 'Learning Path',
+          courseSwitch: 'HSK 3 · 12 lessons',
+          unit1Tag: 'Unit 1',
+          unit1Title: 'Daily Life & Dining',
+          unit1Prog: '2 / 5 lessons',
+          guide: 'Unit guide ›',
+          done: 'Completed',
+          current: 'Up next',
+          upcoming: 'Locked',
+          checkpoint: 'Unit Seal Challenge',
+          startLesson: 'Start lesson →',
+          reviewLesson: 'Practice again',
+          estMin: '6 min · 4 key words',
+          unit2Tag: 'Unit 2',
+          unit2Title: 'Workplace & Travel',
+          unit2Prog: '0 / 4 lessons',
+          examPathTip: 'Prep flow: fix weak lessons, then take a timed mock',
+          rhythmTitle: 'Weekly rhythm',
+          rhythmSub: 'Active 5 days',
+          bridgeTitle: 'Benchmark your progress',
+          bridgeSub: 'Take an HSK 3 mock exam after Unit 1',
+          bridgeCta: 'Mock exam →',
+        },
+        studyroom: {
+          title: 'Library',
+          sub: 'Collections, HSK mocks & references',
+          deskKicker: 'Study desk · For you',
+          deskAccent: '12 due items',
+          deskTitle: 'Review Mistakes & Due Words',
+          deskSub: 'Focused on Lesson 2 measure words & listening slips',
+          deskWhy: 'Why this?',
+          deskCta: 'Start →',
+          secAccum: 'My Collection',
+          secAccumSub: 'Auto-collected',
+          words: { t: 'Wordbook', s: '128 words · 12 due', tag: '12 due' },
+          mistakes: { t: 'Mistakes Book', s: '18 items · 3 to redo', tag: '3 redo' },
+          favs: { t: 'Saved & Notes', s: '24 sentences saved', tag: 'Saved' },
+          micro: { t: '3-min Review', s: 'Flashcards without pinyin', tag: 'Daily' },
+          secTrain: 'Mock Exams & Drills',
+          secTrainAll: 'All papers →',
+          mock1Tag: 'Passed · 156/200',
+          mock1Title: 'HSK 3 Full Mock Exam 1',
+          mock1Sub: '40 Qs · 40 min · Pre-exam audio check',
+          mock1Cta: 'Enter exam →',
+          drillTag: 'Score boost',
+          drillTitle: 'Listening & Measure Words Drill',
+          drillSub: 'Targets your 2 weakest question types',
+          drillCta: 'Drill 10 →',
+          secRef: 'Reference Books',
+          secRefSub: 'Syllabus, dictionary, pinyin & strokes',
+          syllabus: { t: 'HSK 3 Syllabus', s: '973 words · 42% mastered' },
+          dict: { t: 'Dictionary', s: '11,000 words + audio' },
+          pinyin: { t: 'Pinyin Chart', s: 'Initials · finals · tones' },
+          hanzi: { t: 'Hanzi Strokes', s: '286 chars · trace pad' },
+        },
+        explore: {
+          title: 'Explore',
+          sub: 'AI tutor & level-matched Chinese feed',
+          aiBadge: 'AI Teacher',
+          aiTitle: 'What shall we chat about in Chinese?',
+          aiSub: 'Uses words you have learned and gently corrects slips on the spot.',
+          aiCta: 'Start chat →',
+          tools: [
+            { id: 'aitext', t: 'AI Text', s: 'Smart reading', tone: 'brand' },
+            { id: 'scenarios', t: 'Scenarios', s: '6 real topics', tone: 'ai' },
+            { id: 'ask', t: 'Quick Q&A', s: 'Ask grammar', tone: 'gold' },
+            { id: 'demo', t: 'Video Demo', s: 'Tap subtitles', tone: 'ok' },
+          ],
+          filters: { all: 'For you', video: 'Video', reading: 'Reading', culture: 'Culture', exam: 'Exam' },
+        },
+        me: {
+          title: 'Me',
+          name: 'Lin Ming · Budi',
+          meta: 'HSK 3 Core · Cloud synced',
+          stats: [
+            { v: '14', l: 'Lessons' },
+            { v: '3', l: 'Mocks' },
+            { v: '156', l: 'Latest score' },
+          ],
+          levelBadge: 'Equivalent to HSK 3',
+          retest: 'Retake check →',
+          footprintTitle: 'Learning footprint (14 days)',
+          weeklyCta: 'Weekly report · Share',
+          settingsTitle: 'Study & preferences',
+          rows: [
+            { k: 'Learning goal', v: 'Daily / HSK Exam' },
+            { k: 'Daily target', v: '10 min / day' },
+            { k: 'Theme skin', v: '6 porcelain themes' },
+            { k: 'App language', v: 'English' },
+          ],
+        },
+        days: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+      },
+    };
+
+    const VOCAB_SAMPLE = [
+      { hanzi: '辣', pinyin: 'là', meaning: { zh: '辣的', id: 'pedas', en: 'spicy' }, example: '这个菜有点儿辣。' },
+      { hanzi: '结账', pinyin: 'jiézhàng', meaning: { zh: '买单结账', id: 'membayar', en: 'pay the bill' }, example: '服务员，请结账。' },
+      { hanzi: '便宜', pinyin: 'piányi', meaning: { zh: '价格实惠', id: 'murah', en: 'inexpensive' }, example: '这家餐厅又好吃又便宜。' },
+      { hanzi: '菜单', pinyin: 'càidān', meaning: { zh: '点菜清单', id: 'menu', en: 'menu' }, example: '请给我看一下菜单。' },
+    ];
+
+    const PATH_LESSONS = [
+      { id: 'L1', num: 1, offset: -54, zh: '打招呼与自我介绍', idT: 'Sapaan & perkenalan', en: 'Greetings & Intros', score: '96分' },
+      { id: 'L2', num: 2, offset: 48, zh: '询问时间与地点', idT: 'Waktu & lokasi', en: 'Time & Directions', score: '92分' },
+      { id: 'L3', num: 3, offset: -20, zh: '点菜与结账', idT: 'Pesan makan & bayar', en: 'Ordering & Paying', score: null },
+      { id: 'L4', num: 4, offset: 52, zh: '购物与砍价', idT: 'Belanja & menawar', en: 'Shopping & Bargaining', score: null },
+      { id: 'L5', num: 5, offset: 0, zh: '单元 1 综合印章挑战', idT: 'Tantangan stempel Unit 1', en: 'Unit 1 Seal Challenge', isCheckpoint: true },
+    ];
+
+    const FEED_ITEMS = [
+      { id: 'f1', kind: 'video', min: 6, tone: 'exam', badgeTone: 'ai',
+        title: { zh: '什么时候必须用「了」？3 分钟听懂', id: 'Kapan memakai 「了」?', en: 'When to use 「了」 in 3 minutes' },
+        author: { zh: '张老师 · HSK 3', id: 'Guru Zhang · HSK 3', en: 'Teacher Zhang · HSK 3' } },
+      { id: 'f2', kind: 'culture', min: 3, tone: 'warm', badgeTone: 'gold',
+        title: { zh: '中国餐桌上的 5 个礼仪细节', id: '5 aturan makan orang Tionghoa', en: '5 Chinese dining etiquette tips' },
+        author: { zh: '编辑部 · HSK 3', id: 'Redaksi · HSK 3', en: 'Editorial · HSK 3' } },
+      { id: 'f3', kind: 'reading', min: 4, tone: 'ok', badgeTone: 'ok',
+        title: { zh: '印尼学习者最容易混淆的 20 组声调', id: '20 nada yang sering tertukar', en: '20 commonly confused tone pairs' },
+        author: { zh: '语音教研 · HSK 3', id: 'Tim Fonetik · HSK 3', en: 'Phonetics · HSK 3' } },
+      { id: 'f4', kind: 'exam', min: 5, tone: 'brand', badgeTone: 'exam',
+        title: { zh: 'HSK 3.0 听力高频陷阱拆解', id: 'Trik soal dengar HSK 3.0', en: 'HSK 3.0 listening trap breakdown' },
+        author: { zh: '考研组 · HSK 3', id: 'Tim Ujian · HSK 3', en: 'Exam Lab · HSK 3' } },
+    ];
+
+    const COURSES_LIST = [
+      { id: 'c1', tag: 'HSK 3', tone: 'brand', active: true, pct: 40,
+        title: { zh: 'HSK 3 同步精讲课', id: 'Kursus Inti HSK 3', en: 'HSK 3 Core Course' },
+        desc: { zh: '12 课 · 听说读写与真题节奏同步衔接', id: '12 bab · Kosakata inti & simulasi', en: '12 lessons · Core vocab & mock prep' } },
+      { id: 'c2', tag: '零基础', tone: 'warm', active: false, pct: 0,
+        title: { zh: '6 课攻克汉语声调与拼音', id: 'Kuasai Nada & Pinyin (6 Bab)', en: 'Master Tones & Pinyin in 6 Lessons' },
+        desc: { zh: '专治易混二三声 · 每节仅 5 分钟', id: 'Atasi nada sulit · 5 mnt per bab', en: 'Targeted tone drills · 5 min each' } },
+      { id: 'c3', tag: '职场', tone: 'ok', active: false, pct: 0,
+        title: { zh: '印尼中企高频办公中文', id: 'Mandarin Kantor Praktis', en: 'Practical Office Chinese' },
+        desc: { zh: '会议、汇报、邮件与商务接待实景', id: 'Rapat, laporan & komunikasi kerja', en: 'Meetings, reports & daily teamwork' } },
+    ];
+
+    // ===================== 2. SVG 图标与 Style A 手绘水粉插画 =====================
+    const ICONS = {
+      learn: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg>`,
+      studyroom: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+      explore: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
+      me: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-4 5-6 8-6s6.4 2 8 6"/></svg>`,
+      bell: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
+      search: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>`,
+      bolt: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>`,
+      speaker: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>`,
+      spark: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z"/></svg>`,
+      check: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      lock: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
+      trophy: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1 0-4h2"/><path d="M18 9h2a2 2 0 0 0 0-4h-2"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4z"/><path d="M12 16v4"/><path d="M8 20h8"/></svg>`,
+      book: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+      star: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5z"/></svg>`,
+      pen: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+      mic: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
+      play: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+      chevR: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
+      settings: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>`,
+      close: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+    };
+
+    function gouacheSvg(tone) {
+      const palettes = {
+        brand: { a: 'var(--ec-exam)', b: 'var(--ec-brand)', g: 'var(--ec-gold)' },
+        exam:  { a: 'var(--ec-exam)', b: 'var(--ec-exam2)', g: 'var(--ec-gold)' },
+        warm:  { a: 'var(--ec-brand-dark)', b: 'var(--ec-flame)', g: 'var(--ec-gold)' },
+        ok:    { a: 'var(--ec-exam2)', b: 'var(--ec-ok)', g: 'var(--ec-gold-soft)' },
+        ai:    { a: 'var(--ec-exam)', b: 'var(--ec-ai)', g: 'var(--ec-gold-soft)' },
+      };
+      const p = palettes[tone] || palettes.brand;
+      const uid = 'g_' + tone + '_' + Math.random().toString(36).slice(2, 7);
+      return `
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 360 180" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="${uid}_bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${p.a}"/>
+              <stop offset="100%" stop-color="${p.b}"/>
+            </linearGradient>
+            <radialGradient id="${uid}_sun" cx="84%" cy="24%" r="55%">
+              <stop offset="0%" stop-color="${p.g}" stop-opacity="0.58"/>
+              <stop offset="100%" stop-color="${p.g}" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="${uid}_scrim" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="${p.a}" stop-opacity="0.92"/>
+              <stop offset="56%" stop-color="${p.a}" stop-opacity="0.78"/>
+              <stop offset="100%" stop-color="${p.a}" stop-opacity="0.46"/>
+            </linearGradient>
+          </defs>
+          <rect width="360" height="180" fill="url(#${uid}_bg)"/>
+          <circle cx="302" cy="44" r="105" fill="url(#${uid}_sun)"/>
+          <path d="M120 180 C185 88, 255 72, 360 112 L360 180 Z" fill="${p.b}" fill-opacity="0.55"/>
+          <path d="M195 180 C248 112, 305 96, 360 134 L360 180 Z" fill="${p.g}" fill-opacity="0.28"/>
+          <rect width="360" height="180" fill="url(#${uid}_scrim)"/>
+        </svg>`;
+    }
+
+    function thumbSvg(tone, tag) {
+      const palettes = {
+        brand: { a: 'var(--ec-exam)', b: 'var(--ec-brand)', g: 'var(--ec-gold)' },
+        exam:  { a: 'var(--ec-exam)', b: 'var(--ec-exam2)', g: 'var(--ec-gold)' },
+        warm:  { a: 'var(--ec-brand-dark)', b: 'var(--ec-flame)', g: 'var(--ec-gold)' },
+        ok:    { a: 'var(--ec-exam2)', b: 'var(--ec-ok)', g: 'var(--ec-gold-soft)' },
+      };
+      const p = palettes[tone] || palettes.brand;
+      const uid = 't_' + Math.random().toString(36).slice(2, 7);
+      return `
+        <div class="relative w-[92px] h-[60px] rounded-xl overflow-hidden shrink-0">
+          <svg class="absolute inset-0 w-full h-full" viewBox="0 0 92 60" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="${p.a}"/>
+                <stop offset="100%" stop-color="${p.b}"/>
+              </linearGradient>
+            </defs>
+            <rect width="92" height="60" fill="url(#${uid})"/>
+            <circle cx="72" cy="14" r="24" fill="${p.g}" fill-opacity="0.45"/>
+            <path d="M22 60 C42 28, 65 24, 92 40 L92 60 Z" fill="${p.b}" fill-opacity="0.55"/>
+            <path d="M46 60 C62 36, 76 34, 92 48 L92 60 Z" fill="${p.g}" fill-opacity="0.32"/>
+          </svg>
+          <span class="absolute left-1.5 bottom-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold text-white" style="background:rgba(15,23,42,0.68);">${tag}</span>
+        </div>`;
+    }
+
+    function badgeStyle(tone) {
+      const map = {
+        brand: 'background:var(--ec-brand-soft);color:var(--ec-brand-ink);',
+        gold:  'background:var(--ec-gold-soft);color:var(--ec-gold-dark);',
+        bad:   'background:var(--ec-bad-bg);color:var(--ec-bad-dark);',
+        ok:    'background:var(--ec-ok-bg);color:var(--ec-ok-dark);',
+        exam:  'background:var(--ec-exam-soft);color:var(--ec-exam);',
+        ai:    'background:var(--ec-ai-soft);color:var(--ec-ai);',
+      };
+      return map[tone] || map.brand;
+    }
+
+    // ===================== 3. Tab 1 · 学习（Figma v6 Hero + 首屏 S 形学习路径） =====================
+    function renderLearnTab(t) {
+      const p = STATE.persona;
+      const h = t.hero[p];
+      const heroTone = p === 'exam' ? 'exam' : p === 'work' ? 'warm' : p === 'guest' ? 'ok' : 'brand';
+      const doneCount = PATH_LESSONS.filter(l => !l.isCheckpoint && STATE.completedLessons.has(l.id)).length;
+      const currentLesson = PATH_LESSONS.find(l => !l.isCheckpoint && !STATE.completedLessons.has(l.id)) || PATH_LESSONS[2];
+      const currentLessonTitle = STATE.lang === 'zh' ? currentLesson.zh : STATE.lang === 'id' ? currentLesson.idT : currentLesson.en;
+      const heroTitle = p === 'daily'
+        ? (STATE.lang === 'zh' ? `第 ${currentLesson.num} 课 · ${currentLessonTitle}` : STATE.lang === 'id' ? `Pelajaran ${currentLesson.num} · ${currentLessonTitle}` : `Lesson ${currentLesson.num} · ${currentLessonTitle}`)
+        : h.title;
+      const heroSub = p === 'daily'
+        ? (STATE.lang === 'zh' ? `单元 1 · 已完成 ${doneCount} / 5 课 · 约 6 分钟` : STATE.lang === 'id' ? `Unit 1 · Selesai ${doneCount} / 5 bab · 6 mnt` : `Unit 1 · ${doneCount} / 5 lessons done · 6 min`)
+        : h.sub;
+      const stepsHtml = p === 'daily' ? `
+        <div class="flex items-center gap-1.5">
+          ${[1,2,3,4,5].map(n => {
+            const done = STATE.completedLessons.has('L' + n);
+            const cur = !done && n === currentLesson.num;
+            const st = done
+              ? 'background:var(--ec-ok);color:#fff;'
+              : cur
+                ? 'background:var(--ec-gold);color:var(--ec-exam);font-weight:800;'
+                : 'background:rgba(255,255,255,0.2);color:#fff;';
+            return `<span class="w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold" style="${st}">${done ? '✓' : n}</span>`;
+          }).join('')}
+        </div>` : `<span class="text-[11px] text-white/80 font-medium">${p === 'exam' ? 'HSK 3.0 · 200 分制' : p === 'work' ? '母语精讲 · 碎片练习' : '免登录即刻体验'}</span>`;
+
+      const heroAction = p === 'exam'
+        ? `openModal('examprep')`
+        : p === 'guest'
+          ? `showToast('${STATE.lang === 'zh' ? '启动 3 分钟双维摸底测试' : 'Starting 3-min placement check'}')`
+          : `openModal('lesson', '${currentLesson.id}')`;
+
+      const trailingAction = p === 'exam'
+        ? `switchTab('studyroom')`
+        : `openModal('courses')`;
+
+      // S 形学习路径节点渲染（支持学完自动推进到下一课）
+      const pathNodesHtml = PATH_LESSONS.map((lesson) => {
+        const done = STATE.completedLessons.has(lesson.id);
+        const isCurrent = !done && lesson.id === currentLesson.id;
+        const title = STATE.lang === 'zh' ? lesson.zh : STATE.lang === 'id' ? lesson.idT : lesson.en;
+        const marginLeft = lesson.offset;
+
+        if (isCurrent) {
+          return `
+            <div class="relative z-10 flex flex-col items-center my-1" style="transform:translateX(${marginLeft * 0.4}px);">
+              <button onclick="openModal('lesson', '${lesson.id}')" class="ec-node-pulse w-14 h-14 rounded-full flex items-center justify-center text-white font-extrabold text-lg border-[3px] shadow-md cursor-pointer" style="background:var(--ec-brand);border-color:var(--ec-card);">
+                ${lesson.num}
+              </button>
+              <!-- 当前课悬浮行动卡（清晰锚定在路径上） -->
+              <div class="ec-card ec-card-click w-full mt-2.5 p-3.5 text-left" onclick="openModal('lesson', '${lesson.id}')" style="border-color:color-mix(in srgb, var(--ec-brand) 42%, var(--ec-line));">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold" style="${badgeStyle('brand')}">${t.path.current} · ${lesson.num}/5</span>
+                  <span class="text-[11px]" style="color:var(--ec-muted);">${t.path.estMin}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2.5">
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold truncate" style="color:var(--ec-ink);">${title}</div>
+                    <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                      ${VOCAB_SAMPLE.slice(0,3).map(v => `
+                        <span onclick="event.stopPropagation();speakWord('${v.hanzi}','${v.pinyin}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium" style="background:var(--ec-bg);border:1px solid var(--ec-line);color:var(--ec-ink2);">
+                          <span>${v.hanzi}</span>
+                          <span style="color:var(--ec-brand);">${ICONS.speaker}</span>
+                        </span>`).join('')}
+                    </div>
+                  </div>
+                  <button class="ec-btn-3d px-3.5 py-2 text-xs shrink-0">${t.path.startLesson}</button>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        if (lesson.isCheckpoint) {
+          return `
+            <div class="relative z-10 flex items-center gap-3 my-1.5" style="transform:translateX(${marginLeft}px);">
+              <button onclick="openModal('examprep')" class="w-12 h-12 rounded-2xl flex items-center justify-center border-2 cursor-pointer shrink-0" style="background:var(--ec-gold-soft);border-color:var(--ec-gold);color:var(--ec-gold-dark);">
+                ${ICONS.trophy}
+              </button>
+              <div onclick="openModal('examprep')" class="cursor-pointer">
+                <div class="text-xs font-bold" style="color:var(--ec-ink);">${title}</div>
+                <div class="text-[11px] font-semibold" style="color:var(--ec-gold-dark);">${t.path.checkpoint}</div>
+              </div>
+            </div>`;
+        }
+
+        const circleStyle = done
+          ? 'background:var(--ec-ok);color:#fff;border-color:var(--ec-ok-bg);'
+          : 'background:var(--ec-card);color:var(--ec-muted);border-color:var(--ec-line);';
+
+        return `
+          <div class="relative z-10 flex items-center gap-3 my-1.5" style="transform:translateX(${marginLeft}px);">
+            <button onclick="openModal('lesson', '${lesson.id}')" class="w-11 h-11 rounded-full flex items-center justify-center border-[3px] font-bold text-sm cursor-pointer shrink-0 shadow-sm" style="${circleStyle}">
+              ${done ? ICONS.check : lesson.num}
+            </button>
+            <div onclick="openModal('lesson', '${lesson.id}')" class="cursor-pointer">
+              <div class="text-xs font-bold" style="color:${done ? 'var(--ec-ink)' : 'var(--ec-muted)'};">${lesson.num}. ${title}</div>
+              <div class="text-[11px]" style="color:${done ? 'var(--ec-ok-dark)' : 'var(--ec-muted)'};">${done ? `${t.path.done} · ${lesson.score}` : t.path.upcoming}</div>
+            </div>
+          </div>`;
+      }).join('');
+
+      return `
+        <div class="px-4 pt-2 pb-6 space-y-3.5">
+          <!-- 1. 干净顶栏（无重复课头） -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[19px] font-extrabold leading-tight truncate" style="color:var(--ec-ink);">${t.greeting[p]}</div>
+              <div class="text-xs mt-0.5 truncate" style="color:var(--ec-muted);">${t.subtitle[p]}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openModal('notif')" class="w-8 h-8 rounded-full flex items-center justify-center relative cursor-pointer" style="color:var(--ec-ink2);">
+                ${ICONS.bell}
+                <span class="w-2 h-2 rounded-full absolute top-1.5 right-1.5" style="background:var(--ec-bad);"></span>
+              </button>
+              <button onclick="cycleLang()" class="px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer" style="background:var(--ec-card);border:1px solid var(--ec-line);color:var(--ec-ink);">${t.langPill}</button>
+              ${p === 'guest' ? `<button onclick="showToast('${t.login}')" class="px-3 py-1 rounded-full text-[11px] font-bold text-white cursor-pointer" style="background:var(--ec-brand);">${t.login}</button>` : ''}
+            </div>
+          </div>
+
+          <!-- 2. Figma v6 方案 1 封面 Hero 卡 -->
+          <div class="ec-hero p-4">
+            ${gouacheSvg(heroTone)}
+            <div class="relative z-10 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0" style="background:var(--ec-gold);color:var(--ec-exam);">${h.badgeAccent}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold truncate" style="background:rgba(255,255,255,0.18);">${h.badge}</span>
+                </div>
+                <button onclick="${trailingAction}" class="text-[11px] font-semibold text-white/90 hover:text-white shrink-0 cursor-pointer">${h.trailing}</button>
+              </div>
+              <div class="text-[17px] font-extrabold leading-snug">${heroTitle}</div>
+              <div class="text-xs text-white/85 leading-relaxed">${heroSub}</div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                ${stepsHtml}
+                <button onclick="${heroAction}" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold cursor-pointer shrink-0 shadow-sm" style="background:var(--ec-card);color:var(--ec-exam);">${h.cta}</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 轻量化 3 分钟微复习横条（不抢学习路径首屏空间） -->
+          <div onclick="openModal('micro')" class="ec-card ec-card-click px-3.5 py-2.5 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background:var(--ec-gold-soft);color:var(--ec-gold-dark);">
+              ${ICONS.bolt}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold truncate" style="color:var(--ec-ink);">${t.microStrip.title}</div>
+              <div class="text-[11px] truncate" style="color:var(--ec-muted);">${t.microStrip.sub}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0" style="${badgeStyle('brand')}">${t.microStrip.cta}</span>
+          </div>
+
+          <!-- 4. ✨ 核心亮点：首屏直见的温瓷 S 形学习路径 -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-extrabold" style="color:var(--ec-ink);">${t.path.section}</span>
+                ${p === 'exam' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="${badgeStyle('exam')}">HSK 3 冲刺</span>` : ''}
+              </div>
+              <button onclick="openModal('courses')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer" style="background:var(--ec-brand-soft);color:var(--ec-brand-ink);">
+                ${t.path.courseSwitch}
+              </button>
+            </div>
+
+            ${p === 'exam' ? `
+              <div class="px-3 py-2 rounded-xl text-[11px] font-medium flex items-center gap-1.5" style="background:var(--ec-exam-soft);color:var(--ec-exam);">
+                ${ICONS.spark} <span>${t.path.examPathTip}</span>
+              </div>` : ''}
+
+            <!-- 单元 1 章节卡 + S 形路径容器 -->
+            <div class="ec-card p-4 relative overflow-hidden">
+              <!-- 单元头 -->
+              <div class="flex items-center justify-between gap-2 pb-3 mb-2 border-b" style="border-color:var(--ec-line);">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="${badgeStyle('gold')}">${t.path.unit1Tag}</span>
+                    <span class="text-[11px] font-semibold" style="color:var(--ec-muted);">${doneCount} / 5 ${STATE.lang === 'zh' ? '课' : STATE.lang === 'id' ? 'bab' : 'lessons'}</span>
+                  </div>
+                  <div class="text-sm font-extrabold mt-1 truncate ec-serif" style="color:var(--ec-ink);">${t.path.unit1Title}</div>
+                </div>
+                <button onclick="openModal('unitguide')" class="text-xs font-bold shrink-0 cursor-pointer" style="color:var(--ec-brand-ink);">${t.path.guide}</button>
+              </div>
+
+              <!-- S 形虚线轨道 + 课时节点 -->
+              <div class="relative py-2 flex flex-col items-center">
+                <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 320 410" preserveAspectRatio="none">
+                  <path d="M 106 32 C 180 65, 220 75, 208 112 C 196 148, 128 156, 152 194 C 175 245, 228 308, 212 340 C 200 364, 165 372, 160 392"
+                        fill="none" stroke="var(--ec-line)" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
+                  <path d="M 106 32 C 180 65, 220 75, 208 112 C 196 148, 128 156, 152 194"
+                        fill="none" stroke="var(--ec-ok)" stroke-width="3" stroke-linecap="round" stroke-opacity="0.7"/>
+                </svg>
+                ${pathNodesHtml}
+              </div>
+            </div>
+
+            <!-- 单元 2 预告卡片 -->
+            <div onclick="showToast('${t.path.unit2Tag} · ${t.path.unit2Title}')" class="ec-card ec-card-click px-4 py-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background:var(--ec-bg);color:var(--ec-muted);border:1px solid var(--ec-line);">
+                  ${ICONS.lock}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold truncate" style="color:var(--ec-ink);">${t.path.unit2Tag} · ${t.path.unit2Title}</div>
+                  <div class="text-[11px]" style="color:var(--ec-muted);">${t.path.unit2Prog}</div>
+                </div>
+              </div>
+              <span style="color:var(--ec-muted);">${ICONS.chevR}</span>
+            </div>
+          </div>
+
+          <!-- 5. 紧凑本周节奏 + 学考衔接 -->
+          <div class="ec-card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold" style="color:var(--ec-ink);">${t.path.rhythmTitle}</span>
+              <span class="text-[11px] font-bold" style="color:var(--ec-brand-ink);">${t.path.rhythmSub}</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5">
+              ${t.days.map((d, i) => {
+                const active = i < 5;
+                const today = i === 4;
+                const st = active
+                  ? (today ? 'background:var(--ec-gold);color:var(--ec-exam);border-color:var(--ec-gold);' : 'background:var(--ec-brand);color:#fff;border-color:var(--ec-brand);')
+                  : 'background:var(--ec-bg);color:var(--ec-muted);border-color:var(--ec-line);';
+                return `<div class="h-7 rounded-lg border text-[11px] font-bold flex items-center justify-center" style="${st}">${d}</div>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div onclick="switchTab('studyroom')" class="ec-card ec-card-click px-3.5 py-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate" style="color:var(--ec-ink);">${t.path.bridgeTitle}</div>
+              <div class="text-[11px] truncate mt-0.5" style="color:var(--ec-muted);">${t.path.bridgeSub}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0" style="${badgeStyle('exam')}">${t.path.bridgeCta}</span>
+          </div>
+        </div>`;
+    }
+
+    // ===================== 4. Tab 2 · 书房（与学习/探索/我的 100% 统一温瓷设计语言） =====================
+    function renderStudyRoomTab(t) {
+      const sr = t.studyroom;
+      const accumCards = [
+        { icon: ICONS.star, tone: 'gold', title: sr.words.t, sub: sr.words.s, tag: sr.words.tag, pct: 68, action: `openModal('micro')` },
+        { icon: ICONS.pen,  tone: 'bad',  title: sr.mistakes.t, sub: sr.mistakes.s, tag: sr.mistakes.tag, pct: 35, action: `showToast('${sr.mistakes.t}')` },
+        { icon: ICONS.book, tone: 'brand',title: sr.favs.t, sub: sr.favs.s, tag: sr.favs.tag, pct: 80, action: `showToast('${sr.favs.t}')` },
+        { icon: ICONS.bolt, tone: 'ok',   title: sr.micro.t, sub: sr.micro.s, tag: sr.micro.tag, pct: 50, action: `openModal('micro')` },
+      ];
+
+      const refBooks = [
+        { spine: 'var(--ec-brand)', tone: 'brand', icon: ICONS.book, title: sr.syllabus.t, sub: sr.syllabus.s, pct: 42 },
+        { spine: 'var(--ec-gold)',  tone: 'gold',  icon: ICONS.search, title: sr.dict.t, sub: sr.dict.s, pct: null },
+        { spine: 'var(--ec-ok)',    tone: 'ok',    icon: ICONS.speaker, title: sr.pinyin.t, sub: sr.pinyin.s, pct: null },
+        { spine: 'var(--ec-ai)',    tone: 'ai',    icon: ICONS.pen, title: sr.hanzi.t, sub: sr.hanzi.s, pct: 58 },
+      ];
+
+      return `
+        <div class="px-4 pt-2 pb-6 space-y-4">
+          <!-- 1. 统一风格顶栏 -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[21px] font-extrabold leading-tight ec-serif" style="color:var(--ec-ink);">${sr.title}</div>
+              <div class="text-xs mt-0.5 truncate" style="color:var(--ec-muted);">${sr.sub}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="showToast('${sr.dict.t}')" class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer" style="color:var(--ec-ink2);">${ICONS.search}</button>
+              <button onclick="openModal('notif')" class="w-8 h-8 rounded-full flex items-center justify-center relative cursor-pointer" style="color:var(--ec-ink2);">
+                ${ICONS.bell}
+                <span class="w-2 h-2 rounded-full absolute top-1.5 right-1.5" style="background:var(--ec-bad);"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. 今日书桌 Hero（与学习/探索同款 Style A 方案 1 封面卡） -->
+          <div class="ec-hero p-4">
+            ${gouacheSvg('brand')}
+            <div class="relative z-10 space-y-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold" style="background:var(--ec-gold);color:var(--ec-exam);">${sr.deskAccent}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold" style="background:rgba(255,255,255,0.18);">${sr.deskKicker}</span>
+              </div>
+              <div class="text-[17px] font-extrabold leading-snug">${sr.deskTitle}</div>
+              <div class="text-xs text-white/85">${sr.deskSub}</div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <span class="inline-flex items-center gap-1 text-[11px] text-white/85 font-medium">
+                  <span style="color:var(--ec-gold);">${ICONS.spark}</span> ${sr.deskWhy}
+                </span>
+                <button onclick="openModal('micro')" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold cursor-pointer shrink-0" style="background:var(--ec-card);color:var(--ec-exam);">${sr.deskCta}</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 我的积累（2×2 温瓷资产卡：替代旧版暗色块书，和「我的」/「探索」完全同源） -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold" style="color:var(--ec-ink);">${sr.secAccum}</span>
+              <span class="text-[11px]" style="color:var(--ec-muted);">${sr.secAccumSub}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${accumCards.map(c => `
+                <div onclick="${c.action}" class="ec-card ec-card-click p-3 flex flex-col justify-between gap-2.5">
+                  <div class="flex items-center justify-between gap-1">
+                    <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="${badgeStyle(c.tone)}">${c.icon}</div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold truncate" style="${badgeStyle(c.tone)}">${c.tag}</span>
+                  </div>
+                  <div>
+                    <div class="text-xs font-extrabold truncate" style="color:var(--ec-ink);">${c.title}</div>
+                    <div class="text-[11px] mt-0.5 truncate" style="color:var(--ec-muted);">${c.sub}</div>
+                    <div class="h-1 rounded-full mt-2 overflow-hidden" style="background:var(--ec-line);">
+                      <div class="h-full rounded-full" style="width:${c.pct}%;background:var(--ec-${c.tone === 'bad' ? 'bad' : c.tone === 'gold' ? 'gold' : c.tone === 'ok' ? 'ok' : 'brand'});"></div>
+                    </div>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>
+
+          <!-- 4. 模考与专项训练（Style A 16:9 封面卡，与探索/选课广场视觉一致） -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold" style="color:var(--ec-ink);">${sr.secTrain}</span>
+              <button onclick="openModal('examprep')" class="text-xs font-bold cursor-pointer" style="color:var(--ec-brand-ink);">${sr.secTrainAll}</button>
+            </div>
+            <div onclick="openModal('examprep')" class="ec-card ec-card-click p-3 flex items-center gap-3">
+              ${thumbSvg('exam', 'HSK 3')}
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold truncate" style="${badgeStyle('ok')}">${sr.mock1Tag}</span>
+                  <span class="text-[11px] font-bold shrink-0" style="color:var(--ec-brand-ink);">${sr.mock1Cta}</span>
+                </div>
+                <div class="text-xs font-extrabold truncate" style="color:var(--ec-ink);">${sr.mock1Title}</div>
+                <div class="text-[11px] truncate" style="color:var(--ec-muted);">${sr.mock1Sub}</div>
+              </div>
+            </div>
+            <div onclick="showToast('${sr.drillTitle}')" class="ec-card ec-card-click p-3 flex items-center gap-3">
+              ${thumbSvg('warm', '专项')}
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold truncate" style="${badgeStyle('gold')}">${sr.drillTag}</span>
+                  <span class="text-[11px] font-bold shrink-0" style="color:var(--ec-brand-ink);">${sr.drillCta}</span>
+                </div>
+                <div class="text-xs font-extrabold truncate" style="color:var(--ec-ink);">${sr.drillTitle}</div>
+                <div class="text-[11px] truncate" style="color:var(--ec-muted);">${sr.drillSub}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. 汉语工具资料书（温瓷精装细书脊卡片：保留书房气质，同时轻盈通透） -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold" style="color:var(--ec-ink);">${sr.secRef}</span>
+              <span class="text-[11px]" style="color:var(--ec-muted);">${sr.secRefSub}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${refBooks.map(b => `
+                <div onclick="showToast('${b.title}')" class="ec-card ec-card-click ec-spine-card pl-3.5 pr-3 py-3 space-y-1.5" style="--spine-color:${b.spine};">
+                  <div class="flex items-center justify-between">
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center" style="${badgeStyle(b.tone)}">${b.icon}</span>
+                    <span style="color:var(--ec-muted);">${ICONS.chevR}</span>
+                  </div>
+                  <div class="text-xs font-extrabold ec-serif truncate" style="color:var(--ec-ink);">${b.title}</div>
+                  <div class="text-[11px] truncate" style="color:var(--ec-muted);">${b.sub}</div>
+                  ${b.pct !== null ? `
+                    <div class="h-1 rounded-full overflow-hidden" style="background:var(--ec-line);">
+                      <div class="h-full rounded-full" style="width:${b.pct}%;background:${b.spine};"></div>
+                    </div>` : ''}
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // ===================== 5. Tab 3 · 探索（AI 工作室 + 杂志内容流） =====================
+    function renderExploreTab(t) {
+      const ex = t.explore;
+      const toolIcons = { aitext: ICONS.pen, scenarios: ICONS.mic, ask: ICONS.spark, demo: ICONS.play };
+      const filteredFeed = STATE.exploreFilter === 'all'
+        ? FEED_ITEMS
+        : FEED_ITEMS.filter(item => item.kind === STATE.exploreFilter);
+
+      return `
+        <div class="px-4 pt-2 pb-6 space-y-3.5">
+          <!-- 顶栏 -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[21px] font-extrabold leading-tight ec-serif" style="color:var(--ec-ink);">${ex.title}</div>
+              <div class="text-xs mt-0.5 truncate" style="color:var(--ec-muted);">${ex.sub}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="showToast('${t.studyroom.dict.t}')" class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer" style="color:var(--ec-ink2);">${ICONS.search}</button>
+              <button onclick="openModal('notif')" class="w-8 h-8 rounded-full flex items-center justify-center relative cursor-pointer" style="color:var(--ec-ink2);">${ICONS.bell}</button>
+            </div>
+          </div>
+
+          <!-- AI 老师封面 Hero -->
+          <div class="ec-hero p-4">
+            ${gouacheSvg('ai')}
+            <div class="relative z-10 space-y-2">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold" style="background:rgba(255,255,255,0.18);">
+                ${ICONS.spark} ${ex.aiBadge}
+              </span>
+              <div class="text-[17px] font-extrabold leading-snug">${ex.aiTitle}</div>
+              <div class="text-xs text-white/85 leading-relaxed">${ex.aiSub}</div>
+              <div class="flex justify-end pt-1">
+                <button onclick="openModal('aichat')" class="px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer" style="background:var(--ec-card);color:var(--ec-exam);">${ex.aiCta}</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2×2 AI 工具方阵 -->
+          <div class="grid grid-cols-2 gap-2.5">
+            ${ex.tools.map(tool => {
+              const onClick = tool.id === 'scenarios' ? `openModal('scenarios')` : tool.id === 'ask' ? `openModal('aichat')` : `showToast('${tool.t}')`;
+              return `
+                <div onclick="${onClick}" class="ec-card ec-card-click px-2.5 py-2.5 flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="${badgeStyle(tool.tone)}">${toolIcons[tool.id]}</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold truncate" style="color:var(--ec-ink);">${tool.t}</div>
+                    <div class="text-[11px] truncate" style="color:var(--ec-muted);">${tool.s}</div>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+
+          <!-- 频道胶囊筛选 -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+            ${Object.entries(ex.filters).map(([k, label]) => {
+              const on = STATE.exploreFilter === k;
+              const st = on
+                ? 'background:var(--ec-brand-soft);color:var(--ec-brand-ink);border-color:var(--ec-brand);'
+                : 'background:var(--ec-card);color:var(--ec-muted);border-color:var(--ec-line);';
+              return `<button onclick="setExploreFilter('${k}')" class="px-3 py-1 rounded-full text-xs font-bold border shrink-0 cursor-pointer" style="${st}">${label}</button>`;
+            }).join('')}
+          </div>
+
+          <!-- Style A 杂志内容流 -->
+          <div class="space-y-2.5">
+            ${filteredFeed.map(item => `
+              <div onclick="showToast('${item.title[STATE.lang]}')" class="ec-card ec-card-click p-3 flex items-center gap-3">
+                ${thumbSvg(item.tone, item.min + (STATE.lang === 'zh' ? ' 分钟' : STATE.lang === 'id' ? ' mnt' : ' min'))}
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="${badgeStyle(item.badgeTone)}">${ex.filters[item.kind]}</span>
+                    <span style="color:var(--ec-muted);">${ICONS.chevR}</span>
+                  </div>
+                  <div class="text-xs font-extrabold leading-snug line-clamp-2" style="color:var(--ec-ink);">${item.title[STATE.lang]}</div>
+                  <div class="text-[11px] truncate" style="color:var(--ec-muted);">${item.author[STATE.lang]}</div>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    // ===================== 6. Tab 4 · 我的（Figma v6 清爽档案与皮肤设置） =====================
+    function renderMeTab(t) {
+      const me = t.me;
+      const heat = [1,1,0,1,1,1,0,1,1,1,1,0,1,2];
+      return `
+        <div class="px-4 pt-2 pb-6 space-y-3.5">
+          <!-- 顶栏 -->
+          <div class="flex items-center justify-between">
+            <div class="text-[21px] font-extrabold ec-serif" style="color:var(--ec-ink);">${me.title}</div>
+            <div class="flex items-center gap-1">
+              <button onclick="openModal('notif')" class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer" style="color:var(--ec-ink2);">${ICONS.bell}</button>
+              <button onclick="showToast('${me.settingsTitle}')" class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer" style="color:var(--ec-ink2);">${ICONS.settings}</button>
+            </div>
+          </div>
+
+          <!-- 档案卡 -->
+          <div class="ec-card p-3.5 flex items-center gap-3">
+            <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-extrabold text-base shrink-0" style="background:var(--ec-brand);">林</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-extrabold truncate" style="color:var(--ec-ink);">${me.name}</div>
+              <div class="text-xs truncate mt-0.5" style="color:var(--ec-muted);">${me.meta}</div>
+            </div>
+            <span style="color:var(--ec-muted);">${ICONS.chevR}</span>
+          </div>
+
+          <!-- 三列战绩 + 水平估算 -->
+          <div class="ec-card p-3.5 space-y-3">
+            <div class="grid grid-cols-3 gap-2 text-center">
+              ${me.stats.map(st => `
+                <div class="py-1.5 rounded-xl" style="background:var(--ec-bg);">
+                  <div class="text-lg font-extrabold" style="color:var(--ec-ink);">${st.v}</div>
+                  <div class="text-[11px]" style="color:var(--ec-muted);">${st.l}</div>
+                </div>`).join('')}
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t" style="border-color:var(--ec-line);">
+              <span class="text-xs font-bold" style="color:var(--ec-ink);">${me.levelBadge}</span>
+              <button onclick="showToast('${me.retest}')" class="text-xs font-bold cursor-pointer" style="color:var(--ec-brand-ink);">${me.retest}</button>
+            </div>
+          </div>
+
+          <!-- 14天学习足迹 -->
+          <div class="ec-card p-3.5 space-y-2.5">
+            <div class="text-xs font-extrabold" style="color:var(--ec-ink);">${me.footprintTitle}</div>
+            <div class="grid grid-cols-14 gap-1" style="display:grid;grid-template-columns:repeat(14,minmax(0,1fr));">
+              ${heat.map(v => {
+                const bg = v === 2 ? 'var(--ec-gold)' : v === 1 ? 'var(--ec-brand)' : 'var(--ec-line)';
+                return `<div class="h-5 rounded-[5px]" style="background:${bg};opacity:${v === 0 ? 0.55 : 1};"></div>`;
+              }).join('')}
+            </div>
+            <button onclick="showToast('${me.weeklyCta}')" class="w-full pt-2 border-t flex items-center justify-between text-xs font-bold cursor-pointer" style="border-color:var(--ec-line);color:var(--ec-brand-ink);">
+              <span>${me.weeklyCta}</span>
+              <span>${ICONS.chevR}</span>
+            </button>
+          </div>
+
+          <!-- 6 套皮肤快切 -->
+          <div class="ec-card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold" style="color:var(--ec-ink);">${me.rows[2].k}</span>
+              <span class="text-[11px]" style="color:var(--ec-muted);">${STATE.skin}</span>
+            </div>
+            <div class="grid grid-cols-6 gap-2">
+              ${[
+                ['porcelain','#2E5382','青花'],
+                ['celadon','#2C6975','霁青'],
+                ['indigo','#52589C','紫靛'],
+                ['paper','#2F5C4A','宣纸'],
+                ['coral','#FF5733','珊瑚'],
+                ['dark','#0F172A','暗夜'],
+              ].map(([id, col, name]) => `
+                <button onclick="setSkin('${id}')" class="flex flex-col items-center gap-1 cursor-pointer">
+                  <span class="w-8 h-8 rounded-full border-2 transition" style="background:${col};border-color:${STATE.skin === id ? 'var(--ec-gold)' : 'var(--ec-line)'};transform:${STATE.skin === id ? 'scale(1.08)' : 'scale(1)'};"></span>
+                  <span class="text-[10px] font-semibold" style="color:${STATE.skin === id ? 'var(--ec-ink)' : 'var(--ec-muted)'};">${name}</span>
+                </button>`).join('')}
+            </div>
+          </div>
+
+          <!-- 设置清单 -->
+          <div class="ec-card divide-y" style="border-color:var(--ec-line);">
+            ${me.rows.map((r, i) => `
+              <div onclick="${i === 3 ? 'cycleLang()' : `showToast('${r.k}')`}" class="px-3.5 py-3 flex items-center justify-between gap-2 cursor-pointer" style="border-color:var(--ec-line);">
+                <span class="text-xs font-bold" style="color:var(--ec-ink);">${r.k}</span>
+                <span class="inline-flex items-center gap-1 text-xs" style="color:var(--ec-muted);">${r.v} ${ICONS.chevR}</span>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    // ===================== 7. 核心二级页与弹层（选课广场 / 微复习 / 考前试音 / 情景 / 课时预览） =====================
+    function renderModal(t) {
+      if (!STATE.modal) return '';
+      const closeBtn = `<button onclick="closeModal()" class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer" style="color:var(--ec-ink2);">${ICONS.close}</button>`;
+
+      if (STATE.modal === 'courses') {
+        return `
+          <div class="absolute inset-0 z-30 flex flex-col" style="background:var(--ec-bg);">
+            <div class="px-4 py-3 flex items-center justify-between border-b" style="background:var(--ec-card);border-color:var(--ec-line);">
+              <div class="text-sm font-extrabold" style="color:var(--ec-ink);">${STATE.lang === 'zh' ? '选课广场（二级页）' : STATE.lang === 'id' ? 'Daftar Kursus' : 'Course Square'}</div>
+              ${closeBtn}
+            </div>
+            <div class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3">
+              ${COURSES_LIST.map(c => `
+                <div onclick="closeModal();showToast('${c.title[STATE.lang]}')" class="ec-card ec-card-click p-3 flex items-center gap-3">
+                  ${thumbSvg(c.tone, c.tag)}
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="${badgeStyle(c.active ? 'brand' : 'gold')}">${c.active ? (STATE.lang === 'zh' ? '在学中' : 'Active') : (STATE.lang === 'zh' ? '免费试看' : 'Preview')}</span>
+                      <span class="text-[11px] font-bold" style="color:var(--ec-brand-ink);">${c.active ? '40%' : '→'}</span>
+                    </div>
+                    <div class="text-xs font-extrabold truncate" style="color:var(--ec-ink);">${c.title[STATE.lang]}</div>
+                    <div class="text-[11px] truncate" style="color:var(--ec-muted);">${c.desc[STATE.lang]}</div>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      }
+
+      if (STATE.modal === 'micro') {
+        const w = VOCAB_SAMPLE[STATE.microIndex % VOCAB_SAMPLE.length];
+        return `
+          <div class="absolute inset-0 z-30 flex flex-col" style="background:var(--ec-bg);">
+            <div class="px-4 py-3 flex items-center justify-between border-b" style="background:var(--ec-card);border-color:var(--ec-line);">
+              <div class="text-sm font-extrabold" style="color:var(--ec-ink);">3 分钟微复习 · ${STATE.microIndex + 1}/${VOCAB_SAMPLE.length}</div>
+              ${closeBtn}
+            </div>
+            <div class="flex-1 p-5 flex flex-col justify-between">
+              <div class="h-1.5 rounded-full overflow-hidden" style="background:var(--ec-line);">
+                <div class="h-full rounded-full transition-all" style="width:${((STATE.microIndex + 1) / VOCAB_SAMPLE.length) * 100}%;background:var(--ec-brand);"></div>
+              </div>
+              <div onclick="flipMicro()" class="ec-card ec-card-click p-8 text-center space-y-3 my-auto">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold" style="${badgeStyle('gold')}">${STATE.microFlipped ? '已翻面 · 释义与例句' : '翻面前隐藏拼音 · 点卡片自测'}</span>
+                <div class="text-5xl font-extrabold ec-serif py-3" style="color:var(--ec-ink);">${w.hanzi}</div>
+                ${STATE.microFlipped ? `
+                  <div class="text-base font-bold" style="color:var(--ec-brand-ink);">${w.pinyin}</div>
+                  <div class="text-sm font-semibold" style="color:var(--ec-ink2);">${w.meaning[STATE.lang]}</div>
+                  <div class="text-xs pt-2 border-t" style="border-color:var(--ec-line);color:var(--ec-muted);">${w.example}</div>
+                ` : `
+                  <div class="text-xs" style="color:var(--ec-muted);">轻触卡片查看读音与母语释义</div>
+                `}
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="nextMicro()" class="py-2.5 rounded-xl text-xs font-bold cursor-pointer" style="${badgeStyle('bad')}">忘了</button>
+                <button onclick="nextMicro()" class="py-2.5 rounded-xl text-xs font-bold cursor-pointer" style="${badgeStyle('gold')}">模糊</button>
+                <button onclick="nextMicro()" class="py-2.5 rounded-xl text-xs font-bold cursor-pointer" style="${badgeStyle('ok')}">记住了</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      if (STATE.modal === 'examprep') {
+        return `
+          <div class="absolute inset-0 z-30 flex flex-col" style="background:var(--ec-bg);">
+            <div class="h-1 w-full" style="background:var(--ec-brand);"></div>
+            <div class="px-4 py-3 flex items-center justify-between border-b" style="background:var(--ec-card);border-color:var(--ec-line);">
+              <div class="text-sm font-extrabold" style="color:var(--ec-ink);">考前预检与设备试音（M-E2）</div>
+              ${closeBtn}
+            </div>
+            <div class="flex-1 p-4 space-y-3.5 overflow-y-auto no-scrollbar">
+              <div class="ec-hero p-4">
+                ${gouacheSvg('exam')}
+                <div class="relative z-10 space-y-1">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background:var(--ec-gold);color:var(--ec-exam);">正式仿真模式 · 200 分制</span>
+                  <div class="text-base font-extrabold">HSK 3 全真模拟卷（一）</div>
+                  <div class="text-xs text-white/80">听力 20 题 + 阅读 20 题 · 40 分钟 · 计时不停</div>
+                </div>
+              </div>
+              <div class="ec-card p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold" style="color:var(--ec-ink);">必检项：设备听力试音</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="${badgeStyle(STATE.audioTested ? 'ok' : 'gold')}">${STATE.audioTested ? '✓ 已通过试音' : '待试音'}</span>
+                </div>
+                <p class="text-xs" style="color:var(--ec-muted);">点击播放测试音频，确认耳机或扬声器清晰可听后再进入考场。</p>
+                <button onclick="testExamAudio()" class="w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer" style="${badgeStyle('brand')}">
+                  ${ICONS.speaker} <span>${STATE.audioTested ? '重新播放试音片段' : '播放试音音频（你好，欢迎参加 HSK）'}</span>
+                </button>
+              </div>
+              <button onclick="if(STATE.audioTested){closeModal();showToast('已进入 HSK 3 全真考场（计时启动）');}else{showToast('请先完成试音检查');}" class="w-full py-3 text-xs ec-btn-3d" style="${STATE.audioTested ? '' : 'opacity:0.45;'}">
+                进入正式考场 →
+              </button>
+            </div>
+          </div>`;
+      }
+
+      if (STATE.modal === 'scenarios' || STATE.modal === 'aichat' || STATE.modal === 'lesson' || STATE.modal === 'unitguide' || STATE.modal === 'notif') {
+        const picked = PATH_LESSONS.find(l => l.id === STATE.modalPayload) || PATH_LESSONS[2];
+        const pickedName = STATE.lang === 'zh' ? picked.zh : STATE.lang === 'id' ? picked.idT : picked.en;
+        const titles = {
+          scenarios: 'AI 情景对话 · 6 大场景',
+          aichat: 'AI 老师自由对话',
+          lesson: `课时学习预览 · 第 ${picked.num} 课 ${pickedName}`,
+          unitguide: '单元 1 导学 · 日常生活与点餐',
+          notif: '通知中心',
+        };
+        const bodies = {
+          scenarios: `
+            <div class="space-y-2.5">
+              ${[
+                ['餐饮点餐', '在川菜馆点菜并说明不要太辣', '3 个目标'],
+                ['职场沟通', '和同事确认明天下午三点开会', '3 个目标'],
+                ['出行交通', '打车去机场并询问大约多久', '2 个目标'],
+                ['购物消费', '买衣服试穿并询问有没有优惠', '3 个目标'],
+              ].map(([cat, desc, g]) => `
+                <div onclick="openModal('aichat')" class="ec-card ec-card-click p-3 flex items-center justify-between gap-2">
+                  <div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="${badgeStyle('ai')}">${cat}</span>
+                    <div class="text-xs font-bold mt-1" style="color:var(--ec-ink);">${desc}</div>
+                  </div>
+                  <span class="text-[11px] font-bold shrink-0" style="color:var(--ec-ai);">${g} ›</span>
+                </div>`).join('')}
+            </div>`,
+          aichat: `
+            <div class="space-y-3">
+              <div class="p-3 rounded-2xl text-xs max-w-[85%]" style="background:var(--ec-ai-soft);color:var(--ec-ink);">
+                你好！欢迎光临，今天想点什么菜？(Nǐ hǎo! Huānyíng guānglín!)
+              </div>
+              <div class="p-3 rounded-2xl text-xs max-w-[82%] ml-auto text-white" style="background:var(--ec-brand);">
+                我要一个炒饭，不要太辣。
+              </div>
+              <div class="p-3 rounded-2xl text-xs space-y-1.5" style="background:var(--ec-card);border:1px solid var(--ec-line);">
+                <div class="font-bold" style="color:var(--ec-bad-dark);">✎ 温和纠错：我要一份炒饭。</div>
+                <div style="color:var(--ec-muted);">点餐时米饭/菜品常用量词「份 (fèn)」或「碗 (wǎn)」，比「个」更地道。</div>
+              </div>
+            </div>`,
+          lesson: `
+            <div class="space-y-3">
+              <div class="ec-card p-4 space-y-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="${badgeStyle('brand')}">本课包含 4 步闭环</span>
+                <div class="text-sm font-extrabold" style="color:var(--ec-ink);">1. 核心词卡 → 2. 情景对话 → 3. 听辨与组句 → 4. 课成印章</div>
+                <div class="text-xs" style="color:var(--ec-muted);">点击下方按钮模拟完成第 3 课，观察学习路径自动点亮推进！</div>
+              </div>
+              <button onclick="completeDemoLesson()" class="w-full py-3 text-xs ec-btn-3d">模拟学完本课并点亮路径 ✓</button>
+            </div>`,
+          unitguide: `
+            <div class="ec-card p-4 space-y-2.5 text-xs">
+              <div class="font-extrabold text-sm" style="color:var(--ec-ink);">学完本单元你将掌握</div>
+              <div style="color:var(--ec-ink2);">• 在餐厅自然点菜、说明口味（微辣 / 不辣）与结账</div>
+              <div style="color:var(--ec-ink2);">• 正确区分量词「份 / 碗 / 杯」与「了」的基础用法</div>
+              <div style="color:var(--ec-ink2);">• 覆盖 HSK 3 核心词汇 27 个、高频句型 6 组</div>
+            </div>`,
+          notif: `
+            <div class="space-y-2.5">
+              <div onclick="openModal('micro')" class="ec-card ec-card-click p-3.5 space-y-1">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="${badgeStyle('gold')}">复习提醒</span>
+                <div class="text-xs font-bold" style="color:var(--ec-ink);">今日有 5 个到期生词等待 3 分钟翻卡巩固</div>
+                <div class="text-[11px]" style="color:var(--ec-brand-ink);">立即复习 →</div>
+              </div>
+              <div onclick="openModal('examprep')" class="ec-card ec-card-click p-3.5 space-y-1">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="${badgeStyle('exam')}">模考上新</span>
+                <div class="text-xs font-bold" style="color:var(--ec-ink);">HSK 3 全真模拟卷（一）已支持考前试音预检</div>
+                <div class="text-[11px]" style="color:var(--ec-brand-ink);">进入考前预检 →</div>
+              </div>
+            </div>`,
+        };
+        return `
+          <div class="absolute inset-0 z-30 flex flex-col justify-end" style="background:rgba(15,23,42,0.45);" onclick="closeModal()">
+            <div class="rounded-t-3xl p-4 max-h-[78%] flex flex-col" style="background:var(--ec-bg);border-top:1px solid var(--ec-line);" onclick="event.stopPropagation()">
+              <div class="flex items-center justify-between pb-3 mb-2 border-b" style="border-color:var(--ec-line);">
+                <div class="text-sm font-extrabold" style="color:var(--ec-ink);">${titles[STATE.modal]}</div>
+                ${closeBtn}
+              </div>
+              <div class="overflow-y-auto no-scrollbar pb-4">${bodies[STATE.modal]}</div>
+            </div>
+          </div>`;
+      }
+      return '';
+    }
+
+    // ===================== 8. 手机框架组装 =====================
+    function renderPhoneFrame(tabId, interactive) {
+      const t = I18N[STATE.lang];
+      const bodyHtml = tabId === 'learn'
+        ? renderLearnTab(t)
+        : tabId === 'studyroom'
+          ? renderStudyRoomTab(t)
+          : tabId === 'explore'
+            ? renderExploreTab(t)
+            : renderMeTab(t);
+
+      const tabList = ['learn', 'studyroom', 'explore', 'me'];
+      const labelHeader = !interactive ? `
+        <div class="mb-2 flex items-center justify-between px-2">
+          <span class="text-xs font-bold text-[var(--foreground)]">${t.tabs[tabId]} Tab</span>
+          <span class="text-[11px] text-[var(--muted-foreground)]">390 × 824</span>
+        </div>` : '';
+
+      return `
+        <div class="flex flex-col items-center shrink-0">
+          ${labelHeader}
+          <div class="phone-frame ec-phone-scope" data-skin="${STATE.skin}">
+            <!-- 模拟状态栏 -->
+            <div class="px-6 pt-2.5 pb-1.5 flex items-center justify-between text-[11px] font-bold shrink-0" style="color:var(--ec-ink);">
+              <span>9:41</span>
+              <div class="w-20 h-4 rounded-full" style="background:#111827;"></div>
+              <span>5G · 98%</span>
+            </div>
+
+            <!-- 滚动主内容区 -->
+            <div class="flex-1 overflow-y-auto no-scrollbar">
+              ${bodyHtml}
+            </div>
+
+            <!-- 底部 4-Tab 栏 -->
+            <nav class="ec-tabbar px-2 pt-1.5 pb-3 grid grid-cols-4 gap-1 shrink-0">
+              ${tabList.map(id => {
+                const active = tabId === id;
+                return `
+                  <button onclick="switchTab('${id}')" class="flex flex-col items-center gap-0.5 py-1 rounded-xl cursor-pointer transition">
+                    <span class="px-3.5 py-1 rounded-full transition" style="${active ? 'background:var(--ec-brand-soft);color:var(--ec-brand);' : 'color:var(--ec-muted);'}">
+                      ${ICONS[id]}
+                    </span>
+                    <span class="text-[11px] font-bold" style="color:${active ? 'var(--ec-brand)' : 'var(--ec-muted)'};">${t.tabs[id]}</span>
+                  </button>`;
+              }).join('')}
+            </nav>
+
+            ${interactive ? renderModal(t) : ''}
+
+            ${interactive && STATE.toast ? `
+              <div class="absolute bottom-20 left-4 right-4 z-40 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white text-center shadow-lg" style="background:rgba(15,23,42,0.92);">
+                ${STATE.toast}
+              </div>` : ''}
+          </div>
+        </div>`;
+    }
+
+    // ===================== 9. 渲染与交互控制 =====================
+    function render() {
+      const stage = document.getElementById('stage');
+      if (STATE.viewMode === 'quad') {
+        stage.className = 'flex justify-start xl:justify-center items-start gap-5 overflow-x-auto pb-8';
+        stage.innerHTML = ['learn', 'studyroom', 'explore', 'me']
+          .map(tab => renderPhoneFrame(tab, false))
+          .join('');
+      } else {
+        stage.className = 'flex justify-center items-start pb-8';
+        stage.innerHTML = renderPhoneFrame(STATE.activeTab, true);
+      }
+
+      // 同步顶部控件高亮
+      const bSingle = document.getElementById('btn-mode-single');
+      const bQuad = document.getElementById('btn-mode-quad');
+      bSingle.style.background = STATE.viewMode === 'single' ? 'var(--primary)' : 'transparent';
+      bSingle.style.color = STATE.viewMode === 'single' ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+      bQuad.style.background = STATE.viewMode === 'quad' ? 'var(--primary)' : 'transparent';
+      bQuad.style.color = STATE.viewMode === 'quad' ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+
+      document.getElementById('sel-persona').value = STATE.persona;
+      document.getElementById('sel-lang').value = STATE.lang;
+
+      document.querySelectorAll('[data-skin-btn]').forEach(btn => {
+        const active = btn.getAttribute('data-skin-btn') === STATE.skin;
+        btn.style.borderColor = active ? '#D9922B' : 'transparent';
+        btn.style.transform = active ? 'scale(1.16)' : 'scale(1)';
+      });
+    }
+
+    function setViewMode(mode) { STATE.viewMode = mode; STATE.modal = null; render(); }
+    function switchTab(tab) {
+      STATE.activeTab = tab;
+      if (STATE.viewMode === 'quad') STATE.viewMode = 'single';
+      STATE.modal = null;
+      render();
+    }
+    function setPersona(p) { STATE.persona = p; render(); }
+    function setLang(l) { STATE.lang = l; render(); }
+    function cycleLang() {
+      const order = ['zh', 'id', 'en'];
+      STATE.lang = order[(order.indexOf(STATE.lang) + 1) % order.length];
+      render();
+    }
+    function setSkin(s) { STATE.skin = s; render(); }
+    function setExploreFilter(f) { STATE.exploreFilter = f; render(); }
+
+    function openModal(name, payload) {
+      if (STATE.viewMode === 'quad') STATE.viewMode = 'single';
+      STATE.modal = name;
+      STATE.modalPayload = payload || null;
+      if (name === 'micro') { STATE.microFlipped = false; }
+      render();
+    }
+    function closeModal() { STATE.modal = null; render(); }
+    function flipMicro() { STATE.microFlipped = !STATE.microFlipped; render(); }
+    function nextMicro() {
+      STATE.microIndex = (STATE.microIndex + 1) % VOCAB_SAMPLE.length;
+      STATE.microFlipped = false;
+      render();
+    }
+    function testExamAudio() {
+      STATE.audioTested = true;
+      speakWord('你好，欢迎参加 HSK 模拟考试', 'Nǐ hǎo');
+      render();
+    }
+    function completeDemoLesson() {
+      const targetId = STATE.modalPayload || 'L3';
+      STATE.completedLessons.add(targetId);
+      STATE.modal = null;
+      showToast(`${targetId} 已完成！学习路径已推进 ✓`);
+    }
+    function speakWord(text, pinyin) {
+      showToast(`🔊 ${text} (${pinyin})`);
+      try {
+        if (window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'zh-CN';
+          window.speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      STATE.toast = msg;
+      render();
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { STATE.toast = null; render(); }, 2000);
+    }
+
+    render();
+  </script>
+</body>
+</html>

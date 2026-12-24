@@ -89,14 +89,17 @@ class AndroidRecorder(
         if (recorder != null) return false
         val dir = File(appContext.cacheDir, RECORDINGS_DIR)
         if (!dir.isDirectory && !dir.mkdirs()) return false
-        val file = File(dir, "${System.currentTimeMillis()}$RECORDING_SUFFIX")
+        val nowMs = System.currentTimeMillis()
+        // REQ-015：开始新录音前自动清理超过 24 小时或超出最近 20 个的旧录音文件。
+        pruneOldRecordings(dir, nowMs)
+        val file = File(dir, "$nowMs$RECORDING_SUFFIX")
         val created = createRecorder()
         return try {
             created.apply {
                 setAudioSource(MediaRecorder.AudioSource.MIC)
                 setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                 setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                setAudioChannels(1)
+                setAudioChannels(AUDIO_CHANNELS)
                 setAudioSamplingRate(AUDIO_SAMPLE_RATE)
                 setAudioEncodingBitRate(AUDIO_BIT_RATE)
                 setOutputFile(file.absolutePath)
@@ -163,11 +166,43 @@ class AndroidRecorder(
             MediaRecorder()
         }
 
-    private companion object {
+    internal companion object {
         const val RECORDINGS_DIR = "recordings"
         const val RECORDING_SUFFIX = ".m4a"
         const val LEVEL_SAMPLE_MS = 100L
-        const val AUDIO_SAMPLE_RATE = 44_100
-        const val AUDIO_BIT_RATE = 64_000
+        /** REQ-015：语音评测 16000Hz 单声道 24kbps，减小体积并契合语音识别采样率。 */
+        const val AUDIO_CHANNELS = 1
+        const val AUDIO_SAMPLE_RATE = 16_000
+        const val AUDIO_BIT_RATE = 24_000
+        /** 旧录音自动清理阈值：超过 24 小时或超出最近 20 个即删除。 */
+        const val MAX_RECORDING_AGE_MS = 24L * 60 * 60 * 1_000
+        const val MAX_RECORDINGS = 20
     }
+}
+
+/**
+ * 清理 [dir] 中超过 [maxAgeMs] 或超出最近 [maxKeep] 个的旧录音文件（REQ-015）。
+ * 只删除普通文件，不碰子目录；删除失败静默跳过，不阻塞新录音。
+ */
+internal fun pruneOldRecordings(
+    dir: File,
+    nowMs: Long,
+    maxAgeMs: Long = AndroidRecorder.MAX_RECORDING_AGE_MS,
+    maxKeep: Int = AndroidRecorder.MAX_RECORDINGS,
+) {
+    if (!dir.isDirectory) return
+    val files = dir.listFiles()?.filter { it.isFile } ?: return
+    val retained = mutableListOf<File>()
+    for (file in files) {
+        if (nowMs - file.lastModified() > maxAgeMs) {
+            runCatching { file.delete() }
+        } else {
+            retained += file
+        }
+    }
+    if (retained.size <= maxKeep) return
+    retained
+        .sortedWith(compareByDescending<File> { it.lastModified() }.thenByDescending { it.name })
+        .drop(maxKeep)
+        .forEach { old -> runCatching { old.delete() } }
 }

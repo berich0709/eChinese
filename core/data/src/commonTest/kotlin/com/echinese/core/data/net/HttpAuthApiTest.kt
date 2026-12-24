@@ -34,16 +34,16 @@ private val TEST_CONFIG = ApiConfig(baseUrl = BASE_URL, origin = ORIGIN)
 private const val PASSWORD = "rahasia-123456"
 
 class HttpAuthApiTest {
-    // ---- sign-up / sign-in：Cookie 与请求格式 ----
+    // ---- sign-up / sign-in：Bearer set-auth-token 与 Set-Cookie 兜底 ----
 
     @Test
-    fun 注册成功把Secure会话Cookie存成名值() = runTest {
+    fun 注册成功读取setAuthToken并不发Origin与Cookie() = runTest {
         lateinit var seen: Captured
         val auth = createApi { request ->
             seen = capture(request)
             jsonResponse(
                 body = """{"token":"raw-token","user":{"id":"u-1","name":"Ana","email":"ana@example.com","image":null}}""",
-                cookies = listOf("__Secure-learn.session_token=tok.sig; Path=/; HttpOnly; Secure"),
+                authToken = "tok.sig",
             )
         }
 
@@ -52,13 +52,14 @@ class HttpAuthApiTest {
         assertEquals("u-1", session.userId)
         assertEquals("Ana", session.displayName)
         assertEquals("ana@example.com", session.email)
-        assertEquals("__Secure-learn.session_token=tok.sig", session.accessToken)
+        assertEquals("tok.sig", session.accessToken)
         assertNull(session.expiresAtMs)
 
         assertEquals(HttpMethod.Post, seen.method)
         assertEquals("$BASE_URL/v1/auth/sign-up/email", seen.url)
-        assertEquals(ORIGIN, seen.headers[HttpHeaders.Origin])
+        assertNull(seen.headers[HttpHeaders.Origin])
         assertNull(seen.headers[HttpHeaders.Cookie])
+        assertNull(seen.headers[HttpHeaders.Authorization])
         val body = seen.jsonBody()
         assertEquals("ana@example.com", body["email"]?.jsonPrimitive?.content)
         assertEquals(PASSWORD, body["password"]?.jsonPrimitive?.content)
@@ -66,7 +67,7 @@ class HttpAuthApiTest {
     }
 
     @Test
-    fun 登录只取会话Cookie并忽略其它Cookie和响应里的多余字段() = runTest {
+    fun 登录缺少setAuthToken时兜底解析SetCookie并URL解码() = runTest {
         lateinit var seen: Captured
         val auth = createApi { request ->
             seen = capture(request)
@@ -74,7 +75,7 @@ class HttpAuthApiTest {
                 body = """{"redirect":"/","token":"raw","premium":true,"user":{"id":"u-2","name":"Budi","email":"budi@example.com"}}""",
                 cookies = listOf(
                     "theme=dark; Path=/",
-                    "learn.session_token=abc.def==; Path=/; HttpOnly",
+                    "__Secure-learn.session_token=abc%2Bdef%3D%3D; Path=/; HttpOnly; Secure",
                     "learn.refresh_token=refresh-token; Path=/",
                 ),
             )
@@ -85,12 +86,12 @@ class HttpAuthApiTest {
         assertEquals("u-2", session.userId)
         assertEquals("Budi", session.displayName)
         assertEquals("budi@example.com", session.email)
-        assertEquals("learn.session_token=abc.def==", session.accessToken)
+        assertEquals("abc+def==", session.accessToken)
         assertEquals("$BASE_URL/v1/auth/sign-in/email", seen.url)
     }
 
     @Test
-    fun 登录响应没有会话Cookie时报服务端错误() = runTest {
+    fun 登录响应没有凭证时报服务端错误() = runTest {
         val auth = createApi {
             jsonResponse("""{"token":"raw","user":{"id":"u-1","name":"Ana","email":"ana@example.com"}}""")
         }
@@ -98,26 +99,29 @@ class HttpAuthApiTest {
         val error = assertFailsWith<AuthException> { auth.signInEmail("ana@example.com", PASSWORD) }
 
         assertEquals(AuthError.Server, error.error)
-        assertEquals("missing_session_cookie", error.code)
+        assertEquals("missing_auth_token", error.code)
     }
 
     @Test
-    fun origin为空时写请求不带Origin() = runTest {
-        lateinit var seen: Captured
-        val auth = createApi(TEST_CONFIG.copy(origin = "")) { request ->
-            seen = capture(request)
-            jsonResponse("""{"user":{"id":"u-1"},"token":"raw"}""", cookies = listOf("learn.session_token=x.y; Path=/"))
+    fun 占位邮箱在登录会话中过滤为null() = runTest {
+        val auth = createApi {
+            jsonResponse(
+                body = """{"user":{"id":"u-p1","name":"learner_abc","email":"abcdefghijklmnop12345678@phone.placeholder.invalid"}}""",
+                authToken = "tok.sig",
+            )
         }
 
-        auth.signInEmail("ana@example.com", PASSWORD)
+        val session = auth.verifyPhoneOtp("+628123456789", "123456")
 
-        assertNull(seen.headers[HttpHeaders.Origin])
+        assertEquals("u-p1", session.userId)
+        assertNull(session.email)
+        assertEquals("tok.sig", session.accessToken)
     }
 
-    // ---- get-session：续期、凭证与失效 ----
+    // ---- get-session：续期、Bearer 凭证、旧 Cookie 升级与失效 ----
 
     @Test
-    fun 续期用Cookie请求并把ISO过期时间转成毫秒() = runTest {
+    fun 续期用Bearer请求并把旧Cookie形态自动归一化为Bearer() = runTest {
         lateinit var seen: Captured
         val auth = createApi { request ->
             seen = capture(request)
@@ -130,7 +134,7 @@ class HttpAuthApiTest {
             userId = "u-old",
             displayName = "Old name",
             email = "old@example.com",
-            accessToken = "learn.session_token=abc.def",
+            accessToken = "learn.session_token=abc%2Bdef%3D",
             expiresAtMs = 1L,
         )
 
@@ -141,18 +145,19 @@ class HttpAuthApiTest {
         assertEquals("u-1", renewed?.userId)
         assertEquals("Ana", renewed?.displayName)
         assertEquals("ana@example.com", renewed?.email)
-        assertEquals("learn.session_token=abc.def", renewed?.accessToken)
+        assertEquals("abc+def=", renewed?.accessToken)
 
         assertEquals(HttpMethod.Get, seen.method)
         assertEquals("$BASE_URL/v1/auth/get-session", seen.url)
-        assertEquals("learn.session_token=abc.def", seen.headers[HttpHeaders.Cookie])
+        assertEquals("Bearer abc+def=", seen.headers[HttpHeaders.Authorization])
+        assertNull(seen.headers[HttpHeaders.Cookie])
         assertNull(seen.headers[HttpHeaders.Origin])
     }
 
     @Test
     fun 续期返回null表示会话失效() = runTest {
         val auth = createApi { jsonResponse("null") }
-        val stored = Session(userId = "u-1", accessToken = "learn.session_token=abc.def")
+        val stored = Session(userId = "u-1", accessToken = "abc.def")
 
         assertNull(auth.currentSession(stored))
     }
@@ -160,7 +165,7 @@ class HttpAuthApiTest {
     @Test
     fun 续期响应session为null也表示失效() = runTest {
         val auth = createApi { jsonResponse("""{"session":null}""") }
-        val stored = Session(userId = "u-1", accessToken="learn.session_token=abc.def")
+        val stored = Session(userId = "u-1", accessToken = "abc.def")
 
         assertNull(auth.currentSession(stored))
     }
@@ -177,28 +182,29 @@ class HttpAuthApiTest {
         assertEquals(0, calls)
     }
 
-    // ---- 其它邮箱方法：带 Cookie 与 Origin ----
+    // ---- 其它方法：统一走 Bearer，不带 Cookie 与 Origin ----
 
     @Test
-    fun 退出登录带Cookie和Origin() = runTest {
+    fun 退出登录只带Bearer不带Cookie和Origin() = runTest {
         lateinit var seen: Captured
         val auth = createApi { request ->
             seen = capture(request)
             jsonResponse("""{"success":true}""")
         }
-        val stored = Session(userId = "u-1", accessToken = "learn.session_token=abc.def")
+        val stored = Session(userId = "u-1", accessToken = "abc.def")
 
         auth.signOut(stored)
 
         assertEquals(HttpMethod.Post, seen.method)
         assertEquals("$BASE_URL/v1/auth/sign-out", seen.url)
-        assertEquals("learn.session_token=abc.def", seen.headers[HttpHeaders.Cookie])
-        assertEquals(ORIGIN, seen.headers[HttpHeaders.Origin])
+        assertEquals("Bearer abc.def", seen.headers[HttpHeaders.Authorization])
+        assertNull(seen.headers[HttpHeaders.Cookie])
+        assertNull(seen.headers[HttpHeaders.Origin])
         assertEquals("{}", seen.body.trim())
     }
 
     @Test
-    fun 忘记密码只需要邮箱和Origin() = runTest {
+    fun 忘记密码只需要邮箱不带Cookie和Origin() = runTest {
         lateinit var seen: Captured
         val auth = createApi { request ->
             seen = capture(request)
@@ -209,27 +215,29 @@ class HttpAuthApiTest {
 
         assertEquals(HttpMethod.Post, seen.method)
         assertEquals("$BASE_URL/v1/auth/request-password-reset", seen.url)
-        assertEquals(ORIGIN, seen.headers[HttpHeaders.Origin])
+        assertNull(seen.headers[HttpHeaders.Origin])
         assertNull(seen.headers[HttpHeaders.Cookie])
+        assertNull(seen.headers[HttpHeaders.Authorization])
         assertEquals("ana@example.com", seen.jsonBody()["email"]?.jsonPrimitive?.content)
     }
 
     @Test
-    fun 注销账号带当前密码并返回计划删除时间() = runTest {
+    fun 注销账号带Bearer和当前密码并返回计划删除时间() = runTest {
         lateinit var seen: Captured
         val auth = createApi { request ->
             seen = capture(request)
             jsonResponse("""{"requested":true,"dueAt":"2027-01-01T00:00:00.000Z"}""")
         }
-        val stored = Session(userId = "u-1", accessToken = "learn.session_token=abc.def")
+        val stored = Session(userId = "u-1", accessToken = "abc.def")
 
         val dueAt = auth.deleteAccount(stored, "current-password")
 
         assertEquals("2027-01-01T00:00:00.000Z", dueAt)
         assertEquals(HttpMethod.Post, seen.method)
         assertEquals("$BASE_URL/v1/me/deletion-request", seen.url)
-        assertEquals("learn.session_token=abc.def", seen.headers[HttpHeaders.Cookie])
-        assertEquals(ORIGIN, seen.headers[HttpHeaders.Origin])
+        assertEquals("Bearer abc.def", seen.headers[HttpHeaders.Authorization])
+        assertNull(seen.headers[HttpHeaders.Cookie])
+        assertNull(seen.headers[HttpHeaders.Origin])
         assertEquals("current-password", seen.jsonBody()["currentPassword"]?.jsonPrimitive?.content)
     }
 
@@ -295,7 +303,7 @@ class HttpAuthApiTest {
                 contentType = ContentType("application", "problem+json"),
             )
         }
-        val stored = Session(userId = "u-1", accessToken = "learn.session_token=abc.def")
+        val stored = Session(userId = "u-1", accessToken = "abc.def")
 
         val error = assertFailsWith<AuthException> { auth.deleteAccount(stored, "wrong-password") }
 
@@ -314,7 +322,7 @@ class HttpAuthApiTest {
                     contentType = ContentType("application", "problem+json"),
                 )
             }
-            val stored = Session(userId = "u-1", accessToken = "learn.session_token=abc.def")
+            val stored = Session(userId = "u-1", accessToken = "abc.def")
             val error = assertFailsWith<AuthException>(code) { auth.currentSession(stored) }
             assertEquals(AuthError.Unauthenticated, error.error, code)
             assertEquals(code, error.code)
@@ -348,7 +356,7 @@ class HttpAuthApiTest {
     fun 超时映射为Network() = runTest {
         val auth = createApi { request -> throw HttpRequestTimeoutException(request) }
 
-        val error = assertFailsWith<AuthException> { auth.currentSession(Session(userId = "u-1", accessToken = "learn.session_token=x")) }
+        val error = assertFailsWith<AuthException> { auth.currentSession(Session(userId = "u-1", accessToken = "tok.sig")) }
 
         assertEquals(AuthError.Network, error.error)
     }
@@ -358,10 +366,7 @@ class HttpAuthApiTest {
     private fun createApi(
         config: ApiConfig = TEST_CONFIG,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
-    ): HttpAuthApi {
-        val engine = MockEngine(handler)
-        return HttpAuthApi(config, engine)
-    }
+    ): HttpAuthApi = HttpAuthApi(config, MockEngine(handler))
 
     private suspend fun capture(request: HttpRequestData): Captured = Captured(
         method = request.method,
@@ -373,6 +378,7 @@ class HttpAuthApiTest {
     private fun MockRequestHandleScope.jsonResponse(
         body: String,
         status: HttpStatusCode = HttpStatusCode.OK,
+        authToken: String? = null,
         cookies: List<String> = emptyList(),
         contentType: ContentType = ContentType.Application.Json,
     ): HttpResponseData = respond(
@@ -380,6 +386,7 @@ class HttpAuthApiTest {
         status = status,
         headers = Headers.build {
             append(HttpHeaders.ContentType, contentType.toString())
+            authToken?.let { append(ApiAuth.AUTH_TOKEN_HEADER, it) }
             cookies.forEach { append(HttpHeaders.SetCookie, it) }
         },
     )

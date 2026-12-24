@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * 设计 token：页面上的颜色、圆角、间距只能从这里取（lint L1 会拦截硬编码颜色）。
- * 数值来自各套皮肤（见 Skins.kt）。状态语义固定（规范第 5 节）：
+ * 数值来自各套皮肤（见 Skins.kt / PopBentoSkins.kt）。状态语义固定（规范第 5 节）：
  * 绿 = 正确 / 完成（ok / okDark / okBg / seal），红 = 错误（bad / badDark / badBg / sealFail），
  * 琥珀金 = 部分得分 / 提示 / 计时警示（gold / goldDark / goldSoft）。
  */
@@ -24,28 +24,95 @@ data class Palette(
     /** 田字格（描红、书写）：边框、参考线、纸面。 */
     val gridBorder: Color, val gridLine: Color, val gridPaper: Color,
     val onBrand: Color, val scrim: Color,
-    /**
-     * 产品设计 v1（docs/sop/19 第 02 节）新增：AI 专用色（AI 卡片、AI 按钮，别处不用）、书架横板、书的封面四色与封面上的文字色。
-     * 有默认值，旧皮肤不写也能用；服务端皮肤可以按字段名覆盖。
-     */
-    val ai: Color = Color(0xFF4B5EA8), val aiSoft: Color = Color(0xFFE8EBF6),
+    /** AI 专用色、书架横板、书的封面四色与封面文字色。 */
+    val ai: Color = brand, val aiSoft: Color = brandSoft,
     val shelf: Color = Color(0xFFCBBFA6),
     val coverRed: Color = Color(0xFF9E3A2F), val coverGreen: Color = Color(0xFF24614A),
     val coverInk: Color = Color(0xFF2D3A44), val coverOchre: Color = Color(0xFF8A6A2E),
     val onCover: Color = Color(0xFFFBF7EE),
-    /**
-     * 印章与立体底边（规范第 5 节）：课成 / 通过印章色（默认取 ok）、未通过印章色（默认取 bad）、
-     * 3px 立体底边（默认取 brandDark）。有默认值，旧皮肤不写也能用；服务端 SkinSpec 可按字段名覆盖。
-     */
+    /** Web Learner 表面与语义描边 token。 */
+    val sunken: Color = Color(0xFFF1F3F5),
+    val lineSubtle: Color = Color(0xFFEFEDE7),
+    val infoBorder: Color = Color(0xFFC6D6E8),
+    val warningBorder: Color = Color(0xFFF2DCA8),
+    val successBorder: Color = Color(0xFFA7F3D0),
+    val dangerBorder: Color = Color(0xFFFFC9C9),
+    /** 印章与立体底边（规范第 5 节）。 */
     val seal: Color = ok, val sealFail: Color = bad, val lip: Color = brandDark,
 )
 
+/** C 端两级主题风格家族（画报策展风 Editorial vs 潮流色块风 Pop-Bento）。 */
+enum class LearnerThemeFamily {
+    /** 画报策展风：全出血温润封面、低饱和纸瓷画布、无厚描边。 */
+    Editorial,
+
+    /** 潮流色块风：糖果微色块 Bento、清晰描边与 4dp 立体底边、拍立得插画框。 */
+    PopBento,
+}
+
+/**
+ * 双主题 Tier 1 大厅与 Bento 色块令牌：
+ * - 画报策展风默认由 [editorialFrom] 从 [Palette] 推导（深色舞台 + 羽化封面 + 1dp 细描边）；
+ * - 潮流色块风由各套 Pop-Bento 皮肤显式提供（高明度色块舞台 + 4dp 立体底边 + 拍立得贴纸框）。
+ */
+@Immutable
+data class BentoTokens(
+    val heroBg: Color,
+    val heroEndBg: Color,
+    val heroBorder: Color,
+    val heroLip: Color,
+    val heroText: Color,
+    val heroMuted: Color,
+    val heroChipBg: Color,
+    val heroChipFg: Color,
+    val heroCtaBg: Color,
+    val heroCtaLip: Color,
+    val heroCtaFg: Color,
+    val tile1Bg: Color,
+    val tile1Border: Color,
+    val tile2Bg: Color,
+    val tile2Border: Color,
+    val tile3Bg: Color,
+    val tile3Border: Color,
+    val tile4Bg: Color,
+    val tile4Border: Color,
+    val cardBorderWidth: Dp = 1.dp,
+    val heroBorderWidth: Dp = 0.dp,
+    val heroLipHeight: Dp = 0.dp,
+    val mediaInset: Dp = 0.dp,
+) {
+    companion object {
+        fun editorialFrom(c: Palette): BentoTokens = BentoTokens(
+            heroBg = c.exam,
+            heroEndBg = c.exam2,
+            heroBorder = Color.Transparent,
+            heroLip = c.exam,
+            heroText = Color(0xFFFDFBF7),
+            heroMuted = Color(0xD6FDFBF7),
+            heroChipBg = Color(0x24FFFFFF),
+            heroChipFg = Color(0xFFFDFBF7),
+            heroCtaBg = Color(0xFFFFFFFF),
+            heroCtaLip = Color(0xFFD6DEE8),
+            heroCtaFg = c.exam,
+            tile1Bg = c.brandSoft,
+            tile1Border = c.infoBorder,
+            tile2Bg = c.okBg,
+            tile2Border = c.successBorder,
+            tile3Bg = c.goldSoft,
+            tile3Border = c.warningBorder,
+            tile4Bg = c.sunken,
+            tile4Border = c.line,
+            cardBorderWidth = 1.dp,
+            heroBorderWidth = 0.dp,
+            heroLipHeight = 0.dp,
+            mediaInset = 0.dp,
+        )
+    }
+}
+
 /** 印章风格（规范第 5 节）：随皮肤声明，切皮肤时自动联动，业务组件不写皮肤分支。 */
 enum class SealStyle {
-    /** 鎏金翠玉立体徽章（景德青花、宋瓷霁青、暮山紫靛、活力珊瑚橘、深青花暗夜）。 */
     JadeGold,
-
-    /** 金石洒金文创拓印（暖宣纸墨）。 */
     CarvedInk,
 }
 
@@ -68,11 +135,39 @@ data class Tokens(
     val colors: Palette,
     val radii: Radii = Radii(),
     val spacing: Spacing = Spacing(),
-    /** 3D 按钮底边的高度。 */
     val buttonDepth: Dp = 4.dp,
     val buttonHeight: Dp = 52.dp,
-    /** 印章风格（规范第 5 节）：默认鎏金翠玉；暖宣纸墨为金石拓印。 */
     val sealStyle: SealStyle = SealStyle.JadeGold,
-)
+    val family: LearnerThemeFamily = LearnerThemeFamily.Editorial,
+    val bento: BentoTokens = BentoTokens.editorialFrom(colors),
+) {
+    /**
+     * 三级皮肤强度门控（Tier 1 大厅双主题全表达 / Tier 2 课内学习宁静纸面 / Tier 3 严肃模考零干扰）：
+     * - Tier 1：原样返回；
+     * - Tier 2：保留当前主色与明暗模式，把潮流色块的高饱和背景与粗描边收敛为护眼阅读纸面；
+     * - Tier 3：考场专注态（浅色回景德青花严肃考场，深色回深青花暗夜）。
+     */
+    fun forSkinTier(tier: Int): Tokens {
+        val isDark = skinId == Skins.DARK_SKIN_ID || skinId == Skins.DARK_POP_SKIN_ID
+        return when (tier) {
+            3 -> if (isDark) Skins.dark else Skins.porcelain
+            2 -> if (family == LearnerThemeFamily.PopBento && !isDark) {
+                copy(
+                    colors = colors.copy(
+                        bg = Color(0xFFFAF9F6),
+                        card = Color(0xFFFFFFFF),
+                        sunken = Color(0xFFF2F3F5),
+                        line = Color(0xFFE5E4DF),
+                        lineSubtle = Color(0xFFEFEEEA),
+                    ),
+                    bento = BentoTokens.editorialFrom(colors),
+                )
+            } else {
+                this
+            }
+            else -> this
+        }
+    }
+}
 
 val LocalTokens = staticCompositionLocalOf { Skins.default }

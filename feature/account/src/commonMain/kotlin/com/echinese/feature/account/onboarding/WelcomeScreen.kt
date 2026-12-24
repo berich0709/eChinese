@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.button.GhostButton
 import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
@@ -39,10 +40,10 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
 
-private val HeroShape = RoundedCornerShape(30.dp)
-private val HeroHeight = 250.dp
-private val HeroDepth = 6.dp
-private val LangCardHeight = 64.dp
+private val HeroShape = RoundedCornerShape(26.dp)
+private val HeroHeight = 184.dp
+private val HeroDepth = 5.dp
+private val LangCardHeight = 56.dp
 private val ChipShape = RoundedCornerShape(12.dp)
 private val ChipDepth = 3.dp
 
@@ -64,6 +65,7 @@ internal fun WelcomeScreen(
     selectedLang: LangCode,
     onSelectLang: (LangCode) -> Unit,
     onStart: () -> Unit,
+    onExploreGuest: (() -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
@@ -81,35 +83,48 @@ internal fun WelcomeScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(top = t.spacing.xs, bottom = t.spacing.md),
+                .padding(top = t.spacing.xs, bottom = t.spacing.sm),
         ) {
             HeroCard()
             EText(
                 text = strings["onboarding.title"],
-                modifier = Modifier.padding(top = 30.dp),
+                modifier = Modifier.padding(top = 18.dp),
                 style = TextStyles.H1,
                 color = t.colors.ink,
             )
             EText(
                 text = strings["onboarding.subtitle"],
-                modifier = Modifier.padding(top = t.spacing.sm),
+                modifier = Modifier.padding(top = t.spacing.xs),
                 style = TextStyles.Body,
                 color = t.colors.muted,
             )
             EText(
                 text = strings["onboarding.lang_label"].uppercase(),
-                modifier = Modifier.padding(top = t.spacing.xl, bottom = t.spacing.sm),
+                modifier = Modifier.padding(top = t.spacing.lg, bottom = t.spacing.sm),
                 style = TextStyles.Label,
                 color = t.colors.muted,
                 maxLines = 1,
             )
             LanguageRow(selectedLang = selectedLang, onSelectLang = onSelectLang)
         }
-        PrimaryButton(
-            text = strings["onboarding.start"],
-            onClick = onStart,
-            modifier = Modifier.fillMaxWidth().padding(top = t.spacing.sm, bottom = t.spacing.lg),
-        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = t.spacing.xs, bottom = t.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            PrimaryButton(
+                text = strings["onboarding.start"],
+                onClick = onStart,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (onExploreGuest != null) {
+                GhostButton(
+                    text = strings["account.login.skip_to_onboarding"],
+                    onClick = onExploreGuest,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = t.colors.brandInk,
+                )
+            }
+        }
     }
 }
 
@@ -212,15 +227,15 @@ private fun HeroCard() {
             }
             FloatyChip(
                 text = strings["onboarding.hero.hsk"],
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 22.dp, top = 26.dp),
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 16.dp),
             )
             FloatyChip(
                 text = strings["onboarding.hero.xp"],
-                modifier = Modifier.align(Alignment.TopEnd).padding(end = 20.dp, top = 60.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 22.dp),
             )
             FloatyChip(
                 text = strings["onboarding.hero.skills"],
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = 24.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 14.dp),
             )
         }
     }
@@ -271,7 +286,7 @@ private fun LanguageRow(selectedLang: LangCode, onSelectLang: (LangCode) -> Unit
                 borderColor = if (selected) t.colors.brand else t.colors.line,
                 background = if (selected) t.colors.brandSoft else t.colors.card,
                 radius = t.radii.md,
-                padding = PaddingValues(horizontal = t.spacing.xs, vertical = 10.dp),
+                padding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EText(

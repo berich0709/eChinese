@@ -11,6 +11,7 @@ import com.echinese.core.model.play.ScoringSpec
 import com.echinese.core.model.play.StemBlock
 import com.echinese.core.model.play.Step
 import com.echinese.core.model.play.StepGroup
+import com.echinese.core.model.play.StepTarget
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
@@ -173,6 +174,8 @@ data class Item(
     val hints: List<LocalizedText> = emptyList(),
     /** 课内题组信息（同 [Step.group]）；独立题 / 试卷题没有。 */
     val group: StepGroup? = null,
+    /** 课程级 showTargets 开启时答题后显示的考点列表。 */
+    val displayTargets: List<StepTarget> = emptyList(),
 ) {
     /** 主考点在前的全部考点（作答快照用）。 */
     val allPointIds: List<String> get() = listOf(primaryPointId) + (pointIds - primaryPointId)
@@ -197,6 +200,7 @@ data class Item(
         section = section,
         hints = hints,
         group = group,
+        displayTargets = displayTargets,
     )
 }
 

@@ -2,6 +2,7 @@ package com.echinese.core.data.content
 
 import com.echinese.core.data.api.ContentApi
 import com.echinese.core.data.db.withDatabase
+import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.course.CourseLesson
 import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.course.PaperContent
@@ -238,6 +239,60 @@ class ContentRepositoriesTest {
         }
     }
 
+    @Test
+    fun `REQ-009 课程仓库切换界面语言后缓存按语言隔离不串语`() = runTest {
+        withDatabase { db ->
+            var currentLang = "id"
+            val api = LangAwareContentApi(lang = { currentLang })
+            val repo = CachedCourseRepository(api, db, io = Dispatchers.Unconfined, lang = { currentLang })
+
+            val idOutline = repo.outline("hsk3")
+            val idLesson = repo.lesson("L-3-04")
+            assertEquals("id", idOutline.units.first().title["id"])
+            assertEquals("id", idLesson.title["id"])
+            assertEquals(1, api.courseCalls)
+            assertEquals(1, api.lessonCalls)
+
+            // 切语到 en：不能命中 id 的内存或 content_blob 缓存，应重新按 en 转换并分开存储。
+            currentLang = "en"
+            val enOutline = repo.outline("hsk3")
+            val enLesson = repo.lesson("L-3-04")
+            assertEquals("en", enOutline.units.first().title["en"])
+            assertEquals("en", enLesson.title["en"])
+            assertEquals(2, api.courseCalls)
+            assertEquals(2, api.lessonCalls)
+            assertEquals(2, db.contentBlobQueries.byKind(KIND_OUTLINE).executeAsList().size)
+            assertEquals(2, db.contentBlobQueries.byKind(KIND_LESSON).executeAsList().size)
+
+            // 切回 id：仍直接命中 id 缓存，不再重拉。
+            currentLang = "id"
+            assertEquals("id", repo.outline("hsk3").units.first().title["id"])
+            assertEquals("id", repo.lesson("L-3-04").title["id"])
+            assertEquals(2, api.courseCalls)
+            assertEquals(2, api.lessonCalls)
+        }
+    }
+
+    @Test
+    fun `REQ-009 考纲仓库切换界面语言后丢弃旧语言单独考点缓存`() = runTest {
+        withDatabase { db ->
+            var currentLang = "id"
+            val api = LangAwareContentApi(lang = { currentLang })
+            val repo = CachedSyllabusRepository(api, db, io = Dispatchers.Unconfined, lang = { currentLang })
+
+            val idWord = repo.point("kp_ni") as KnowledgePoint.Word
+            assertEquals("id:halo", idWord.meaning["id"])
+            assertEquals(1, api.pointCalls)
+            assertEquals("id:halo", (repo.point("kp_ni") as KnowledgePoint.Word).meaning["id"])
+            assertEquals(1, api.pointCalls)
+
+            currentLang = "zh"
+            val zhWord = repo.pointsByIds(listOf("kp_ni")).single() as KnowledgePoint.Word
+            assertEquals("zh:halo", zhWord.meaning["zh"])
+            assertEquals(2, api.pointCalls)
+        }
+    }
+
     private fun word(id: String) = KnowledgePoint.Word(
         id = id,
         level = 3,
@@ -302,6 +357,43 @@ class ContentRepositoriesTest {
             val items = pages.drop(offset).take(limit)
             val next = offset + items.size
             return Page(items, if (next < pages.size) next.toString() else null)
+        }
+    }
+
+    /** 按当前语言产出不同译文的内容接口，用于验证 REQ-009 切语不串语。 */
+    private class LangAwareContentApi(
+        private val lang: () -> String,
+        private val delegate: MockContentApi = MockContentApi(),
+    ) : ContentApi by delegate {
+        var courseCalls: Int = 0
+        var lessonCalls: Int = 0
+        var pointCalls: Int = 0
+
+        override suspend fun course(courseId: String, knownVersion: Int?): CourseOutline? {
+            courseCalls++
+            val base = delegate.course(courseId, knownVersion) ?: return null
+            val current = lang()
+            val updatedUnits = base.units.map { it.copy(title = LocalizedText.of(current to current)) }
+            return base.copy(units = updatedUnits)
+        }
+
+        override suspend fun lesson(lessonId: String, knownVersion: Int?, capabilities: String?): CourseLesson? {
+            lessonCalls++
+            val base = delegate.lesson(lessonId, knownVersion, capabilities) ?: return null
+            val current = lang()
+            return base.copy(title = LocalizedText.of(current to current))
+        }
+
+        override suspend fun point(pointId: String): KnowledgePoint? {
+            pointCalls++
+            val current = lang()
+            return KnowledgePoint.Word(
+                id = pointId,
+                level = 1,
+                hanzi = "你好",
+                pinyin = "nǐ hǎo",
+                meaning = LocalizedText.of(current to "$current:halo"),
+            )
         }
     }
 }

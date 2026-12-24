@@ -211,6 +211,8 @@ internal class StudyHomeModel(
         val current = try {
             currentCourseForHome(allCourses, currentCourseId, effectivePurpose)
                 ?: repos.courses.courseForLevel(goal.level, effectivePurpose)
+                ?: route.firstOrNull { it.level >= goal.level }
+                ?: route.lastOrNull()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

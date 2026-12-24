@@ -7,9 +7,9 @@
       "id": "U-3-1",
       "order": 1,
       "title": {
-        "id": "Bisa memperkenalkan diri",
-        "en": "Can introduce yourself",
-        "zh": "能用中文介绍自己"
+        "id": "Berteman & obrolan santai",
+        "en": "Making friends & daily chat",
+        "zh": "结识朋友与日常寒暄"
       },
       "topicIds": [
         "T-3-自我介绍"
@@ -460,9 +460,9 @@
       "id": "U-3-2",
       "order": 2,
       "title": {
-        "id": "Bisa memesan makanan",
-        "en": "Can order food",
-        "zh": "能在饭馆点菜"
+        "id": "Kuliner & memesan makanan",
+        "en": "Dining out & local flavors",
+        "zh": "餐厅点单与美食体验"
       },
       "topicIds": [
         "T-3-饮食"
@@ -940,9 +940,9 @@
       "id": "U-3-3",
       "order": 3,
       "title": {
-        "id": "Bisa tanya arah dan naik MRT",
-        "en": "Can ask the way and take the subway",
-        "zh": "能问路并乘坐地铁"
+        "id": "Jalan-jalan & transportasi kota",
+        "en": "Getting around the city",
+        "zh": "城市出行与日常办事"
       },
       "topicIds": [
         "T-3-出行"

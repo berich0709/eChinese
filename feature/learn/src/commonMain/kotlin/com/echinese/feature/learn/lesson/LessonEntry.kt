@@ -63,6 +63,7 @@ class LessonEntry(
     private val audio: AudioPlayer? = null,
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.LessonRoute::class
+    override val skinTier: Int = 3
 
     @Composable
     override fun Content(route: Route, nav: Navigator) {
@@ -208,6 +209,7 @@ private fun LessonFlowView(
                         sections = sectionKinds,
                         progressBefore = if (retrying) data.fullLesson.steps.size else data.resumeFrom,
                         retry = retrying,
+                        isPlacement = placement != null,
                     )
                 }
                 lastFinished.value?.let { frozen ->

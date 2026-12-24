@@ -154,6 +154,16 @@ interface Links {
 
 object NoopLinks : Links
 
+/**
+ * 头像选图（REQ-016）：从系统图库选图并压缩成 data URL base64（`data:image/jpeg;base64,...`，确保 < 2MB）。
+ * 用户取消或平台不支持返回 null。
+ */
+interface AvatarPicker {
+    suspend fun pickAvatarDataUrl(): String? = null
+}
+
+object NoopAvatarPicker : AvatarPicker
+
 /** 一个应用里所有平台服务的集合，由 androidApp / iosApp 提供实现，shell 组装时注入。 */
 /**
  * 媒体离线（docs/sop/24 第 3.5 节）：把课程里的图片 / 音频提前下载到本机缓存，之后播放器和图片组件优先用缓存，没网也能学。
@@ -201,4 +211,8 @@ data class PlatformServices(
     val links: Links = NoopLinks,
     val social: SocialSignIn = NoopSocialSignIn,
     val media: MediaCache = NoopMediaCache,
+    /** 会话凭证等敏感值的本机存储（REQ-001）；生产壳传 Keystore 实现，测试默认进程内。 */
+    val secureStore: SecureStore = MemorySecureStore(),
+    /** 系统选图并压缩为头像 data URL（REQ-016）；测试与桌面端默认返回 null。 */
+    val avatarPicker: AvatarPicker = NoopAvatarPicker,
 )

@@ -137,7 +137,7 @@ class LocalStudyRepository(
         revision.map { computeStates() }.distinctUntilChanged().flowOn(io)
 
     override fun hasAttempts(): Flow<Boolean> =
-        revision.map { store.all().isNotEmpty() }.distinctUntilChanged().flowOn(io)
+        revision.map { store.hasAttempts() }.distinctUntilChanged().flowOn(io)
 
     override suspend fun setFamiliar(pointId: String, familiar: Boolean) {
         val changed = withContext(io) {

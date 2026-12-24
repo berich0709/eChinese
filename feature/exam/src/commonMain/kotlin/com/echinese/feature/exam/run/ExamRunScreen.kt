@@ -159,6 +159,7 @@ private fun ExamRunHeader(
     val s = LocalStrings.current
     val timer = state.timer
     Column(Modifier.fillMaxWidth().background(t.colors.card)) {
+        ExamIdentityBar()
         Column(
             Modifier
                 .statusBarsPadding()

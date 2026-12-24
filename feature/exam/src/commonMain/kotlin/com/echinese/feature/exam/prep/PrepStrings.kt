@@ -66,6 +66,8 @@ object PrepStrings : StringTable {
         "exam.prep.report_weak_empty" to "Tidak ada poin lemah yang jelas kali ini",
         "exam.prep.report_note" to "Skor di laporan ini diperkirakan dari struktur HSK baru dan akan dikalibrasi setelah nilai resmi diumumkan.",
         "exam.prep.report_empty" to "Belum ada nilai untuk ujian ini",
+        "exam.prep.report_review" to "Ulas jawaban",
+        "exam.prep.report_back_exams" to "Kembali ke tryout",
     )
     override val en = mapOf(
         "exam.prep.tab" to "Prep",
@@ -125,6 +127,8 @@ object PrepStrings : StringTable {
         "exam.prep.report_weak_empty" to "No clear weak points this time",
         "exam.prep.report_note" to "Scores in this report are estimated from the new HSK structure and will be calibrated once official scores are released.",
         "exam.prep.report_empty" to "No result for this paper yet",
+        "exam.prep.report_review" to "Review answers",
+        "exam.prep.report_back_exams" to "Back to mock exams",
     )
     override val zh = mapOf(
         "exam.prep.tab" to "备考",
@@ -184,5 +188,7 @@ object PrepStrings : StringTable {
         "exam.prep.report_weak_empty" to "这次没有明显的薄弱考点",
         "exam.prep.report_note" to "报告分值按新版 HSK 结构估算，官方分值公布后校准。",
         "exam.prep.report_empty" to "这张卷还没有成绩",
+        "exam.prep.report_review" to "逐题回看",
+        "exam.prep.report_back_exams" to "返回模考",
     )
 }

@@ -17,16 +17,12 @@ import com.echinese.core.model.learn.LearnScorePoint
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpRequestTimeoutException
-import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
-import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
@@ -41,10 +37,10 @@ import kotlinx.serialization.json.put
 import kotlin.time.Instant
 
 /*
- * 后端学习记录接口（docs/sop/24 第 3.4 节）的 HTTP 实现。
+ * 后端学习记录接口（docs/sop/24 第 3.4 节，REQ-001 起改为 Bearer）的 HTTP 实现。
  *
- * - 身份：从当前会话取 Cookie，与 HttpAuthApi 的带法完全一致；未登录 / 游客 / 没有 Cookie 直接抛
- *   [AuthException]（不请求服务端）。所有写请求带 Origin（后端 CSRF 校验）。
+ * - 身份：从当前会话经 [ApiAuth] 取 `Authorization: Bearer` 凭证，与 HttpAuthApi 一致；
+ *   未登录 / 游客 / 没有凭证直接抛 [AuthException]（不请求服务端）。不带 Cookie，不伪造 Origin。
  * - 上报：POST /v1/learning/events/batch，一批 ≤100；请求体是后端信封（schemaVersion / eventType / payload），
  *   客户端模型 [LearnEvent] 在这里转换：
  *   lesson_started / lesson_completed = schemaVersion 1 + payload {}；
@@ -53,7 +49,7 @@ import kotlin.time.Instant
  *   （与 accepted / duplicates 一样可以从队列删除）；401 / 网络错误抛异常，队列保留重试。
  * - 进度：GET /v1/learning/progress?courseId=，404 返回 null（课程不存在），时间由 ISO 转毫秒。
  *
- * 不打印 Cookie、事件内容或课程 id。
+ * 不打印凭证、事件内容或课程 id。
  */
 class HttpLearnProgressApi(
     private val config: ApiConfig,
@@ -82,9 +78,10 @@ class HttpLearnProgressApi(
             "events batch must be <= $LEARN_EVENT_BATCH_LIMIT"
         }
         return transport {
-            val cookie = requireSession()
+            val signedIn = requireSession()
             val response = client.post(endpoint(PATH_EVENTS)) {
-                writeHeaders(cookie)
+                bearer(signedIn)
+                contentType(ContentType.Application.Json)
                 setBody(LearnEventBatchRequestDto(events.map { it.toDto() }))
             }
             val text = response.bodyAsText()
@@ -113,9 +110,9 @@ class HttpLearnProgressApi(
     }
 
     override suspend fun progress(courseId: String): List<LearnLessonProgress>? = transport {
-        val cookie = requireSession()
+        val signedIn = requireSession()
         val response = client.get(endpoint(PATH_PROGRESS)) {
-            header(HttpHeaders.Cookie, cookie)
+            bearer(signedIn)
             parameter("courseId", courseId)
         }
         val text = response.bodyAsText()
@@ -130,24 +127,16 @@ class HttpLearnProgressApi(
         }
     }
 
-    /** 返回当前会话的 Cookie（「名=值」）；未登录 / 游客 / 没有 Cookie 时不请求服务端。 */
-    private fun requireSession(): String {
-        val stored = session() ?: throw AuthException(AuthError.Unauthenticated)
-        if (stored.guest) throw AuthException(AuthError.Unauthenticated)
-        return stored.accessToken?.takeIf { it.isNotBlank() }
-            ?: throw AuthException(AuthError.Unauthenticated)
+    /** 返回带有效 Bearer 凭证的当前会话；未登录 / 游客 / 没有凭证时不请求服务端。 */
+    private fun requireSession(): Session {
+        val stored = session()
+        if (stored == null || ApiAuth.bearerToken(stored) == null) {
+            throw AuthException(AuthError.Unauthenticated)
+        }
+        return stored
     }
 
     private fun endpoint(path: String): String = "${config.baseUrl.trimEnd('/')}/$path"
-
-    /** 与 HttpAuthApi 一致：写请求带 Origin（为空表示本机不校验）。 */
-    private fun HttpRequestBuilder.writeHeaders(cookie: String) {
-        header(HttpHeaders.Cookie, cookie)
-        if (method != HttpMethod.Get && config.origin.isNotBlank()) {
-            header(HttpHeaders.Origin, config.origin)
-        }
-        contentType(ContentType.Application.Json)
-    }
 
     private fun LearnEvent.toDto(): LearnEventWireDto = LearnEventWireDto(
         schemaVersion = if (type == LearnEventType.ACTIVITY_ANSWERED) {
@@ -242,7 +231,7 @@ class HttpLearnProgressApi(
     }
 }
 
-/** 按配置创建后端学习记录接口；Cookie 从当前会话实时取（登录 / 换账号后不用重建）。 */
+/** 按配置创建后端学习记录接口；Bearer 凭证从当前会话实时取（登录 / 换账号后不用重建）。 */
 fun createLearnProgressApi(
     config: ApiConfig,
     session: () -> Session?,

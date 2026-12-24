@@ -129,6 +129,11 @@ object DiscoverStrings : StringTable {
         "discover.demo.english" to "English: {0}",
         "discover.demo.close" to "Tutup",
         "discover.demo.sentence_n" to "Kalimat {0} / {1}",
+        "discover.notif" to "Notifikasi",
+        "discover.tool.text_sub" to "Bacaan pintar",
+        "discover.tool.scenario_sub" to "Latih lisan",
+        "discover.tool.ask_sub" to "Tanya cepat",
+        "discover.demo.sub" to "Video & kata",
     )
     override val en = mapOf(
         "discover.tab" to "Explore",
@@ -249,6 +254,11 @@ object DiscoverStrings : StringTable {
         "discover.demo.english" to "English: {0}",
         "discover.demo.close" to "Close",
         "discover.demo.sentence_n" to "Sentence {0} / {1}",
+        "discover.notif" to "Notifications",
+        "discover.tool.text_sub" to "Smart reading",
+        "discover.tool.scenario_sub" to "Role-play",
+        "discover.tool.ask_sub" to "Quick Q&A",
+        "discover.demo.sub" to "Video & words",
     )
     override val zh = mapOf(
         "discover.tab" to "探索",
@@ -369,5 +379,10 @@ object DiscoverStrings : StringTable {
         "discover.demo.english" to "英文：{0}",
         "discover.demo.close" to "关闭",
         "discover.demo.sentence_n" to "第 {0} / {1} 句",
+        "discover.notif" to "通知",
+        "discover.tool.text_sub" to "定制分级短文",
+        "discover.tool.scenario_sub" to "真实场景开口",
+        "discover.tool.ask_sub" to "随时答疑纠错",
+        "discover.demo.sub" to "点字幕学精讲",
     )
 }

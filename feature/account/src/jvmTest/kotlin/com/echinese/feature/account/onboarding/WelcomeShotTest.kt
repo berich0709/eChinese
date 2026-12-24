@@ -12,6 +12,7 @@ import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.data.settings.MemoryOnboardingStore
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.Strings
+import com.echinese.feature.account.login.AccountStrings
 import com.echinese.core.designsystem.preview.PHONE_HEIGHT_PX
 import com.echinese.core.designsystem.preview.PHONE_WIDTH_PX
 import com.echinese.core.designsystem.preview.PhoneFrame
@@ -53,11 +54,11 @@ class WelcomeShotTest {
     fun welcomeZh() = run("welcome_zh", Langs.ZH)
 }
 
-/** O-01：欢迎页选语言立即写 uiLang 并刷新；开始写 onboarding/done 后去登录。 */
+/** O-01：欢迎页选语言立即写 uiLang 并刷新；开始写 onboarding/done 后直接进 3 目的引导。 */
 @OptIn(ExperimentalTestApi::class)
 class WelcomeEntryTest {
     @Test
-    fun 选语言立即写设置并刷新文案然后开始进登录() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+    fun 选语言立即写设置并刷新文案然后开始进学习目的引导() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val settings = FakeSettingsRepository()
         val onboarding = MemoryOnboardingStore()
         val nav = RecordingNavigator()
@@ -85,6 +86,28 @@ class WelcomeEntryTest {
         waitUntil(timeoutMillis = 3_000) { onboarding.done.value && nav.routes.isNotEmpty() }
         assertTrue(onboarding.done.value)
         assertEquals(Route.LoginRoute("start"), nav.routes.last())
+    }
+
+    @Test
+    fun 云端模式下欢迎页开始进入注册优先页且支持免登录选人群() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
+        val settings = FakeSettingsRepository(UserSettings(uiLang = Langs.ZH))
+        val onboarding = MemoryOnboardingStore()
+        val nav = RecordingNavigator()
+
+        setContent {
+            PhoneFrame {
+                val current by settings.settings.collectAsState()
+                ETheme(strings = Strings(current.uiLang, listOf(OnboardingStrings, AccountStrings, DesignStrings))) {
+                    CompositionLocalProvider(LocalOnboardingStore provides onboarding) {
+                        WelcomeEntry(settings, cloudModeEnabled = true).Content(Route.WelcomeRoute, nav)
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        onAllNodesWithText("开始学习")[0].performClick()
+        waitUntil(timeoutMillis = 3_000) { onboarding.done.value && nav.routes.isNotEmpty() }
+        assertEquals(Route.LoginRoute("register_first"), nav.routes.last())
     }
 }
 

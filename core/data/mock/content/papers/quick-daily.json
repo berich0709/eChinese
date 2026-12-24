@@ -1,0 +1,253 @@
+{
+  "id": "quick-daily",
+  "version": 1,
+  "kind": "quick",
+  "level": 3,
+  "title": {
+    "id": "Tes penempatan · Harian",
+    "en": "Placement test · Daily life",
+    "zh": "日常中文定级测"
+  },
+  "timing": "untimed",
+  "navigation": "free",
+  "parts": [
+    {
+      "id": "p-listening",
+      "part": "listening",
+      "groups": [
+        {
+          "id": "g-daily-l1",
+          "items": [
+            {
+              "id": "it-qdaily-01",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  { "id": "a", "render": "text", "text": "菜单", "pinyin": "càidān" },
+                  { "id": "b", "render": "text", "text": "点菜", "pinyin": "diǎncài" },
+                  { "id": "c", "render": "text", "text": "结账", "pinyin": "jiézhàng" },
+                  { "id": "d", "render": "text", "text": "便宜", "pinyin": "piányi" }
+                ]
+              },
+              "primaryPointId": "W-点菜",
+              "instruction": {
+                "id": "Pilih ungkapan restoran yang kamu dengar",
+                "en": "Select the restaurant phrase you hear",
+                "zh": "选出你听到的日常点餐词"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": { "audio": { "url": "tts:点菜" }, "slow": true }
+                }
+              ],
+              "scoring": { "rule": "exact", "spec": { "answer": "b" } },
+              "pointIds": ["W-点菜"],
+              "skill": "listening",
+              "difficulty": 0.2,
+              "skippable": "listening",
+              "explanation": {
+                "id": "点菜 diǎncài = memesan makanan.",
+                "en": "点菜 diǎncài = order food.",
+                "zh": "点菜 diǎncài：在餐厅看菜单点餐。"
+              },
+              "qtypeId": "Q-3-L2"
+            }
+          ],
+          "audioPlays": 2
+        }
+      ]
+    },
+    {
+      "id": "p-reading",
+      "part": "reading",
+      "groups": [
+        {
+          "id": "g-daily-r1",
+          "items": [
+            {
+              "id": "it-qdaily-02",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  { "id": "a", "render": "text", "text": "pedas" },
+                  { "id": "b", "render": "text", "text": "menu" },
+                  { "id": "c", "render": "text", "text": "bayar tagihan" },
+                  { "id": "d", "render": "text", "text": "murah" }
+                ]
+              },
+              "primaryPointId": "W-结账",
+              "instruction": {
+                "id": "Pilih arti yang benar",
+                "en": "Choose the correct meaning",
+                "zh": "选出正确的意思"
+              },
+              "stem": [
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      { "c": "结", "pinyin": "jié", "pointId": "W-结账" },
+                      { "c": "账", "pinyin": "zhàng", "pointId": "W-结账" }
+                    ],
+                    "size": "large"
+                  }
+                }
+              ],
+              "scoring": { "rule": "exact", "spec": { "answer": "c" } },
+              "pointIds": ["W-结账"],
+              "skill": "reading",
+              "qtypeId": "Q-3-R3",
+              "difficulty": 0.3,
+              "explanation": {
+                "id": "结账 jiézhàng = membayar tagihan.",
+                "en": "结账 jiézhàng = pay the bill.",
+                "zh": "结账 jiézhàng：吃完饭请服务员算账买单。"
+              }
+            },
+            {
+              "id": "it-qdaily-03",
+              "version": 1,
+              "type": "match",
+              "payload": {
+                "layout": "pairs",
+                "left": [
+                  { "id": "l1", "text": "菜单", "pinyin": "càidān", "key": "l1" },
+                  { "id": "l2", "text": "辣", "pinyin": "là", "key": "l2" },
+                  { "id": "l3", "text": "便宜", "pinyin": "piányi", "key": "l3" },
+                  { "id": "l4", "text": "贵", "pinyin": "guì", "key": "l4" }
+                ],
+                "right": [
+                  { "id": "r4", "text": "mahal", "key": "l4" },
+                  { "id": "r2", "text": "pedas", "key": "l2" },
+                  { "id": "r1", "text": "menu", "key": "l1" },
+                  { "id": "r3", "text": "murah", "key": "l3" }
+                ]
+              },
+              "primaryPointId": "W-菜单",
+              "instruction": {
+                "id": "Pasangkan kata makan & belanja harian",
+                "en": "Match everyday dining & shopping words",
+                "zh": "配对餐饮与购物日常词"
+              },
+              "scoring": {
+                "rule": "set",
+                "spec": {
+                  "answer": [["l1", "r1"], ["l2", "r2"], ["l3", "r3"], ["l4", "r4"]],
+                  "mode": "all_or_nothing"
+                }
+              },
+              "pointIds": ["W-菜单", "W-辣", "W-便宜", "W-贵"],
+              "skill": "reading",
+              "qtypeId": "Q-3-R2",
+              "difficulty": 0.45,
+              "explanation": {
+                "id": "菜单 = menu; 辣 = pedas; 便宜 = murah; 贵 = mahal",
+                "en": "菜单 = menu; 辣 = spicy; 便宜 = cheap; 贵 = expensive",
+                "zh": "点餐和买东西最常用的四个词：菜单、辣、便宜、贵。"
+              }
+            },
+            {
+              "id": "it-qdaily-04",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  { "c": "一", "pinyin": "yí", "pointId": "W-一共" },
+                  { "c": "共", "pinyin": "gòng", "pointId": "W-一共" },
+                  { "blank": 0 },
+                  { "c": "钱", "pinyin": "qián", "pointId": "W-钱" },
+                  { "c": "？" }
+                ],
+                "translation": {
+                  "id": "Totalnya berapa uang?",
+                  "en": "How much is it in total?",
+                  "zh": "一共___钱？"
+                },
+                "candidates": [
+                  { "id": "duoshao", "text": "多少", "pinyin": "duōshao" },
+                  { "id": "haochi", "text": "好吃", "pinyin": "hǎochī" },
+                  { "id": "yidian", "text": "一点", "pinyin": "yìdiǎn" },
+                  { "id": "gaoxing", "text": "高兴", "pinyin": "gāoxìng" }
+                ]
+              },
+              "primaryPointId": "G-3-多少-01",
+              "instruction": {
+                "id": "Lengkapi pertanyaan harga",
+                "en": "Complete the asking-price question",
+                "zh": "补全日常问价句"
+              },
+              "scoring": { "rule": "per_blank", "spec": { "answers": [["duoshao"]] } },
+              "pointIds": ["W-一共", "W-多少", "W-钱"],
+              "skill": "reading",
+              "qtypeId": "Q-3-R1",
+              "difficulty": 0.55,
+              "explanation": {
+                "id": "一共多少钱？= Totalnya berapa?",
+                "en": "一共多少钱？= How much in total?",
+                "zh": "问总价固定说法：一共多少钱？"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p-writing",
+      "part": "writing",
+      "groups": [
+        {
+          "id": "g-daily-w1",
+          "items": [
+            {
+              "id": "it-qdaily-05",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  { "id": "t4", "text": "一杯", "pinyin": "yì bēi" },
+                  { "id": "t2", "text": "想", "pinyin": "xiǎng" },
+                  { "id": "t5", "text": "茶", "pinyin": "chá" },
+                  { "id": "t1", "text": "我", "pinyin": "wǒ" },
+                  { "id": "t3", "text": "喝", "pinyin": "hē" }
+                ]
+              },
+              "primaryPointId": "G-3-想-01",
+              "instruction": {
+                "id": "Susun kalimat memesan minuman",
+                "en": "Arrange the ordering-drink sentence",
+                "zh": "组成日常点饮品句子"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Saya ingin minum secangkir teh.",
+                      "en": "I would like to drink a cup of tea."
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": { "rule": "order", "spec": { "answers": [["t1", "t2", "t3", "t4", "t5"]] } },
+              "pointIds": ["W-想", "W-茶"],
+              "skill": "writing",
+              "qtypeId": "Q-3-W1",
+              "difficulty": 0.7,
+              "explanation": {
+                "id": "Urutan benar: 我想喝一杯茶。",
+                "en": "Correct order: 我想喝一杯茶。",
+                "zh": "正确语序：我想喝一杯茶。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

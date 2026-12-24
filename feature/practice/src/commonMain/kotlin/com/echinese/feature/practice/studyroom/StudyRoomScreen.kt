@@ -14,26 +14,25 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.echinese.core.designsystem.components.basic.CoverHeroCard
+import com.echinese.core.designsystem.components.basic.CoverHeroTone
 import com.echinese.core.designsystem.components.button.IconButton
-import com.echinese.core.designsystem.components.shelf.BookCover
-import com.echinese.core.designsystem.components.shelf.DeskCard
-import com.echinese.core.designsystem.components.shelf.ShelfRow
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalExplainLang
 import com.echinese.core.designsystem.i18n.LocalStrings
+import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.studyroom.ShelfKind
 
 /**
- * 书房首页（产品设计 v1，docs/sop/19 第 05 节左图）：页头「书房」+ 书桌（只推荐一件事）+
- * 三层书架（积累 / 资料 / 训练，每层最多 3 本，多的进「全部」——本卡同页展开）。
- *
- * 整页只读 [StudyRoomUiState]，点击只回调：点书交给壳层打开 [com.echinese.core.model.route.Route.BookRoute]，
- * 点书桌按钮按 [DeskTarget] 去复习 / 专项 / 书，点「全部」展开这一层。
- * 客户端没有注册书的层不出现（B-1 只有积累层的三本）。
+ * 书房首页（Figma v6 统一瓷白视觉版）：
+ * - 页头「书房」+ 副标题 + 搜索词典与通知铃铛；
+ * - Style A 方案 1 书桌推荐 Hero 卡；
+ * - 积累（2×2 瓷白资产卡 + 3 分钟微复习）→ 训练（16:9 Style A 水粉封面卡）→ 资料（2×2 瓷白书脊卡）。
  */
 @Composable
 internal fun StudyRoomScreen(
@@ -42,15 +41,18 @@ internal fun StudyRoomScreen(
     onDesk: (DeskTarget) -> Unit,
     onToggleShelf: (ShelfKind) -> Unit,
     onSearch: () -> Unit = {},
+    onNotifications: () -> Unit = {},
+    onMicroReview: () -> Unit = {},
 ) {
     val t = LocalTokens.current
+    val orderedShelves = state.shelves.sortedBy { shelfDisplayOrder(it.kind) }
     Column(
         Modifier
             .fillMaxSize()
             .background(t.colors.bg)
             .statusBarsPadding(),
     ) {
-        StudyRoomTopBar(onSearch = onSearch)
+        StudyRoomTopBar(onSearch = onSearch, onNotifications = onNotifications)
         if (!state.loaded) return@Column
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -58,57 +60,78 @@ internal fun StudyRoomScreen(
                 start = t.spacing.page,
                 end = t.spacing.page,
                 top = t.spacing.xs,
-                bottom = t.spacing.xl,
+                bottom = t.spacing.xxl,
             ),
-            verticalArrangement = Arrangement.spacedBy(t.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             val desk = state.desk
             if (desk != null) {
                 item(key = DESK_KEY) { DeskSection(desk = desk, onDesk = onDesk) }
             }
-            items(state.shelves, key = { shelf -> shelf.kind.name }) { shelf ->
-                ShelfSectionRow(shelf = shelf, onBook = onBook, onToggleShelf = onToggleShelf)
+            items(orderedShelves, key = { shelf -> shelf.kind.name }) { shelf ->
+                ShelfPorcelainSection(
+                    shelf = shelf,
+                    onBook = onBook,
+                    onToggleShelf = onToggleShelf,
+                    onMicroReview = onMicroReview,
+                )
             }
         }
     }
 }
 
-/** 页头：原型 .top 的「书房」（宋体 22dp 特粗）+ 右上搜索（打开资料层的词典书）。 */
+/** 页头：「书房」特粗宋体 + 轻副标题 + 右上搜索词典与通知铃铛。 */
 @Composable
-private fun StudyRoomTopBar(onSearch: () -> Unit) {
+private fun StudyRoomTopBar(onSearch: () -> Unit, onNotifications: () -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = t.spacing.page, vertical = t.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        EText(
-            text = s["studyroom.title"],
-            modifier = Modifier.weight(1f),
-            style = TitleStyle,
-            color = t.colors.ink,
-            maxLines = 1,
-        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            EText(
+                text = s["studyroom.title"],
+                style = TitleStyle,
+                color = t.colors.ink,
+                maxLines = 1,
+            )
+            EText(
+                text = s["studyroom.subtitle"],
+                style = TextStyles.Micro,
+                color = t.colors.muted,
+                maxLines = 1,
+            )
+        }
         IconButton(
             icon = EIcons.Search,
             contentDescription = s["ds.search"],
             onClick = onSearch,
         )
+        IconButton(
+            icon = EIcons.Bell,
+            contentDescription = s["studyroom.notif"],
+            onClick = onNotifications,
+        )
     }
 }
 
-/** 书桌：一张卡片，只推荐一件事；「为什么推荐这个」是 AI 入口，本卡只显示入口文字。 */
+/** 书桌 Hero：采用 Figma v6 方案 1 渐变水粉封面卡，单卡聚焦一项推荐，底部附带轻透推荐理由入口。 */
 @Composable
 private fun DeskSection(desk: DeskUi, onDesk: (DeskTarget) -> Unit) {
+    val t = LocalTokens.current
     val s = LocalStrings.current
     val explain = LocalExplainLang.current
     val target = desk.target
     val title: String
     val reason: String
+    val tone: CoverHeroTone
     when (target) {
         is DeskTarget.Review -> {
             title = s.format("studyroom.desk.review_title", target.count)
             reason = s["studyroom.desk.review_reason"]
+            tone = CoverHeroTone.Brand
         }
 
         is DeskTarget.Drills -> {
@@ -119,66 +142,82 @@ private fun DeskSection(desk: DeskUi, onDesk: (DeskTarget) -> Unit) {
             } else {
                 s["studyroom.desk.drills_reason"]
             }
+            tone = CoverHeroTone.Exam
         }
 
         is DeskTarget.Book -> {
             title = s["studyroom.desk.words_title"]
             reason = s["studyroom.desk.words_reason"]
+            tone = CoverHeroTone.Warm
         }
     }
-    DeskCard(
-        kicker = s["studyroom.desk.kicker"],
+    CoverHeroCard(
+        badge = s["studyroom.desk.kicker"],
         title = title,
-        reason = reason,
-        aiHint = s["studyroom.desk.ai"],
+        subtitle = reason,
         actionLabel = s["studyroom.desk.start"],
         onAction = { onDesk(target) },
-        onAiHint = null,
-    )
-}
-
-/** 一层书架：标题行（有超过 3 本时才给「全部 n」）+ 最多一行三本书 + 书架横板。 */
-@Composable
-private fun ShelfSectionRow(
-    shelf: ShelfUi,
-    onBook: (String) -> Unit,
-    onToggleShelf: (ShelfKind) -> Unit,
-) {
-    val s = LocalStrings.current
-    val lang = s.lang
-    val moreLabel = when {
-        !shelf.canExpand -> null
-        shelf.expanded -> s["studyroom.shelf.collapse"]
-        else -> s.format("studyroom.shelf.more", shelf.books.size)
-    }
-    ShelfRow(
-        title = s[shelfTitleKey(shelf.kind)],
-        moreLabel = moreLabel,
-        onMore = if (shelf.canExpand) ({ onToggleShelf(shelf.kind) }) else null,
-        books = shelf.visible.map { card ->
-            {
-                BookCover(
-                    title = card.title[lang],
-                    caption = card.caption,
-                    tone = card.tone,
-                    progress = card.progress,
-                    bookmark = card.bookmark,
-                    onClick = { onBook(card.id) },
+        tone = tone,
+        footer = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                EIcon(EIcons.Spark, t.colors.gold, size = 13.dp)
+                EText(
+                    text = s["studyroom.desk.ai"],
+                    style = TextStyles.Micro,
+                    color = t.colors.onBrand.copy(alpha = 0.85f),
+                    maxLines = 1,
                 )
             }
         },
     )
 }
 
-/** 楼层标题的文案键（书架层的顺序与命名固定：积累 / 资料 / 训练）。 */
+/** 按书架语义选择对应的 Figma v6 瓷白布局（积累 2×2 资产卡 / 训练 Style A 封面卡 / 资料 2×2 书脊卡）。 */
+@Composable
+private fun ShelfPorcelainSection(
+    shelf: ShelfUi,
+    onBook: (String) -> Unit,
+    onToggleShelf: (ShelfKind) -> Unit,
+    onMicroReview: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PorcelainShelfHeader(shelf = shelf, onToggleShelf = onToggleShelf)
+        when (shelf.kind) {
+            ShelfKind.Accumulate -> AccumulatePorcelainGrid(
+                shelf = shelf,
+                onBook = onBook,
+                onMicroReview = onMicroReview,
+            )
+
+            ShelfKind.Training -> TrainingStyleAList(
+                shelf = shelf,
+                onBook = onBook,
+            )
+
+            ShelfKind.Reference -> ReferenceSpineGrid(
+                shelf = shelf,
+                onBook = onBook,
+            )
+        }
+    }
+}
+
+/** 展示顺序：积累（高频资产）→ 训练（模考与专项）→ 资料（工具查询）。 */
+private fun shelfDisplayOrder(kind: ShelfKind): Int = when (kind) {
+    ShelfKind.Accumulate -> 0
+    ShelfKind.Training -> 1
+    ShelfKind.Reference -> 2
+}
+
+/** 楼层标题的文案键（书架层的命名固定：积累 / 资料 / 训练）。 */
 internal fun shelfTitleKey(kind: ShelfKind): String = when (kind) {
     ShelfKind.Accumulate -> "studyroom.shelf.accumulate"
     ShelfKind.Reference -> "studyroom.shelf.reference"
     ShelfKind.Training -> "studyroom.shelf.training"
 }
 
-/** 书桌在 LazyColumn 里的 key（不会和书 id 冲突）。 */
 private const val DESK_KEY = "desk"
-
-/** 页头标题：原型 .top .t 的 22px 特粗宋体。 */
 private val TitleStyle = TextStyles.SerifDisplay.copy(fontSize = 22.sp, lineHeight = 28.sp)

@@ -30,6 +30,7 @@ import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.platform.api.NoopLinks
 import com.echinese.core.platform.fake.FakeClock
+import com.echinese.feature.learn.study.LearnerHomeStrings
 import com.echinese.feature.learn.study.StudyStrings
 import com.echinese.feature.learn.study.StudyTab
 import com.echinese.feature.learn.study.studyRepositories
@@ -52,7 +53,7 @@ class AskTeacherShotTest {
     @Test
     fun homeAskTeacher() {
         System.setProperty("skiko.data.path", "build/skiko")
-        val strings = Strings(Langs.ID, listOf(StudyStrings, AskTeacherStrings, DesignStrings))
+        val strings = Strings(Langs.ID, listOf(LearnerHomeStrings, StudyStrings, AskTeacherStrings, DesignStrings))
         val repos = studyRepositories()
         val config = TestConfig(
             AppConfig(
@@ -77,7 +78,7 @@ class AskTeacherShotTest {
                 }
             }
             waitUntil(timeoutMillis = 10_000) {
-                onAllNodesWithText(strings["learn.study.bubble.continue"].uppercase())
+                onAllNodesWithText(strings["learner.home.continue_lesson"])
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }

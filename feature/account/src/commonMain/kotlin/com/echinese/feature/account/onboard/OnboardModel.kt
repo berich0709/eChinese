@@ -33,17 +33,28 @@ internal suspend fun loadGoalPlanState(repos: Repositories, nowMs: Long, zone: T
  * 演示内容只有一份 HSK 3 的快速测试卷：选中级别还没有卷时退到任意一份，保证流程能走完。
  * 找不到卷或卷里没有题时返回 null，由调用方决定退回学习页。
  */
-internal suspend fun placementLessonRoute(repos: Repositories, level: Int): Route.LessonRoute? {
-    val summary = placementPaper(repos, level) ?: return null
+internal suspend fun placementLessonRoute(
+    repos: Repositories,
+    level: Int,
+    purpose: String = primaryPurpose(repos),
+): Route.LessonRoute? {
+    val summary = placementPaper(repos, level, purpose) ?: return null
     val paper = loadOrNull { repos.courses.paper(summary.id) } ?: return null
     val itemIds = paper.parts.flatMap { it.groups }.flatMap { it.items }.map { it.id }.distinct()
     if (itemIds.isEmpty()) return null
-    val courseId = courseIdFor(repos, level, primaryPurpose(repos))
+    val courseId = courseIdFor(repos, level, purpose)
     return Route.LessonRoute(courseId, PlayIds.NODE, PlayIds.items(PLACEMENT_PREFIX + summary.id, itemIds))
 }
 
-/** 该级别的定级卷：placement → quick → 任意一份，都没有时为 null。 */
-private suspend fun placementPaper(repos: Repositories, level: Int): PaperSummary? {
+/** 按主目的优先选对应定级卷（work -> quick-work，daily -> quick-daily，exam -> quick-hsk3），缺失时按级别回退。 */
+private suspend fun placementPaper(repos: Repositories, level: Int, purpose: String): PaperSummary? {
+    val preferredId = when (Purpose.normalize(purpose)) {
+        Purpose.WORK -> PAPER_QUICK_WORK
+        Purpose.DAILY -> PAPER_QUICK_DAILY
+        else -> PAPER_QUICK_EXAM
+    }
+    val allQuick = loadOrNull { repos.courses.papers(kind = KIND_QUICK) }.orEmpty()
+    allQuick.firstOrNull { it.id == preferredId }?.let { return it }
     loadOrNull { repos.courses.papers(level = level, kind = KIND_PLACEMENT) }
         .orEmpty()
         .firstOrNull()
@@ -56,7 +67,7 @@ private suspend fun placementPaper(repos: Repositories, level: Int): PaperSummar
         .orEmpty()
         .firstOrNull()
         ?.let { return it }
-    return loadOrNull { repos.courses.papers(kind = KIND_QUICK) }.orEmpty().firstOrNull()
+    return allQuick.firstOrNull()
 }
 
 /** 该级别的 repos 课程 id；没有级别课程时用第一门课，都没有时为空（课时页仍能播放题组）。 */
@@ -81,8 +92,9 @@ internal suspend fun loadPlacementResultState(repos: Repositories): PlacementRes
     val goal = repos.study.goal().value
     val purpose = goal?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
     val course = loadOrNull { repos.courses.courseForLevel(placement.estimate.level, purpose) }
+        ?: closestCourseForPurpose(repos, placement.estimate.level, purpose)
     val outline = course?.let { loadOrNull { repos.courses.outline(it.id) } }
-    val found = outline?.let { findLesson(it, placement.startLessonId) }
+    val found = outline?.let { findLesson(it, placement.startLessonId) ?: firstLesson(it) }
     val plan = loadOrNull { repos.study.weeklyPlan() } ?: placement.plan
     return placementResultState(
         result = placement,
@@ -92,7 +104,10 @@ internal suspend fun loadPlacementResultState(repos: Repositories): PlacementRes
         lessonTitle = found?.second?.title ?: LocalizedText.Empty,
         dailyMinutes = goal?.dailyMinutes,
         plan = plan,
-    )
+        primaryPurpose = purpose,
+    ).let { state ->
+        if (found != null) state.copy(startLessonId = found.second.id) else state
+    }
 }
 
 /**
@@ -104,12 +119,14 @@ internal suspend fun loadZeroStartState(repos: Repositories): PlacementResultUiS
     val goal = repos.study.goal().value
     val purpose = goal?.let { Purpose.primary(it.purposes) } ?: Purpose.EXAM
     val course = loadOrNull { repos.courses.courseForLevel(SKIPPED_PLACEMENT_LEVEL, purpose) }
+        ?: closestCourseForPurpose(repos, SKIPPED_PLACEMENT_LEVEL, purpose)
     val outline = course?.let { loadOrNull { repos.courses.outline(it.id) } }
     val found = outline?.let(::firstLesson)
     val plan = loadOrNull { repos.study.weeklyPlan() }
     return PlacementResultUiState(
         loaded = true,
         zeroBasis = true,
+        primaryPurpose = purpose,
         level = SKIPPED_PLACEMENT_LEVEL,
         canDo = LevelProfiles.of(SKIPPED_PLACEMENT_LEVEL)?.canDo ?: LocalizedText.Empty,
         courseId = course?.id.orEmpty(),
@@ -120,6 +137,20 @@ internal suspend fun loadZeroStartState(repos: Repositories): PlacementResultUiS
         plan = weekPlanUi(plan),
         dailyMinutes = goal?.dailyMinutes,
     )
+}
+
+/** 该级无精确匹配课程时，优先挑同目的最接近级别的课，再退回全部已上线课程中最接近的一门。 */
+private suspend fun closestCourseForPurpose(
+    repos: Repositories,
+    level: Int,
+    purpose: String,
+): com.echinese.core.model.course.CourseSummary? {
+    val all = loadOrNull { repos.courses.courses() }.orEmpty()
+    if (all.isEmpty()) return null
+    val normalized = Purpose.normalize(purpose)
+    val byPurpose = all.filter { Purpose.normalize(it.track) == normalized || it.track.isBlank() }
+    val pool = byPurpose.ifEmpty { all }.sortedBy { it.level }
+    return pool.firstOrNull { it.level >= level } ?: pool.lastOrNull()
 }
 
 /** 课程大纲里的第一课（按单元、课的 order）；没有课时为 null。 */
@@ -147,3 +178,6 @@ internal suspend fun <T> loadOrNull(block: suspend () -> T): T? = try {
 
 private const val KIND_PLACEMENT = "placement"
 private const val KIND_QUICK = "quick"
+private const val PAPER_QUICK_EXAM = "quick-hsk3"
+private const val PAPER_QUICK_WORK = "quick-work"
+private const val PAPER_QUICK_DAILY = "quick-daily"

@@ -120,12 +120,12 @@ object ClozeRule : ScoringRule {
     }
 
     /** 可选参数 normalization：空 id → 文本归一化策略；不认识的值按精确比较。 */
-    private fun readNormalizations(spec: JsonObject): Map<String, TextNormalization> {
+    private fun readNormalizations(spec: JsonObject): Map<String, NormalizationPlan> {
         val objectValue = spec["normalization"] as? JsonObject ?: return emptyMap()
-        val result = LinkedHashMap<String, TextNormalization>()
+        val result = LinkedHashMap<String, NormalizationPlan>()
         for ((blankId, value) in objectValue) {
             val name = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
-            TextNormalization.of(name)?.let { result[blankId] = it }
+            NormalizationPlan.parse(name)?.let { result[blankId] = it }
         }
         return result
     }
@@ -143,9 +143,8 @@ object ClozeRule : ScoringRule {
         return result
     }
 
-    private fun matches(value: String, accepted: List<String>, normalization: TextNormalization?): Boolean {
-        if (normalization == null) return value in accepted
-        val normalized = normalizeText(value, normalization)
-        return accepted.any { normalizeText(it, normalization) == normalized }
+    private fun matches(value: String, accepted: List<String>, plan: NormalizationPlan?): Boolean {
+        if (plan == null) return value in accepted
+        return accepted.any { expected -> textMatches(value, expected, plan) }
     }
 }

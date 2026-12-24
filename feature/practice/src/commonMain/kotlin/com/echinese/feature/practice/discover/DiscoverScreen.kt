@@ -1,34 +1,39 @@
 package com.echinese.feature.practice.discover
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.echinese.core.designsystem.components.basic.BadgeTone
+import com.echinese.core.designsystem.components.basic.Chip
+import com.echinese.core.designsystem.components.basic.ChipTone
+import com.echinese.core.designsystem.components.basic.CoverHeroCard
+import com.echinese.core.designsystem.components.basic.CoverHeroTone
 import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.basic.StyleACoverCard
+import com.echinese.core.designsystem.components.basic.StyleACoverTone
 import com.echinese.core.designsystem.components.button.IconButton
-import com.echinese.core.designsystem.components.overlay.BottomSheet
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -37,13 +42,12 @@ import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ai.AiScenario
 import com.echinese.core.model.explore.ExploreItem
+import com.echinese.core.model.explore.ExploreKind
 
 /**
- * 探索首页（docs/sop/19 第 06 节左图）：页头「探索」+ AI 老师大卡（开始对话）+
- * 三个小工具（AI 课文 / 情景对话 / 问一个问题）+ 内容流（推荐 / 视频 / 阅读 / 文化 / 考试）。
- *
- * 整页只读 [DiscoverUiState]，点击只回调：开始对话 / 问问题 / AI 课文 / 内容卡片由壳层导航，
- * 情景对话先打开底部面板（[ScenarioSheet]），选一条后再导航。
+ * 探索首页（Figma v6 AI 工作室 + 杂志内容流重构版）：
+ * 页头「探索」（搜索词典 + 通知铃铛）+ Style A 方案 1 AI 老师 Hero 卡 +
+ * 2×2 AI 与视频工具方阵 + 胶囊频道筛选 + Style A 封面杂志内容流。
  */
 @Composable
 internal fun DiscoverScreen(
@@ -58,11 +62,12 @@ internal fun DiscoverScreen(
     onItem: (String) -> Unit,
     onSearch: () -> Unit = {},
     onDemo: () -> Unit = {},
+    onNotifications: () -> Unit = {},
 ) {
     val t = LocalTokens.current
     Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
-            DiscoverTopBar(onSearch = onSearch)
+            DiscoverTopBar(onSearch = onSearch, onNotifications = onNotifications)
             if (state.loaded) {
                 LazyColumn(
                     Modifier.weight(1f).fillMaxWidth(),
@@ -72,11 +77,16 @@ internal fun DiscoverScreen(
                         top = t.spacing.xs,
                         bottom = t.spacing.xxl,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(t.spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item(key = "hero") { AiHeroCard(onStart = onFreeChat) }
                     item(key = "tools") {
-                        ToolRow(onAiText = onAiText, onScenarios = onOpenScenarios, onAsk = onAsk, onDemo = onDemo)
+                        ToolGrid(
+                            onAiText = onAiText,
+                            onScenarios = onOpenScenarios,
+                            onAsk = onAsk,
+                            onDemo = onDemo,
+                        )
                     }
                     item(key = "filters") { FeedFilterRow(selected = state.filter, onFilter = onFilter) }
                     if (state.items.isEmpty()) {
@@ -95,14 +105,15 @@ internal fun DiscoverScreen(
     }
 }
 
-/** 页头：原型 .top 的「探索」（22px 特粗宋体）+ 右上搜索（打开书房的词典书）。 */
+/** 页头：「探索」特粗宋体 + 右上搜索词典与通知铃铛。 */
 @Composable
-private fun DiscoverTopBar(onSearch: () -> Unit) {
+private fun DiscoverTopBar(onSearch: () -> Unit, onNotifications: () -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = t.spacing.page, vertical = t.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         EText(
             text = s["discover.title"],
@@ -116,191 +127,176 @@ private fun DiscoverTopBar(onSearch: () -> Unit) {
             contentDescription = s["ds.search"],
             onClick = onSearch,
         )
+        IconButton(
+            icon = EIcons.Bell,
+            contentDescription = s["discover.notif"],
+            onClick = onNotifications,
+        )
     }
 }
 
-/** AI 老师大卡：AI 蓝紫底、✦ 标记、一句说明与「开始对话」按钮（原型 .ai-hero）。 */
+/** AI 老师大卡：采用 Figma v6 方案 1 靛紫水粉封面卡，一键开启沉浸中文对话。 */
 @Composable
 private fun AiHeroCard(onStart: () -> Unit) {
+    val s = LocalStrings.current
+    CoverHeroCard(
+        badge = s["discover.ai.kicker"],
+        title = s["discover.ai.title"],
+        subtitle = s["discover.ai.sub"],
+        actionLabel = s["discover.ai.start"],
+        onAction = onStart,
+        tone = CoverHeroTone.Ai,
+    )
+}
+
+/** 2×2 AI 与视频工具方阵：比旧版四列窄条更舒展，兼顾印尼语单行可读与首屏内容流露出。 */
+@Composable
+private fun ToolGrid(
+    onAiText: () -> Unit,
+    onScenarios: () -> Unit,
+    onAsk: () -> Unit,
+    onDemo: () -> Unit,
+) {
     val t = LocalTokens.current
     val s = LocalStrings.current
-    ECard(
-        modifier = Modifier.fillMaxWidth(),
-        radius = t.radii.md,
-        borderColor = t.colors.aiSoft,
-        background = t.colors.aiSoft,
-        padding = PaddingValues(t.spacing.lg),
-    ) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
-            ) {
-                EIcon(EIcons.Spark, t.colors.ai, size = 14.dp)
-                EText(
-                    text = s["discover.ai.kicker"],
-                    style = TextStyles.Micro,
-                    color = t.colors.ai,
-                    maxLines = 1,
-                )
-            }
-            EText(
-                text = s["discover.ai.title"],
-                style = TextStyles.SerifTitle,
-                color = t.colors.ink,
-                maxLines = 3,
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ToolTile(
+                icon = EIcons.Pen,
+                iconBg = t.colors.brandSoft,
+                iconTint = t.colors.brandInk,
+                title = s["discover.tool.text"],
+                subtitle = s["discover.tool.text_sub"],
+                onClick = onAiText,
+                modifier = Modifier.weight(1f),
             )
-            EText(
-                text = s["discover.ai.sub"],
-                style = TextStyles.Small,
-                color = t.colors.muted,
-                maxLines = 3,
+            ToolTile(
+                icon = EIcons.Mic,
+                iconBg = t.colors.aiSoft,
+                iconTint = t.colors.ai,
+                title = s["discover.tool.scenario"],
+                subtitle = s["discover.tool.scenario_sub"],
+                onClick = onScenarios,
+                modifier = Modifier.weight(1f),
             )
-            ECard(
-                modifier = Modifier.fillMaxWidth().padding(top = t.spacing.xs),
-                onClick = onStart,
-                raised = true,
-                radius = t.radii.md,
-                borderColor = t.colors.ai,
-                background = t.colors.ai,
-                padding = PaddingValues(vertical = 11.dp),
-            ) {
-                EText(
-                    text = s["discover.ai.start"],
-                    modifier = Modifier.fillMaxWidth(),
-                    style = TextStyles.Button,
-                    color = t.colors.onBrand,
-                    align = TextAlign.Center,
-                    maxLines = 1,
-                )
-            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ToolTile(
+                icon = EIcons.Spark,
+                iconBg = t.colors.goldSoft,
+                iconTint = t.colors.goldDark,
+                title = s["discover.tool.ask"],
+                subtitle = s["discover.tool.ask_sub"],
+                onClick = onAsk,
+                modifier = Modifier.weight(1f),
+            )
+            ToolTile(
+                icon = EIcons.Play,
+                iconBg = t.colors.okBg,
+                iconTint = t.colors.okDark,
+                title = s["discover.demo.tool"],
+                subtitle = s["discover.demo.sub"],
+                onClick = onDemo,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
 
-/** 小工具：AI 课文 / 情景对话 / 问一个问题 + 视频 Demo，等高一排，图标 + 两行以内的名称（原型 .tools / .tool）。 */
 @Composable
-private fun ToolRow(onAiText: () -> Unit, onScenarios: () -> Unit, onAsk: () -> Unit, onDemo: () -> Unit) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
-    ) {
-        ToolCard(Modifier.weight(1f), EIcons.Pen, s["discover.tool.text"], onAiText)
-        ToolCard(Modifier.weight(1f), EIcons.Mic, s["discover.tool.scenario"], onScenarios)
-        ToolCard(Modifier.weight(1f), EIcons.Spark, s["discover.tool.ask"], onAsk)
-        ToolCard(Modifier.weight(1f), EIcons.Play, s["discover.demo.tool"], onDemo)
-    }
-}
-
-@Composable
-private fun ToolCard(modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun ToolTile(
+    icon: ImageVector,
+    iconBg: Color,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val t = LocalTokens.current
     ECard(
-        modifier = modifier.fillMaxHeight(),
+        modifier = modifier,
         onClick = onClick,
-        radius = t.radii.sm,
-        padding = PaddingValues(horizontal = t.spacing.xs, vertical = t.spacing.md),
+        raised = true,
+        radius = t.radii.xl,
+        padding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
     ) {
-        Column(
+        Row(
             Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            EIcon(icon, t.colors.ai, size = 20.dp)
-            EText(
-                text = label,
-                style = TextStyles.Small,
-                color = t.colors.ink,
-                align = TextAlign.Center,
-                maxLines = 2,
-            )
+            Box(
+                Modifier
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(t.radii.sm))
+                    .background(iconBg),
+                contentAlignment = Alignment.Center,
+            ) {
+                EIcon(icon, iconTint, size = 16.dp)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                EText(
+                    text = title,
+                    style = TextStyles.Small.copy(fontWeight = FontWeight.Bold),
+                    color = t.colors.ink,
+                    maxLines = 1,
+                )
+                EText(subtitle, style = TextStyles.Micro, color = t.colors.muted, maxLines = 1)
+            }
         }
     }
 }
 
-/** 内容流筛选：选中项墨色加粗、下方 2dp 琥珀金短线（原型 .feed-tabs .on）。 */
+/** 内容流频道筛选：统一使用 Figma v6 胶囊 Chip。 */
 @Composable
 private fun FeedFilterRow(selected: ExploreFilter, onFilter: (ExploreFilter) -> Unit) {
-    val t = LocalTokens.current
     val s = LocalStrings.current
     LazyRow(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(t.spacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(ExploreFilter.entries, key = { filter -> filter.name }) { filter ->
-            val isSelected = filter == selected
-            Column(
-                Modifier
-                    .clickable(role = Role.Button) { onFilter(filter) }
-                    .padding(vertical = t.spacing.xs),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
-            ) {
-                EText(
-                    text = s[filter.labelKey],
-                    style = TextStyles.Small.copy(fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium),
-                    color = if (isSelected) t.colors.ink else t.colors.muted,
-                    maxLines = 1,
-                )
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(2.dp)
-                        .background(if (isSelected) t.colors.gold else t.colors.bg),
-                )
-            }
+            Chip(
+                text = s[filter.labelKey],
+                tone = if (filter == selected) ChipTone.Brand else ChipTone.Grey,
+                onClick = { onFilter(filter) },
+            )
         }
     }
 }
 
-/** 内容卡片：封面色块（类型 + 分钟）+ 标题 + 作者 · HSK 级别（原型 .card）。 */
+/** 内容流卡片：统一采用 Figma v6 Style A 左侧水粉封面 + 语义徽标 + 标题与作者级别。 */
 @Composable
 private fun FeedCard(item: ExploreItem, level: Int, onItem: (String) -> Unit) {
-    val t = LocalTokens.current
     val s = LocalStrings.current
     val lang = s.lang
     val author = item.author[lang]
-    ECard(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = { onItem(item.id) },
-        radius = t.radii.md,
-        padding = PaddingValues(0.dp),
-    ) {
-        Column(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(84.dp).background(exploreCoverColor(item.kind, t.colors))) {
-                EText(
-                    text = exploreCoverLabel(item, s),
-                    modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 10.dp, vertical = 8.dp),
-                    style = TextStyles.Micro,
-                    color = t.colors.onCover,
-                    maxLines = 1,
-                )
-            }
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = t.spacing.md, vertical = t.spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
-            ) {
-                EText(
-                    text = item.title[lang],
-                    style = TextStyles.Title,
-                    color = t.colors.ink,
-                    maxLines = 3,
-                )
-                EText(
-                    text = if (author.isBlank()) {
-                        s.format("discover.level", level)
-                    } else {
-                        s.format("discover.card.meta", author, level)
-                    },
-                    style = TextStyles.Small,
-                    color = t.colors.muted,
-                    maxLines = 1,
-                )
-            }
-        }
+    val (coverTone, badgeTone) = when (item.kind) {
+        ExploreKind.Video -> StyleACoverTone.Exam to BadgeTone.Ai
+        ExploreKind.Reading -> StyleACoverTone.Ok to BadgeTone.Ok
+        ExploreKind.Culture -> StyleACoverTone.Warm to BadgeTone.Gold
+        ExploreKind.ExamNews -> StyleACoverTone.Brand to BadgeTone.Exam
     }
+    val coverTag = if (item.minutes > 0) {
+        s.format("discover.minutes", item.minutes)
+    } else {
+        s[exploreKindLabelKey(item.kind)]
+    }
+    val subtitle = if (author.isBlank()) {
+        s.format("discover.level", level)
+    } else {
+        s.format("discover.card.meta", author, level)
+    }
+    StyleACoverCard(
+        coverTag = coverTag,
+        title = item.title[lang],
+        subtitle = subtitle,
+        coverTone = coverTone,
+        statusLabel = s[exploreKindLabelKey(item.kind)],
+        statusTone = badgeTone,
+        onClick = { onItem(item.id) },
+    )
 }
 
 @Composable
@@ -309,91 +305,5 @@ private fun FeedEmpty() {
     val s = LocalStrings.current
     Box(Modifier.fillMaxWidth().padding(t.spacing.xxl), contentAlignment = Alignment.Center) {
         EText(text = s["discover.feed.empty"], style = TextStyles.Body, color = t.colors.muted, align = TextAlign.Center)
-    }
-}
-
-/** 情景对话面板：标题 + 说明 + 每条情景的标题 / 角色 / 目标数；点一条交给壳层打开对话页。 */
-@Composable
-private fun ScenarioSheet(state: DiscoverUiState, onClose: () -> Unit, onScenario: (AiScenario) -> Unit) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    BottomSheet(onDismiss = onClose) {
-        EText(text = s["discover.scenario.title"], style = TextStyles.H2, color = t.colors.ink, maxLines = 1)
-        EText(
-            text = s["discover.scenario.sub"],
-            modifier = Modifier.padding(top = t.spacing.xs, bottom = t.spacing.md),
-            style = TextStyles.Small,
-            color = t.colors.muted,
-            maxLines = 2,
-        )
-        when {
-            !state.scenariosLoaded -> Unit
-            state.scenarios.isEmpty() -> EText(
-                text = s["discover.scenario.empty"],
-                modifier = Modifier.fillMaxWidth().padding(t.spacing.xl),
-                style = TextStyles.Body,
-                color = t.colors.muted,
-                align = TextAlign.Center,
-            )
-            else -> {
-                // 按 6 大类分组（sop/21 第 03 节）：主目的 work / daily 时对应大类置顶。
-                val groups = remember(state.scenarios, state.purpose) {
-                    scenarioGroups(state.scenarios, state.purpose)
-                }
-                groups.forEach { group ->
-                    EText(
-                        text = s["discover.scenario.group.${group.category}"],
-                        modifier = Modifier.fillMaxWidth().padding(top = t.spacing.sm, bottom = t.spacing.xs),
-                        style = TextStyles.Label,
-                        color = t.colors.muted,
-                        maxLines = 1,
-                    )
-                    group.scenarios.forEach { scenario ->
-                        ScenarioRow(scenario = scenario, onScenario = onScenario)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ScenarioRow(scenario: AiScenario, onScenario: (AiScenario) -> Unit) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    val lang = s.lang
-    ECard(
-        modifier = Modifier.fillMaxWidth().padding(bottom = t.spacing.sm),
-        onClick = { onScenario(scenario) },
-        radius = t.radii.md,
-        padding = PaddingValues(t.spacing.md),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
-                EText(
-                    text = scenario.title[lang],
-                    style = TextStyles.Title,
-                    color = t.colors.ink,
-                    maxLines = 2,
-                )
-                // 角色和目标数同一行：6 个分组的列表在手机上一屏能多看到一组。
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
-                    EText(
-                        text = s.format("discover.scenario.roles", scenario.aiRole[lang], scenario.userRole[lang]),
-                        modifier = Modifier.weight(1f),
-                        style = TextStyles.Small,
-                        color = t.colors.muted,
-                        maxLines = 1,
-                    )
-                    EText(
-                        text = s.format("discover.scenario.goal_count", scenario.goals.size),
-                        style = TextStyles.Micro,
-                        color = t.colors.ai,
-                        maxLines = 1,
-                    )
-                }
-            }
-            EIcon(EIcons.ChevR, t.colors.muted, size = 18.dp)
-        }
     }
 }

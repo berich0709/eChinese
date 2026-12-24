@@ -2,6 +2,7 @@ package com.echinese.feature.account.login
 
 import com.echinese.core.data.api.AccountRepository
 import com.echinese.core.data.mock.MockAccountRepository
+import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.ext.AuthProvider
 import com.echinese.core.platform.fake.FakeClock
 import com.echinese.feature.account.login.providers.EmailProvider
@@ -156,6 +157,57 @@ class LoginFlowTest {
         assertEquals("account.login.title.save_progress", loginTitleKey("save_progress"))
         assertEquals("account.login.title.class", loginTitleKey("class"))
         assertEquals("account.login.title.purchase", loginTitleKey("purchase"))
+        assertEquals("account.login.title.exam", loginTitleKey("exam"))
         assertEquals("account.login.title.default", loginTitleKey("unknown"))
+        assertTrue(AccountStrings.problems().isEmpty(), AccountStrings.problems().joinToString())
+    }
+
+    @Test
+    fun 后端启用时按loginOptions的google字段控制Google按钮Demo和无后端保持原有展示() {
+        val fakeGoogle = object : AuthProvider {
+            override val type = com.echinese.feature.account.login.providers.GoogleProvider.TYPE
+            override val kind = com.echinese.core.model.ext.AuthKind.External
+            override val labelKey = "account.provider.google"
+            override val icon = "globe"
+            override val enabled = true
+            override suspend fun start(input: com.echinese.core.model.ext.AuthInput) =
+                com.echinese.core.model.ext.AuthStep.Failed("x")
+            override suspend fun complete(input: com.echinese.core.model.ext.AuthInput) =
+                com.echinese.core.model.ext.AuthResult.Failed("x")
+        }
+        val allProviders = listOf(fakeGoogle, EmailProvider(api))
+
+        // 后端启用且 google = false → 隐藏 Google
+        assertTrue(
+            visibleExternalProviders(
+                allProviders,
+                com.echinese.core.data.api.LoginOptions(phone = true, google = false),
+                enforceServerOptions = true,
+            ).isEmpty(),
+        )
+
+        // 后端启用且 google = true → 展示 Google
+        assertEquals(
+            listOf("google"),
+            visibleExternalProviders(
+                allProviders,
+                com.echinese.core.data.api.LoginOptions(phone = true, google = true),
+                enforceServerOptions = true,
+            ).map { it.type },
+        )
+
+        // Demo / 无后端（enforceServerOptions = false）→ 即使 options.google=false 仍保持原有行为
+        assertEquals(
+            listOf("google"),
+            visibleExternalProviders(
+                allProviders,
+                com.echinese.core.data.api.LoginOptions(phone = false, google = false),
+                enforceServerOptions = false,
+            ).map { it.type },
+        )
+
+        assertFalse(shouldEnforceServerLoginOptions(null))
+        assertFalse(shouldEnforceServerLoginOptions(com.echinese.core.data.mock.MockAuthApi(FakeClock())))
+        assertTrue(shouldEnforceServerLoginOptions(api))
     }
 }

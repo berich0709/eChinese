@@ -6,13 +6,16 @@ import androidx.activity.ComponentActivity
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.echinese.app.platform.ActivityBinding
 import com.echinese.app.platform.AndroidAudioPlayer
+import com.echinese.app.platform.AndroidAvatarPicker
 import com.echinese.app.platform.AndroidCrashReporter
 import com.echinese.app.platform.AndroidDevice
 import com.echinese.app.platform.AndroidHaptics
 import com.echinese.app.platform.AndroidLinks
 import com.echinese.app.platform.AndroidMediaCache
+import com.echinese.app.platform.AndroidNetLog
 import com.echinese.app.platform.AndroidPerfLog
 import com.echinese.app.platform.AndroidRecorder
+import com.echinese.app.platform.AndroidSecureStore
 import com.echinese.app.platform.AndroidReminders
 import com.echinese.app.platform.AndroidShare
 import com.echinese.app.platform.AndroidSocialSignIn
@@ -27,6 +30,7 @@ import com.echinese.core.data.api.LearnBundle
 import com.echinese.core.data.content.NoopPerfLog
 import com.echinese.core.data.db.DB_NAME
 import com.echinese.core.data.db.EchineseDb
+import com.echinese.core.data.net.ApiAuth
 import com.echinese.shell.AppGraph
 import com.tencent.bugly.crashreport.CrashReport
 import kotlinx.coroutines.Dispatchers
@@ -62,10 +66,22 @@ class EchineseApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // REQ-026：调试包开启脱敏单行网络日志（tag EchineseNet），正式包一行不打。
+        if (BuildConfig.DEBUG) AndroidNetLog.install()
         // 音视频基础设施（sop/26）：整个进程只建一次 SimpleCache，播放与离线预取共用；顺便清理旧版缓存目录。
-        MediaInfra.get(this)
+        val media = MediaInfra.get(this)
         initBugly()
         graph = buildGraph()
+        val apiBase = BuildConfig.API_BASE_URL.trimEnd('/')
+        if (apiBase.isNotEmpty()) {
+            media.authHeaderProvider = { url ->
+                if (url.startsWith("$apiBase/v1/exam/attempts/")) {
+                    ApiAuth.bearerHeader(graph.repos.account.session.value)
+                } else {
+                    null
+                }
+            }
+        }
     }
 
     private fun buildGraph(): AppGraph {
@@ -83,6 +99,7 @@ class EchineseApp : Application() {
         val links = AndroidLinks(this, activityBinding)
         val social = AndroidSocialSignIn(activityBinding, crash)
         val mediaCache = AndroidMediaCache(this, media)
+        val avatarPicker = AndroidAvatarPicker(this, activityBinding)
         video = AndroidVideoEngine(this, media)
         val push = createPushService(this, activityBinding)
         return AppGraph(
@@ -102,6 +119,9 @@ class EchineseApp : Application() {
                 social = social,
                 push = push,
                 media = mediaCache,
+                // REQ-001：会话凭证用 Keystore AES/GCM 加密保存，kv 表里不再有明文 token。
+                secureStore = AndroidSecureStore(this),
+                avatarPicker = avatarPicker,
             ),
             // P0-2：发布模式由构建参数 DATA_MODE 决定（debug 默认 demo、release 默认 real；不认识按 real）。
             mode = dataSourceModeFrom(BuildConfig.DATA_MODE),

@@ -80,8 +80,59 @@ internal fun deleteDoneText(strings: Strings, dueAt: String?): String {
     }
 }
 
+/** 修改昵称的结果（REQ-002）；失败时不改本地会话，由界面弹明确错误 Toast。 */
+internal sealed interface UpdateNameResult {
+    data object Saved : UpdateNameResult
+    data class Failed(val messageKey: String) : UpdateNameResult
+}
+
+/**
+ * 修改已登录真实账号的显示昵称（REQ-002）：
+ * 先调远端 `authApi.updateDisplayName(session, name)`，成功后再调 `account.updateSession(...)` 写入本地
+ * （绝不触发全库重载）；失败（离线 / 4xx / 5xx）返回明确错误文案键，不修改本地状态。
+ */
+internal suspend fun updateAccountDisplayName(
+    authApi: AuthApi?,
+    account: AccountRepository,
+    newName: String,
+): UpdateNameResult {
+    val trimmed = newName.trim()
+    if (trimmed.isEmpty()) return UpdateNameResult.Failed(EDIT_ERROR_EMPTY)
+    val current = account.session.value
+    if (current == null || current.guest) return UpdateNameResult.Failed(EDIT_ERROR_SESSION_EXPIRED)
+    if (authApi == null) {
+        account.updateSession(current.copy(displayName = trimmed))
+        return UpdateNameResult.Saved
+    }
+    return try {
+        val updated = authApi.updateDisplayName(current, trimmed)
+        account.updateSession(updated)
+        UpdateNameResult.Saved
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: AuthException) {
+        UpdateNameResult.Failed(updateNameErrorKey(failure.error))
+    } catch (_: Exception) {
+        UpdateNameResult.Failed(EDIT_ERROR_GENERIC)
+    }
+}
+
+/** [AuthError] → 昵称保存失败的 Toast 文案键（MeV6Strings）。 */
+internal fun updateNameErrorKey(error: AuthError): String = when (error) {
+    AuthError.Unauthenticated -> EDIT_ERROR_SESSION_EXPIRED
+    AuthError.Network -> EDIT_ERROR_NETWORK
+    AuthError.TooFrequent -> EDIT_ERROR_TOO_FREQUENT
+    else -> EDIT_ERROR_GENERIC
+}
+
 private const val DELETE_DONE = "profile.settings.account.delete_done"
 private const val DELETE_DONE_WITH_DATE = "profile.settings.account.delete_done_date"
+
+internal const val EDIT_ERROR_EMPTY = "profile.v6.edit.error.empty"
+internal const val EDIT_ERROR_SESSION_EXPIRED = "profile.v6.edit.error.session_expired"
+internal const val EDIT_ERROR_NETWORK = "profile.v6.edit.error.network"
+internal const val EDIT_ERROR_TOO_FREQUENT = "profile.v6.edit.error.too_frequent"
+internal const val EDIT_ERROR_GENERIC = "profile.v6.edit.error.generic"
 
 internal const val ERROR_WRONG_PASSWORD = "profile.settings.account.error.wrong_password"
 internal const val ERROR_PASSWORD_REQUIRED = "profile.settings.account.error.password_required"

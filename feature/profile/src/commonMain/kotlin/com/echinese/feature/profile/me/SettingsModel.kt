@@ -138,6 +138,6 @@ internal fun loginMethodKey(session: Session?): String = when {
     // 真实后端会话可能没有 u-email- 前缀，Session.email 是更可靠的判断（sop/22）。
     session.email != null || session.userId.startsWith("u-email-") -> "profile.settings.method.email"
     session.orgIds.isNotEmpty() -> "profile.settings.method.org"
-    session.userId.startsWith("u-62") -> "profile.settings.method.phone"
+    session.userId.startsWith("u-phone-") || session.userId.startsWith("u-62") -> "profile.settings.method.phone"
     else -> "profile.settings.method.account"
 }

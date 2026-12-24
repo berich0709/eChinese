@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.echinese.core.data.ai.CloudAiQuotaSnapshotDto
+import com.echinese.core.data.ai.CloudLearningAiApi
 import com.echinese.core.data.api.AiService
 import com.echinese.core.data.api.ConfigRepository
 import com.echinese.core.data.api.SettingsRepository
@@ -15,46 +17,64 @@ import com.echinese.core.designsystem.components.ai.AiCard
 import com.echinese.core.designsystem.components.ai.AiCardState
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.slot.AiSlotHost
-import com.echinese.core.model.ai.AiChunk
-import com.echinese.core.model.ai.AiContext
+import com.echinese.core.model.account.Session
 import com.echinese.core.model.ai.AiFailure
 import com.echinese.core.platform.api.Analytics
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.collect
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 
 /**
- * AI 插槽宿主（产品设计 v1，sop/19 第 08 节）：页面只写 `AiSlot(slot, payload)`，取数、开关、
- * 生成、失败和反馈都收在这里。
+ * AI 插槽宿主（产品设计 v1，sop/19 第 08 节；REQ-024 升级支持真实 C 端错题追问）：
+ * 页面只写 `AiSlot(slot, payload)`，取数、开关、生成、失败和反馈都收在这里。
  *
  * - 显示规则见 [aiSlotPlan]（总开关、插槽开关、未知插槽 / 能力、展开设置）；
  * - 展开设置 false 时先画入口，点入口才请求；true 或 payload 要求展开时直接请求；
+ * - 当 `step.after_answer` / `notebook.item` 携带有效后端题元数据且已登录，且注入了 [cloudLearningAi] 时，
+ *   优先调用真实 `POST /v1/learning/ai/question-explain` 并在脚注展示剩余配额；
+ *   404 / 未登录 / 本地 Mock 题无缝回退既有 [AiService]；
  * - 结果用 A-1 的 [AiCard]，底部带「AI 生成 · 有误请反馈」，👍👎 只记本地埋点（Analytics）；
  * - 失败按 Offline / QuotaExceeded / Unavailable 显示三句不同提示；
  * - 不显示时什么也不组合（标准内容照常）。
- *
- * 由 App 用 `LocalAiSlotHost provides` 提供；单测 / 截图测试可以注入自己的控制器与流。
  */
 class ShellAiSlotHost(
     private val ai: AiService,
     private val config: ConfigRepository,
     private val settings: SettingsRepository,
     private val analytics: Analytics,
+    private val availabilityCache: AiAvailabilityCache? = null,
+    private val cloudLearningAi: CloudLearningAiApi? = null,
+    private val sessionProvider: () -> Session? = { null },
 ) : AiSlotHost {
     @Composable
     override fun Render(slot: String, payload: JsonObject, title: String?) {
         val currentConfig by config.config.collectAsState()
         val currentSettings by settings.settings.collectAsState()
+        val remoteAvailability = availabilityCache?.snapshot?.collectAsState()?.value ?: emptyMap()
+        LaunchedEffect(availabilityCache, currentConfig.aiSlots, currentSettings.aiEnabled, slot) {
+            if (availabilityCache == null || !currentSettings.aiEnabled) return@LaunchedEffect
+            val targets = buildList {
+                currentConfig.aiSlots.filter { it.enabled }.forEach { add(it.slot) }
+                add(slot)
+            }
+            availabilityCache.refreshIfStale(targets)
+        }
         val expandRequested = (payload[AI_SLOT_PAYLOAD_EXPAND] as? JsonPrimitive)?.booleanOrNull == true
-        val plan = remember(slot, currentConfig.aiSlots, currentSettings.aiEnabled, currentSettings.aiExpanded, expandRequested) {
+        val plan = remember(
+            slot,
+            currentConfig.aiSlots,
+            currentSettings.aiEnabled,
+            currentSettings.aiExpanded,
+            expandRequested,
+            remoteAvailability,
+        ) {
             aiSlotPlan(
                 slot = slot,
                 configs = currentConfig.aiSlots,
                 aiEnabled = currentSettings.aiEnabled,
                 aiExpanded = currentSettings.aiExpanded,
                 expandRequested = expandRequested,
+                remoteAvailability = remoteAvailability,
             )
         } ?: return
         val s = LocalStrings.current
@@ -67,7 +87,7 @@ class ShellAiSlotHost(
         var result by remember(slot, payloadKey) { mutableStateOf<SlotResultUi>(SlotResultUi.Idle) }
         val shouldRequest = plan.mode == AiSlotMode.Request || requestedByUser
         val explainLang = currentSettings.explainLang
-        val courseId = currentSettings.currentCourseId
+        val courseId = currentSettings.currentCourseId.orEmpty()
 
         // 用户点了「这题不懂」时即使之前关过卡片，也重新显示（已展开的情况下不重复请求）。
         LaunchedEffect(expandRequested) { if (expandRequested) closed = false }
@@ -75,29 +95,17 @@ class ShellAiSlotHost(
         LaunchedEffect(slot, payloadKey, capability, shouldRequest, closed, explainLang, courseId) {
             if (!shouldRequest || closed) return@LaunchedEffect
             result = SlotResultUi.Loading
-            val text = StringBuilder()
-            var failure: AiFailure? = null
-            val context = AiContext(lang = explainLang, courseId = courseId)
-            try {
-                ai.slot(slot, capability, context, payload).collect { chunk ->
-                    when (chunk) {
-                        is AiChunk.Delta -> text.append(chunk.text)
-                        is AiChunk.Failed -> failure = chunk.reason
-                        AiChunk.Done -> Unit
-                        is AiChunk.Correction -> Unit
-                    }
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                failure = AiFailure.Unavailable
-            }
-            val reason = failure
-            result = when {
-                reason != null -> SlotResultUi.Failed(reason)
-                text.isNotBlank() -> SlotResultUi.Done(text.toString())
-                else -> SlotResultUi.Failed(AiFailure.Unavailable)
-            }
+            result = resolveAiSlotContent(
+                slot = slot,
+                capability = capability,
+                payload = payload,
+                explainLang = explainLang,
+                courseId = courseId,
+                strings = s,
+                localAi = ai,
+                cloudLearningAi = cloudLearningAi,
+                session = sessionProvider(),
+            )
         }
 
         if (closed) return
@@ -106,9 +114,25 @@ class ShellAiSlotHost(
             SlotResultUi.Loading -> AiCardState.Loading
             is SlotResultUi.Done -> AiCardState.Result(
                 text = current.text,
-                actions = plan.actions.map { it to s[aiActionKey(it)] },
+                actions = (current.actionsOverride ?: plan.actions).map { it to s[aiActionKey(it)] },
             )
             is SlotResultUi.Failed -> AiCardState.Failed(s[aiFailureKey(current.failure)])
+        }
+        val footnote = when (val current = result) {
+            is SlotResultUi.Done -> {
+                val quota = current.quota
+                if (quota != null && quota.dailyLimit > 0) {
+                    s.format(
+                        "ai.card.quota_footnote",
+                        s["ai.card.disclaimer"],
+                        quota.remaining,
+                        quota.dailyLimit,
+                    )
+                } else {
+                    s["ai.card.disclaimer"]
+                }
+            }
+            else -> null
         }
         AiCard(
             title = title?.takeIf { it.isNotBlank() } ?: s[aiSlotTitleKey(slot)],
@@ -122,15 +146,20 @@ class ShellAiSlotHost(
                 )
             },
             onClose = { closed = true },
-            footnote = if (cardState is AiCardState.Result) s["ai.card.disclaimer"] else null,
+            footnote = footnote,
         )
     }
 }
 
 /** 宿主内部的一次生成状态；不暴露给页面（页面只看 AiCard）。 */
-private sealed interface SlotResultUi {
+internal sealed interface SlotResultUi {
     data object Idle : SlotResultUi
     data object Loading : SlotResultUi
-    data class Done(val text: String) : SlotResultUi
+    data class Done(
+        val text: String,
+        val quota: CloudAiQuotaSnapshotDto? = null,
+        val actionsOverride: List<String>? = null,
+    ) : SlotResultUi
+
     data class Failed(val failure: AiFailure) : SlotResultUi
 }

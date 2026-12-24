@@ -3,11 +3,13 @@ package com.echinese.feature.exam.books
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -42,7 +44,9 @@ import com.echinese.feature.exam.prep.formatScore
 import com.echinese.feature.exam.prep.loadOrNull
 import com.echinese.feature.exam.prep.mockRows
 import com.echinese.feature.exam.prep.showReport
+import com.echinese.feature.exam.run.PAPER_MODE_EXAM
 import com.echinese.feature.exam.run.PaperModeSheet
+import com.echinese.feature.exam.run.paperModeOf
 import com.echinese.feature.exam.run.paperRoute
 import com.echinese.feature.exam.run.syncPendingPaperResults
 import kotlinx.coroutines.flow.first
@@ -62,17 +66,20 @@ internal data class PapersBookUiState(
     val level: Int = 0,
     val estimate: ScoreEstimate? = null,
     val papers: List<MockPaperUi> = emptyList(),
+    /** 后端正式考试（未登录 / 未部署 / 离线时为空列表，静默降级只展示本地演示卷）。 */
+    val onlineExams: List<OnlineExamRowUi> = emptyList(),
     /** 打开本页时补写成功的待提交成绩条数（>0 时提示一次）。 */
     val pendingSynced: Int = 0,
 )
 
-/** 读取模考书需要的数据：目标级别决定试卷，预计分数取当前值。 */
+/** 读取模考书需要的数据：目标级别决定试卷，预计分数取当前值；已登录时并行拉后端正式考试。 */
 internal class PapersBookModel(private val repos: Repositories) {
     suspend fun load(): PapersBookUiState {
         // RB-5（P0-5）：打开备考页先补写上次交卷失败的待提交成绩，成功后从待提交里删掉。
         val synced = syncPendingPaperResults(repos)
+        val online = loadOnlineExamRows(repos.examApi, repos.account.session.value)
         val level = repos.study.goal().value?.level
-            ?: return PapersBookUiState(loaded = true, goalMissing = true, pendingSynced = synced)
+            ?: return PapersBookUiState(loaded = true, goalMissing = true, onlineExams = online, pendingSynced = synced)
         val papers = loadOrNull { repos.courses.papers(level, PAPER_KIND_MOCK) }.orEmpty()
         val estimate = loadOrNull { repos.study.scoreEstimate().first() }
         return PapersBookUiState(
@@ -80,6 +87,7 @@ internal class PapersBookModel(private val repos: Repositories) {
             level = level,
             estimate = estimate,
             papers = mockRows(papers),
+            onlineExams = online,
             pendingSynced = synced,
         )
     }
@@ -154,8 +162,21 @@ internal fun PapersBookPage(book: BookSpec, state: PapersBookUiState, nav: Navig
     } else {
         null
     }
-    val scoreEntry: (@Composable () -> Unit)? = if (state.loaded && !state.goalMissing) {
-        { ScoreEntryRow(text = papersScoreText(state.estimate, s), onClick = { nav.go(Route.ScoreRoute) }) }
+    val scoreEntry: (@Composable () -> Unit)? = if (state.loaded && (!state.goalMissing || state.onlineExams.isNotEmpty())) {
+        {
+            Column(Modifier.fillMaxWidth()) {
+                if (!state.goalMissing) {
+                    ScoreEntryRow(text = papersScoreText(state.estimate, s), onClick = { nav.go(Route.ScoreRoute) })
+                }
+                if (state.onlineExams.isNotEmpty()) {
+                    PapersOnlineSection(
+                        exams = state.onlineExams,
+                        onOpenExam = { examId, attemptId -> nav.go(Route.OnlineExamRoute(examId, attemptId)) },
+                        onRequireLogin = { nav.go(Route.LoginRoute("exam")) },
+                    )
+                }
+            }
+        }
     } else {
         null
     }
@@ -178,7 +199,11 @@ internal fun PapersBookPage(book: BookSpec, state: PapersBookUiState, nav: Navig
                 paperTitle = paperTitle,
                 onPick = { mode ->
                     pickingPaperId = null
-                    nav.go(paperRoute(pickedId, mode))
+                    if (paperModeOf(mode) == PAPER_MODE_EXAM) {
+                        nav.go(Route.ExamPrepRoute(pickedId, PAPER_MODE_EXAM))
+                    } else {
+                        nav.go(paperRoute(pickedId, mode))
+                    }
                 },
                 onDismiss = { pickingPaperId = null },
             )
@@ -233,8 +258,14 @@ class PapersBook(private val repos: Repositories) : BookType {
 
     @Composable
     override fun Content(book: BookSpec, nav: Navigator) {
+        val session by repos.account.session.collectAsState()
         val model = remember(repos, book.id) { PapersBookModel(repos) }
-        val state by produceState(initialValue = PapersBookUiState(), key1 = model, key2 = book.id) {
+        val state by produceState(
+            initialValue = PapersBookUiState(),
+            key1 = model,
+            key2 = session?.userId,
+            key3 = session?.guest,
+        ) {
             value = model.load()
         }
         PapersBookPage(book = book, state = state, nav = nav)

@@ -11,6 +11,9 @@ import com.echinese.core.data.learn.learnArtifactHash
 import com.echinese.core.data.learn.sha256Hex
 import com.echinese.core.model.EJson
 import com.echinese.core.model.learn.LearnCatalogCourse
+import com.echinese.core.model.learn.LearnCatalogLessonSummary
+import com.echinese.core.model.learn.LearnCourseVersion
+import com.echinese.core.model.learn.LearnPackRelease
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.request.get
@@ -81,6 +84,24 @@ class HttpLearnContentApi(
         return dto.toModel()
     }
 
+    override suspend fun courseVersions(courseId: String, limit: Int): List<LearnCourseVersion> {
+        val response = client.get(endpoint("v1/catalog/courses/$courseId/versions")) {
+            parameter("limit", limit.coerceIn(1, MAX_HISTORY_LIMIT))
+        }
+        if (response.status.value == HTTP_NOT_FOUND) return emptyList()
+        val dto = decode(requireSuccess(response).bodyAsText(), LearnCourseVersionsResponseDto.serializer())
+        return dto.versions.map { it.toModel() }
+    }
+
+    override suspend fun packReleases(packId: String, limit: Int): List<LearnPackRelease> {
+        val response = client.get(endpoint("v1/delivery/packs/$packId/releases")) {
+            parameter("limit", limit.coerceIn(1, MAX_HISTORY_LIMIT))
+        }
+        if (response.status.value == HTTP_NOT_FOUND) return emptyList()
+        val dto = decode(requireSuccess(response).bodyAsText(), LearnPackReleasesResponseDto.serializer())
+        return dto.releases.map { it.toModel() }
+    }
+
     override suspend fun manifest(packId: String, contentVersion: String): JsonObject {
         val key = key(packId, contentVersion)
         manifests[key]?.let { return it }
@@ -145,6 +166,7 @@ class HttpLearnContentApi(
         const val CATALOG_PAGE_SIZE = 100
         /** 防止 cursor 异常导致死循环。 */
         const val MAX_CATALOG_PAGES = 100
+        const val MAX_HISTORY_LIMIT = 100
     }
 }
 
@@ -156,12 +178,38 @@ internal data class LearnCatalogPageDto(
 )
 
 @Serializable
+internal data class LearnCatalogLessonSummaryDto(
+    val lessonId: String = "",
+    val unitId: String? = null,
+    val unitTitle: Map<String, String>? = null,
+    val title: Map<String, String> = emptyMap(),
+    val order: Int = 0,
+) {
+    fun toModel(): LearnCatalogLessonSummary = LearnCatalogLessonSummary(
+        lessonId = lessonId,
+        unitId = unitId,
+        unitTitle = unitTitle,
+        title = title,
+        order = order,
+    )
+}
+
+@Serializable
 internal data class LearnCatalogCourseDto(
     val courseId: String,
     val packId: String,
     val subject: String = "zh",
     val title: String? = null,
+    val visibility: String = "public",
     val activeVersion: LearnCatalogVersionDto? = null,
+    val localizedTitle: Map<String, String> = emptyMap(),
+    val summary: Map<String, String> = emptyMap(),
+    val unitCount: Int = 0,
+    val lessonCount: Int = 0,
+    val estimatedMinutes: Int = 0,
+    val translationLocales: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val lessons: List<LearnCatalogLessonSummaryDto> = emptyList(),
 ) {
     fun toModel(): LearnCatalogCourse = LearnCatalogCourse(
         courseId = courseId,
@@ -171,6 +219,15 @@ internal data class LearnCatalogCourseDto(
         contentVersion = activeVersion?.contentVersion,
         contentHash = activeVersion?.contentHash,
         publishedAt = activeVersion?.publishedAt,
+        visibility = visibility.ifBlank { "public" },
+        localizedTitle = localizedTitle,
+        summary = summary,
+        unitCount = unitCount.coerceAtLeast(0),
+        lessonCount = lessonCount.coerceAtLeast(0),
+        estimatedMinutes = estimatedMinutes.coerceAtLeast(0),
+        translationLocales = translationLocales.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+        tags = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+        lessons = lessons.filter { it.lessonId.isNotBlank() }.map { it.toModel() },
     )
 }
 
@@ -180,6 +237,44 @@ internal data class LearnCatalogVersionDto(
     val contentHash: String? = null,
     val publishedAt: String? = null,
 )
+
+@Serializable
+internal data class LearnCourseVersionsResponseDto(
+    val versions: List<LearnCourseVersionDto> = emptyList(),
+)
+
+@Serializable
+internal data class LearnCourseVersionDto(
+    val contentVersion: String,
+    val contentHash: String? = null,
+    val publishedAt: String? = null,
+    val isActive: Boolean = false,
+) {
+    fun toModel(): LearnCourseVersion = LearnCourseVersion(
+        contentVersion = contentVersion,
+        contentHash = contentHash,
+        publishedAt = publishedAt,
+        isActive = isActive,
+    )
+}
+
+@Serializable
+internal data class LearnPackReleasesResponseDto(
+    val releases: List<LearnPackReleaseDto> = emptyList(),
+)
+
+@Serializable
+internal data class LearnPackReleaseDto(
+    val contentVersion: String,
+    val contentHash: String? = null,
+    val publishedAt: String? = null,
+) {
+    fun toModel(): LearnPackRelease = LearnPackRelease(
+        contentVersion = contentVersion,
+        contentHash = contentHash,
+        publishedAt = publishedAt,
+    )
+}
 
 /** 按配置创建后端课程内容接口；壳模块只看得到这个工厂（Ktor 类型留在 core:data）。 */
 fun createLearnContentApi(config: ApiConfig): LearnContentApi =

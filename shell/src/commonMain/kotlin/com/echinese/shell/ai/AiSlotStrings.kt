@@ -38,6 +38,13 @@ object AiSlotStrings : StringTable {
         "ai.action.examples" to "Contoh lain",
         "ai.action.reason" to "Alasan",
         "ai.action.more" to "Lainnya",
+        "ai.action.why_wrong" to "Kenapa salah?",
+        "ai.action.daily_examples" to "Contoh harian",
+        "ai.action.word_breakdown" to "Pecah kata",
+        "ai.card.quota_footnote" to "{0} · Sisa hari ini {1}/{2}",
+        "ai.explain.watchout" to "Perhatian khusus",
+        "ai.explain.examples" to "Contoh kalimat",
+        "ai.explain.words" to "Rincian kata",
     )
     override val en = mapOf(
         "ai.slot.step_after_answer.title" to "AI explanation",
@@ -67,6 +74,13 @@ object AiSlotStrings : StringTable {
         "ai.action.examples" to "More examples",
         "ai.action.reason" to "Why",
         "ai.action.more" to "More",
+        "ai.action.why_wrong" to "Why wrong?",
+        "ai.action.daily_examples" to "Daily examples",
+        "ai.action.word_breakdown" to "Word breakdown",
+        "ai.card.quota_footnote" to "{0} · Left today {1}/{2}",
+        "ai.explain.watchout" to "Common pitfall",
+        "ai.explain.examples" to "Examples",
+        "ai.explain.words" to "Word breakdown",
     )
     override val zh = mapOf(
         "ai.slot.step_after_answer.title" to "AI 讲解",
@@ -96,5 +110,12 @@ object AiSlotStrings : StringTable {
         "ai.action.examples" to "更多例句",
         "ai.action.reason" to "推荐理由",
         "ai.action.more" to "更多",
+        "ai.action.why_wrong" to "错因讲解",
+        "ai.action.daily_examples" to "日常例句",
+        "ai.action.word_breakdown" to "逐词拆解",
+        "ai.card.quota_footnote" to "{0} · 今日剩余 {1}/{2}",
+        "ai.explain.watchout" to "高频偏误提醒",
+        "ai.explain.examples" to "例句参考",
+        "ai.explain.words" to "逐词拆解",
     )
 }

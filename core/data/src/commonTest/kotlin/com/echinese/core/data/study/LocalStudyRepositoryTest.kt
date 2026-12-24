@@ -313,4 +313,31 @@ class LocalStudyRepositoryTest {
         assertEquals(7, report.dailyMinutes.size)
         assertEquals("https://echinese.app/share/weekly/2026-W47", report.shareUrl)
     }
+
+    @Test
+    fun `REQ-015 hasAttempts走轻量count查询而不触发store全量all读取`() = runTest {
+        val base = MemoryStudyStore()
+        var allCalls = 0
+        var hasCalls = 0
+        val countingStore = object : StudyStore by base {
+            override fun all(): List<com.echinese.core.model.study.Attempt> {
+                allCalls++
+                return base.all()
+            }
+
+            override fun hasAttempts(): Boolean {
+                hasCalls++
+                return base.hasAttempts()
+            }
+        }
+        val repo = repository(countingStore)
+
+        assertFalse(repo.hasAttempts().first())
+        assertEquals(0, allCalls, "hasAttempts() 不应扫描全表 store.all()")
+        assertTrue(hasCalls >= 1)
+
+        base.put(attempt("a1", listOf("W-1"), t, true))
+        assertTrue(repo.hasAttempts().first())
+        assertEquals(0, allCalls, "写入后再次检查 hasAttempts() 仍不调用 store.all()")
+    }
 }

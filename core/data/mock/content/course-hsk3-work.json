@@ -7,9 +7,9 @@
       "id": "U-3-1",
       "order": 1,
       "title": {
-        "id": "Bisa memperkenalkan diri",
-        "en": "Can introduce yourself",
-        "zh": "能用中文介绍自己"
+        "id": "Perkenalan & komunikasi kantor",
+        "en": "Workplace greetings & intros",
+        "zh": "职场入职与自我介绍"
       },
       "topicIds": [
         "T-3-自我介绍"
@@ -460,9 +460,9 @@
       "id": "U-3-2",
       "order": 2,
       "title": {
-        "id": "Bisa memesan makanan",
-        "en": "Can order food",
-        "zh": "能在饭馆点菜"
+        "id": "Jamuan makan & tamu bisnis",
+        "en": "Business dining & hosting",
+        "zh": "商务午餐与客户接待"
       },
       "topicIds": [
         "T-3-饮食"
@@ -940,9 +940,9 @@
       "id": "U-3-3",
       "order": 3,
       "title": {
-        "id": "Bisa tanya arah dan naik MRT",
-        "en": "Can ask the way and take the subway",
-        "zh": "能问路并乘坐地铁"
+        "id": "Perjalanan dinas & urusan bank",
+        "en": "Business travel & banking",
+        "zh": "差旅出行与商务办事"
       },
       "topicIds": [
         "T-3-出行"

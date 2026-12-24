@@ -62,6 +62,78 @@ interface AuthApi {
     suspend fun requestPasswordReset(email: String): Unit = throw AuthException(AuthError.Unsupported)
     /** POST /v1/me/deletion-request：注销账号（需要当前密码）；成功后会话全部失效，返回计划删除时间（ISO 8601）。 */
     suspend fun deleteAccount(session: Session, currentPassword: String): String = throw AuthException(AuthError.Unsupported)
+
+    // ---- 账号资料与安全（REQ-002~005，模型见 AccountSecurity.kt）。需要登录的都带 [session] 的 Bearer 凭证。----
+
+    /** POST /v1/auth/update-user {name}：改显示昵称；返回带新昵称的会话。 */
+    suspend fun updateDisplayName(session: Session, name: String): Session = throw AuthException(AuthError.Unsupported)
+    /** POST /v1/me/password：改密码（新密码 12–128 位）；成功后后端撤销其它设备会话、保留当前。 */
+    suspend fun changePassword(session: Session, currentPassword: String, newPassword: String): Unit = throw AuthException(AuthError.Unsupported)
+    /** GET /v1/me/sessions：本人登录设备（会话创建超过 24 小时后端返回 403 forbidden）。 */
+    suspend fun listSessions(session: Session): List<DeviceSession> = throw AuthException(AuthError.Unsupported)
+    /** DELETE /v1/me/sessions/{id}：下线指定设备。 */
+    suspend fun revokeSession(session: Session, sessionId: String): Unit = throw AuthException(AuthError.Unsupported)
+    /** GET /v1/me/login-history?limit=：最近登录 / 退出记录（时间倒序）。 */
+    suspend fun loginHistory(session: Session, limit: Int = 20): List<LoginEvent> = throw AuthException(AuthError.Unsupported)
+    /** GET /v1/me/consents：条款 / 隐私同意状态。 */
+    suspend fun consents(session: Session): ConsentStatus = throw AuthException(AuthError.Unsupported)
+    /** POST /v1/me/consents {documents:[{type,version}], locale}：同意当前全部文档。 */
+    suspend fun acceptConsents(session: Session, documents: List<LegalDocument>, locale: String): ConsentStatus =
+        throw AuthException(AuthError.Unsupported)
+    /** GET /v1/login-options：失败时实现返回上次成功的结果，从未成功过则全 false（不抛异常）。 */
+    suspend fun loginOptions(): LoginOptions = LoginOptions()
+    /** POST /v1/auth/phone-number/send-otp {phoneNumber}（E.164，如 +628123456789）。 */
+    suspend fun sendPhoneOtp(phoneNumber: String): Unit = throw AuthException(AuthError.Unsupported)
+    /** POST /v1/auth/phone-number/verify {phoneNumber, code}：验证码登录（未注册的号码自动建号）。 */
+    suspend fun verifyPhoneOtp(phoneNumber: String, code: String): Session = throw AuthException(AuthError.Unsupported)
+
+    // ---- 完整用户资料与头像（REQ-016，模型见 AccountExtended.kt）----
+
+    /** GET /v1/me：拉取完整账号状态（emailVerified / phoneNumber / hasPassword / avatarUrl）与公开资料。 */
+    suspend fun fetchMe(session: Session): AccountMe = throw AuthException(AuthError.Unsupported)
+    /** GET /v1/me/profile：获取本人公开资料。 */
+    suspend fun fetchProfile(session: Session): UserProfile = throw AuthException(AuthError.Unsupported)
+    /** PATCH /v1/me/profile：更新资料（name / image 与 profile 字段，至少提供一项）。 */
+    suspend fun updateProfile(session: Session, patch: ProfilePatch): UserProfile = throw AuthException(AuthError.Unsupported)
+    /** POST /v1/me/avatar：上传 data URL base64 头像（PNG/JPEG/WEBP ≤2MB）。 */
+    suspend fun uploadAvatar(session: Session, dataUrl: String): AvatarUploadResult = throw AuthException(AuthError.Unsupported)
+    /** 把后端相对头像路径（/v1/avatar/{objectId}）或 objectId 拼成完整公开读取地址。 */
+    fun resolveAvatarUrl(imageOrObjectId: String?): String? = imageOrObjectId?.trim()?.takeIf { it.isNotEmpty() }
+
+    // ---- 账号安全认证与绑定闭环（REQ-017）----
+
+    /** POST /v1/auth/send-verification-email：重发邮箱验证邮件。 */
+    suspend fun sendVerificationEmail(email: String, callbackUrl: String? = null): Unit = throw AuthException(AuthError.Unsupported)
+    /** GET /v1/auth/verify-email?token=：凭邮件 token 完成邮箱验证（不自动登录）。 */
+    suspend fun verifyEmail(token: String): Unit = throw AuthException(AuthError.Unsupported)
+    /** POST /v1/auth/reset-password：凭邮件 token 与新密码（12–128 位）完成重置。 */
+    suspend fun resetPassword(token: String, newPassword: String): Unit = throw AuthException(AuthError.Unsupported)
+    /** POST /v1/me/email-change：已绑邮箱用户发起换绑（验证链接发往新邮箱）。 */
+    suspend fun requestEmailChange(session: Session, newEmail: String): Unit = throw AuthException(AuthError.Unsupported)
+    /** POST /v1/me/email-binding：手机号占位邮箱账号绑定邮箱并设置密码（12–128 位）。 */
+    suspend fun bindEmail(session: Session, newEmail: String, newPassword: String): Unit = throw AuthException(AuthError.Unsupported)
+    /** DELETE /v1/me/phone-number：解绑本人手机号（204；若无其他登录方式 409 last_login_method）。 */
+    suspend fun unbindPhoneNumber(session: Session): Unit = throw AuthException(AuthError.Unsupported)
+    /** DELETE /v1/me/social-accounts/{provider}：解绑第三方登录方式（204 幂等；无其他登录方式 409 last_login_method，REQ-025）。 */
+    suspend fun unlinkSocialAccount(session: Session, provider: String): Unit = throw AuthException(AuthError.Unsupported)
+    /** POST /v1/auth/account-deletion/cancel-and-sign-in：冷静期撤销注销并直接登录拿会话。 */
+    suspend fun cancelDeletionAndSignIn(cancelToken: String): Session = throw AuthException(AuthError.Unsupported)
+    /** POST /v1/me/deletion-request/cancel：凭邮件撤回 token 撤销注销申请（无需登录）。 */
+    suspend fun cancelAccountDeletion(token: String): Unit = throw AuthException(AuthError.Unsupported)
+
+    // ---- 个人数据自助导出与能力查询（REQ-018）----
+
+    /** GET /v1/me/export：返回原始个人数据导出 JSON 文本。 */
+    suspend fun exportMyData(session: Session): String = throw AuthException(AuthError.Unsupported)
+    /** GET /v1/me/capabilities：当前账户级能力（isRoot / platform / contexts）。 */
+    suspend fun capabilities(session: Session): AccountCapabilities = throw AuthException(AuthError.Unsupported)
+    /** GET /v1/me/resource-capabilities：查询资源级权限列表；传 [scopeKind]/[scopeId] 时过滤。 */
+    suspend fun resourceCapabilities(
+        session: Session,
+        scopeKind: String? = null,
+        scopeId: String? = null,
+    ): ResourceCapabilities = throw AuthException(AuthError.Unsupported)
+
     /** 释放底层网络客户端（sop/28 RB-1）；默认什么都不做，Http 实现关闭 HttpClient。 */
     fun close() {}
 }
@@ -90,9 +162,17 @@ enum class AuthError {
     Server,
 }
 
-class AuthException(val error: AuthError, val code: String? = null, message: String? = null) : Exception(message ?: error.name)
+class AuthException(
+    val error: AuthError,
+    val code: String? = null,
+    message: String? = null,
+    val pendingDeletion: PendingAccountDeletion? = null,
+) : Exception(message ?: error.name)
 
-/** 自有后端的地址（sop/22）。[baseUrl] 为空表示不接后端（Mock）；[origin] 是后端可信来源之一，所有写请求带上。 */
+/**
+ * 自有后端的地址（sop/22）。[baseUrl] 为空表示不接后端（Mock）。
+ * [origin] 是旧版 Cookie 鉴权时代的 CSRF 来源；REQ-001 改成 Bearer 后客户端不再发送 Origin，字段保留只为兼容壳的构造参数。
+ */
 data class ApiConfig(val baseUrl: String = "", val origin: String = "") {
     val enabled: Boolean get() = baseUrl.isNotBlank()
 }
@@ -139,6 +219,16 @@ interface LearnContentApi {
     suspend fun catalog(subject: String = "zh"): List<com.echinese.core.model.learn.LearnCatalogCourse>
     /** GET /v1/catalog/courses/{courseId}；不存在返回 null。 */
     suspend fun catalogCourse(courseId: String): com.echinese.core.model.learn.LearnCatalogCourse?
+    /** GET /v1/catalog/courses/{courseId}/versions?limit=；课程已发布版本历史（最新在前），不存在返回空列表。 */
+    suspend fun courseVersions(
+        courseId: String,
+        limit: Int = 20,
+    ): List<com.echinese.core.model.learn.LearnCourseVersion> = emptyList()
+    /** GET /v1/delivery/packs/{packId}/releases?limit=；内容包发布历史摘要，不存在或私有包返回空列表。 */
+    suspend fun packReleases(
+        packId: String,
+        limit: Int = 20,
+    ): List<com.echinese.core.model.learn.LearnPackRelease> = emptyList()
     /** GET /v1/delivery/packs/{packId}/versions/{v}：包清单原文。 */
     suspend fun manifest(packId: String, contentVersion: String): kotlinx.serialization.json.JsonObject
     /** GET …/versions/{v}/entry：整门课的课程文档原文（实现需校验 sha256 = manifest.entryHash）。 */

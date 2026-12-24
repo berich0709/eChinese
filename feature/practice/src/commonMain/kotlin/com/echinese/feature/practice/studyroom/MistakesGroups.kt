@@ -66,6 +66,8 @@ internal fun mistakeEntries(
             updatedAt = state.updatedAt,
         )
     }
+    // REQ-010：同一道错题同时记在真实考点和课时 id 上时只算一条（见 MistakesFallback.kt）。
+    .let(::dedupeLessonEntries)
 
 /**
  * 按章节分组：按课按课序号升序（找不到课的排最后）；按题型按题型 id（找不到题型的排最后）。

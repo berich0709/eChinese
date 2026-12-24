@@ -64,6 +64,16 @@ data class Step(
      * CC-4 完成题组界面前，课时引擎把 [StepGroup.shared] 拼在题干前面显示。
      */
     val group: StepGroup? = null,
+    /** 课程开启 showTargets 时，答题判分反馈层展示的显式考查点（字词汉字、拼音与多语释义）。 */
+    val displayTargets: List<StepTarget> = emptyList(),
+)
+
+@Serializable
+data class StepTarget(
+    val id: String,
+    val hanzi: String,
+    val pinyin: String = "",
+    val meaning: LocalizedText = LocalizedText.Empty,
 )
 
 @Serializable

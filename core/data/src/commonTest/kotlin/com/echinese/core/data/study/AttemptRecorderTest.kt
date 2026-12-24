@@ -292,4 +292,17 @@ class AttemptRecorderTest {
         assertEquals(listOf(SectionKind.WORDS), progress.sectionsDone)
         assertEquals(LessonStatus.IN_PROGRESS, progress.state)
     }
+
+    @Test
+    fun `REQ-014 定级dont_know事件不写入作答表也不污染错题本`() = runTest {
+        val store = MemoryStudyStore()
+        val repo = study(store = store)
+        val recorder = AttemptRecorder(repo, FakeClock(t))
+        val playId = PlayIds.items("placement:quick-hsk3", listOf("q1"))
+
+        recorder.record(event("dk-1", "dont_know", playId, t, knowledge = listOf("W-1"), result = graded(false)))
+
+        assertTrue(store.all().isEmpty(), "dont_know 不写入 attempt 表")
+        assertTrue(repo.knowledgeStates().first().isEmpty(), "dont_know 不污染错题本 / 掌握状态")
+    }
 }

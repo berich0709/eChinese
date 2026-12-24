@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -21,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import com.echinese.core.data.api.BackendHealthStatus
+import com.echinese.core.data.api.RealtimeConnectionState
 import com.echinese.core.designsystem.components.button.GhostButton
 import com.echinese.core.designsystem.components.overlay.BottomSheet
 import com.echinese.core.designsystem.components.text.EText
@@ -31,7 +34,11 @@ import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.platform.api.DeviceTier
+import com.echinese.core.platform.api.ShareService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -49,6 +56,12 @@ class ProfileDebugInfo(
     val recentCrashes: () -> List<String>,
     /** 每日提醒的调试入口（P-11）：2 分钟后发一条测试通知；桌面 / 截图测试为 null。 */
     val testReminder: (() -> Unit)? = null,
+    /** 后端健康探针（REQ-020：GET /health + GET /v1/delivery/ping）；离线 / 未配后端时为 null。 */
+    val checkBackendHealth: (suspend () -> BackendHealthStatus)? = null,
+    /** 实时 SSE 连接状态（REQ-026）；未接入时为 null。 */
+    val realtimeState: StateFlow<RealtimeConnectionState>? = null,
+    /** 系统分享服务（REQ-026：复制/分享最近 50 条网络诊断摘要）。 */
+    val share: ShareService? = null,
 )
 
 val LocalProfileDebugInfo = staticCompositionLocalOf<ProfileDebugInfo?> { null }
@@ -90,6 +103,9 @@ internal fun ProfileDebugSheet(info: ProfileDebugInfo, onDismiss: () -> Unit) {
     val strings = LocalStrings.current
     val motion = LocalMotion.current
     var crashes by remember(info) { mutableStateOf<List<String>>(emptyList()) }
+    var healthStatus by remember(info) { mutableStateOf<BackendHealthStatus?>(null) }
+    var checkingHealth by remember(info) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(info) {
         crashes = withContext(Dispatchers.Default) { info.recentCrashes() }
     }
@@ -141,6 +157,57 @@ internal fun ProfileDebugSheet(info: ProfileDebugInfo, onDismiss: () -> Unit) {
                 }
             }
         }
+        info.checkBackendHealth?.let { probe ->
+            Spacer(Modifier.height(t.spacing.xl))
+            EText(
+                text = strings["profile.debug.backend"],
+                style = TextStyles.Title,
+                color = t.colors.ink,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(t.spacing.sm))
+            healthStatus?.let { status ->
+                Column(verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
+                    DebugRow(
+                        label = strings["profile.debug.backend_api"],
+                        value = if (status.apiOk) strings["profile.debug.backend_ok"] else strings["profile.debug.backend_fail"],
+                    )
+                    DebugRow(
+                        label = strings["profile.debug.backend_delivery"],
+                        value = if (status.deliveryOk) strings["profile.debug.backend_ok"] else strings["profile.debug.backend_fail"],
+                    )
+                    DebugRow(
+                        label = strings["profile.debug.backend_latency"],
+                        value = strings.format("profile.debug.backend_latency_ms", status.latencyMs),
+                    )
+                }
+                Spacer(Modifier.height(t.spacing.sm))
+            }
+            GhostButton(
+                text = if (checkingHealth) strings["profile.debug.backend_checking"] else strings["profile.debug.backend_check"],
+                onClick = {
+                    if (checkingHealth) return@GhostButton
+                    scope.launch {
+                        checkingHealth = true
+                        try {
+                            healthStatus = probe()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            healthStatus = BackendHealthStatus(apiOk = false, deliveryOk = false, latencyMs = 0L, checkedAtMs = 0L)
+                        } finally {
+                            checkingHealth = false
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        ProfileNetDiagnosticsSection(
+            realtimeState = info.realtimeState,
+            share = info.share,
+            appVersionCode = info.appVersionCode,
+        )
         info.testReminder?.let { test ->
             Spacer(Modifier.height(t.spacing.xl))
             GhostButton(

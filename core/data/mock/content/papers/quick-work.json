@@ -1,0 +1,256 @@
+{
+  "id": "quick-work",
+  "version": 1,
+  "kind": "quick",
+  "level": 3,
+  "title": {
+    "id": "Tes penempatan · Karier",
+    "en": "Placement test · Workplace",
+    "zh": "职场中文定级测"
+  },
+  "timing": "untimed",
+  "navigation": "free",
+  "parts": [
+    {
+      "id": "p-listening",
+      "part": "listening",
+      "groups": [
+        {
+          "id": "g-work-l1",
+          "items": [
+            {
+              "id": "it-qwork-01",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  { "id": "a", "render": "text", "text": "工作", "pinyin": "gōngzuò" },
+                  { "id": "b", "render": "text", "text": "时间", "pinyin": "shíjiān" },
+                  { "id": "c", "render": "text", "text": "机场", "pinyin": "jīchǎng" },
+                  { "id": "d", "render": "text", "text": "银行", "pinyin": "yínháng" }
+                ]
+              },
+              "primaryPointId": "W-工作",
+              "instruction": {
+                "id": "Pilih kata kerja/kantor yang kamu dengar",
+                "en": "Select the workplace word you hear",
+                "zh": "选出你听到的职场高频词"
+              },
+              "stem": [
+                {
+                  "type": "audio",
+                  "data": { "audio": { "url": "tts:工作" }, "slow": true }
+                }
+              ],
+              "scoring": { "rule": "exact", "spec": { "answer": "a" } },
+              "pointIds": ["W-工作"],
+              "skill": "listening",
+              "difficulty": 0.2,
+              "skippable": "listening",
+              "explanation": {
+                "id": "工作 gōngzuò = bekerja / pekerjaan.",
+                "en": "工作 gōngzuò = work / job.",
+                "zh": "工作 gōngzuò：上班、职业与事务。"
+              },
+              "qtypeId": "Q-3-L2"
+            }
+          ],
+          "audioPlays": 2
+        }
+      ]
+    },
+    {
+      "id": "p-reading",
+      "part": "reading",
+      "groups": [
+        {
+          "id": "g-work-r1",
+          "items": [
+            {
+              "id": "it-qwork-02",
+              "version": 1,
+              "type": "single_choice",
+              "payload": {
+                "layout": "grid2",
+                "options": [
+                  { "id": "a", "render": "text", "text": "bandara" },
+                  { "id": "b", "render": "text", "text": "waktu" },
+                  { "id": "c", "render": "text", "text": "bank" },
+                  { "id": "d", "render": "text", "text": "kopi" }
+                ]
+              },
+              "primaryPointId": "W-时间",
+              "instruction": {
+                "id": "Pilih arti yang tepat",
+                "en": "Choose the correct meaning",
+                "zh": "选出正确的意思"
+              },
+              "stem": [
+                {
+                  "type": "hanzi_text",
+                  "data": {
+                    "chars": [
+                      { "c": "时", "pinyin": "shí", "pointId": "W-时间" },
+                      { "c": "间", "pinyin": "jiān", "pointId": "W-时间" }
+                    ],
+                    "size": "large"
+                  }
+                }
+              ],
+              "scoring": { "rule": "exact", "spec": { "answer": "b" } },
+              "pointIds": ["W-时间"],
+              "skill": "reading",
+              "qtypeId": "Q-3-R3",
+              "difficulty": 0.3,
+              "explanation": {
+                "id": "时间 shíjiān = waktu / jadwal.",
+                "en": "时间 shíjiān = time / schedule.",
+                "zh": "时间 shíjiān：确认会议与排期的高频词。"
+              }
+            },
+            {
+              "id": "it-qwork-03",
+              "version": 1,
+              "type": "match",
+              "payload": {
+                "layout": "pairs",
+                "left": [
+                  { "id": "l1", "text": "工作", "pinyin": "gōngzuò", "key": "l1" },
+                  { "id": "l2", "text": "机场", "pinyin": "jīchǎng", "key": "l2" },
+                  { "id": "l3", "text": "银行", "pinyin": "yínháng", "key": "l3" },
+                  { "id": "l4", "text": "咖啡", "pinyin": "kāfēi", "key": "l4" }
+                ],
+                "right": [
+                  { "id": "r3", "text": "bank", "key": "l3" },
+                  { "id": "r1", "text": "kerja", "key": "l1" },
+                  { "id": "r4", "text": "kopi", "key": "l4" },
+                  { "id": "r2", "text": "bandara", "key": "l2" }
+                ]
+              },
+              "primaryPointId": "W-机场",
+              "instruction": {
+                "id": "Cocokkan istilah kerja & perjalanan bisnis",
+                "en": "Match the workplace & business travel words",
+                "zh": "配对职场与差旅常用词"
+              },
+              "scoring": {
+                "rule": "set",
+                "spec": {
+                  "answer": [["l1", "r1"], ["l2", "r2"], ["l3", "r3"], ["l4", "r4"]],
+                  "mode": "all_or_nothing"
+                }
+              },
+              "pointIds": ["W-工作", "W-机场", "W-银行", "W-咖啡"],
+              "skill": "reading",
+              "qtypeId": "Q-3-R2",
+              "difficulty": 0.45,
+              "explanation": {
+                "id": "工作 = kerja; 机场 = bandara; 银行 = bank; 咖啡 = kopi",
+                "en": "工作 = work; 机场 = airport; 银行 = bank; 咖啡 = coffee",
+                "zh": "职场与差旅常见表达：工作、机场、银行、咖啡。"
+              }
+            },
+            {
+              "id": "it-qwork-04",
+              "version": 1,
+              "type": "fill_blank",
+              "payload": {
+                "sentence": [
+                  { "c": "我", "pinyin": "wǒ" },
+                  { "blank": 0 },
+                  { "c": "说", "pinyin": "shuō", "pointId": "W-说" },
+                  { "c": "一", "pinyin": "yì" },
+                  { "c": "点", "pinyin": "diǎn", "pointId": "W-一点" },
+                  { "c": "汉", "pinyin": "Hàn", "pointId": "W-汉语" },
+                  { "c": "语", "pinyin": "yǔ", "pointId": "W-汉语" },
+                  { "c": "。" }
+                ],
+                "translation": {
+                  "id": "Saya bisa berbicara sedikit bahasa Mandarin.",
+                  "en": "I can speak a little Chinese.",
+                  "zh": "我___说一点汉语。"
+                },
+                "candidates": [
+                  { "id": "hui", "text": "会", "pinyin": "huì" },
+                  { "id": "zuo", "text": "坐", "pinyin": "zuò" },
+                  { "id": "mai", "text": "买", "pinyin": "mǎi" },
+                  { "id": "gei", "text": "给", "pinyin": "gěi" }
+                ]
+              },
+              "primaryPointId": "G-2-会-01",
+              "instruction": {
+                "id": "Lengkapi perkenalan wawancara kerja",
+                "en": "Complete the job interview sentence",
+                "zh": "补全职场自我介绍句"
+              },
+              "scoring": { "rule": "per_blank", "spec": { "answers": [["hui"]] } },
+              "pointIds": ["W-会", "W-汉语"],
+              "skill": "reading",
+              "qtypeId": "Q-3-R1",
+              "difficulty": 0.55,
+              "explanation": {
+                "id": "会 huì menyatakan kemampuan yang dipelajari.",
+                "en": "Use 会 huì to express a learned skill.",
+                "zh": "「会」表示通过学习掌握的技能：我会说一点汉语。"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p-writing",
+      "part": "writing",
+      "groups": [
+        {
+          "id": "g-work-w1",
+          "items": [
+            {
+              "id": "it-qwork-05",
+              "version": 1,
+              "type": "reorder",
+              "payload": {
+                "tokens": [
+                  { "id": "t3", "text": "出租车", "pinyin": "chūzūchē" },
+                  { "id": "t5", "text": "机场", "pinyin": "jīchǎng" },
+                  { "id": "t1", "text": "我", "pinyin": "wǒ" },
+                  { "id": "t4", "text": "去", "pinyin": "qù" },
+                  { "id": "t2", "text": "坐", "pinyin": "zuò" }
+                ]
+              },
+              "primaryPointId": "G-3-坐车-01",
+              "instruction": {
+                "id": "Susun kalimat perjalanan dinas ke bandara",
+                "en": "Arrange the business travel sentence",
+                "zh": "组成差旅出行句子"
+              },
+              "stem": [
+                {
+                  "type": "text",
+                  "data": {
+                    "text": {
+                      "id": "Saya naik taksi ke bandara.",
+                      "en": "I take a taxi to the airport."
+                    },
+                    "bubble": true
+                  }
+                }
+              ],
+              "scoring": { "rule": "order", "spec": { "answers": [["t1", "t2", "t3", "t4", "t5"]] } },
+              "pointIds": ["W-出租车", "W-机场"],
+              "skill": "writing",
+              "qtypeId": "Q-3-W1",
+              "difficulty": 0.75,
+              "explanation": {
+                "id": "Urutan benar: 我坐出租车去机场。",
+                "en": "Correct order: 我坐出租车去机场。",
+                "zh": "正确语序：我坐出租车去机场。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -46,6 +46,8 @@ class StudyRoomTab(
             onDesk = { target -> nav.go(target.route()) },
             onToggleShelf = model::toggleShelf,
             onSearch = { nav.go(Route.BookRoute(DICTIONARY_BOOK_ID)) },
+            onNotifications = { nav.go(Route.NotificationsRoute) },
+            onMicroReview = { nav.go(Route.MicroReviewRoute(REVIEW_SOURCE_DUE)) },
         )
     }
 }

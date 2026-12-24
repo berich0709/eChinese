@@ -21,6 +21,16 @@ data class Session(
     val email: String? = null,
     /** 会话过期时间（毫秒）；null 表示未知。到期前由 AuthApi.currentSession 续期。 */
     val expiresAtMs: Long? = null,
+    /** 头像完整可加载地址（REQ-016；为空或加载失败时回退首字母圆标）。 */
+    val avatarUrl: String? = null,
+    /** 登录邮箱是否已通过验证（GET /v1/me 同步；null 表示尚未拉取）。 */
+    val emailVerified: Boolean? = null,
+    /** 已验证的绑定手机号（E.164；未绑定或尚未拉取为 null）。 */
+    val phoneNumber: String? = null,
+    /** 是否设置了登录密码（纯手机号注册账号为 false；null 表示尚未拉取）。 */
+    val hasPassword: Boolean? = null,
+    /** 已绑定的第三方登录方式（如 google / wechat / apple；GET /v1/me 同步，REQ-025）。 */
+    val linkedProviders: List<String> = emptyList(),
 )
 
 /** 学习目标（目标设置页）。 */
@@ -70,7 +80,38 @@ data class UserSettings(
     val autoDownloadNextUnit: Boolean = true,
     /** 视频清晰度：sd / hd。 */
     val videoQuality: String = "sd",
-)
+    // ---- Web Learner & Figma C 端学习档案、双主题与偏好（全带安全默认值）----
+    /** 首页优先置顶课本 id（null 表示未置顶）。 */
+    val pinnedCourseId: String? = null,
+    /** 四大场景重心：textbook / workplace / self / exam。 */
+    val primaryGoal: String = "self",
+    /** 自评中文基础：zero / beginner / intermediate / unsure。 */
+    val selfAssessedLevel: String? = null,
+    /** 每日小目标单位：lessons / minutes。 */
+    val dailyGoalType: String = "lessons",
+    /** 每日小目标数值（1 / 2 课 或 15 / 30 分钟）。 */
+    val dailyGoalTarget: Int = 1,
+    /** 默认讲解语言是否跟随界面语言（true 时云端同步 explanationLocale = null）。 */
+    val explainFollowUi: Boolean = false,
+    /** 课内讲解默认展开翻译。 */
+    val alwaysShowTranslation: Boolean = false,
+    /** 已下载整课离线包的 courseId 集合。 */
+    val downloadedCourseIds: Set<String> = emptySet(),
+    /** 离线缓存时同时包含课程视频。 */
+    val downloadIncludeVideos: Boolean = false,
+    /** 考试大厅设定的目标考试日期（YYYY-MM-DD 或备考天数预设，自动与云端 preferences.targetExamDate 同步）。 */
+    val targetExamDate: String? = null,
+    /** 生词本收藏重点词 entryId/pointId 集合（自动与云端 preferences.starredEntryIds 同步）。 */
+    val starredVocabIds: Set<String> = emptySet(),
+    /** 通知中心已读消息 id 集合。 */
+    val readNotificationIds: Set<String> = emptySet(),
+    /** 通知中心全部已读 ISO 时间戳（自动与云端 preferences.notificationsReadAt 同步）。 */
+    val notificationsReadAt: String? = null,
+    /** 是否已完成学习目标引导（自动与云端 preferences.onboardingCompleted 同步）。 */
+    val onboardingCompleted: Boolean = false,
+) {
+    val targetExamDateIso: String? get() = targetExamDate
+}
 
 /**
  * 本机学习数据的归属（12-07 产品负责人：退出登录回到欢迎页；游客期间的进度留在本机、归游客）。

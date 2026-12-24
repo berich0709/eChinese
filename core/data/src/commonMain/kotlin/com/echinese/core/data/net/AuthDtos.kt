@@ -29,6 +29,9 @@ internal data class AuthUserDto(
     val id: String? = null,
     val name: String? = null,
     val email: String? = null,
+    val image: String? = null,
+    val emailVerified: Boolean? = null,
+    val phoneNumber: String? = null,
 )
 
 /** sign-in / sign-up 的响应；[token] 不单独使用，凭证以 Set-Cookie 为准。 */

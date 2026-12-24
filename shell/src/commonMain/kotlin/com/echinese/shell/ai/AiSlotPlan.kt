@@ -1,5 +1,6 @@
 package com.echinese.shell.ai
 
+import com.echinese.core.data.ai.AiScenarioAvailability
 import com.echinese.core.model.ai.AiCapabilities
 import com.echinese.core.model.ai.AiFailure
 import com.echinese.core.model.ai.AiSlotConfig
@@ -49,7 +50,9 @@ internal data class AiSlotPlan(
 
 /**
  * 算出插槽该怎么显示；返回 null 表示什么都不画。
- * [expandRequested] 是页面通过 payload 的 [AI_SLOT_PAYLOAD_EXPAND][com.echinese.core.designsystem.components.ai.AI_SLOT_PAYLOAD_EXPAND] 要求的直接展开。
+ * [expandRequested] 是页面通过 payload 的 [AI_SLOT_PAYLOAD_EXPAND][com.echinese.core.designsystem.components.ai.AI_SLOT_PAYLOAD_EXPAND] 要求的直接展开；
+ * [remoteAvailability] 来自后端 `GET /v1/ai/availability` 探针缓存：仅当后端明确声明该场景 `available = false`
+ * 时隐藏插槽；未声明、离线或 403/404 降级（空表）时完全保持本地配置行为。
  */
 internal fun aiSlotPlan(
     slot: String,
@@ -57,9 +60,12 @@ internal fun aiSlotPlan(
     aiEnabled: Boolean,
     aiExpanded: Boolean,
     expandRequested: Boolean,
+    remoteAvailability: Map<String, AiScenarioAvailability> = emptyMap(),
 ): AiSlotPlan? {
     if (!aiEnabled) return null
     if (slot !in AiSlotKnownIds) return null
+    val remote = remoteAvailability[slot] ?: remoteAvailability[aiSlotScenarioId(slot)]
+    if (remote != null && !remote.available) return null
     val config = configs.firstOrNull { it.slot == slot } ?: return null
     if (!config.enabled) return null
     val known = config.capabilities.filter { it in AiSlotKnownCapabilities }
@@ -103,6 +109,9 @@ internal fun aiActionKey(capability: String): String = when (capability) {
     AiCapabilities.SUMMARY -> "ai.action.summary"
     AiCapabilities.EXAMPLES -> "ai.action.examples"
     AiCapabilities.REASON -> "ai.action.reason"
+    "why_wrong" -> "ai.action.why_wrong"
+    "daily_examples" -> "ai.action.daily_examples"
+    "word_breakdown" -> "ai.action.word_breakdown"
     else -> "ai.action.more"
 }
 

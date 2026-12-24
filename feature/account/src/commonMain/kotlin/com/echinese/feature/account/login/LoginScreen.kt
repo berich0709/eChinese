@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -19,30 +21,35 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.button.GhostButton
 import com.echinese.core.designsystem.components.button.IconButton
 import com.echinese.core.designsystem.components.button.LineButton
 import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.input.ETextField
+import com.echinese.core.designsystem.components.learner.LearnerPillCta
+import com.echinese.core.designsystem.components.learner.LearnerPillStyle
+import com.echinese.core.designsystem.components.learner.LearnerSoftTag
+import com.echinese.core.designsystem.components.learner.LearnerSurfaceCard
+import com.echinese.core.designsystem.components.learner.LearnerTagTone
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.ext.AuthKind
 import com.echinese.core.model.ext.AuthProvider
 import com.echinese.feature.account.login.providers.EmailProvider
 
 /**
- * 登录页（原型 #s-login 的邮箱形态）：邮箱登录 / 注册 / 忘记密码，外加启用的第三方登录（Google）。
- *
- * 只读 [LoginUiState]，所有事件通过回调往上送；不判分、不导航。手机号、机构账号已下线
- * （后端没有这些登录方式，2026-12-02 产品负责人），以后接时按 AuthProvider 恢复。
- * 文案全部来自 LocalStrings，颜色与尺寸全部来自 LocalTokens。
+ * 移动端自适应注册 / 登录页：
+ * - 支持软键盘避让（`imePadding` + `navigationBarsPadding`）与卡片化分层；
+ * - 冷启动 `reason == "register_first"` 时「注册」标签排在首位；
+ * - 提供显式免登录入口 [onGuestOnboarding] 直达四人群选择引导流。
  */
 @Composable
 fun LoginScreen(
@@ -56,90 +63,173 @@ fun LoginScreen(
     onSubmit: () -> Unit,
     onForgotPassword: () -> Unit,
     onExternal: (AuthProvider) -> Unit,
+    onChannelChange: (LoginChannel) -> Unit = {},
+    onCountryCodeChange: (String) -> Unit = {},
+    onPhoneLocalChange: (String) -> Unit = {},
+    onOtpCodeChange: (String) -> Unit = {},
+    onSendOtp: () -> Unit = {},
+    onVerifyOtp: () -> Unit = {},
+    recoveryState: AccountRecoveryUiState? = null,
+    recoveryActions: AccountRecoveryActions? = null,
+    enforceLoginOptions: Boolean = false,
+    onGuestOnboarding: (() -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
-    // 平台 / 配置不可用的方式（没配 GOOGLE_WEB_CLIENT_ID、设备没有 Play 服务）整行不显示。
-    val externalProviders = remember(providers) {
-        providers.filter { it.enabled && it.kind == AuthKind.External }
+    val externalProviders = remember(providers, state.loginOptions, enforceLoginOptions) {
+        visibleExternalProviders(providers, state.loginOptions, enforceLoginOptions)
     }
     val enabled = state.emailProviderEnabled(providers)
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(t.colors.bg)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = t.spacing.page)
-            .padding(top = t.spacing.xs, bottom = t.spacing.xxl),
-    ) {
-        IconButton(EIcons.X, strings["account.login.close"], onClose)
-        EText(
-            text = strings[state.titleKey],
-            modifier = Modifier.padding(top = t.spacing.xs),
-            style = TextStyles.PageTitle,
-            color = t.colors.ink,
-        )
-        EText(
-            text = strings[state.subtitleKey],
-            modifier = Modifier.padding(top = t.spacing.sm, bottom = t.spacing.xl),
-            style = TextStyles.Body,
-            color = t.colors.muted,
-        )
+    val showPhoneEntry = state.loginOptions.phone && state.channel != LoginChannel.Phone
+    val registerFirst = state.reason == LoginFlow.REASON_REGISTER_FIRST
 
-        if (enabled) {
-            ModeSwitch(state.mode, onModeChange)
-            Spacer(Modifier.height(t.spacing.lg))
-            EmailForm(
-                state = state,
-                onEmailChange = onEmailChange,
-                onPasswordChange = onPasswordChange,
-                onNameChange = onNameChange,
-                onSubmit = onSubmit,
-                onForgotPassword = onForgotPassword,
-            )
-        }
-
-        if (externalProviders.isNotEmpty()) {
-            if (enabled) OrDivider()
-            Column(verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
-                externalProviders.forEach { provider ->
-                    val loading = state.busyAction == provider.type
-                    LineButton(
-                        text = if (loading) strings["account.login.loading"] else strings[provider.labelKey],
-                        onClick = { if (!state.busy) onExternal(provider) },
-                        leadingIcon = providerIcon(provider.icon),
+    Box(Modifier.fillMaxSize().background(t.colors.bg)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                IconButton(EIcons.X, strings["account.login.close"], onClose)
+                if (onGuestOnboarding != null) {
+                    LearnerSoftTag(
+                        text = strings["account.login.guest_badge"],
+                        tone = LearnerTagTone.Brand,
                     )
                 }
             }
-        }
 
-        EText(
-            text = strings["account.login.terms"],
-            modifier = Modifier.fillMaxWidth().padding(top = t.spacing.xxl),
-            style = TextStyles.Small,
-            color = t.colors.muted,
-            align = TextAlign.Center,
-        )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                EText(
+                    text = strings[state.titleKey],
+                    style = TextStyles.H1.copy(fontSize = 23.sp, fontWeight = FontWeight.Bold, lineHeight = 29.sp),
+                    color = t.colors.ink,
+                )
+                EText(
+                    text = strings[state.subtitleKey],
+                    style = TextStyles.Small.copy(lineHeight = 18.sp),
+                    color = t.colors.muted,
+                )
+            }
+
+            if (state.channel == LoginChannel.Phone && state.loginOptions.phone) {
+                LearnerSurfaceCard(padding = PaddingValues(18.dp), gap = 14.dp) {
+                    PhoneLoginForm(
+                        state = state,
+                        onCountryCodeChange = onCountryCodeChange,
+                        onPhoneLocalChange = onPhoneLocalChange,
+                        onOtpCodeChange = onOtpCodeChange,
+                        onSendOtp = onSendOtp,
+                        onVerifyOtp = onVerifyOtp,
+                        onSwitchToEmail = { onChannelChange(LoginChannel.Email) },
+                    )
+                }
+            } else if (enabled) {
+                LearnerSurfaceCard(padding = PaddingValues(18.dp), gap = 12.dp) {
+                    ModeSwitch(
+                        selected = state.mode,
+                        registerFirst = registerFirst,
+                        onModeChange = onModeChange,
+                    )
+                    EmailForm(
+                        state = state,
+                        onEmailChange = onEmailChange,
+                        onPasswordChange = onPasswordChange,
+                        onNameChange = onNameChange,
+                        onSubmit = onSubmit,
+                        onForgotPassword = onForgotPassword,
+                        onOpenResetPassword = recoveryActions?.onOpenResetPassword,
+                    )
+                }
+            }
+
+            if (onGuestOnboarding != null) {
+                LearnerPillCta(
+                    text = strings["account.login.skip_to_onboarding"],
+                    style = LearnerPillStyle.Soft,
+                    fullWidth = true,
+                    onClick = { if (!state.busy) onGuestOnboarding() },
+                )
+            }
+
+            if (showPhoneEntry || externalProviders.isNotEmpty()) {
+                if (enabled || state.channel == LoginChannel.Phone) OrDivider()
+                Column(verticalArrangement = Arrangement.spacedBy(t.spacing.sm)) {
+                    if (showPhoneEntry) {
+                        LineButton(
+                            text = strings["account.provider.phone"],
+                            onClick = { if (!state.busy) onChannelChange(LoginChannel.Phone) },
+                            leadingIcon = EIcons.Key,
+                        )
+                    }
+                    externalProviders.forEach { provider ->
+                        val loading = state.busyAction == provider.type
+                        LineButton(
+                            text = if (loading) strings["account.login.loading"] else strings[provider.labelKey],
+                            onClick = { if (!state.busy) onExternal(provider) },
+                            leadingIcon = providerIcon(provider.icon),
+                        )
+                    }
+                }
+            }
+
+            if (recoveryActions != null) {
+                GhostButton(
+                    text = strings["account.recovery.cancel_del.entry"],
+                    onClick = { if (!state.busy) recoveryActions.onOpenCancelDeletion() },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = t.colors.muted,
+                )
+            }
+
+            EText(
+                text = strings["account.login.terms"],
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                style = TextStyles.Small.copy(fontSize = 12.sp),
+                color = t.colors.muted,
+                align = TextAlign.Center,
+            )
+        }
+        if (recoveryState != null && recoveryActions != null) {
+            AccountRecoveryOverlays(state = recoveryState, actions = recoveryActions)
+        }
     }
 }
 
-/** 登录 / 注册两个分段按钮；选中态用品牌浅底 + 品牌描边。 */
 @Composable
-private fun ModeSwitch(selected: LoginMode, onModeChange: (LoginMode) -> Unit) {
+private fun ModeSwitch(
+    selected: LoginMode,
+    registerFirst: Boolean,
+    onModeChange: (LoginMode) -> Unit,
+) {
     val t = LocalTokens.current
     val s = LocalStrings.current
+    val orderedModes = if (registerFirst) {
+        listOf(LoginMode.SignUp, LoginMode.SignIn)
+    } else {
+        listOf(LoginMode.SignIn, LoginMode.SignUp)
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
     ) {
-        LoginMode.entries.forEach { mode ->
+        orderedModes.forEach { mode ->
             val isSelected = mode == selected
             ECard(
                 modifier = Modifier.weight(1f).height(ModeHeight),
                 onClick = { if (!isSelected) onModeChange(mode) },
                 borderColor = if (isSelected) t.colors.brand else t.colors.line,
-                background = if (isSelected) t.colors.brandSoft else t.colors.card,
+                background = if (isSelected) t.colors.brandSoft else t.colors.sunken,
                 radius = t.radii.md,
                 padding = PaddingValues(0.dp),
             ) {
@@ -165,68 +255,76 @@ private fun EmailForm(
     onNameChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onForgotPassword: () -> Unit,
+    onOpenResetPassword: (() -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val signUp = state.mode == LoginMode.SignUp
     val submitBusy = state.busy && state.busyAction != LoginFlow.RESET_ACTION
-    EText(
-        text = s[state.mode.titleKey],
-        style = TextStyles.H2,
-        color = t.colors.ink,
-    )
-    EText(
-        text = s[state.mode.hintKey],
-        modifier = Modifier.padding(top = t.spacing.xs),
-        style = TextStyles.Small,
-        color = t.colors.muted,
-    )
-    Spacer(Modifier.height(t.spacing.md))
-    if (signUp) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        EText(
+            text = s[state.mode.titleKey],
+            style = TextStyles.H2.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+            color = t.colors.ink,
+        )
+        EText(
+            text = s[state.mode.hintKey],
+            style = TextStyles.Small,
+            color = t.colors.muted,
+        )
+        Spacer(Modifier.height(2.dp))
+        if (signUp) {
+            ETextField(
+                value = state.name,
+                onValueChange = onNameChange,
+                placeholder = s["account.form.name_placeholder"],
+                isError = state.errorKey != null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+            )
+        }
         ETextField(
-            value = state.name,
-            onValueChange = onNameChange,
-            placeholder = s["account.form.name_placeholder"],
+            value = state.email,
+            onValueChange = onEmailChange,
+            placeholder = s["account.form.email_placeholder"],
             isError = state.errorKey != null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         )
-        Spacer(Modifier.height(t.spacing.sm))
-    }
-    ETextField(
-        value = state.email,
-        onValueChange = onEmailChange,
-        placeholder = s["account.form.email_placeholder"],
-        isError = state.errorKey != null,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-    )
-    Spacer(Modifier.height(t.spacing.sm))
-    ETextField(
-        value = state.password,
-        onValueChange = onPasswordChange,
-        placeholder = s["account.form.password_placeholder"],
-        isError = state.errorKey != null,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        password = true,
-    )
-    state.errorKey?.let { FeedbackText(it, isError = true) }
-    state.noticeKey?.let { FeedbackText(it, isError = false) }
-    Spacer(Modifier.height(t.spacing.md))
-    PrimaryButton(
-        text = if (submitBusy) s["account.login.loading"] else s[state.mode.submitKey],
-        onClick = onSubmit,
-        enabled = !state.busy,
-    )
-    if (!signUp) {
-        GhostButton(
-            text = if (state.busyAction == LoginFlow.RESET_ACTION) {
-                s["account.login.loading"]
-            } else {
-                s["account.form.forgot"]
-            },
-            onClick = { if (!state.busy) onForgotPassword() },
-            modifier = Modifier.fillMaxWidth(),
-            color = t.colors.brandInk,
+        ETextField(
+            value = state.password,
+            onValueChange = onPasswordChange,
+            placeholder = s["account.form.password_placeholder"],
+            isError = state.errorKey != null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            password = true,
         )
+        state.errorKey?.let { FeedbackText(it, isError = true) }
+        state.noticeKey?.let { FeedbackText(it, isError = false) }
+        Spacer(Modifier.height(4.dp))
+        PrimaryButton(
+            text = if (submitBusy) s["account.login.loading"] else s[state.mode.submitKey],
+            onClick = onSubmit,
+            enabled = !state.busy,
+        )
+        if (!signUp) {
+            GhostButton(
+                text = if (state.busyAction == LoginFlow.RESET_ACTION) {
+                    s["account.login.loading"]
+                } else {
+                    s["account.form.forgot"]
+                },
+                onClick = { if (!state.busy) onForgotPassword() },
+                modifier = Modifier.fillMaxWidth(),
+                color = t.colors.brandInk,
+            )
+            if (onOpenResetPassword != null) {
+                GhostButton(
+                    text = s["account.recovery.reset.entry"],
+                    onClick = { if (!state.busy) onOpenResetPassword() },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = t.colors.muted,
+                )
+            }
+        }
     }
 }
 
@@ -235,7 +333,6 @@ private fun FeedbackText(key: String, isError: Boolean) {
     val t = LocalTokens.current
     EText(
         text = LocalStrings.current[key],
-        modifier = Modifier.padding(top = t.spacing.sm),
         style = TextStyles.Small,
         color = if (isError) t.colors.bad else t.colors.okDark,
     )
@@ -246,21 +343,19 @@ private fun OrDivider() {
     val t = LocalTokens.current
     val strings = LocalStrings.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = t.spacing.xl),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(t.spacing.md),
     ) {
-        Box(Modifier.weight(1f).height(2.dp).background(t.colors.line))
+        Box(Modifier.weight(1f).height(1.dp).background(t.colors.line))
         EText(text = strings["account.login.or"], style = TextStyles.Label, color = t.colors.muted)
-        Box(Modifier.weight(1f).height(2.dp).background(t.colors.line))
+        Box(Modifier.weight(1f).height(1.dp).background(t.colors.line))
     }
 }
 
-/** 有邮箱 Provider 时才显示邮箱表单；没有时页面只保留第三方登录。 */
 private fun LoginUiState.emailProviderEnabled(providers: List<AuthProvider>): Boolean =
     providers.any { it.enabled && it.type == EmailProvider.TYPE }
 
-/** Provider 只声明图标名；未知图标退回地球，避免新增 Provider 时登录页崩溃。 */
 private fun providerIcon(name: String) = when (name) {
     "mail", "email" -> EIcons.Mail
     "wa", "whatsapp" -> EIcons.Wa
@@ -268,4 +363,4 @@ private fun providerIcon(name: String) = when (name) {
     else -> EIcons.Globe
 }
 
-private val ModeHeight = 46.dp
+private val ModeHeight = 44.dp

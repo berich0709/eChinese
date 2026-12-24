@@ -1,6 +1,7 @@
 package com.echinese.app.platform
 
 import com.echinese.core.platform.api.AudioPlayer
+import com.echinese.core.platform.api.AvatarPicker
 import com.echinese.core.platform.api.Clock
 import com.echinese.core.platform.api.CrashReporter
 import com.echinese.core.platform.api.DeviceProfile
@@ -11,6 +12,7 @@ import com.echinese.core.platform.api.PlatformServices
 import com.echinese.core.platform.api.PushService
 import com.echinese.core.platform.api.Recorder
 import com.echinese.core.platform.api.ReminderScheduler
+import com.echinese.core.platform.api.SecureStore
 import com.echinese.core.platform.api.ShareService
 import com.echinese.core.platform.api.SocialSignIn
 import com.echinese.core.platform.api.SoundEffects
@@ -35,6 +37,8 @@ internal fun productionPlatformServices(
     links: Links,
     social: SocialSignIn,
     media: MediaCache,
+    secureStore: SecureStore,
+    avatarPicker: AvatarPicker,
 ): PlatformServices = PlatformServices(
     audio = audio,
     recorder = recorder,
@@ -51,4 +55,6 @@ internal fun productionPlatformServices(
     links = links,
     social = social,
     media = media,
+    secureStore = secureStore,
+    avatarPicker = avatarPicker,
 )

@@ -21,7 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.Role
@@ -111,10 +113,25 @@ fun BookCover(
             .clip(shape)
             .background(coverBackground(tone, c), shape)
             .drawBehind {
-                // 左侧书脊阴影（原型 box-shadow: inset 5px 0 0 rgba(0,0,0,.18)）
+                // 顶部柔和纸面反光，增强精装书皮立体层次
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0f to c.onCover.copy(alpha = 0.10f),
+                        0.45f to Color.Transparent,
+                        1f to c.ink.copy(alpha = 0.10f),
+                    ),
+                )
+                // 左侧书脊阴影（原型 box-shadow: inset 5px 0 0 rgba(0,0,0,.18)）+ 书脊高光折痕
+                val spinePx = SpineWidth.toPx()
                 drawRect(
                     color = c.ink.copy(alpha = SpineAlpha),
-                    size = Size(SpineWidth.toPx(), size.height),
+                    size = Size(spinePx, size.height),
+                )
+                drawLine(
+                    color = c.onCover.copy(alpha = 0.20f),
+                    start = Offset(spinePx + 1.dp.toPx(), 0f),
+                    end = Offset(spinePx + 1.dp.toPx(), size.height),
+                    strokeWidth = 1.dp.toPx(),
                 )
             }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),

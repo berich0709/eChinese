@@ -45,10 +45,8 @@ import com.echinese.core.designsystem.components.ai.AiSlotSheetHost
 import com.echinese.core.designsystem.components.ai.LocalAiSlotSheet
 import com.echinese.core.designsystem.components.ai.rememberAiSlotSheetController
 import com.echinese.core.designsystem.components.basic.KindBadge
-import com.echinese.core.designsystem.components.button.ButtonTone
 import com.echinese.core.designsystem.components.button.GhostButton
 import com.echinese.core.designsystem.components.button.IconButton
-import com.echinese.core.designsystem.components.button.PrimaryButton
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -59,7 +57,6 @@ import com.echinese.core.designsystem.motion.StepSwapMotion
 import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.play.Step
-import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonSession
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.orderSections
@@ -218,7 +215,7 @@ fun LessonScreen(
                 }
             }
             SkipPauseBanner(state.skippedCategories)
-            BottomBar(state, session)
+            LessonBottomBar(state, session)
         }
         LessonFeedbackOverlay(
             state = state,
@@ -357,33 +354,3 @@ private fun kindIcon(kind: String): ImageVector? = when (kind) {
 
 /** 浮层底边留出底部按钮的高度（52dp 按钮 + 4dp 厚度 + 上下间距）。 */
 private val FeedbackBottomInset = 92.dp
-
-@Composable
-private fun BottomBar(state: LessonState, session: LessonSession) {
-    val s = LocalStrings.current
-    val t = LocalTokens.current
-    val checked = state.phase == StepPhase.Checked || !state.answerable
-    val tone = when ((state.result as? ScoreResult.Graded)?.correct) {
-        true -> ButtonTone.Ok
-        false -> ButtonTone.Bad
-        null -> ButtonTone.Brand
-    }
-    // 点选即交的题：选完由引擎自动判分，等待期间不显示「检查」按钮；还没有作答时保留禁用的按钮（原型同款）。
-    val autoSubmitting = state.response != null && selectToSubmitDelayMs(
-        (state.resolution as? Resolution.Playable)?.plugin,
-        session.mode,
-        state.phase,
-        LocalMotion.current,
-    ) != null
-    Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp)) {
-        when {
-            checked -> PrimaryButton(s[if (tone == ButtonTone.Bad) "ds.got_it" else "ds.continue"], onClick = session::next, tone = tone)
-            autoSubmitting -> Spacer(Modifier.height(t.buttonHeight + t.buttonDepth))
-            else -> PrimaryButton(
-                checkButtonLabel(s, state.pendingCheckCount),
-                onClick = session::check,
-                enabled = state.canCheck,
-            )
-        }
-    }
-}

@@ -1,6 +1,7 @@
 package com.echinese.app.platform
 
 import com.echinese.core.platform.api.AudioPlayer
+import com.echinese.core.platform.api.AvatarPicker
 import com.echinese.core.platform.api.Clock
 import com.echinese.core.platform.api.CrashReporter
 import com.echinese.core.platform.api.DeviceProfile
@@ -11,6 +12,7 @@ import com.echinese.core.platform.api.PlatformServices
 import com.echinese.core.platform.api.PushService
 import com.echinese.core.platform.api.Recorder
 import com.echinese.core.platform.api.ReminderScheduler
+import com.echinese.core.platform.api.SecureStore
 import com.echinese.core.platform.api.ShareService
 import com.echinese.core.platform.api.SocialSignIn
 import com.echinese.core.platform.api.SoundEffects
@@ -45,6 +47,8 @@ class ProductionPlatformTest {
             links = stub(Links::class.java),
             social = stub(SocialSignIn::class.java),
             media = stub(MediaCache::class.java),
+            secureStore = stub(SecureStore::class.java),
+            avatarPicker = stub(AvatarPicker::class.java),
         )
 
         val services = PlatformServices::class.java.declaredFields

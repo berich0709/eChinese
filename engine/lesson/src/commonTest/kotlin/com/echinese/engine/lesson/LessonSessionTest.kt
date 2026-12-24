@@ -5,6 +5,7 @@ import com.echinese.core.data.api.SpeechRepository
 import com.echinese.core.data.mock.MockSpeechRepository
 import com.echinese.core.designsystem.i18n.problems
 import com.echinese.core.model.ParseIssues
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.play.Lesson
 import com.echinese.core.model.play.ScoringSpec
 import com.echinese.core.model.play.Step
@@ -115,13 +116,15 @@ class LessonSessionTest {
 
     private fun TestScope.session(
         vararg steps: Step,
+        lessonId: String = "ls-1",
         mode: StepMode = StepMode.Learn,
         progressBefore: Int = 0,
         retry: Boolean = false,
         pending: PendingScoreService? = null,
         speech: SpeechRepository? = null,
+        isPlacement: Boolean = false,
     ) = LessonSession(
-        Lesson("ls-1", steps = steps.toList()),
+        Lesson(lessonId, steps = steps.toList()),
         catalog,
         ScoringEngine(builtInRules()),
         learning,
@@ -132,6 +135,7 @@ class LessonSessionTest {
         retry = retry,
         pending = pending,
         speech = speech,
+        isPlacement = isPlacement,
     )
 
     @Test fun 没有作答不能检查() = runTest {
@@ -418,5 +422,75 @@ class LessonSessionTest {
         assertTrue(learning.events.isEmpty())
     }
 
-    @Test fun 三种语言的文案键完整() = assertEquals(emptyList(), LessonStrings.problems())
+    @Test fun 三种语言的文案键完整() {
+        assertEquals(emptyList(), LessonStrings.problems())
+        assertEquals("Belum tahu", LessonStrings.id["lesson.dont_know"])
+        assertEquals("I don't know", LessonStrings.en["lesson.dont_know"])
+        assertEquals("还不认识", LessonStrings.zh["lesson.dont_know"])
+    }
+
+    @Test fun `REQ-014 定级会话点还不认识直接判错推进且不进错题重做不弹连对`() = runTest {
+        val playId = PlayIds.items("placement:quick-hsk3", listOf("1", "2"))
+        val s = session(q("1"), q("2"), lessonId = playId)
+        assertTrue(s.state.value.isPlacement, "placement: 前缀自动识别为定级会话")
+
+        // 第 1 题点「还不认识」：直接推进到第 2 题，不进 Checked 态、不进 wrongStepIds、combo 为 0。
+        s.dontKnow()
+        advanceUntilIdle()
+        val afterFirst = s.state.value
+        assertEquals("2", afterFirst.step?.id)
+        assertEquals(StepPhase.Answering, afterFirst.phase)
+        assertEquals(1, afterFirst.answered)
+        assertEquals(0, afterFirst.correct)
+        assertEquals(0, afterFirst.combo)
+        assertEquals(0, afterFirst.xpGain)
+        assertEquals(listOf("1"), afterFirst.unknownStepIds)
+        assertTrue(afterFirst.wrongStepIds.isEmpty(), "还不认识不污染课末错题重做队列")
+        assertTrue(s.retryLesson().steps.isEmpty())
+
+        // 第 2 题继续点「还不认识」：会话结束，两题全部记在 unknownStepIds，仍不污染 wrongStepIds。
+        s.dontKnow()
+        advanceUntilIdle()
+        val end = s.state.value
+        assertTrue(end.finished)
+        assertEquals(2, end.answered)
+        assertEquals(0, end.correct)
+        assertEquals(0, end.combo)
+        assertEquals(listOf("1", "2"), end.unknownStepIds)
+        assertTrue(end.wrongStepIds.isEmpty())
+        assertEquals(
+            listOf(LessonSession.EVENT_DONT_KNOW, LessonSession.EVENT_DONT_KNOW),
+            learning.events.filter { it.kind != "complete" }.map { it.kind },
+        )
+    }
+
+    @Test fun `REQ-014 普通课程与复习模式不开启定级且dontKnow无效`() = runTest {
+        val normal = session(q("1"), q("2"))
+        assertFalse(normal.state.value.isPlacement)
+        normal.dontKnow()
+        advanceUntilIdle()
+        assertEquals("1", normal.state.value.step?.id)
+        assertEquals(0, normal.state.value.answered)
+        assertTrue(learning.events.isEmpty())
+
+        val review = session(q("1"), q("2"), mode = StepMode.Review)
+        assertFalse(review.state.value.isPlacement)
+        review.dontKnow()
+        advanceUntilIdle()
+        assertEquals("1", review.state.value.step?.id)
+    }
+
+    @Test fun `REQ-015 同毫秒连续事件id带递增序号不碰撞`() = runTest {
+        val s = session(q("1"), q("2"))
+        // FakeClock 不推进：连续多次事件落在同一毫秒。
+        s.event("lookup", mapOf("char" to "你"))
+        s.event("lookup", mapOf("char" to "好"))
+        s.hintUsed(0)
+        s.hintUsed(1)
+        advanceUntilIdle()
+
+        val ids = learning.events.map { it.id }
+        assertEquals(4, ids.size)
+        assertEquals(4, ids.distinct().size, "同毫秒内事件 id 必须唯一：$ids")
+    }
 }

@@ -36,6 +36,7 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.ai.AiSlots
 import com.echinese.core.model.play.StepPitfall
+import com.echinese.core.model.play.StepTarget
 import com.echinese.core.model.score.ScoreResult
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.step.api.Resolution
@@ -131,6 +132,9 @@ internal fun FeedbackPanel(
             if (tone == FeedbackTone.Bad) {
                 step.pitfalls.firstOrNull()?.let { PitfallBlock(it, host.explainLang) }
             }
+            if (tone != FeedbackTone.Pending && step.displayTargets.isNotEmpty()) {
+                TargetsBlock(targets = step.displayTargets, explainLang = host.explainLang)
+            }
             if (tone != FeedbackTone.Pending) {
                 val payload = remember(step.id, state.response, state.result, host.explainLang, explainNow) {
                     feedbackAiPayload(state, host, s, explainNow)
@@ -170,6 +174,43 @@ private fun FeedbackActions(
 @Composable
 private fun ExplanationText(text: String) {
     EText(text, style = TextStyles.Body, color = LocalTokens.current.colors.ink2, maxLines = 3)
+}
+
+/**
+ * 答题后「考点」展示块（对齐 Web LessonView `question-targets`）：
+ * 仅在课程开启 `showTargets == true` 时由上游填充 [targets]，每行展示「汉字 · 拼音 · 释义」。
+ */
+@Composable
+private fun TargetsBlock(targets: List<StepTarget>, explainLang: LangCode) {
+    val t = LocalTokens.current
+    val s = LocalStrings.current
+    val shape = RoundedCornerShape(t.radii.md)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(t.colors.card, shape)
+            .border(1.dp, t.colors.lineSubtle, shape)
+            .padding(horizontal = t.spacing.md, vertical = t.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
+    ) {
+        EText(s["lesson.targets.title"], style = TextStyles.Label, color = t.colors.brandInk, maxLines = 1)
+        targets.forEach { target ->
+            val gloss = target.meaning[explainLang].trim()
+            val line = buildString {
+                append(target.hanzi)
+                if (target.pinyin.isNotBlank()) {
+                    append(" · ")
+                    append(target.pinyin)
+                }
+                if (gloss.isNotEmpty() && gloss != target.hanzi) {
+                    append(" · ")
+                    append(gloss)
+                }
+            }
+            EText(line, style = TextStyles.Small, color = t.colors.ink, maxLines = 2)
+        }
+    }
 }
 
 /**

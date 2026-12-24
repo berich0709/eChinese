@@ -28,11 +28,11 @@ object ExactRule : ScoringRule {
     }
 
     private fun matches(spec: JsonObject, expected: JsonElement, actual: JsonElement): Boolean {
-        val normalization = TextNormalization.of((spec["normalization"] as? JsonPrimitive)?.contentOrNull) ?: return actual == expected
+        val plan = NormalizationPlan.parse((spec["normalization"] as? JsonPrimitive)?.contentOrNull) ?: return actual == expected
         // normalization 是文本比较策略：只对字符串答案生效；布尔 / 数字 / 对象保持完全相等。
         val expectedText = expected.stringValue() ?: return actual == expected
         val actualText = actual.stringValue() ?: return false
-        return normalizeText(actualText, normalization) == normalizeText(expectedText, normalization)
+        return textMatches(actualText, expectedText, plan)
     }
 
     private fun JsonElement.stringValue(): String? =

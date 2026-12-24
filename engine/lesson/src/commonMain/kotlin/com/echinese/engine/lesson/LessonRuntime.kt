@@ -59,11 +59,13 @@ class LessonRuntime(
         progressBefore: Int = 0,
         /** 错题重做：不计连对，见 [LessonState.retry]（B-3）。 */
         retry: Boolean = false,
+        /** 定级测试模式：显示「还不认识」防瞎蒙按钮（REQ-014）。 */
+        isPlacement: Boolean = false,
     ) {
         val settings by settings.settings.collectAsState()
         val motion = LocalMotion.current
         val scope = rememberCoroutineScope()
-        val session = remember(lesson, mode, key, sections, progressBefore, retry) {
+        val session = remember(lesson, mode, key, sections, progressBefore, retry, isPlacement) {
             LessonSession(
                 lesson, catalog, scoring, events, platform.clock, scope, mode, context,
                 pending = pending,
@@ -71,6 +73,7 @@ class LessonRuntime(
                 progressBefore = progressBefore,
                 retry = retry,
                 speech = speech,
+                isPlacement = isPlacement,
             )
         }
         val host = remember(session, settings.explainLang, settings.pinyinDisplay, motion) {

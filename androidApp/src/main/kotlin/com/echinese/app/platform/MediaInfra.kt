@@ -22,10 +22,28 @@ import okhttp3.OkHttpClient
 class MediaInfra private constructor(context: Context) {
     private val appContext: Context = context.applicationContext
 
+    /** 受保护考试媒体鉴权提供者（仅按需给匹配后端 `/v1/exam/attempts/` 的请求加 Authorization 头）。 */
+    @Volatile
+    var authHeaderProvider: ((String) -> String?)? = null
+
     /** 音视频网络统一走这一个客户端（连接 / 读超时 15 秒）。 */
     val okHttpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .addInterceptor { chain ->
+            val request = chain.request()
+            val auth = if (request.header("Authorization") == null) {
+                authHeaderProvider?.invoke(request.url.toString())
+            } else {
+                null
+            }
+            val next = if (auth != null) {
+                request.newBuilder().header("Authorization", auth).build()
+            } else {
+                request
+            }
+            chain.proceed(next)
+        }
         .build()
 
     /** SimpleCache 与 HLS 下载索引共用的数据库（MD-2 ⑤b 的 DownloadManager 也要它）。 */

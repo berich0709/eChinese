@@ -20,6 +20,8 @@ interface StudyStore {
     fun put(attempt: Attempt)
     /** 当前 owner 的全部作答，按发生时间升序。 */
     fun all(): List<Attempt>
+    /** 当前 owner 是否已有作答记录（REQ-015）：默认退回 all()，数据库实现走轻量 count 查询。 */
+    fun hasAttempts(): Boolean = all().isNotEmpty()
     /** 当前 owner 在 [atMs] 之后（含）的作答，按发生时间升序。 */
     fun since(atMs: Long): List<Attempt>
     /** 当前 owner 的待上传作答，按发生时间升序，最多 [limit] 条。 */
@@ -81,6 +83,8 @@ class DbStudyStore(
     override fun all(): List<Attempt> = db.attemptQueries.all(owner()).executeAsList().mapNotNull { row ->
         decode(row.json, row.id, row.atMs, row.itemId, row.pointIds, row.source, row.correct)
     }
+
+    override fun hasAttempts(): Boolean = db.attemptQueries.count(owner()).executeAsOne() > 0L
 
     override fun since(atMs: Long): List<Attempt> =
         db.attemptQueries.since(owner(), atMs).executeAsList().mapNotNull { row ->
@@ -201,6 +205,11 @@ class MemoryStudyStore(
     override fun all(): List<Attempt> {
         val current = owner()
         return attempts.values.filter { it.owner == current }.sortedBy { it.attempt.atMs }.map { it.attempt }
+    }
+
+    override fun hasAttempts(): Boolean {
+        val current = owner()
+        return attempts.values.any { it.owner == current }
     }
 
     override fun since(atMs: Long): List<Attempt> = all().filter { it.atMs >= atMs }

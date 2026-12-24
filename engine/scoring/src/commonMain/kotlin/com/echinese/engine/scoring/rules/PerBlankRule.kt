@@ -74,7 +74,7 @@ object PerBlankRule : ScoringRule {
         value: JsonElement,
         accepted: List<JsonElement>,
         acceptedKeys: Set<String>,
-        normalization: TextNormalization?,
+        normalization: NormalizationPlan?,
         numeric: Boolean,
     ): Boolean {
         if (numeric) {
@@ -82,32 +82,32 @@ object PerBlankRule : ScoringRule {
             return accepted.any { candidate ->
                 val expectedText = candidate.textOrNull() ?: return@any false
                 numberEquals(actualText, expectedText) ||
-                    (normalization != null && normalizeText(actualText, normalization) == normalizeText(expectedText, normalization))
+                    (normalization != null && textMatches(actualText, expectedText, normalization))
             }
         }
         if (normalization == null) return value.setKey() in acceptedKeys
         val actualText = value.textOrNull() ?: return false
         return accepted.any { candidate ->
             val expectedText = candidate.textOrNull() ?: return@any false
-            normalizeText(actualText, normalization) == normalizeText(expectedText, normalization)
+            textMatches(actualText, expectedText, normalization)
         }
     }
 
-    /** 与后端 input number 模式一致：两边都能转成有限数字时按数值比较。 */
+    /** 与后端 input number 模式一致：两边都能转成有限数字时按数值比较（支持全角数字）。 */
     private fun numberEquals(actual: String, expected: String): Boolean {
-        val left = actual.trim().toDoubleOrNull() ?: return false
-        val right = expected.trim().toDoubleOrNull() ?: return false
+        val left = foldFullwidth(actual).trim().toDoubleOrNull() ?: return false
+        val right = foldFullwidth(expected).trim().toDoubleOrNull() ?: return false
         return left.isFinite() && right.isFinite() && left == right
     }
 
-    private fun normalizationAt(spec: JsonObject, index: Int): TextNormalization? {
+    private fun normalizationAt(spec: JsonObject, index: Int): NormalizationPlan? {
         val raw = spec["normalization"] ?: return null
         val name = when (raw) {
             is JsonArray -> (raw.getOrNull(index) as? JsonPrimitive)?.contentOrNull
             is JsonPrimitive -> raw.contentOrNull
             else -> null
         }
-        return TextNormalization.of(name)
+        return NormalizationPlan.parse(name)
     }
 
     private fun numericAt(spec: JsonObject, index: Int): Boolean {

@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -193,5 +194,27 @@ class DbStudyStoreTest {
         assertEquals(1, notifications, "同一事务的多条写入合并成一次通知")
         assertEquals(2, store.all().size, "事务里的作答都已写入")
         assertEquals("{}", store.get(KEY_GOAL))
+    }
+
+    @Test
+    fun `REQ-015 DbStudyStore的hasAttempts按owner走count查询`() = withDatabase { db ->
+        var owner = LocalOwner.GUEST
+        val store = DbStudyStore(db, owner = { owner })
+
+        assertFalse(store.hasAttempts())
+        store.put(attempt("g1", listOf("W-1"), t, true))
+        assertTrue(store.hasAttempts())
+
+        // 切换 owner：新账号还没有作答，hasAttempts 必须返回 false。
+        owner = "u-new"
+        assertFalse(store.hasAttempts())
+        store.put(attempt("u1", listOf("W-2"), t + 1, false))
+        assertTrue(store.hasAttempts())
+
+        // 清空当前账号后回落 false，不影响 guest。
+        store.clear()
+        assertFalse(store.hasAttempts())
+        owner = LocalOwner.GUEST
+        assertTrue(store.hasAttempts())
     }
 }

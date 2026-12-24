@@ -17,8 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.echinese.core.designsystem.components.basic.BadgeTone
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.basic.MiniBar
+import com.echinese.core.designsystem.components.basic.StatusBadge
 import com.echinese.core.designsystem.components.seal.Seal
 import com.echinese.core.designsystem.components.seal.SealShape
 import com.echinese.core.designsystem.components.seal.SealTone
@@ -26,6 +28,7 @@ import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.study.Purpose
 
 /*
  * 定级结果页的卡片：绿色 Pass 方章级别、听读写说四条、为你推荐的课程与起点。
@@ -128,6 +131,46 @@ internal fun RecommendCard(state: PlacementResultUiState) {
                 planDailyLine(state, strings)?.let { line ->
                     EText(text = line, style = TextStyles.Small, color = t.colors.muted)
                 }
+            }
+        }
+    }
+}
+
+/** 考后按目的生成的差异化内容卡：考级推全真模考、职场推 AI 职场对话、日常推 3 分钟微复习。 */
+@Composable
+internal fun PurposeOutcomeCard(
+    state: PlacementResultUiState,
+    onAction: (() -> Unit)? = null,
+) {
+    val t = LocalTokens.current
+    val strings = LocalStrings.current
+    val normalized = Purpose.normalize(state.primaryPurpose).takeIf { it in Purpose.ALL } ?: Purpose.EXAM
+    val tone = when (normalized) {
+        Purpose.WORK -> BadgeTone.Gold
+        Purpose.DAILY -> BadgeTone.Ok
+        else -> BadgeTone.Exam
+    }
+    ECard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onAction,
+        raised = true,
+        radius = t.radii.lg,
+        padding = PaddingValues(t.spacing.lg),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(t.spacing.xs)) {
+            StatusBadge(text = strings["account.onboard.result.track.$normalized"], tone = tone)
+            EText(
+                text = strings["account.onboard.result.outcome.$normalized"],
+                style = TextStyles.Small,
+                color = t.colors.ink2,
+            )
+            if (onAction != null) {
+                EText(
+                    text = strings["account.onboard.result.action.$normalized"],
+                    style = TextStyles.Label,
+                    color = t.colors.brandInk,
+                    modifier = Modifier.padding(top = t.spacing.xs),
+                )
             }
         }
     }

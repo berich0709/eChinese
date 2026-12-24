@@ -1,0 +1,85 @@
+package com.echinese.feature.practice.reviewtab
+
+import com.echinese.core.designsystem.i18n.StringTable
+
+object VocabBookStrings : StringTable {
+    override val prefix = "learner.vocab."
+
+    override val id = mapOf(
+        "learner.vocab.title" to "Buku Kosakataku",
+        "learner.vocab.subtitle" to "Kumpulan Hanzi & kata kunci dari pelajaran serta kamusmu.",
+        "learner.vocab.start_review" to "Ulas 3 Menit →",
+        "learner.vocab.filter_all" to "Semua ({0})",
+        "learner.vocab.filter_due" to "Perlu diulas ({0})",
+        "learner.vocab.filter_starred" to "Favorit ★ ({0})",
+        "learner.vocab.star" to "★ Favorit",
+        "learner.vocab.unstar" to "☆ Simpan",
+        "learner.vocab.tag_due" to "Siap diulas",
+        "learner.vocab.tag_mastered" to "Dikuasai",
+        "learner.vocab.play_audio" to "Putar pengucapan",
+        "learner.vocab.sample.0.hz" to "你好",
+        "learner.vocab.sample.0.py" to "nǐ hǎo",
+        "learner.vocab.sample.0.tr" to "Halo; sapaan sopan",
+        "learner.vocab.sample.1.hz" to "冰美式",
+        "learner.vocab.sample.1.py" to "bīng měi shì",
+        "learner.vocab.sample.1.tr" to "Es kopi Americano",
+        "learner.vocab.sample.2.hz" to "准备",
+        "learner.vocab.sample.2.py" to "zhǔn bèi",
+        "learner.vocab.sample.2.tr" to "Mempersiapkan; siap",
+        "learner.vocab.sample.3.hz" to "请多关照",
+        "learner.vocab.sample.3.py" to "qǐng duō guān zhào",
+        "learner.vocab.sample.3.tr" to "Mohon bimbingannya (di kantor)",
+    )
+
+    override val en = mapOf(
+        "learner.vocab.title" to "My Vocabulary Book",
+        "learner.vocab.subtitle" to "Words collected from your lessons, flashcards, and dictionary lookups.",
+        "learner.vocab.start_review" to "3-Min Review →",
+        "learner.vocab.filter_all" to "All ({0})",
+        "learner.vocab.filter_due" to "Due ({0})",
+        "learner.vocab.filter_starred" to "Starred ★ ({0})",
+        "learner.vocab.star" to "★ Starred",
+        "learner.vocab.unstar" to "☆ Star",
+        "learner.vocab.tag_due" to "Due for review",
+        "learner.vocab.tag_mastered" to "Mastered",
+        "learner.vocab.play_audio" to "Play pronunciation",
+        "learner.vocab.sample.0.hz" to "你好",
+        "learner.vocab.sample.0.py" to "nǐ hǎo",
+        "learner.vocab.sample.0.tr" to "Hello; polite greeting",
+        "learner.vocab.sample.1.hz" to "冰美式",
+        "learner.vocab.sample.1.py" to "bīng měi shì",
+        "learner.vocab.sample.1.tr" to "Iced Americano coffee",
+        "learner.vocab.sample.2.hz" to "准备",
+        "learner.vocab.sample.2.py" to "zhǔn bèi",
+        "learner.vocab.sample.2.tr" to "To prepare; get ready",
+        "learner.vocab.sample.3.hz" to "请多关照",
+        "learner.vocab.sample.3.py" to "qǐng duō guān zhào",
+        "learner.vocab.sample.3.tr" to "Nice working with you",
+    )
+
+    override val zh = mapOf(
+        "learner.vocab.title" to "我的生词本",
+        "learner.vocab.subtitle" to "汇集你在课程、词典与模考中积累的核心词汇，随时开启 3 分钟盲认巩固。",
+        "learner.vocab.start_review" to "3 分钟微复习 →",
+        "learner.vocab.filter_all" to "全部 ({0})",
+        "learner.vocab.filter_due" to "待巩固 ({0})",
+        "learner.vocab.filter_starred" to "重点收藏 ★ ({0})",
+        "learner.vocab.star" to "★ 已收藏",
+        "learner.vocab.unstar" to "☆ 收藏",
+        "learner.vocab.tag_due" to "待巩固",
+        "learner.vocab.tag_mastered" to "已掌握",
+        "learner.vocab.play_audio" to "播放发音",
+        "learner.vocab.sample.0.hz" to "你好",
+        "learner.vocab.sample.0.py" to "nǐ hǎo",
+        "learner.vocab.sample.0.tr" to "日常礼貌问候语",
+        "learner.vocab.sample.1.hz" to "冰美式",
+        "learner.vocab.sample.1.py" to "bīng měi shì",
+        "learner.vocab.sample.1.tr" to "咖啡馆高频点单饮品",
+        "learner.vocab.sample.2.hz" to "准备",
+        "learner.vocab.sample.2.py" to "zhǔn bèi",
+        "learner.vocab.sample.2.tr" to "预先安排或筹备（HSK 高频词）",
+        "learner.vocab.sample.3.hz" to "请多关照",
+        "learner.vocab.sample.3.py" to "qǐng duō guān zhào",
+        "learner.vocab.sample.3.tr" to "职场初见礼貌寒暄表达",
+    )
+}

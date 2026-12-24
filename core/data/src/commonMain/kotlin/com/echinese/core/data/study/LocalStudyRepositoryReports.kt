@@ -7,6 +7,7 @@ import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.KnowledgeState
 import com.echinese.core.model.study.PaperResult
 import com.echinese.core.model.study.PlacementResult
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.study.ScoreEstimate
 import com.echinese.core.model.study.TodayPlan
 import com.echinese.core.model.study.WeeklyPlan
@@ -75,14 +76,22 @@ internal suspend fun LocalStudyRepository.submitPlacementReport(
     val judged = stamped.count { it.correct != null }
     val correct = stamped.count { it.correct == true }
     val correctRate = if (judged == 0) 0.0 else correct.toDouble() / judged
-    val outline = content.outlineFor(level)
+    val purpose = existing?.let { Purpose.primary(it.purposes) }
+    // REQ-014：全部答错 / 全点「还不认识」（correct == 0）时，定级结果稳定落为最低级别（HSK 1）。
+    val zeroCorrect = correct == 0
+    val estimatedLevel = if (zeroCorrect) DEFAULT_STUDY_LEVEL else level
+    val outline = content.outlineFor(estimatedLevel, purpose) ?: content.outlineFor(level, purpose)
     val startLessonId = placementStartLesson(outline, correctRate >= PLACEMENT_PASS_RATE)
         ?: existing?.startLessonId.orEmpty()
-    val goal = (existing ?: Goal(level = level)).copy(startLessonId = startLessonId)
+    val goal = (existing ?: Goal(level = estimatedLevel)).copy(startLessonId = startLessonId)
     setGoal(goal)
 
-    val estimate = currentEstimate(goal)
-        ?: emptyEstimateFor(level, content.level(level), localDateString(clock.nowMs(), zone))
+    val today = localDateString(clock.nowMs(), zone)
+    val estimate = if (zeroCorrect) {
+        emptyEstimateFor(DEFAULT_STUDY_LEVEL, content.level(DEFAULT_STUDY_LEVEL), today)
+    } else {
+        currentEstimate(goal) ?: emptyEstimateFor(level, content.level(level), today)
+    }
     val result = PlacementResult(
         estimate = estimate,
         startLessonId = startLessonId,
@@ -123,7 +132,8 @@ internal suspend fun LocalStudyRepository.scoreHistoryReport(from: String, to: S
 
 internal suspend fun LocalStudyRepository.todayReport(date: String): TodayPlan = withContext(io) {
     val goal = cache.goal
-    val outline = content.outlineFor(goal?.level) ?: return@withContext TodayPlan(date = date, minutes = 0)
+    val purpose = goal?.let { Purpose.primary(it.purposes) }
+    val outline = content.outlineFor(goal?.level, purpose) ?: return@withContext TodayPlan(date = date, minutes = 0)
     val estimate = goal?.let { currentEstimate(it) }
     buildTodayPlan(
         TodayPlanInput(
@@ -142,7 +152,8 @@ internal suspend fun LocalStudyRepository.todayReport(date: String): TodayPlan =
 
 internal suspend fun LocalStudyRepository.weeklyPlanReport(): WeeklyPlan = withContext(io) {
     val goal = cache.goal
-    val outline = content.outlineFor(goal?.level)
+    val purpose = goal?.let { Purpose.primary(it.purposes) }
+    val outline = content.outlineFor(goal?.level, purpose)
     val progress = outline?.let { content.progress(it) }.orEmpty()
     val estimate = goal?.let { currentEstimate(it) }
     val level = goal?.let { content.level(it.level) }

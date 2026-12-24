@@ -27,6 +27,7 @@ class MockAccountRepository(private val clock: Clock, initial: Session? = null) 
     override val goal = MutableStateFlow<LearningGoal?>(LearningGoal(purpose = "exam", targetLevel = "HSK 4", examDateMs = 1_804_809_600_000))
     override suspend fun startGuest(): Session = Session("guest-${clock.nowMs()}", guest = true).also { session.value = it }
     override suspend fun signIn(session: Session) { this.session.value = session }
+    override suspend fun updateSession(session: Session) { this.session.value = session }
     override suspend fun signOut() { session.value = null }
     override suspend fun saveGoal(goal: LearningGoal) { this.goal.value = goal }
 }

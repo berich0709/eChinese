@@ -48,22 +48,19 @@ class Z1ShotTest {
 
     @Test
     fun studyroomHome() = screenshot("studyroom_home") { graph ->
-        graph.nav.switchTab(TAB_STUDYROOM)
-        waitForText(strings["studyroom.title"])
-        waitForText(strings["studyroom.shelf.accumulate"])
+        graph.nav.switchTab(TAB_COURSES)
+        waitForText(strings["learner.courses.discover_title"])
     }
 
     @Test
     fun studyHome() = screenshot("study_home") { _ ->
         waitForStudyHome(strings)
-        waitForText(strings["learn.study.unit.guide"])
     }
 
     @Test
     fun meHome() = screenshot("me_home") { graph ->
         graph.nav.switchTab(TAB_ME)
-        waitForText(strings["profile.me.footprint.title"])
-        waitForText(strings["profile.me.row.settings"])
+        waitForText(strings["learner.me.preferences_title"])
     }
 
     @Test
@@ -151,7 +148,7 @@ class Z1ShotTest {
     }
 
     private companion object {
-        const val TAB_STUDYROOM = "studyroom"
+        const val TAB_COURSES = "courses"
         const val TAB_ME = "me"
         const val SCENARIO_ID = "u2"
         const val SCENARIO_THREAD = "scenario/$SCENARIO_ID"

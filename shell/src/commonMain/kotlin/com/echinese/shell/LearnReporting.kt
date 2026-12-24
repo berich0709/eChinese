@@ -83,6 +83,11 @@ class LearnReporting(
         scope.launch { up.upload() }
     }
 
+    /** 挂起等待当前待发学习事件排空（供进入微复习 / 错题本前同步冲刷）。 */
+    suspend fun flushNow() {
+        uploader?.upload()
+    }
+
     private fun courseIds(): List<String> =
         (remoteSlots() + localSlots).values
             .map { it.trim() }

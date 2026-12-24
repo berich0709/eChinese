@@ -177,6 +177,52 @@ class KnowledgeCalcTest {
         assertEquals(0.3 * (0.2 / 7.0), state.mastery, EPS)
     }
 
+    @Test
+    fun `REQ-012 微复习三档自评按FSRS更新稳定度与到期时间且忘记不进错题本`() {
+        // 1. 首次「认识」（GOOD）：stability = 1 天，difficulty -0.3，不标熟（familiar = false）
+        val good1 = single(listOf(recallAttempt("W-1", RecallRatings.GOOD, t, seq = 0, contextId = "micro:due")))
+        assertEquals(1.0, good1.stability, EPS)
+        assertEquals(4.7, good1.difficulty, EPS)
+        assertEquals(t + DAY, good1.due)
+        assertEquals(false, good1.familiar)
+        assertNull(good1.lastWrongItemId)
+
+        // 2. 首次「模糊」（HARD）：stability = 0.5 天，difficulty +0.15，答对但增长小于 GOOD
+        val hard1 = single(listOf(recallAttempt("W-1", RecallRatings.HARD, t, seq = 0, contextId = "micro:due")))
+        assertEquals(0.5, hard1.stability, EPS)
+        assertEquals(5.15, hard1.difficulty, EPS)
+        assertDueWithin(hard1.due, t + 0.5 * DAY)
+        assertEquals(0, hard1.lapses)
+
+        // 连续「模糊」增长 ×1.2（0.5 -> 0.6），显著小于「认识」×2.5（1.0 -> 2.5）
+        val hard2 = single(
+            listOf(
+                recallAttempt("W-1", RecallRatings.HARD, t, seq = 0, contextId = "micro:due"),
+                recallAttempt("W-1", RecallRatings.HARD, t + 1, seq = 1, contextId = "micro:due"),
+            ),
+        )
+        assertEquals(0.6, hard2.stability, EPS)
+        assertEquals(5.3, hard2.difficulty, EPS)
+        assertEquals(MemoryState.REVIEW, hard2.state)
+
+        // 3. 「忘记」（AGAIN）：降低稳定度、增加 lapses 与难度，但绝不污染 lastWrongItemId（错题本只收真做错的题）
+        val forgotFresh = single(listOf(recallAttempt("W-1", RecallRatings.AGAIN, t, seq = 0, contextId = "micro:due")))
+        assertEquals(0.2, forgotFresh.stability, EPS)
+        assertEquals(6.0, forgotFresh.difficulty, EPS)
+        assertEquals(1, forgotFresh.lapses)
+        assertNull(forgotFresh.lastWrongItemId)
+
+        // 之前有真错题时，微复习「忘记」保留原错题 id 不被 recall:W-1 覆盖。
+        val afterRealWrong = single(
+            listOf(
+                attempt("real-wrong", listOf("W-1"), t, false, itemId = "Q-real"),
+                recallAttempt("W-1", RecallRatings.AGAIN, t + 10, seq = 2, contextId = "micro:due"),
+            ),
+        )
+        assertEquals("Q-real", afterRealWrong.lastWrongItemId)
+        assertEquals(2, afterRealWrong.lapses)
+    }
+
     private fun assertDueWithin(actual: Long?, expected: Double) {
         assertTrue(actual != null, "due 不应为 null")
         assertTrue(abs(actual - expected) < 2.0, "due=$actual 与 $expected 相差超过 1ms")

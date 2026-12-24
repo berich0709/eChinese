@@ -9,10 +9,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,8 +32,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.str
@@ -40,21 +46,15 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.designsystem.tokens.Tokens
 import com.echinese.core.model.account.Session
 
-/** 原型 .tabbar：总高 86dp（含 26dp 底部安全区留白），顶部 2dp 分隔线。 */
-private val TabBarHeight = 86.dp
+private val TabContentHeight = 60.dp
 private val TabTopPadding = 8.dp
-private val TabBottomSafeArea = 26.dp
-private val TabIconPillWidth = 52.dp
-private val TabIconPillHeight = 30.dp
-private val TabDividerWidth = 2.dp
+private val TabBottomSafeArea = 18.dp
+private val TabIconPillWidth = 44.dp
+private val TabIconPillHeight = 28.dp
+private val TabDividerWidth = 1.dp
 
 /**
- * 底部 Tab 栏（原型 .tabbar / .tab）。
- *
- * 只渲染 [TabEntry.visible] 为 true 的 Tab；顺序保持 [tabs] 里的注册顺序。
- * 文案用 [TabEntry.labelKey] 从 LocalStrings 取，图标由各板块的 [TabEntry.Icon] 绘制。
- * 选中指示的底色胶囊是一层独立背景，切换 Tab 时用 [MotionSpec.page] 的 tabFadeMillis 平移过去；
- * 再次点击当前 Tab 的行为由 [onSelect] 的接收方决定（[NavState.switchTab] 会回到根页）。
+ * 底部四栏主导航栏（`首页 / 课程 / 考试 / 我的`，支持插件自声明角标 [badges]）。
  */
 @Composable
 fun TabBar(
@@ -63,16 +63,19 @@ fun TabBar(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
     session: Session? = null,
+    badges: Map<String, Int> = emptyMap(),
 ) {
     val t = LocalTokens.current
     val level = LocalMotion.current
     val motion = remember(level) { MotionSpec.of(level).page }
     val visibleTabs = tabs.filter { it.visible(session) }
     val selectedIndex = visibleTabs.indexOfFirst { it.type == currentTab }
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomSafe = maxOf(TabBottomSafeArea, navInset)
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .height(TabBarHeight)
+            .height(TabContentHeight + bottomSafe)
             .background(t.colors.card)
             .drawBehind {
                 drawLine(
@@ -97,6 +100,8 @@ fun TabBar(
                 TabItem(
                     tab = tab,
                     selected = tab.type == currentTab,
+                    badgeCount = badges[tab.type] ?: 0,
+                    bottomSafe = bottomSafe,
                     onClick = { onSelect(tab.type) },
                     modifier = Modifier.weight(1f),
                 )
@@ -105,7 +110,6 @@ fun TabBar(
     }
 }
 
-/** 选中胶囊：固定宽高，位移只走 graphicsLayer，不触发相邻 Tab 重新布局。 */
 @Composable
 private fun TabIconPill(t: Tokens, tabWidth: Dp, index: Float) {
     Box(
@@ -113,7 +117,7 @@ private fun TabIconPill(t: Tokens, tabWidth: Dp, index: Float) {
             .offset(x = (tabWidth - TabIconPillWidth) / 2, y = TabTopPadding)
             .graphicsLayer { translationX = tabWidth.toPx() * index }
             .size(TabIconPillWidth, TabIconPillHeight)
-            .clip(RoundedCornerShape(t.radii.lg))
+            .clip(RoundedCornerShape(t.radii.pill))
             .background(t.colors.brandSoft),
     )
 }
@@ -122,6 +126,8 @@ private fun TabIconPill(t: Tokens, tabWidth: Dp, index: Float) {
 private fun TabItem(
     tab: TabEntry,
     selected: Boolean,
+    badgeCount: Int,
+    bottomSafe: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -130,17 +136,42 @@ private fun TabItem(
         modifier
             .fillMaxHeight()
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(top = TabTopPadding, bottom = TabBottomSafeArea),
+            .padding(top = TabTopPadding, bottom = bottomSafe),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(TabIconPillWidth, TabIconPillHeight), contentAlignment = Alignment.Center) {
             tab.Icon(selected)
+            if (badgeCount > 0) {
+                val badgeText = if (badgeCount > 99) str("nav.badge_plus") else badgeCount.toString()
+                val badgeShape = RoundedCornerShape(t.radii.pill)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 4.dp, y = (-3).dp)
+                        .defaultMinSize(minWidth = 17.dp, minHeight = 17.dp)
+                        .clip(badgeShape)
+                        .background(t.colors.brand, badgeShape)
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EText(
+                        text = badgeText,
+                        style = TextStyles.Micro.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+                        color = t.colors.onBrand,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
-        Spacer(Modifier.height(t.spacing.xs))
+        Spacer(Modifier.height(2.dp))
         EText(
             text = str(tab.labelKey),
-            style = TextStyles.Micro,
-            color = if (selected) t.colors.brandInk else t.colors.muted,
+            style = TextStyles.Small.copy(
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = if (selected) t.colors.brand else t.colors.muted,
             maxLines = 1,
         )
     }

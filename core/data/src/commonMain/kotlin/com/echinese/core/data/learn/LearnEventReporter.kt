@@ -13,6 +13,8 @@ import com.echinese.core.model.score.ScoreResult
 import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,6 +57,7 @@ class LearnEventReporter(
     /** 本次进程里已经发过 lesson_started 的课时，避免同一节课每个事件都重复开始。 */
     private val started = mutableSetOf<String>()
     private var startedOwner: String = owner()
+    private var debouncedUploadJob: Job? = null
 
     /**
      * 处理一条引擎事件。返回 true 表示这条件结束了整课（已完成 lesson_completed 入队），
@@ -98,6 +101,8 @@ class LearnEventReporter(
             started += lessonId
         }
         if (lessonPlay != null && event.kind == KIND_COMPLETE) {
+            debouncedUploadJob?.cancel()
+            debouncedUploadJob = null
             // PF-2 ⑦：这节课结束，释放「课中钉住的旧版本」；下一次进入按当时最新内容上报。
             index.lessonFinished(lessonId)
             if (!retry) {
@@ -112,14 +117,22 @@ class LearnEventReporter(
 
     /** 下课 / 完成课之后调用：把队列尽快发出去。 */
     suspend fun uploadAfterLesson() {
+        debouncedUploadJob?.cancel()
+        debouncedUploadJob = null
         val uploader = uploader ?: return
-        val scope = uploadScope
-        if (scope == null) {
+        if (uploadScope == null) {
             uploader.upload()
             return
         }
-        scope.launch {
+        triggerBackgroundUpload(delayMs = 0L)
+    }
+
+    private fun triggerBackgroundUpload(delayMs: Long): Job? {
+        val uploader = uploader ?: return null
+        val scope = uploadScope ?: return null
+        return scope.launch {
             try {
+                if (delayMs > 0L) delay(delayMs)
                 uploader.upload()
             } catch (cancelled: CancellationException) {
                 throw cancelled

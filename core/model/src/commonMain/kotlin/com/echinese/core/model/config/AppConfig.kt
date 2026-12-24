@@ -11,19 +11,17 @@ import kotlinx.serialization.json.JsonObject
 @Serializable
 data class AppConfig(
     /**
-     * 底部 Tab 的 type 与顺序。目标结构（产品设计 v1，docs/sop/19）是「学习 / 书房 / 探索 / 我的」；
-     * 过渡期 speak / exam 仍在列表里，书房（studyroom）注册后排第二，阶段 B 结束时 Claude 删掉 speak / exam。
-     * 未注册的 type 会被 planTabs 跳过。
+     * 底部 Tab 的 type 与顺序：对齐 Figma C 端严格四主导航（首页 learn / 课程 courses / 考试 exam / 我的 me）。
+     * 微复习作为专注任务归入沉浸态，生词本与错题本归入「我的 · 学习资产」与首页快捷卡。
      */
-    val tabs: List<String> = listOf("learn", "studyroom", "speak", "explore", "exam", "me"),
+    val tabs: List<String> = listOf("learn", "courses", "exam", "me"),
     /**
-     * 按学习目的调整 Tab 顺序（sop/16 §7.3）：键 = Purpose，值 = 该目的下的 Tab 顺序；没有该目的时用 [tabs]。
-     * 例：职场把 speak 放第二、exam 放第四。
+     * 按学习目的的 Tab 顺序：统一保持 Figma C 端 4-Tab 稳定顺序，首页内容随学习目的与在学课本自适应。
      */
     val tabsByPurpose: Map<String, List<String>> = mapOf(
-        "work" to listOf("learn", "studyroom", "speak", "explore", "exam", "me"),
-        "exam" to listOf("learn", "studyroom", "exam", "explore", "speak", "me"),
-        "daily" to listOf("learn", "studyroom", "explore", "exam", "speak", "me"),
+        "work" to listOf("learn", "courses", "exam", "me"),
+        "exam" to listOf("learn", "courses", "exam", "me"),
+        "daily" to listOf("learn", "courses", "exam", "me"),
     ),
     /** AI 插槽开关与能力（产品设计 v1，docs/sop/19 第 08 节）；后端可按人群下发，默认开四个。 */
     val aiSlots: List<com.echinese.core.model.ai.AiSlotConfig> = listOf(
@@ -44,10 +42,21 @@ data class AppConfig(
     /** 语言在设置页的显示名（用该语言自己写）；列表里有、这里没有的语言用代码本身显示。 */
     val langNames: Map<LangCode, String> = mapOf("id" to "Bahasa Indonesia", "en" to "English", "zh" to "中文"),
     /**
-     * 可选亮色皮肤（按设置页显示顺序）：景德青花、宋瓷霁青、暮山紫靛、暖宣纸墨、活力珊瑚橘。
-     * 深色皮肤（dark）不在列表里，由深色模式开关切换（system / light / dark）。
+     * 可选亮色皮肤（两级双主题 10 套配色：画报策展 5 套 + 潮流色块 5 套）。
+     * 深色皮肤（dark / dark-pop）不在亮色列表里，由深色模式开关按当前主题家族自动联动。
      */
-    val skins: List<String> = listOf("porcelain", "celadon", "indigo", "paper", "coral"),
+    val skins: List<String> = listOf(
+        "porcelain",
+        "celadon",
+        "indigo",
+        "paper",
+        "coral",
+        "tangerine-pop",
+        "matcha-soda",
+        "berry-cream",
+        "terracotta-clay",
+        "neo-ink-lime",
+    ),
     /** 默认皮肤（首次启动、未知 id 回退）：景德青花。 */
     val defaultSkin: String = "porcelain",
     /**

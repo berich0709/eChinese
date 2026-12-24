@@ -14,17 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.echinese.core.data.api.UserProfile
+import com.echinese.core.designsystem.components.basic.AvatarImage
 import com.echinese.core.designsystem.components.button.IconButton
 import com.echinese.core.designsystem.components.overlay.Toast
 import com.echinese.core.designsystem.components.pressable
@@ -42,9 +43,10 @@ import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.platform.api.Links
 import com.echinese.core.platform.api.NoopLinks
+import kotlinx.coroutines.launch
 
-/** 「我的」页里的底部面板：联系老师（学习目的走 [Route.PurposeRoute] 底部面板）。语言 / 皮肤 / 声音 / 提醒已挪到设置页。 */
-internal enum class MeSheet { Contact }
+/** 「我的」页里的底部面板：联系老师与个人资料编辑。 */
+internal enum class MeSheet { Contact, Profile }
 
 /**
  * 「我的」Tab（产品设计 v1，docs/sop/19 第 07 节）：
@@ -59,9 +61,18 @@ internal fun MeScreen(
     state: MeUiState,
     nav: Navigator,
     links: Links = NoopLinks,
+    profile: UserProfile = UserProfile(),
+    onRefreshProfile: suspend () -> Unit = {},
+    onUpdateName: suspend (String) -> UpdateNameResult = { UpdateNameResult.Saved },
+    onSaveProfile: (suspend (ProfileDraft, ProfileDraft) -> ProfileSaveResult)? = null,
+    onPickAvatar: (suspend () -> AvatarUploadUiResult?)? = null,
 ) {
     val t = LocalTokens.current
+    val s = LocalStrings.current
+    val scope = rememberCoroutineScope()
     var sheet by remember { mutableStateOf<MeSheet?>(null) }
+    var savingName by remember { mutableStateOf(false) }
+    var uploadingAvatar by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
     val openReport: (() -> Unit)? = if (state.week.isBlank()) {
         null
@@ -80,7 +91,17 @@ internal fun MeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(t.spacing.md),
             ) {
-                item(key = "me-header") { MeHeader(state, nav) }
+                item(key = "me-header") {
+                    MeHeader(
+                        state = state,
+                        nav = nav,
+                        onEditProfile = {
+                            sheet = MeSheet.Profile
+                            scope.launch { onRefreshProfile() }
+                        },
+                    )
+                }
+                item(key = "me-assets") { MeAssetsGrid(state, nav) }
                 item(key = "me-footprint") { FootprintCard(state, onReport = openReport) }
                 item(key = "me-study") { MeStudyGroup(state, nav) }
                 item(key = "me-other") { MeOtherGroup(state, nav, onContact = { sheet = MeSheet.Contact }) }
@@ -94,6 +115,66 @@ internal fun MeScreen(
                 links = links,
                 onDismiss = { sheet = null },
                 onMissing = { message -> toast = message },
+            )
+
+            MeSheet.Profile -> ProfileEditSheet(
+                displayName = state.displayName,
+                email = state.email,
+                avatarUrl = state.avatarUrl,
+                profile = profile,
+                busy = savingName,
+                uploadingAvatar = uploadingAvatar,
+                onPickAvatar = {
+                    val picker = onPickAvatar
+                    if (!uploadingAvatar && !savingName && picker != null) {
+                        scope.launch {
+                            uploadingAvatar = true
+                            val result = try {
+                                picker()
+                            } finally {
+                                uploadingAvatar = false
+                            }
+                            when (result) {
+                                is AvatarUploadUiResult.Uploaded -> toast = s["profile.v6.edit.avatar.updated"]
+                                is AvatarUploadUiResult.Failed -> toast = s[result.messageKey]
+                                null -> Unit
+                            }
+                        }
+                    } else if (picker == null) {
+                        toast = s["profile.v6.edit.avatar.unavailable"]
+                    }
+                },
+                onSave = { original, draft ->
+                    if (!savingName && !uploadingAvatar) {
+                        scope.launch {
+                            savingName = true
+                            try {
+                                if (onSaveProfile != null) {
+                                    when (val result = onSaveProfile(original, draft)) {
+                                        is ProfileSaveResult.Saved -> {
+                                            sheet = null
+                                            toast = s["profile.v6.edit.saved"]
+                                        }
+
+                                        is ProfileSaveResult.Failed -> toast = s[result.messageKey]
+                                    }
+                                } else {
+                                    when (val result = onUpdateName(draft.displayName)) {
+                                        UpdateNameResult.Saved -> {
+                                            sheet = null
+                                            toast = s["profile.v6.edit.saved"]
+                                        }
+
+                                        is UpdateNameResult.Failed -> toast = s[result.messageKey]
+                                    }
+                                }
+                            } finally {
+                                savingName = false
+                            }
+                        }
+                    }
+                },
+                onDismiss = { if (!savingName && !uploadingAvatar) sheet = null },
             )
 
             null -> Unit
@@ -111,60 +192,60 @@ internal fun MeScreen(
  * 游客点头像 / 名字整块直接进登录页（12-07 跟进项）；已登录时保持原样不可点。
  */
 @Composable
-private fun MeHeader(state: MeUiState, nav: Navigator) {
+private fun MeHeader(state: MeUiState, nav: Navigator, onEditProfile: () -> Unit) {
     val t = LocalTokens.current
     val s = LocalStrings.current
     val name = state.displayName.trim().ifBlank { s["profile.me.guest"] }
     val initial = name.firstOrNull()?.uppercaseChar()?.toString().orEmpty().ifEmpty { "?" }
     val levelLine = headerLevelLine(state.equivalentLevel, state.levelPercent, s)
     val canDo = state.canDo[s.lang].trim()
-    val onLogin: (() -> Unit)? = if (state.guest) {
-        { nav.go(Route.LoginRoute("save_progress")) }
+    val guestClickModifier = if (state.guest) {
+        val source = remember { MutableInteractionSource() }
+        Modifier
+            .pressable(source, enabled = true)
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                role = Role.Button,
+                onClick = { nav.go(Route.LoginRoute("save_progress")) },
+            )
     } else {
-        null
+        Modifier
     }
     Row(
         Modifier.fillMaxWidth().padding(top = t.spacing.xs, bottom = t.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(t.spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
     ) {
-        val source = remember { MutableInteractionSource() }
         Row(
-            Modifier
-                .weight(1f)
-                .pressable(source, enabled = onLogin != null)
-                .then(
-                    if (onLogin != null) {
-                        Modifier.clickable(
-                            interactionSource = source,
-                            indication = null,
-                            role = Role.Button,
-                            onClick = onLogin,
-                        )
-                    } else {
-                        Modifier
-                    },
-                ),
+            Modifier.weight(1f).then(guestClickModifier),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(t.spacing.md),
         ) {
-            Box(
-                Modifier.size(AvatarSize).clip(CircleShape).background(t.colors.brand),
-                contentAlignment = Alignment.Center,
-            ) {
-                EText(initial, style = TextStyles.HanziS, color = t.colors.onBrand, maxLines = 1)
-            }
+            AvatarImage(
+                url = if (state.guest) null else state.avatarUrl,
+                initial = initial,
+                size = AvatarSize,
+                contentDescription = name,
+            )
             Column(
                 Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(t.spacing.xs),
             ) {
                 EText(name, style = TextStyles.Title, color = t.colors.ink, maxLines = 1)
-                if (onLogin != null) {
+                if (state.guest) {
                     EText(
                         text = s["profile.me.guest.login_hint"],
                         style = TextStyles.Small,
                         color = t.colors.brandInk,
                         maxLines = 2,
+                    )
+                } else if (state.email.isNotBlank()) {
+                    EText(
+                        text = state.email,
+                        style = TextStyles.Micro,
+                        color = t.colors.muted,
+                        maxLines = 1,
                     )
                 }
                 if (levelLine.isNotEmpty()) {
@@ -175,6 +256,18 @@ private fun MeHeader(state: MeUiState, nav: Navigator) {
                 }
             }
         }
+        if (!state.guest) {
+            IconButton(
+                icon = EIcons.Pen,
+                contentDescription = s["profile.v6.edit.title"],
+                onClick = onEditProfile,
+            )
+        }
+        IconButton(
+            icon = EIcons.Bell,
+            contentDescription = s["profile.v6.notif"],
+            onClick = { nav.go(Route.NotificationsRoute) },
+        )
         IconButton(
             icon = EIcons.Gear,
             contentDescription = s["profile.me.row.settings"],

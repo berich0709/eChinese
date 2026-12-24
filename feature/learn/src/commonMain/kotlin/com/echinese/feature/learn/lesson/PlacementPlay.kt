@@ -56,7 +56,8 @@ internal fun placementAttempts(
     catalog: StepCatalog?,
 ): List<Attempt> {
     val atMs = result.finishedAtMs.takeIf { it > 0L } ?: result.startedAtMs
-    val wrong = result.wrongStepIds.toSet()
+    // REQ-014：定级点「还不认识」的题不进 wrongStepIds（避免进课末重做），但在定级交卷里记答错。
+    val wrong = result.wrongStepIds.toSet() + result.unknownStepIds.toSet()
     val skipped = result.skippedCategories
     return lesson.steps.mapNotNull { step ->
         if (!answeredInFirstPass(step, skipped, catalog)) return@mapNotNull null

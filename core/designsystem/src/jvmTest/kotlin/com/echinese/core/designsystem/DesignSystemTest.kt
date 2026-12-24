@@ -38,7 +38,20 @@ class DesignSystemTest {
     @Test
     fun 皮肤清单与默认皮肤() {
         assertEquals(
-            listOf("porcelain", "celadon", "indigo", "paper", "coral", "dark"),
+            listOf(
+                "porcelain",
+                "celadon",
+                "indigo",
+                "paper",
+                "coral",
+                "tangerine-pop",
+                "matcha-soda",
+                "berry-cream",
+                "terracotta-clay",
+                "neo-ink-lime",
+                "dark",
+                "dark-pop",
+            ),
             Skins.all.map { it.skinId },
         )
         assertEquals("porcelain", Skins.default.skinId)

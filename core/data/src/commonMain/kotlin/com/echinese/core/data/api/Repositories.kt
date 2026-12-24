@@ -1,5 +1,13 @@
 package com.echinese.core.data.api
 
+import com.echinese.core.data.ai.CloudLearningAiApi
+import com.echinese.core.data.cms.CmsApi
+import com.echinese.core.data.exam.ExamApi
+import com.echinese.core.data.learning.CloudLearningApi
+import com.echinese.core.data.learning.CloudReviewSync
+import com.echinese.core.data.placement.CloudPlacementApi
+import com.echinese.core.data.placement.PendingPlacementClaimStore
+import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.studyroom.StudyRoomConfig
 import com.echinese.core.model.explore.ExploreFeed
 import com.echinese.core.model.study.Purpose
@@ -175,7 +183,50 @@ data class Repositories(
     val explore: ExploreRepository = DefaultExplore,
     /** 课时断点（XLG-FX-8）：课时页保存 / 续播，课时详情页显示「从第 N 题继续」、从头开始时清除。 */
     val resume: LessonResumeStore = NoResume,
+    /** 后端正式考试接口（REQ-006）；未配置后端时为 null，界面静默降级只显示本地演示卷。 */
+    val examApi: ExamApi? = null,
+    /** 后端课程目录动态发现（REQ-007）；未配置后端时为 null。 */
+    val catalog: CourseCatalogDiscovery? = null,
+    /** 后端公开只读 CMS 接口（REQ-021）；未配置后端时为 null。 */
+    val cms: CmsApi? = null,
+    /** 后端云端学习总览 / 偏好 / 错题 / FSRS 复习接口（REQ-022）；未配置后端时为 null。 */
+    val cloudLearning: CloudLearningApi? = null,
+    /** 云端 FSRS 复习离线幂等补发同步器（REQ-022）；未配置后端时为 null。 */
+    val cloudReviewSync: CloudReviewSync? = null,
+    /** 后端云端定级与 AI 诊断接口（REQ-023）；未配置后端时为 null。 */
+    val cloudPlacement: CloudPlacementApi? = null,
+    /** 游客云端定级待认领 claimToken 持久存储（REQ-023）；未配置后端时为 null。 */
+    val pendingPlacementClaim: PendingPlacementClaimStore? = null,
+    /** 后端云端 AI 单题解析 / 模考诊断 / 配额接口（REQ-024）；未配置后端时为 null。 */
+    val cloudLearningAi: CloudLearningAiApi? = null,
+    /** 进入复习页 / 错题页前主动冲刷待发学习事件队列（对齐 Web learning-sync 即时上送，保证刚答错的词立即可见）。 */
+    val flushLearnEvents: (suspend () -> Unit)? = null,
 )
+
+/** 从后端 /v1/catalog/courses 动态发现的一门已发布课程（REQ-007）。 */
+data class DiscoveredCourse(
+    val courseId: String,
+    val packId: String,
+    val title: LocalizedText,
+    val level: Int,
+    val contentVersion: String,
+    val version: Int,
+)
+
+/** 后端课程目录动态发现入口（不依赖 courseSlots，支持离线缓存兜底）。 */
+interface CourseCatalogDiscovery {
+    suspend fun catalogCourses(): List<DiscoveredCourse>
+    /** 课程已发布版本历史（最新在前，离线 / 失败优雅返回空列表）。 */
+    suspend fun courseVersions(
+        courseId: String,
+        limit: Int = 20,
+    ): List<com.echinese.core.model.learn.LearnCourseVersion> = emptyList()
+    /** 内容包发布记录摘要（离线 / 失败优雅返回空列表）。 */
+    suspend fun packReleases(
+        packId: String,
+        limit: Int = 20,
+    ): List<com.echinese.core.model.learn.LearnPackRelease> = emptyList()
+}
 
 /** 探索内容流：先缓存后远端；拿不到时用 [ExploreFeed.DEFAULT]。 */
 interface ExploreRepository {
@@ -278,6 +329,11 @@ interface AccountRepository {
     val goal: StateFlow<LearningGoal?>
     suspend fun startGuest(): Session
     suspend fun signIn(session: Session)
+    /**
+     * 只更新当前账号的会话资料（昵称、续期后的过期时间 / 凭证），不当作登录 / 换账号处理（REQ-002）。
+     * 默认实现转给 [signIn]；持久化实现在 userId 相同时只写会话、不触发本机数据归属切换。
+     */
+    suspend fun updateSession(session: Session) = signIn(session)
     suspend fun signOut()
     suspend fun saveGoal(goal: LearningGoal)
 }

@@ -50,8 +50,15 @@ internal const val KIND_POINTS = "v2_points"
  * 升级前写的键（没有 rev 或 rev 不同）读不到，冷启动重新转换；同一 rev 内的版本比对逻辑不变
  * （缓存版本照旧传给接口，只有内容版本变了才重拉）。不把 rev 编进 Int 版本号，避免课程包版本号溢出。
  * [rev] 只给单测模拟旧缓存用，正式代码用默认值。
+ *
+ * REQ-009：后端课程转换时按界面语言取译文（选项 / 词义），产物带语言维度：[lang] 非空时键为
+ * `r<rev>@<lang>@<id>`，切换界面语言后读不到旧语言的转换产物，重新按新语言转换。
  */
-internal fun convertedCacheKey(id: String, rev: Int = LEARN_CONVERSION_REV): String = "r$rev@$id"
+internal fun convertedCacheKey(id: String, rev: Int = LEARN_CONVERSION_REV, lang: String = ""): String =
+    if (lang.isBlank()) "r$rev@$id" else "r$rev@$lang@$id"
+
+/** 内存 / content_blob 里转换产物的 id：带界面语言（空语言 = 不分语言，单测与演示内容用）。 */
+internal fun langScopedId(id: String, lang: String): String = if (lang.isBlank()) id else "$lang@$id"
 
 /** 考点列表一次取多少条；与 openapi 的默认值一致。 */
 private const val POINTS_PAGE_SIZE = 500
@@ -69,12 +76,19 @@ class CachedSyllabusRepository(
     private val api: ContentApi,
     db: EchineseDb? = null,
     io: CoroutineDispatcher = dataIoDispatcher(),
+    /**
+     * 当前界面语言（REQ-009）：后端课考点（字词快照组的 Word）按界面语言取释义，
+     * 语言变了就丢掉逐个取来的考点索引，下次按新语言重新取。壳传 settings.uiLang。
+     */
+    private val lang: () -> String = { "" },
 ) : SyllabusRepository {
 
     private val cache = db?.let { ContentCache(it, defaultCacheClock(), io) }
     private val pointsSerializer = ListSerializer(KnowledgePointSerializer)
     private val pointLists = MutableStateFlow<Map<String, List<KnowledgePoint>>>(emptyMap())
     private val pointIndex = MutableStateFlow<Map<String, KnowledgePoint>>(emptyMap())
+    /** [pointIndex] 建立时的界面语言；与当前语言不同时重建索引（只保留与语言无关的考点列表）。 */
+    private val indexLang = MutableStateFlow<String?>(null)
 
     override suspend fun levels(): List<SyllabusLevel> = api.levels()
 
@@ -94,13 +108,14 @@ class CachedSyllabusRepository(
     }
 
     override suspend fun point(pointId: String): KnowledgePoint? =
-        pointIndex.value[pointId] ?: fetchOrNull { api.point(pointId) }?.also { rememberPoint(it) }
+        currentIndex()[pointId] ?: fetchOrNull { api.point(pointId) }?.also { rememberPoint(it) }
 
     override suspend fun pointsByIds(ids: List<String>): List<KnowledgePoint> {
         if (ids.isEmpty()) return emptyList()
         val result = ArrayList<KnowledgePoint>(ids.size)
+        val index = currentIndex()
         for (id in ids) {
-            val point = pointIndex.value[id] ?: fetchOrNull { api.point(id) }?.also { rememberPoint(it) }
+            val point = index[id] ?: fetchOrNull { api.point(id) }?.also { rememberPoint(it) }
             // 找不到的（接口返回 null 或网络失败）跳过，保持传入顺序。
             if (point != null) result += point
         }
@@ -110,6 +125,19 @@ class CachedSyllabusRepository(
     override suspend fun questionTypes(level: Int): List<KnowledgePoint.QuestionType> = api.questionTypes(level)
 
     private fun pointsKey(level: Int, kind: String?): String = "$level:${kind ?: "*"}"
+
+    /**
+     * 当前语言的考点索引：语言变了就用考点列表（考纲接口给的多语言考点，与界面语言无关）重建，
+     * 丢掉按旧语言逐个取来的后端课考点。
+     */
+    private fun currentIndex(): Map<String, KnowledgePoint> {
+        val current = lang()
+        val previous = indexLang.value
+        if (previous != current && indexLang.compareAndSet(previous, current)) {
+            pointIndex.value = pointLists.value.values.flatten().associateBy { it.id }
+        }
+        return pointIndex.value
+    }
 
     private suspend fun readPoints(key: String): List<KnowledgePoint>? {
         val stored = cache?.read(KIND_POINTS, key, pointsSerializer) ?: return null
@@ -168,6 +196,11 @@ class CachedCourseRepository(
     /** 调试包耗时日志（tag EchinesePerf，release 壳传 [NoopPerfLog]）。 */
     perf: PerfLog = NoopPerfLog,
     io: CoroutineDispatcher = dataIoDispatcher(),
+    /**
+     * 当前界面语言（REQ-009）：大纲 / 整课的转换产物按语言分开缓存（内存与 content_blob 都带语言），
+     * 切换语言后再打开同一节后端课按新语言重新转换。壳传 settings.uiLang；不传时不分语言。
+     */
+    private val lang: () -> String = { "" },
 ) : CourseRepository {
 
     private val cache = db?.let { ContentCache(it, defaultCacheClock(), io) }
@@ -210,10 +243,10 @@ class CachedCourseRepository(
     override suspend fun courses(): List<CourseSummary> = api.courses()
 
     override suspend fun outline(courseId: String): CourseOutline =
-        outlineCache.get(courseId) { known -> sourcedCourse(courseId, known) }
+        outlineCache.get(langScopedId(courseId, lang())) { known -> sourcedCourse(courseId, known) }
 
     override suspend fun lesson(lessonId: String): CourseLesson =
-        lessonCache.get(lessonId) { known -> sourcedLesson(lessonId, known) }
+        lessonCache.get(langScopedId(lessonId, lang())) { known -> sourcedLesson(lessonId, known) }
 
     /** 下层能报告来源时按实际来源记（安装包 / 本机 / 内存），其余实现按 network 记。 */
     private suspend fun sourcedCourse(courseId: String, knownVersion: Int?): SourcedContent<CourseOutline>? {

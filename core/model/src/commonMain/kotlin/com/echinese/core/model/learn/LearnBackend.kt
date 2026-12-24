@@ -7,6 +7,16 @@ import kotlinx.serialization.Serializable
  * 只放壳与仓库之间要传的东西；后端课程文档（CourseDocument / 组件 payload）的解析模型留在 core:data 内部。
  */
 
+/** 课程详情（GET /v1/catalog/courses/{courseId}）返回的课时大纲摘要项（REQ-021）。 */
+@Serializable
+data class LearnCatalogLessonSummary(
+    val lessonId: String,
+    val unitId: String? = null,
+    val unitTitle: Map<String, String>? = null,
+    val title: Map<String, String> = emptyMap(),
+    val order: Int = 0,
+)
+
 /** 课程目录的一项（GET /v1/catalog/courses）。[contentVersion] / [contentHash] 为 null = 还没有已发布版本，不可用。 */
 @Serializable
 data class LearnCatalogCourse(
@@ -18,6 +28,19 @@ data class LearnCatalogCourse(
     val contentVersion: String? = null,
     val contentHash: String? = null,
     val publishedAt: String? = null,
+    /** 可见性：public / unlisted（REQ-021；旧后端缺省按 public）。 */
+    val visibility: String = "public",
+    /** 多语言课程标题（优先按当前语言展示，无则回退 [title]）。 */
+    val localizedTitle: Map<String, String> = emptyMap(),
+    /** 多语言课程简介。 */
+    val summary: Map<String, String> = emptyMap(),
+    val unitCount: Int = 0,
+    val lessonCount: Int = 0,
+    val estimatedMinutes: Int = 0,
+    val translationLocales: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    /** 详情接口（GET /v1/catalog/courses/{courseId}）返回的课时大纲摘要列表。 */
+    val lessons: List<LearnCatalogLessonSummary> = emptyList(),
 )
 
 /** 上报给 POST /v1/learning/events/batch 的一条事件。[type] 见 [LearnEventType]。 */
@@ -85,4 +108,21 @@ data class LearnLessonProgress(
     val startedAtMs: Long? = null,
     val completedAtMs: Long? = null,
     val lastActivityAtMs: Long? = null,
+)
+
+/** GET /v1/catalog/courses/{courseId}/versions 的一条版本历史（version_seq 倒序，最新在前）。 */
+@Serializable
+data class LearnCourseVersion(
+    val contentVersion: String,
+    val contentHash: String? = null,
+    val publishedAt: String? = null,
+    val isActive: Boolean = false,
+)
+
+/** GET /v1/delivery/packs/{packId}/releases 的一条内容包发布记录摘要。 */
+@Serializable
+data class LearnPackRelease(
+    val contentVersion: String,
+    val contentHash: String? = null,
+    val publishedAt: String? = null,
 )

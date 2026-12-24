@@ -41,6 +41,8 @@ class StudyRoomStringsTest {
             "studyroom.book.lesson_learned",
             "studyroom.book.lesson_upcoming",
             "studyroom.book.mistakes.caption",
+            "studyroom.mistakes.fallback.title",
+            "studyroom.mistakes.fallback.meta",
             "studyroom.book.words.caption",
             "studyroom.book.favorites.caption",
             "studyroom.book.unsupported.title",

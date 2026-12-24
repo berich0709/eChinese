@@ -1,7 +1,14 @@
 package com.echinese.core.data.study
 
+import com.echinese.core.model.course.CourseLesson
+import com.echinese.core.model.course.CourseOutline
+import com.echinese.core.model.course.CourseSummary
+import com.echinese.core.model.course.Item
+import com.echinese.core.model.course.PaperContent
+import com.echinese.core.model.course.PaperSummary
 import com.echinese.core.model.study.AttemptSource
 import com.echinese.core.model.study.Goal
+import com.echinese.core.model.study.Purpose
 import com.echinese.core.model.course.SectionKind
 import com.echinese.core.model.study.TodayKind
 import com.echinese.core.model.study.TodayReason
@@ -273,6 +280,69 @@ class LocalStudyRepositoryV04Test {
         assertEquals(listOf("W-2"), missing.getValue("m2").pointIds)
         assertEquals(listOf("G-1"), missing.getValue("m4").pointIds)
         assertTrue(stored.filter { it.itemId in setOf("m2", "m4") }.all { it.context.source == AttemptSource.PAPER })
+    }
+
+    @Test
+    fun `REQ-014 全部答错或全点还不认识提交定级稳定落为HSK1`() = runTest {
+        val fixture = StudyFixture(
+            lessonIds = listOf("L-3-01", "L-3-02"),
+            unitSize = 2,
+        )
+        val repo = repository(fixture = fixture)
+        repo.setGoal(Goal(level = 3, dailyMinutes = 10))
+
+        val allWrong = (1..5).map { index ->
+            attempt(
+                id = "dk-$index",
+                pointIds = emptyList(),
+                atMs = t + index,
+                correct = false,
+                itemId = "q$index",
+            )
+        }
+        val result = repo.submitPlacement("quick-hsk3", allWrong)
+
+        assertEquals(1, result.estimate.level, "全部点还不认识 / 全错时定级必须落为最低级别 HSK 1")
+        assertEquals(0.0, result.estimate.total)
+        assertEquals("L-3-01", result.startLessonId)
+    }
+
+    @Test
+    fun `REQ-015 outlineFor优先按goal主目的匹配对应track课程_找不到时回退同级课程`() = runTest {
+        val examOutline = testOutline("hsk3-exam", listOf("L-EXAM-1")).copy(level = 3)
+        val workOutline = testOutline("hsk3-work", listOf("L-WORK-1")).copy(level = 3)
+        val dailyOutline = testOutline("hsk3-daily", listOf("L-DAILY-1")).copy(level = 3)
+        val courses = object : com.echinese.core.data.api.CourseRepository {
+            private val all = listOf(
+                CourseSummary(id = "hsk3-exam", level = 3, track = Purpose.EXAM),
+                CourseSummary(id = "hsk3-work", level = 3, track = Purpose.WORK),
+                CourseSummary(id = "hsk3-daily", level = 3, track = Purpose.DAILY),
+            )
+            private val outlines = mapOf(
+                "hsk3-exam" to examOutline,
+                "hsk3-work" to workOutline,
+                "hsk3-daily" to dailyOutline,
+            )
+            override suspend fun courses(): List<CourseSummary> = all
+            override suspend fun outline(courseId: String): CourseOutline = outlines.getValue(courseId)
+            override suspend fun lesson(lessonId: String): CourseLesson = CourseLesson(id = lessonId)
+            override suspend fun items(ids: List<String>): List<Item> = emptyList()
+            override suspend fun papers(level: Int?, kind: String?): List<PaperSummary> = emptyList()
+            override suspend fun paper(paperId: String): PaperContent = PaperContent(id = paperId, kind = "mock", level = 3)
+        }
+        val loader = StudyContentLoader(MemoryStudyStore(), courses, testSyllabus())
+
+        assertEquals("hsk3-work", loader.outlineFor(3, Purpose.WORK)?.id)
+        assertEquals("hsk3-daily", loader.outlineFor(3, Purpose.DAILY)?.id)
+        assertEquals("hsk3-exam", loader.outlineFor(3, Purpose.EXAM)?.id)
+        // 旧值 heritage 归一化为 daily，精确命中 daily 课程；同级找不到对应 track 时回退同级课程。
+        assertEquals("hsk3-daily", loader.outlineFor(3, Purpose.HERITAGE)?.id)
+        assertEquals("hsk3-exam", loader.outlineFor(3, "travel")?.id)
+
+        // 验证 LocalStudyRepository 的 weeklyPlan 同样遵循 goal.purposes 主目的。
+        val repo = LocalStudyRepository(MemoryStudyStore(), courses, testSyllabus(), FakeClock(t), utc)
+        repo.setGoal(Goal(level = 3, purposes = listOf(Purpose.WORK), dailyMinutes = 10))
+        assertEquals(listOf("L-WORK-1"), repo.weeklyPlan().lessonIds)
     }
 
     private fun epoch(year: Int, month: Int, day: Int, hour: Int, minute: Int = 0, zone: TimeZone = utc): Long =

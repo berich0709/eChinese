@@ -35,21 +35,14 @@ class SkinSunsetShotTest {
             setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
             waitForIdle()
 
-            // 配置先缓存后远端：等 MockConfigApi 的 sunset 定义到达再用设置页。
+            // 配置先缓存后远端：等 MockConfigApi 的 sunset 定义到达再用「我的」页外观主题卡。
             waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
                 graph.repos.config.config.value.skins.contains(MockConfigApi.MOCK_SUNSET_SKIN_ID)
             }
-            // 产品设计 v1 把主题入口挪进了设置页：先从我的页进设置，再滚动到「Tema」。
-            waitForText(FOOTPRINT_TITLE)
-            onNode(hasScrollAction()).performScrollToNode(hasText(SETTINGS_ROW))
-            waitForText(SETTINGS_ROW)
-            onAllNodesWithText(SETTINGS_ROW)[0].performClick()
-            waitForText(THEME_ROW)
-            onNode(hasScrollAction()).performScrollToNode(hasText(THEME_ROW))
-            waitForText(THEME_ROW)
-            onAllNodesWithText(THEME_ROW)[0].performClick()
+            waitForText(APPEARANCE_TITLE)
+            onNode(hasScrollAction()).performScrollToNode(hasText(MockConfigApi.MOCK_SUNSET_SKIN.name))
 
-            // 服务端皮肤用 SkinSpec.name 显示，而不是内置的 profile.skin.<id> 文案键。
+            // 服务端皮肤用 SkinSpec.name 显示，而不是内置的 learner.me.skin_<id> 文案键。
             waitForText(MockConfigApi.MOCK_SUNSET_SKIN.name)
             onAllNodesWithText(MockConfigApi.MOCK_SUNSET_SKIN.name)[0].performClick()
             waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { graph.repos.settings.settings.value.skinId == MockConfigApi.MOCK_SUNSET_SKIN_ID }
@@ -70,9 +63,7 @@ class SkinSunsetShotTest {
     private companion object {
         const val TAB_ME = "me"
 
-        /** MeStrings / ProfileStrings（印尼语）里的我的页与设置行文案。 */
-        const val FOOTPRINT_TITLE = "Jejak belajar"
-        const val SETTINGS_ROW = "Pengaturan"
-        const val THEME_ROW = "Tema"
+        /** LearnerMeStrings（印尼语）里的偏好标题。 */
+        const val APPEARANCE_TITLE = "Preferensi & bahasa"
     }
 }

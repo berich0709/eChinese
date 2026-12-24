@@ -35,6 +35,10 @@ internal fun PlacementResultScreen(
     onStart: () -> Unit,
     onChangeCourse: () -> Unit,
     onOpenPinyin: () -> Unit = {},
+    onPurposeAction: (() -> Unit)? = null,
+    aiDiagnosis: PlacementAiDiagnosisUiState = PlacementAiDiagnosisUiState.Hidden,
+    onGenerateDiagnosis: () -> Unit = {},
+    onOpenRemedialLesson: ((courseId: String, lessonId: String) -> Unit)? = null,
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
@@ -67,6 +71,16 @@ internal fun PlacementResultScreen(
                 FourSkillBars(state)
                 Spacer(Modifier.height(t.spacing.xl))
                 RecommendCard(state)
+                Spacer(Modifier.height(t.spacing.md))
+                PurposeOutcomeCard(state = state, onAction = onPurposeAction)
+                if (aiDiagnosis !is PlacementAiDiagnosisUiState.Hidden) {
+                    Spacer(Modifier.height(t.spacing.md))
+                    PlacementAiDiagnosisCard(
+                        state = aiDiagnosis,
+                        onGenerate = onGenerateDiagnosis,
+                        onOpenRemedialLesson = onOpenRemedialLesson,
+                    )
+                }
                 Spacer(Modifier.height(t.spacing.xl))
                 PrimaryButton(
                     text = if (state.hasStartLesson) {

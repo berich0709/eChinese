@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,7 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.designsystem.components.basic.BadgeTone
 import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.basic.StatusBadge
 import com.echinese.core.designsystem.components.button.GhostButton
 import com.echinese.core.designsystem.components.button.IconButton
 import com.echinese.core.designsystem.components.button.PrimaryButton
@@ -37,6 +40,9 @@ import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
+import com.echinese.core.model.study.Purpose
+import com.echinese.core.platform.api.AudioPlayer
+import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
@@ -49,24 +55,42 @@ import kotlin.reflect.KClass
  * 「跳过」不写级别（非考级目的按初学者写 1），清空返回栈回学习页（[LEARN_TAB]）。
  * 书房「定级测试」书直接复用同一份界面（[PlacementIntroScreen]），跳过时回到书架。
  */
-class PlacementIntroEntry(private val repos: Repositories) : ScreenEntry {
+class PlacementIntroEntry(
+    private val repos: Repositories,
+    private val audio: AudioPlayer? = null,
+    private val clock: Clock = Clock { 0L },
+) : ScreenEntry {
     override val route: KClass<out Route> = Route.QuickCheckRoute::class
     override val fullScreen: Boolean = true
 
     @Composable
     override fun Content(route: Route, nav: Navigator) {
+        val cloudApi = repos.cloudPlacement
+        if (cloudApi != null) {
+            CloudPlacementFlowContent(
+                repos = repos,
+                cloudApi = cloudApi,
+                audio = audio,
+                clock = clock,
+                nav = nav,
+            )
+            return
+        }
         val scope = rememberCoroutineScope()
+        val goal by repos.study.goal().collectAsState()
+        val purpose = Purpose.primary(goal?.purposes.orEmpty())
         // 开始 / 跳过都只处理一次（快速连点不会开两次课）。
         var busy by remember(repos) { mutableStateOf(false) }
         PlacementIntroScreen(
             onboard = true,
+            purpose = purpose,
             onBack = { if (!busy) nav.back() },
             onStart = {
                 if (!busy) {
                     busy = true
                     scope.launch {
                         val level = repos.study.goal().value?.level ?: DEFAULT_LEVEL
-                        val lesson = placementLessonRoute(repos, level)
+                        val lesson = placementLessonRoute(repos, level, purpose)
                         if (lesson != null) {
                             nav.go(lesson)
                         } else {
@@ -111,9 +135,16 @@ internal fun PlacementIntroScreen(
     onStart: () -> Unit,
     onSkip: () -> Unit,
     onboard: Boolean = true,
+    purpose: String = Purpose.EXAM,
 ) {
     val t = LocalTokens.current
     val strings = LocalStrings.current
+    val normalized = Purpose.normalize(purpose).takeIf { it in Purpose.ALL } ?: Purpose.EXAM
+    val badgeTone = when (normalized) {
+        Purpose.WORK -> BadgeTone.Gold
+        Purpose.DAILY -> BadgeTone.Ok
+        else -> BadgeTone.Exam
+    }
     Box(Modifier.fillMaxSize().background(t.colors.bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Row(
@@ -131,16 +162,24 @@ internal fun PlacementIntroScreen(
                     .padding(horizontal = t.spacing.page)
                     .padding(top = t.spacing.xs, bottom = t.spacing.md),
             ) {
+                StatusBadge(text = strings["account.onboard.placement.badge.$normalized"], tone = badgeTone)
+                Spacer(Modifier.height(t.spacing.sm))
                 EText(
-                    text = strings["account.onboard.placement.title"],
+                    text = strings["account.onboard.placement.title.$normalized"],
                     style = TextStyles.SerifDisplay,
                     color = t.colors.ink,
                 )
-                Spacer(Modifier.height(t.spacing.md))
+                Spacer(Modifier.height(t.spacing.sm))
                 EText(
-                    text = strings.format("account.onboard.placement.body", PLACEMENT_MINUTES),
+                    text = strings["account.onboard.placement.focus.$normalized"],
                     style = TextStyles.Body,
                     color = t.colors.ink2,
+                )
+                Spacer(Modifier.height(t.spacing.xs))
+                EText(
+                    text = strings.format("account.onboard.placement.body", PLACEMENT_MINUTES),
+                    style = TextStyles.Small,
+                    color = t.colors.muted,
                 )
                 Spacer(Modifier.height(t.spacing.xl))
                 ECard(

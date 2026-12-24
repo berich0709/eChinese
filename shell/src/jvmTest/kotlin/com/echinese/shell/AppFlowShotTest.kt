@@ -118,19 +118,16 @@ class AppFlowShotTest {
         }
         setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
         waitForIdle()
-        // 没有进度时当前课气泡的主按钮是「开始上课」（XLG-CS-6 换了按钮文案）。
-        val startLabel = strings["learn.study.bubble.start"].uppercase()
+        val startLabel = strings["learner.home.start_lesson"]
         waitForStudyHome(strings)
         waitForText(startLabel)
         onRoot().captureRoboImage("build/outputs/roborazzi/app_learn_tab.png")
 
-        // 新学习页里还有一条横向课程路线（LazyRow）；取第一个可滚动节点是竖向的课程列表。
-        onAllNodes(hasScrollAction())[0].performScrollToNode(hasText(startLabel))
         onAllNodesWithText(startLabel)[0].performClick()
-        waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) { graph.nav.snapshot.top is Route.CourseLessonRoute }
-        val lesson = assertNotNull(graph.nav.snapshot.top as? Route.CourseLessonRoute, "「开始上课」应打开课页")
+        waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) { graph.nav.snapshot.top is Route.LessonRoute }
+        val lesson = assertNotNull(graph.nav.snapshot.top as? Route.LessonRoute, "Hero 主按钮一键直达当前课播放器")
         assertEquals("hsk3", lesson.courseId, "演示内容只有 HSK 3 一门课")
-        assertEquals("L-3-01", lesson.lessonId, "没有进度时当前课是第一课")
+        assertEquals(PlayIds.lesson("L-3-01"), lesson.lessonId, "没有进度时当前课是第一课")
         onRoot().captureRoboImage("build/outputs/roborazzi/app_lesson_open.png")
 
         graph.nav.back()
@@ -138,7 +135,7 @@ class AppFlowShotTest {
         assertNull(graph.nav.snapshot.top, "返回学习首页")
     }
 
-    /** 4 个 Tab（含书房）都能切换；在「我的」把界面语言切成中文后 Tab 文案整体变成中文。 */
+    /** 5 个 Tab（首页 / 课程 / 复习 / 考试 / 我的）都能切换；把界面语言切成中文后 Tab 文案整体变成中文。 */
     @Test
     fun allTabsAndLanguageSwitch() = runDesktopComposeUiTest(PHONE_WIDTH_PX, PHONE_HEIGHT_PX) {
         val graph = graphs.track(AppGraph(fakePlatform()))
@@ -154,7 +151,7 @@ class AppFlowShotTest {
             tabOrderFor(AppConfig(), graph.repos.study.goal().value?.purposes.orEmpty()),
             graph.repos.account.session.value,
         )
-        assertEquals(listOf("learn", "studyroom", "explore", "me"), planned.map { it.type })
+        assertEquals(listOf("learn", "courses", "exam", "me"), planned.map { it.type })
         planned.forEachIndexed { index, tab ->
             onAllNodes(isSelectable())[index].performClick()
             waitForIdle()
@@ -169,7 +166,7 @@ class AppFlowShotTest {
         waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS) {
             onAllNodesWithText(zh["learn.tab"]).fetchSemanticsNodes().isNotEmpty()
         }
-        for (label in listOf(zh["learn.tab"], zh["studyroom.tab"], zh["discover.tab"], zh["profile.me.tab"])) {
+        for (label in listOf(zh["learn.tab"], zh["nav.courses"], zh["nav.exams"], zh["profile.me.tab"])) {
             assertTrue(onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty(), "中文 Tab 文案：$label")
         }
         onRoot().captureRoboImage("build/outputs/roborazzi/app_me_zh.png")
@@ -225,10 +222,9 @@ class AppFlowShotTest {
     private fun ComposeUiTest.waitForTabContent(tab: String) {
         when (tab) {
             "learn" -> waitForStudyHome(strings)
-            "studyroom" -> waitForText(strings["studyroom.title"])
-            // 探索页标题和 Tab 文案同名，用 AI 大卡标题确认页面内容已出现。
-            "explore" -> waitForText(strings["discover.ai.title"])
-            "me" -> waitForText(strings["profile.me.footprint.title"])
+            "courses" -> waitForText(strings["learner.courses.discover_title"])
+            "exam" -> waitForText(strings["learner.exam.hall_title"])
+            "me" -> waitForText(strings["learner.figma.assets_title"])
         }
     }
 

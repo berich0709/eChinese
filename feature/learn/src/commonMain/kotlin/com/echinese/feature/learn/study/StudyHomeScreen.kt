@@ -68,6 +68,7 @@ internal fun StudyHomeScreen(
     config: ConfigRepository? = null,
     onRetry: () -> Unit = {},
     onSelectCourse: (String) -> Unit = {},
+    v6Extras: HomeV6Extras = HomeV6Extras(),
 ) {
     val t = LocalTokens.current
     val goal = state.goal
@@ -91,7 +92,7 @@ internal fun StudyHomeScreen(
                     when {
                         goal == null -> GoalGuide(Modifier.align(Alignment.Center), nav)
                         state.loadFailed -> CourseLoadFailed(Modifier.align(Alignment.Center), onRetry)
-                        else -> StudyHomeContent(state, goal, nav, modules, appConfig.homeModules, onSelectCourse)
+                        else -> StudyHomeContent(state, goal, nav, modules, appConfig.homeModules, onSelectCourse, v6Extras)
                     }
                 }
             }
@@ -120,6 +121,7 @@ private fun StudyHomeContent(
     modules: Registry<HomeModule>,
     moduleConfigs: List<HomeModuleConfig>,
     onSelectCourse: (String) -> Unit,
+    v6Extras: HomeV6Extras,
 ) {
     val t = LocalTokens.current
     val pageModules = moduleConfigs.mapNotNull { cfg -> modules[cfg.type]?.let { it to cfg } }
@@ -133,8 +135,10 @@ private fun StudyHomeContent(
         ),
         verticalArrangement = Arrangement.spacedBy(t.spacing.md),
     ) {
-        item(key = "header") { CourseHeader(state, goal, nav) }
-        item(key = "purpose") { PurposeRow(state, nav) }
+        item(key = "v6-topbar") { HomeV6TopBar(state, v6Extras, nav) }
+        item(key = "v6-hero") { HomeV6HeroSection(state, v6Extras, nav) }
+        item(key = "v6-micro") { MicroReviewBannerCard(v6Extras.dueReviewCount, nav) }
+        item(key = "path-header") { PathSectionHeader(state, nav) }
         if (state.purposeFallback) {
             item(key = "purpose-fallback") { PurposeFallbackHint(state.primaryPurpose, nav) }
         }
@@ -152,6 +156,16 @@ private fun StudyHomeContent(
             }
             else -> routeUnits(state, nav)
         }
+        if (v6Extras.vocabItems.isNotEmpty()) {
+            item(key = "v6-vocab") {
+                VocabQuickListenSection(
+                    items = v6Extras.vocabItems,
+                    workMode = state.primaryPurpose == com.echinese.core.model.study.Purpose.WORK,
+                    nav = nav,
+                )
+            }
+        }
+        item(key = "v6-support") { HomeV6SupportDeck(state, v6Extras, nav) }
         // homeModules（问老师等）按 AppConfig.homeModules 的顺序排在最后；未注册的类型已丢掉。
         if (pageModules.isNotEmpty()) {
             item(key = "home-modules") {
@@ -185,68 +199,46 @@ private fun LazyListScope.routeUnits(state: StudyHomeUiState, nav: Navigator) {
     }
 }
 
-/**
- * 顶部「课程名 ▾」+ 连续天数：课程名整块可点，进课程目录（[Route.CourseRoute]）切换课程；
- * 连续天数取 dailySummaries 的 streakDays（设备时区日历日），没有连续天数时也显示 0。
- */
+/** 学习路径区段头：左侧「学习路径」+ 当前学习目的胶囊，右侧直达选课广场。 */
 @Composable
-private fun CourseHeader(state: StudyHomeUiState, goal: Goal, nav: Navigator) {
+private fun PathSectionHeader(state: StudyHomeUiState, nav: Navigator) {
     val t = LocalTokens.current
     val s = LocalStrings.current
-    val level = goal.level
+    val pillShape = RoundedCornerShape(t.radii.pill)
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().padding(top = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),
-    ) {
-        val openCatalog: (() -> Unit)? = if (state.courseId.isNotBlank()) {
-            { nav.go(Route.CourseRoute(state.courseId)) }
-        } else {
-            null
-        }
-        Row(
-            Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(t.radii.sm))
-                .then(
-                    if (openCatalog != null) {
-                        Modifier.clickable(role = Role.Button, onClickLabel = s["learn.study.header.switch"], onClick = openCatalog)
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(vertical = t.spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(t.spacing.xs),
-        ) {
-            EText(
-                text = state.courseTitle[s.lang].ifBlank { s.format("learn.study.goal.level", level) },
-                modifier = Modifier.weight(1f),
-                style = TextStyles.SerifTitle,
-                color = t.colors.ink,
-                maxLines = 3,
-            )
-            EIcon(EIcons.ChevD, t.colors.muted, size = CourseChevronSize)
-        }
-        StreakPill(days = state.streakDays)
-    }
-}
-
-/** 连续天数：细边框胶囊（原型 .streak），不抢课程名的注意力。 */
-@Composable
-private fun StreakPill(days: Int) {
-    val t = LocalTokens.current
-    val s = LocalStrings.current
-    val shape = RoundedCornerShape(t.radii.pill)
-    Box(
-        Modifier
-            .border(1.dp, t.colors.line, shape)
-            .padding(horizontal = t.spacing.sm, vertical = t.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         EText(
-            text = s.format("learn.study.goal.streak", days.coerceAtLeast(0)),
-            style = TextStyles.Small,
-            color = t.colors.muted,
+            text = s["learn.v6.path.title"],
+            style = TextStyles.Title,
+            color = t.colors.ink,
+            maxLines = 1,
+        )
+        Box(
+            Modifier
+                .clip(pillShape)
+                .background(t.colors.brandSoft, pillShape)
+                .clickable(role = Role.Button) { nav.go(Route.PurposeRoute) }
+                .padding(horizontal = 9.dp, vertical = 3.dp),
+        ) {
+            EText(
+                text = purposeLabel(state.primaryPurpose, s),
+                style = TextStyles.Micro,
+                color = t.colors.brandInk,
+                maxLines = 1,
+            )
+        }
+        Box(Modifier.weight(1f))
+        EText(
+            text = s["learn.v6.path.catalog"],
+            style = TextStyles.Micro,
+            color = t.colors.brandInk,
+            modifier = Modifier
+                .clip(pillShape)
+                .clickable(role = Role.Button) { nav.go(Route.CoursesSquareRoute) }
+                .padding(horizontal = 6.dp, vertical = 4.dp),
             maxLines = 1,
         )
     }
@@ -333,6 +325,5 @@ private fun NoCourse(level: Int, modifier: Modifier) {
 }
 
 private val GuideIconSize = 72.dp
-private val CourseChevronSize = 18.dp
 private const val InkMountainAspect = 312f / 520f
 private const val InkMountainAlpha = 0.08f

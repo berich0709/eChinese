@@ -14,14 +14,15 @@ import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
 /**
- * 欢迎 / 选界面语言（[Route.WelcomeRoute]）：全屏二级页，只在第一次打开 App 时显示。
+ * 欢迎 / 选界面语言（[Route.WelcomeRoute]）：冷启动默认完全未登录。
  *
- * 选语言立即写 settings.uiLang（App 的 ETheme 随之刷新，页面自己也会换成新语言）；
- * 「开始」先写 onboarding/done，再进入登录页；之后启动不再经过这里。
- * 引导状态从 [LocalOnboardingStore] 取，由 App 在根部提供，保证与 App 的启动判断是同一份状态。
+ * - 云端真实后端模式（[cloudModeEnabled] = true）：主按钮进入注册优先页（`register_first`），
+ *   同时提供「暂不登录，先选学习人群体验 →」直接以未登录态进入 [Route.OnboardingRoute]；
+ * - 离线 / 演示模式（[cloudModeEnabled] = false）：保持 `LoginRoute("start")` 与既有演示测试兼容。
  */
 class WelcomeEntry(
     private val settings: SettingsRepository,
+    private val cloudModeEnabled: Boolean = false,
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.WelcomeRoute::class
     override val fullScreen: Boolean = true
@@ -44,14 +45,25 @@ class WelcomeEntry(
             onStart = {
                 scope.launch {
                     onboarding.complete()
-                    nav.go(Route.LoginRoute(START_REASON))
+                    val reason = if (cloudModeEnabled) REGISTER_FIRST_REASON else START_REASON
+                    nav.go(Route.LoginRoute(reason))
                 }
+            },
+            onExploreGuest = if (cloudModeEnabled) {
+                {
+                    scope.launch {
+                        onboarding.complete()
+                        nav.replaceAll("learn", listOf(Route.OnboardingRoute))
+                    }
+                }
+            } else {
+                null
             },
         )
     }
 
     private companion object {
-        /** 新手引导进入登录页；登录页标题按未知 reason 回退到通用标题。 */
         const val START_REASON = "start"
+        const val REGISTER_FIRST_REASON = "register_first"
     }
 }

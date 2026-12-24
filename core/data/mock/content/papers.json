@@ -12,6 +12,30 @@
     "durationSec": null
   },
   {
+    "id": "quick-work",
+    "kind": "quick",
+    "level": 3,
+    "title": {
+      "id": "Tes penempatan · Karier",
+      "en": "Placement test · Workplace",
+      "zh": "职场中文定级测"
+    },
+    "questionCount": 5,
+    "durationSec": null
+  },
+  {
+    "id": "quick-daily",
+    "kind": "quick",
+    "level": 3,
+    "title": {
+      "id": "Tes penempatan · Harian",
+      "en": "Placement test · Daily life",
+      "zh": "日常中文定级测"
+    },
+    "questionCount": 5,
+    "durationSec": null
+  },
+  {
     "id": "section-Q-3-L1",
     "kind": "section",
     "level": 3,

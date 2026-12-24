@@ -10,10 +10,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * Y-01：服务端覆盖表叠在内置三语之上——有覆盖的键取服务端语言，没有的键回退印尼语，
- * 内置没有的语言（th）也能靠一张表工作。
- */
 class ConfigStringsTest {
 
     @Test
@@ -21,13 +17,10 @@ class ConfigStringsTest {
         val bundle = assertNotNull(MockConfigApi().uiStrings(MOCK_THAI_LANG), "Mock 应下发泰语表")
         val strings = Strings(MOCK_THAI_LANG, Plugins.strings, bundle.entries)
 
-        // 覆盖表里有：取泰语。
         assertEquals("เรียน", strings["learn.tab"])
         assertEquals("ภาษา", strings["profile.lang.title"])
-        // 覆盖表里没有：按回退链落到印尼语。
         assertEquals("Tamu", strings["profile.guest"])
         assertEquals("Kosakata saya", strings["profile.row.words"])
-        // 完全没有的键：原样返回键名，不崩溃。
         assertEquals("profile.unknown.key", strings["profile.unknown.key"])
     }
 
@@ -43,7 +36,7 @@ class ConfigStringsTest {
     @Test
     fun `内置三语没有被覆盖表影响`() {
         val strings = Strings("id", Plugins.strings)
-        assertEquals("Belajar", strings["learn.tab"])
+        assertEquals("Beranda", strings["learn.tab"])
         assertEquals("Bahasa", strings["profile.lang.title"])
     }
 }

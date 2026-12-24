@@ -160,9 +160,9 @@ class PlacementResultShotTest {
         waitUntil(timeoutMillis = 3_000) { nav.replaceAlls.isNotEmpty() }
 
         assertEquals(
-            listOf(RecordingNavigator.ReplaceAll(LEARN_TAB, listOf(Route.CourseRoute("hsk3")))),
+            listOf(RecordingNavigator.ReplaceAll(LEARN_TAB, listOf(Route.CoursesSquareRoute))),
             nav.replaceAlls,
-            "换一门课：清空所有 Tab 的栈，学习 Tab 里打开课程目录",
+            "换一门课：清空所有 Tab 的栈，学习 Tab 里打开课程广场",
         )
     }
 

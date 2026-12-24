@@ -35,6 +35,8 @@ internal data class CatalogUiState(
     val doneLessons: Int = 0,
     val totalLessons: Int = 0,
     val units: List<CatalogUnitUi> = emptyList(),
+    /** 后端课程最新发布版本号摘要（如 v0.1.0）；本地演示课或离线无记录为 null。 */
+    val latestVersion: String? = null,
 )
 
 /** 一个单元分组：单元标题行（右侧「指南」）+ 本单元的课。 */
@@ -87,13 +89,16 @@ internal class CatalogModel(
         }
         val level = course?.level ?: outline.level
         val title = course?.title ?: LocalizedText.Empty
+        val versions = loadOrNull { repos.catalog?.courseVersions(courseId) }.orEmpty()
+        val latestVersion = (versions.firstOrNull { it.isActive } ?: versions.firstOrNull())
+            ?.contentVersion?.takeIf { it.isNotBlank() }?.let { "v$it" }
         combine(
             safeFlow { repos.study.lessonProgress(courseId) },
             safeFlow { repos.study.knowledgeStates() },
         ) { progress, states -> progress to states }
             .distinctUntilChanged()
             .collect { (progress, states) ->
-                emit(catalogState(title, level, outline, progress, states))
+                emit(catalogState(title, level, outline, progress, states, latestVersion))
             }
     }
 }
@@ -105,6 +110,7 @@ internal fun catalogState(
     outline: CourseOutline,
     progress: List<LessonProgress>,
     states: Map<String, KnowledgeState>,
+    latestVersion: String? = null,
 ): CatalogUiState {
     val progressById = progress.associateBy { it.lessonId }
     val units = outline.units.sortedBy { it.order }.map { unit ->
@@ -125,6 +131,7 @@ internal fun catalogState(
         doneLessons = lessons.count { it.status == CatalogLessonStatus.Done },
         totalLessons = lessons.size,
         units = units,
+        latestVersion = latestVersion,
     )
 }
 

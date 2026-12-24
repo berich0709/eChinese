@@ -48,9 +48,8 @@ class SettingsLanguageShotTest {
     private val thai = Strings(MOCK_THAI_LANG, Plugins.strings, thaiBundle.entries)
     private val thaiTabs = listOf(
         thai["learn.tab"],
-        // 书房 / 探索没有泰语覆盖，按回退链显示内置印尼语。
-        thai["studyroom.tab"],
-        thai["discover.tab"],
+        thai["nav.courses"],
+        thai["nav.exams"],
         thai["profile.me.tab"],
     )
 
@@ -62,21 +61,12 @@ class SettingsLanguageShotTest {
             setContent { PhoneFrame { App(graph, motionOverride = MotionLevel.Off) } }
             waitForIdle()
 
-            // 配置先缓存后远端；等远端 AppConfig 带回 th 再操作设置页。
+            // 配置先缓存后远端；等远端 AppConfig 带回 th 后在「我的」页偏好卡直接出现泰语胶囊。
             waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
                 graph.repos.config.config.value.uiLangs.contains(MOCK_THAI_LANG)
             }
-            waitForText(ME_FOOTPRINT_TITLE)
-            onNode(hasScrollAction()).performScrollToNode(hasText(ME_SETTINGS_ROW))
-            waitForText(ME_SETTINGS_ROW)
-            onAllNodesWithText(ME_SETTINGS_ROW)[0].performClick()
-            waitForText(SETTINGS_TITLE)
-            onNode(hasScrollAction()).performScrollToNode(hasText(LANGUAGE_ROW))
-            waitForText(LANGUAGE_ROW)
-            onAllNodesWithText(LANGUAGE_ROW)[0].performClick()
-            waitForText(APP_LANGUAGE_ROW)
-            // 设置页「外观」组里也有「Bahasa aplikasi」；取最后一个（面板在页面之上、后组合）。
-            onAllNodesWithText(APP_LANGUAGE_ROW).onLast().performClick()
+            waitForText(ME_PREFS_TITLE)
+            onNode(hasScrollAction()).performScrollToNode(hasText(THAI_NAME))
             waitForText(THAI_NAME)
 
             // 桌面测试里指针停在选项上会留下 hover 底色，截图前先移开。
@@ -84,20 +74,8 @@ class SettingsLanguageShotTest {
             waitForIdle()
             onRoot().captureRoboImage("build/outputs/roborazzi/settings_lang_th.png")
 
-            // 选中泰语：面板文案与底部 Tab 立即切换（LocalStrings 由 App 根重新提供）。
+            // 选中泰语：底部 5 个 Tab 立即切换（LocalStrings 由 App 根重新提供）。
             onAllNodesWithText(THAI_NAME)[0].performClick()
-            waitForText(thai["profile.lang.title"])
-
-            // 点遮罩关闭面板，返回「我的」（设置页是全屏页，先退一层才有底部 Tab 栏）。
-            onRoot().performMouseInput {
-                moveTo(Offset(4f, 4f))
-                press()
-                release()
-            }
-            waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
-                onAllNodesWithText(thai["profile.lang.title"]).fetchSemanticsNodes().isEmpty()
-            }
-            onNodeWithContentDescription(thai["profile.lang.back"]).performClick()
             waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) { tabLabels() == thaiTabs }
             onAllNodes(isSelectable())[0].performClick()
             waitForIdle()
@@ -124,12 +102,7 @@ class SettingsLanguageShotTest {
         const val DEMO_LEVEL = 3
         const val TAB_ME = "me"
 
-        /** ProfileStrings / MeStrings / SettingsStrings 的印尼语文案（没有泰语覆盖的键按回退链）。 */
-        const val ME_FOOTPRINT_TITLE = "Jejak belajar"
-        const val ME_SETTINGS_ROW = "Pengaturan"
-        const val SETTINGS_TITLE = "Pengaturan"
-        const val LANGUAGE_ROW = "Bahasa penjelasan"
-        const val APP_LANGUAGE_ROW = "Bahasa aplikasi"
+        const val ME_PREFS_TITLE = "Preferensi & bahasa"
         const val THAI_NAME = "ไทย"
     }
 }

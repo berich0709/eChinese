@@ -60,6 +60,7 @@ class ExploreTab(
             onDemo = { nav.go(Route.VideoDemoRoute) },
             onItem = { itemId -> nav.go(Route.ExploreItemRoute(itemId)) },
             onSearch = { nav.go(Route.BookRoute(DICTIONARY_BOOK_ID)) },
+            onNotifications = { nav.go(Route.NotificationsRoute) },
         )
     }
 

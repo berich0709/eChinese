@@ -34,14 +34,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * 后端学习记录接口（CT-3 ①）：Cookie / Origin 带法、事件信封、200 / 409 / 422 / 401、
- * 进度 ISO → 毫秒与 404。
+ * 后端学习记录接口（CT-3 ①，REQ-001 切换 Bearer）：Bearer 带法与旧 Cookie 兼容、事件信封、
+ * 200 / 409 / 422 / 401、进度 ISO → 毫秒与 404。
  */
 class HttpLearnProgressApiTest {
 
     private val config = ApiConfig(baseUrl = "http://127.0.0.1:3000", origin = "http://127.0.0.1:5173")
-    private val cookie = "learn.session_token=tok.sig"
-    private val session = Session(userId = "u-1", accessToken = cookie)
+    private val token = "tok.sig"
+    private val session = Session(userId = "u-1", accessToken = token)
 
     private fun event(id: String = "e-1"): LearnEvent = LearnEvent(
         eventId = id,
@@ -56,7 +56,7 @@ class HttpLearnProgressApiTest {
     )
 
     @Test
-    fun 上报200返回accepted和duplicates并带Cookie_Origin与后端信封() = runTest {
+    fun 上报200返回accepted和duplicates并带Bearer与后端信封不带Origin和Cookie() = runTest {
         lateinit var seen: Captured
         val api = createApi { request ->
             seen = capture(request)
@@ -72,8 +72,9 @@ class HttpLearnProgressApiTest {
         assertTrue(result.rejected.isEmpty())
         assertEquals(HttpMethod.Post, seen.method)
         assertEquals("http://127.0.0.1:3000/v1/learning/events/batch", seen.url)
-        assertEquals(cookie, seen.headers[HttpHeaders.Cookie])
-        assertEquals("http://127.0.0.1:5173", seen.headers[HttpHeaders.Origin])
+        assertEquals("Bearer $token", seen.headers[HttpHeaders.Authorization])
+        assertNull(seen.headers[HttpHeaders.Cookie])
+        assertNull(seen.headers[HttpHeaders.Origin])
         val body = seen.jsonBody()
         val sent = body["events"]!!.jsonArray.single().jsonObject
         assertEquals(2, sent["schemaVersion"]?.jsonPrimitive?.content?.toInt())
@@ -234,7 +235,7 @@ class HttpLearnProgressApiTest {
     @Test
     fun 游客不发请求() = runTest {
         var calls = 0
-        val guest = Session(userId = "guest", guest = true, accessToken = cookie)
+        val guest = Session(userId = "guest", guest = true, accessToken = token)
         val api = HttpLearnProgressApi(config, { guest }, MockEngine {
             calls++
             jsonResponse("{}")
@@ -242,6 +243,22 @@ class HttpLearnProgressApiTest {
 
         assertFailsWith<AuthException> { api.sendEvents(listOf(event())) }
         assertEquals(0, calls)
+    }
+
+    @Test
+    fun 旧Cookie形态凭证自动转为Bearer头() = runTest {
+        lateinit var seen: Captured
+        val legacy = Session(userId = "u-1", accessToken = "__Secure-learn.session_token=a%2Bb%3D")
+        val api = HttpLearnProgressApi(config, { legacy }, MockEngine { request ->
+            seen = capture(request)
+            jsonResponse("""{"accepted":["e-1"],"duplicates":[]}""")
+        })
+
+        api.sendEvents(listOf(event()))
+
+        assertEquals("Bearer a+b=", seen.headers[HttpHeaders.Authorization])
+        assertNull(seen.headers[HttpHeaders.Cookie])
+        assertNull(seen.headers[HttpHeaders.Origin])
     }
 
     @Test
@@ -277,7 +294,8 @@ class HttpLearnProgressApiTest {
         assertNull(progress[1].completedAtMs)
         assertEquals(HttpMethod.Get, seen.method)
         assertEquals("cr_a", seen.url.substringAfter("courseId="))
-        assertEquals(cookie, seen.headers[HttpHeaders.Cookie])
+        assertEquals("Bearer $token", seen.headers[HttpHeaders.Authorization])
+        assertNull(seen.headers[HttpHeaders.Cookie])
         assertNull(seen.headers[HttpHeaders.Origin])
     }
 

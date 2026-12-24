@@ -15,7 +15,6 @@ class TabPlanTest {
     private val orgStudent = Session("u-1", orgIds = listOf("org-jaya"))
     private val personalStudent = Session("u-2")
 
-    /** 注册表里假设还有 AI 老师、班级两个 Tab；默认配置里都没有，所以都不显示。 */
     private val registered = listOf(
         FakeTab("learn"),
         FakeTab("ai"),
@@ -28,16 +27,15 @@ class TabPlanTest {
     private fun types(tabs: List<TabEntry>): List<String> = tabs.map { it.type }
 
     @Test
-    fun `默认配置是学习 口语 探索 考试 我的`() {
-        // 练习不在默认配置里：即使注册了也不显示（sop/16 §7.3）
+    fun `默认配置是首页 课程 考试 我的四栏`() {
         val config = AppConfig().tabs
-        val expected = listOf("learn", "speak", "explore", "exam", "me")
-        val withNewTabs = registered + FakeTab("speak") + FakeTab("explore")
+        val expected = listOf("learn", "courses", "exam", "me")
+        val withNewTabs = registered + FakeTab("courses") + FakeTab("review")
 
         assertEquals(expected, types(planTabs(withNewTabs, config, orgStudent)))
         assertEquals(expected, types(planTabs(withNewTabs, config, personalStudent)))
         assertEquals(expected, types(planTabs(withNewTabs, config, null)))
-        assertTrue(planTabs(withNewTabs, config, orgStudent).none { it.type == "class" || it.type == "ai" })
+        assertTrue(planTabs(withNewTabs, config, orgStudent).none { it.type == "class" || it.type == "ai" || it.type == "review" })
     }
 
     @Test
@@ -48,7 +46,6 @@ class TabPlanTest {
             listOf("class", "me", "learn"),
             types(planTabs(registered, config, orgStudent)),
         )
-        // 非机构学员看不到 class：它被过滤掉，ai / exam / practice 没有配置也不显示
         assertEquals(
             listOf("me", "learn"),
             types(planTabs(registered, config, personalStudent)),
@@ -73,7 +70,6 @@ class TabPlanTest {
             listOf("learn", "ai", "practice", "exam", "class", "me"),
             types(planTabs(registered, listOf("unknown"), orgStudent)),
         )
-        // 配置只有 class，但当前用户不是机构学员：过滤后为空，退回全部可见 Tab
         assertEquals(
             listOf("learn", "ai", "practice", "exam", "me"),
             types(planTabs(registered, listOf("class"), personalStudent)),

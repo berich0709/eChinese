@@ -6,15 +6,14 @@ import androidx.compose.ui.test.onAllNodesWithText
 import com.echinese.core.designsystem.i18n.Strings
 
 /**
- * XLG-CS-6 学习页改版后的等待锚点：顶部学习目的标签（「Tujuan belajar: …」/「学习目的：…」）。
- *
- * 改版前的「今天这一课」卡（learn.study.today.continue / learn.study.today.kicker）已不在学习页显示；
- * 整机流程测试改用这句一定会出现在新学习页顶部的文案，判断首页内容已经渲染。
+ * Web Learner 首页改版后的等待锚点：顶部首屏 Hero 主舞台加载完成后一定会出现「换课 →」（有课程）或「免登录体验」（空课程兜底）。
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.waitForStudyHome(strings: Strings) {
-    val purposeTitle = strings["learn.study.purpose.title"]
+    val switchCourse = strings["learner.home.switch_course"]
+    val guestDemo = strings["learner.home.guest_demo_badge"]
     waitUntil(timeoutMillis = SHOT_WAIT_TIMEOUT_MILLIS) {
-        onAllNodesWithText(purposeTitle, substring = true).fetchSemanticsNodes().isNotEmpty()
+        onAllNodesWithText(switchCourse, substring = true).fetchSemanticsNodes().isNotEmpty() ||
+            onAllNodesWithText(guestDemo, substring = true).fetchSemanticsNodes().isNotEmpty()
     }
 }

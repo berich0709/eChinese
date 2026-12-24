@@ -31,6 +31,7 @@ fun apiClient(config: ApiConfig, engine: HttpClientEngine): HttpClient {
             connectTimeoutMillis = API_TIMEOUT_MS
             socketTimeoutMillis = API_TIMEOUT_MS
         }
+        install(NetDiagnosticsPlugin)
         if (baseUrl.isNotEmpty()) {
             defaultRequest { url("$baseUrl/") }
         }

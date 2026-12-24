@@ -96,6 +96,9 @@ class MockConfigApi : ConfigApi {
         internal val thaiEntries: Map<String, String> = mapOf(
             // 底部 Tab
             "learn.tab" to "เรียน",
+            "learn.v6.tab" to "หน้าแรก",
+            "learn.courses.tab" to "คอร์ส",
+            "exam.hall.tab" to "สอบ",
             "practice.tab" to "ฝึก",
             "exam.prep.tab" to "สอบ",
             "profile.me.tab" to "ฉัน",

@@ -20,7 +20,8 @@ import com.echinese.core.model.play.StepGroup
  * - 讲解卡 / 题 / 题组的标题与顺序不变：一张讲解卡一个 composite_card 步骤（XLG-CC-3，卡内组件按顺序成块），
  *   题一步，题组内每题一步；题组的共享材料挂在每步的 StepGroup.shared（全组一份），不再复制进每题题干；
  * - CC-0：后端 Question.hints 传进 Item.hints；题组的小题带 StepGroup(id / shared / index / count)；
- * - 后端没有考点：Item.primaryPointId 用 lessonId；没有预计时长：按步骤数估（每步 2 分钟）。
+ * - 后端题的考点（REQ-010）：题里引用的字词（targets / 组件里的 entryId、partId）作 primaryPointId，
+ *   找不到时用 lessonId（见 LearnQuestionPoints.kt）；没有预计时长：按步骤数估（每步 2 分钟）。
  * - FX-5：适配器跳过时不再静默丢弃，转换结果带「被跳过的组件 id / type / 原因」汇总。
  */
 
@@ -131,7 +132,7 @@ internal fun CourseDocument.convertLesson(
     val skipped = mutableListOf<LearnSkippedComponent>()
     val sections = lesson.sections.map { section ->
         val items = section.items.flatMap { item ->
-            item.toItems(lesson.id, mediaUrl, knowledge, uiLang, skipped)
+            item.toItems(lesson.id, showTargets, mediaUrl, knowledge, uiLang, skipped)
         }
         items.forEach { item -> intoItemIndex?.put(item.id, item) }
         LessonSection(kind = section.id, items = items)
@@ -144,6 +145,7 @@ internal fun CourseDocument.convertLesson(
 
 private fun LessonItemDocument.toItems(
     lessonId: String,
+    showTargets: Boolean,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
     uiLang: () -> LangCode,
@@ -151,8 +153,8 @@ private fun LessonItemDocument.toItems(
 ): List<Item> = when (this) {
     is CardDocument -> cardItems(lessonId, mediaUrl, knowledge, uiLang, skipped)
     is QuestionDocument ->
-        listOfNotNull(questionItem(this, lessonId, mediaUrl, knowledge, uiLang, skipped))
-    is GroupDocument -> groupItems(this, lessonId, mediaUrl, knowledge, uiLang, skipped)
+        listOfNotNull(questionItem(this, lessonId, showTargets, mediaUrl, knowledge, uiLang, skipped))
+    is GroupDocument -> groupItems(this, lessonId, showTargets, mediaUrl, knowledge, uiLang, skipped)
 }
 
 /**
@@ -162,6 +164,7 @@ private fun LessonItemDocument.toItems(
 private fun groupItems(
     group: GroupDocument,
     lessonId: String,
+    showTargets: Boolean,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
     uiLang: () -> LangCode,
@@ -177,7 +180,7 @@ private fun groupItems(
     )
     val shared = group.shared.flatMap { materialStemBlocks(it, sharedContext, skipped) }
     val items = group.questions.mapNotNull { question ->
-        questionItem(question, lessonId, mediaUrl, knowledge, uiLang, skipped)
+        questionItem(question, lessonId, showTargets, mediaUrl, knowledge, uiLang, skipped)
     }
     return items.mapIndexed { index, item ->
         item.copy(
@@ -202,6 +205,7 @@ private fun CardDocument.cardItems(
 private fun questionItem(
     question: QuestionDocument,
     lessonId: String,
+    showTargets: Boolean,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
     uiLang: () -> LangCode,
@@ -225,6 +229,8 @@ private fun questionItem(
         explanation = question.explanation,
         hints = hintTexts(question.hints),
     )
+        .withQuestionPoints(question, lessonId)
+        .withDisplayTargets(question, showTargets, knowledge, mediaUrl)
 }
 
 /** 题目提示（后端 Question.hints）：空文本丢弃，其余按后端顺序保留。 */
@@ -290,8 +296,20 @@ internal fun CourseDocument.indexLessonCourses(index: MutableMap<String, String>
     allLessonDocuments().forEach { index[it.id] = courseId }
 }
 
-/** 这门课的环节里是否有 entry-card（决定要不要拉字词快照）。 */
-internal fun LessonDocument.needsKnowledge(): Boolean {
+/** 这门课的环节里是否有 entry-card 或开启了 showTargets 的带考点题（决定要不要拉字词快照）。 */
+internal fun LessonDocument.needsKnowledge(showTargets: Boolean = false): Boolean {
+    if (showTargets && sections.any { sec ->
+            sec.items.any { item ->
+                when (item) {
+                    is QuestionDocument -> item.explicitTargetRefs().isNotEmpty()
+                    is GroupDocument -> item.questions.any { it.explicitTargetRefs().isNotEmpty() }
+                    is CardDocument -> false
+                }
+            }
+        }
+    ) {
+        return true
+    }
     val components = sections.flatMap { section ->
         section.items.flatMap { item ->
             when (item) {

@@ -6,7 +6,7 @@ import com.echinese.core.designsystem.i18n.StringTable
 object LearnStrings : StringTable {
     override val prefix = "learn."
     override val id = mapOf(
-        "learn.tab" to "Belajar",
+        "learn.tab" to "Beranda",
         "learn.lock.prerequisite" to "Selesaikan pelajaran sebelumnya dulu",
         "learn.lock.not_yet" to "Belum dibuka, tunggu jadwalnya",
         "learn.lock.unknown" to "Belum bisa dibuka",
@@ -32,7 +32,7 @@ object LearnStrings : StringTable {
         "learn.answer_sheet.go_mistakes" to "Buka buku kesalahan",
     )
     override val en = mapOf(
-        "learn.tab" to "Learn",
+        "learn.tab" to "Home",
         "learn.lock.prerequisite" to "Finish the previous lesson first",
         "learn.lock.not_yet" to "Not open yet, check back on schedule",
         "learn.lock.unknown" to "Not available yet",
@@ -58,7 +58,7 @@ object LearnStrings : StringTable {
         "learn.answer_sheet.go_mistakes" to "Open mistakes",
     )
     override val zh = mapOf(
-        "learn.tab" to "学习",
+        "learn.tab" to "首页",
         "learn.lock.prerequisite" to "先完成前面的课",
         "learn.lock.not_yet" to "还没到开放时间",
         "learn.lock.unknown" to "暂时无法打开",

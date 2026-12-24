@@ -197,16 +197,19 @@ class SkinsSpecTest {
     }
 
     @Test
-    fun `深色模式独立于亮色皮肤`() {
+    fun `深色模式独立于亮色皮肤并按主题家族联动`() {
         assertEquals("dark", Skins.effectiveSkinId("paper", Skins.DARK_MODE_DARK, systemDark = false))
         assertEquals("paper", Skins.effectiveSkinId("paper", Skins.DARK_MODE_LIGHT, systemDark = true))
         assertEquals("paper", Skins.effectiveSkinId("paper", Skins.DARK_MODE_SYSTEM, systemDark = false))
         assertEquals("dark", Skins.effectiveSkinId("paper", Skins.DARK_MODE_SYSTEM, systemDark = true))
         assertEquals("porcelain", Skins.effectiveSkinId("jade", Skins.DARK_MODE_LIGHT, systemDark = false))
         assertEquals("dark", Skins.effectiveSkinId("jade", Skins.DARK_MODE_DARK, systemDark = false))
+        assertEquals("dark-pop", Skins.effectiveSkinId("tangerine-pop", Skins.DARK_MODE_DARK, systemDark = false))
+        assertEquals("tangerine-pop", Skins.effectiveSkinId("tangerine-pop", Skins.DARK_MODE_LIGHT, systemDark = true))
         // 未知的深色模式取值按跟随系统处理。
         assertEquals("dark", Skins.effectiveSkinId("paper", "auto", systemDark = true))
         assertSame(Skins.dark, Skins.resolve("paper", emptyList(), darkMode = Skins.DARK_MODE_DARK))
+        assertSame(Skins.darkPop, Skins.resolve("tangerine-pop", emptyList(), darkMode = Skins.DARK_MODE_DARK))
         assertSame(Skins.paper, Skins.resolve("paper", emptyList(), darkMode = Skins.DARK_MODE_LIGHT, systemDark = true))
     }
 
@@ -247,6 +250,14 @@ class SkinsSpecTest {
             "gridPaper" to { it.gridPaper },
             "onBrand" to { it.onBrand },
             "scrim" to { it.scrim },
+            "ai" to { it.ai },
+            "aiSoft" to { it.aiSoft },
+            "sunken" to { it.sunken },
+            "lineSubtle" to { it.lineSubtle },
+            "infoBorder" to { it.infoBorder },
+            "warningBorder" to { it.warningBorder },
+            "successBorder" to { it.successBorder },
+            "dangerBorder" to { it.dangerBorder },
             "seal" to { it.seal },
             "sealFail" to { it.sealFail },
             "lip" to { it.lip },

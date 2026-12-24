@@ -10,6 +10,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -33,6 +34,7 @@ internal data class CourseDocument(
     val subject: String = "zh",
     val title: LocalizedText = LocalizedText.Empty,
     val goals: List<GoalDocument> = emptyList(),
+    val showTargets: Boolean = false,
     val sourceLocale: String = "zh-Hans",
     val translationLocales: List<String> = emptyList(),
     val explanationStrategy: String = "chinese-with-native-support",
@@ -131,10 +133,15 @@ internal data class QuestionDocument(
     val stem: StemDocument? = null,
     val materials: List<ComponentInstance> = emptyList(),
     val answer: ComponentInstance,
-    /** v2 的考查点（targets）不进课程包 / 播放，解析时忽略；hints 在课程包里缺省为空。 */
+    /** hints 在课程包里缺省为空。 */
     val hints: List<HintDocument> = emptyList(),
     val explanation: LocalizedText? = null,
     val title: String? = null,
+    /**
+     * v2 的考查点（targets，课程包现在会剥掉）：原样保留 JSON，只用来找字词引用（REQ-010），
+     * 结构不认识也不影响整题解析。
+     */
+    val targets: JsonElement? = null,
 ) : LessonItemDocument
 
 /** 内容组：共享材料 + 多道独立题（题有自己的 questionId）。 */

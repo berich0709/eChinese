@@ -1,10 +1,19 @@
 package com.echinese.feature.profile.me
 
+import com.echinese.core.data.learning.CloudDailyGoalType
+import com.echinese.core.data.learning.CloudLearnerGoal
+import com.echinese.core.data.learning.CloudLearningApi
+import com.echinese.core.data.learning.CloudLearningOverviewDto
+import com.echinese.core.data.learning.CloudLearningPreferencesDto
+import com.echinese.core.data.learning.CloudReviewSummaryDto
+import com.echinese.core.data.learning.NoopCloudLearningApi
+import com.echinese.core.data.learning.UpdateCloudPreferencesRequestDto
 import com.echinese.core.data.mock.MockAccountRepository
 import com.echinese.core.data.mock.MockConfigRepository
 import com.echinese.core.model.account.Session
 import com.echinese.core.model.config.AppConfig
 import com.echinese.core.model.config.SupportContact
+import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.Purpose
 import com.echinese.core.platform.fake.FakeClock
 import kotlinx.coroutines.flow.first
@@ -173,5 +182,90 @@ class MeModelTest {
         assertEquals(68, state.report?.minutes)
         assertEquals(32, state.report?.newWords)
         assertEquals(9, state.report?.let { reportDelta(it) })
+    }
+
+    @Test
+    fun `REQ-022 已登录融合云端7日足迹与今日分钟数_离线404保留本地足迹`() = runTest {
+        val fakeCloud = object : CloudLearningApi by NoopCloudLearningApi {
+            override suspend fun overview(): CloudLearningOverviewDto = CloudLearningOverviewDto(
+                todayCompletedLessons = 2,
+                todayStudyMinutes = 25,
+                // 2026-11-18 本机原本为 0 分钟，云端活跃后应点亮；2026-11-22 今日分钟由 12 提升为 25
+                activeDates7d = listOf("2026-11-18", "2026-11-22"),
+                reviewSummary = CloudReviewSummaryDto(dailyStreak = 9),
+            )
+        }
+        val model = MeModel(
+            meRepositories(),
+            mockAccount(clock),
+            mockSettings(),
+            MockConfigRepository(),
+            clock,
+            TEST_ZONE,
+            cloudLearning = fakeCloud,
+        )
+        val state = model.state.first()
+
+        assertEquals(25, state.todayMinutes)
+        assertEquals(9, state.streakDays)
+        // 2026-11-18（下标 9）由 0 → 1（Light）；今日 2026-11-22（下标 13）由 12 → 25（Full）
+        assertEquals(FootprintLevel.Light, state.calendar[9].level)
+        assertEquals(25, state.calendar[13].minutes)
+        assertEquals(FootprintLevel.Full, state.calendar[13].level)
+        assertEquals(80 + 1 + (25 - 12), state.weekMinutes)
+
+        // 404/离线降级保持原样
+        val fallback = MeModel(
+            meRepositories(),
+            mockAccount(clock),
+            mockSettings(),
+            MockConfigRepository(),
+            clock,
+            TEST_ZONE,
+            cloudLearning = NoopCloudLearningApi,
+        ).state.first()
+        assertEquals(12, fallback.todayMinutes)
+        assertEquals(80, fallback.weekMinutes)
+        assertEquals(6, fallback.streakDays)
+    }
+
+    @Test
+    fun `REQ-022 syncPreferencesToCloud同步目标与讲解语并静默处理游客与异常`() = runTest {
+        val sent = mutableListOf<UpdateCloudPreferencesRequestDto>()
+        val fakeCloud = object : CloudLearningApi by NoopCloudLearningApi {
+            override suspend fun updatePreferences(request: UpdateCloudPreferencesRequestDto): CloudLearningPreferencesDto {
+                sent += request
+                return CloudLearningPreferencesDto(
+                    primaryGoal = request.primaryGoal,
+                    dailyGoalType = request.dailyGoalType ?: CloudDailyGoalType.MINUTES,
+                    dailyGoalTarget = request.dailyGoalTarget ?: 15,
+                    explanationLocale = request.explanationLocale,
+                )
+            }
+        }
+        val signedIn = Session("u-1", guest = false, accessToken = "tok")
+        val guest = Session("u-guest", guest = true)
+        val workGoal = Goal(level = 2, purposes = listOf(Purpose.WORK), dailyMinutes = 20)
+
+        val updated = syncPreferencesToCloud(fakeCloud, signedIn, workGoal, explainLang = "en", pinnedCourseId = "cr_biz")
+        assertNotNull(updated)
+        assertEquals(1, sent.size)
+        assertEquals(CloudLearnerGoal.WORKPLACE, sent.single().primaryGoal)
+        assertEquals(CloudDailyGoalType.MINUTES, sent.single().dailyGoalType)
+        assertEquals(20, sent.single().dailyGoalTarget)
+        assertEquals("en", sent.single().explanationLocale)
+        assertEquals("cr_biz", sent.single().pinnedCourseId)
+
+        // 游客不发送
+        assertNull(syncPreferencesToCloud(fakeCloud, guest, workGoal, explainLang = "id"))
+        assertEquals(1, sent.size)
+
+        // 异常静默降级不抛错
+        val brokenApi = object : CloudLearningApi by NoopCloudLearningApi {
+            override suspend fun updatePreferences(request: UpdateCloudPreferencesRequestDto): CloudLearningPreferencesDto? {
+                throw IllegalStateException("network boom")
+            }
+        }
+        assertNull(syncPreferencesToCloud(brokenApi, signedIn, workGoal, explainLang = "zh"))
     }
 }
