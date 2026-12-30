@@ -40,6 +40,7 @@ internal data class CourseDocument(
     val explanationStrategy: String = "chinese-with-native-support",
     val contentSchemaVersion: Int = 2,
     val contentVersion: String? = null,
+    val annotations: Map<String, JsonElement> = emptyMap(),
     @Serializable(with = CourseOutlineNodeListSerializer::class)
     val outline: List<CourseOutlineNode> = emptyList(),
 )

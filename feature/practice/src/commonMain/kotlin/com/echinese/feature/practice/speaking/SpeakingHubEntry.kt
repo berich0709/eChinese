@@ -29,16 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.echinese.core.data.api.Repositories
-import com.echinese.core.data.exam.normalizedLocalizedText
 import com.echinese.core.data.learning.CloudSpeakingTurnDto
 import com.echinese.core.data.learning.FinishSpeakingSessionResponseDto
 import com.echinese.core.designsystem.components.learner.LearnerBackLink
 import com.echinese.core.designsystem.components.learner.LearnerCalloutBar
 import com.echinese.core.designsystem.components.learner.LearnerCalloutTone
-import com.echinese.core.designsystem.components.learner.LearnerFilterPill
-import com.echinese.core.designsystem.components.learner.LearnerPillCta
-import com.echinese.core.designsystem.components.learner.LearnerPillStyle
-import com.echinese.core.designsystem.components.learner.LearnerSurfaceCard
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalExplainLang
@@ -48,12 +43,12 @@ import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.ScreenShellMode
 import com.echinese.core.designsystem.tokens.LocalTokens
-import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.route.Route
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.Recorder
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
@@ -147,6 +142,9 @@ private fun SpeakingHubScreen(
     var typedInput by rememberSaveable { mutableStateOf("") }
 
     var liveSessionId by remember { mutableStateOf<String?>(null) }
+    var needsVerification by remember { mutableStateOf(false) }
+    var chimeSpeaking by remember { mutableStateOf(false) }
+    var chimePulse by remember { mutableIntStateOf(0) }
     var turnIndex by remember { mutableIntStateOf(0) }
     var currentTurn by remember { mutableStateOf<CloudSpeakingTurnDto?>(activeScenario.turns.firstOrNull()) }
     var bubbles by remember { mutableStateOf<List<SpeakingBubbleUi>>(emptyList()) }
@@ -181,7 +179,14 @@ private fun SpeakingHubScreen(
         finishReport = null
         showHint = false
         typedInput = ""
-        liveSessionId = if (signedIn && sc.fromV2) tryStartLiveSpeakingSession(repos, sc.slug, explainLang) else null
+        val initRes = if (signedIn && sc.fromV2) {
+            tryStartLiveSpeakingSessionDetailed(repos, sc.slug, explainLang)
+        } else {
+            SpeakingSessionInitResult()
+        }
+        liveSessionId = initRes.sessionId
+        needsVerification = initRes.needsVerification
+        chimePulse += 1
     }
 
     LaunchedEffect(activeScenario.slug, signedIn) {
@@ -220,6 +225,12 @@ private fun SpeakingHubScreen(
                     translation = next.aiTranslation,
                     turnIndex = step + 1,
                 )
+                chimeSpeaking = true
+                chimePulse += 1
+                launch {
+                    delay(1800L)
+                    chimeSpeaking = false
+                }
             }
             if (!outcome.finished && next != null) {
                 currentTurn = next
@@ -235,42 +246,21 @@ private fun SpeakingHubScreen(
     Column(
         modifier = Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding(),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().background(c.card).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            LearnerBackLink(text = str("learner.speaking.back"), onClick = nav::back)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LearnerFilterPill(
-                    text = str(if (showPinyin) "learner.speaking.pinyin_on" else "learner.speaking.pinyin_off"),
-                    active = showPinyin,
-                    small = true,
-                    softActive = true,
-                    onClick = { showPinyin = !showPinyin },
-                )
-                LearnerFilterPill(
-                    text = str("learner.speaking.trans_toggle"),
-                    active = showTrans,
-                    small = true,
-                    softActive = true,
-                    onClick = { showTrans = !showTrans },
-                )
-                if (liveSessionId != null && !isFinished && turnIndex >= 1) {
-                    LearnerPillCta(
-                        text = str("learner.speaking.finish_btn"),
-                        style = LearnerPillStyle.Soft,
-                        onClick = {
-                            val sid = liveSessionId ?: return@LearnerPillCta
-                            scope.launch {
-                                finishReport = safeSpeakingCall { repos.cloudLearning?.finishSpeakingSession(sid) }
-                                isFinished = true
-                            }
-                        },
-                    )
+        SpeakingHubTopBar(
+            showPinyin = showPinyin,
+            showTrans = showTrans,
+            canFinish = liveSessionId != null && !isFinished && turnIndex >= 1,
+            onBack = nav::back,
+            onTogglePinyin = { showPinyin = !showPinyin },
+            onToggleTrans = { showTrans = !showTrans },
+            onFinish = {
+                val sid = liveSessionId ?: return@SpeakingHubTopBar
+                scope.launch {
+                    finishReport = safeSpeakingCall { repos.cloudLearning?.finishSpeakingSession(sid) }
+                    isFinished = true
                 }
-            }
-        }
+            },
+        )
 
         LazyColumn(
             state = listState,
@@ -290,9 +280,35 @@ private fun SpeakingHubScreen(
                 )
             }
 
+            item(key = "chime_stage") {
+                val latestAi = bubbles.lastOrNull { it.fromAi }?.hanzi.orEmpty()
+                SpeakingChimeStageCard(
+                    roleName = activeScenario.roleName,
+                    isFinished = isFinished,
+                    submitting = submitting,
+                    recording = recording,
+                    speakingActive = chimeSpeaking,
+                    liveSessionActive = liveSessionId != null,
+                    pulseKey = chimePulse,
+                    onPlayLatest = if (audio != null && latestAi.isNotBlank()) {
+                        {
+                            chimeSpeaking = true
+                            chimePulse += 1
+                            audio.play(MediaRef("tts:$latestAi"), speed = 1.0f)
+                            scope.launch { delay(1800L); chimeSpeaking = false }
+                        }
+                    } else null,
+                )
+            }
+
             if (activeScenario.fromV2 && liveSessionId == null) {
                 item(key = "guided_notice") {
-                    LearnerCalloutBar(text = str("learner.speaking.guided_hint"), tone = LearnerCalloutTone.Info)
+                    SpeakingSessionGateBar(
+                        signedIn = signedIn,
+                        needsVerification = needsVerification,
+                        onVerify = { nav.go(Route.AccountSecurityRoute) },
+                        onSignIn = { nav.go(Route.LoginRoute("speaking")) },
+                    )
                 }
             }
 
@@ -327,30 +343,13 @@ private fun SpeakingHubScreen(
 
             if (isFinished) {
                 item(key = "done") {
-                    LearnerSurfaceCard(gap = 10.dp) {
-                        EText(text = str("learner.speaking.done_banner"), style = TextStyles.Body, color = c.okDark)
-                        EText(
-                            text = s.format("learner.speaking.hit_summary", hitWords.size, activeScenario.targetWords.size.coerceAtLeast(1)),
-                            style = TextStyles.Small,
-                            color = c.ink2,
-                        )
-                        val remedial = finishReport?.remedialLessons?.firstOrNull()
-                        if (remedial != null && remedial.courseId.isNotBlank() && remedial.lessonId.isNotBlank()) {
-                            val lTitle = normalizedLocalizedText(remedial.lessonTitle)[explainLang].ifBlank { remedial.lessonId }
-                            LearnerPillCta(
-                                text = s.format("learner.speaking.remedial_cta", lTitle),
-                                style = LearnerPillStyle.Solid,
-                                onClick = {
-                                    nav.go(Route.LessonRoute(remedial.courseId, PlayIds.NODE, PlayIds.lesson(remedial.lessonId)))
-                                },
-                            )
-                        }
-                        LearnerPillCta(
-                            text = str("learner.speaking.restart"),
-                            style = LearnerPillStyle.Soft,
-                            onClick = { scope.launch { resetAndStart(activeScenario) } },
-                        )
-                    }
+                    SpeakingDoneSummaryCard(
+                        hitCount = hitWords.size,
+                        targetCount = activeScenario.targetWords.size,
+                        finishReport = finishReport,
+                        onRestart = { scope.launch { resetAndStart(activeScenario) } },
+                        nav = nav,
+                    )
                 }
             }
         }

@@ -215,7 +215,7 @@ internal fun mapCloudProblemError(status: Int, bodyText: String): CloudAiError {
         ?: (obj?.get("message") as? JsonPrimitive)?.takeIf { it.isString }?.content
     val kind = when (status) {
         401 -> CloudAiErrorKind.Unauthenticated
-        403 -> if (code == "email_verification_required") {
+        403 -> if (code == "email_verification_required" || code == "contact_verification_required") {
             CloudAiErrorKind.EmailVerificationRequired
         } else {
             CloudAiErrorKind.Forbidden

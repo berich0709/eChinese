@@ -28,26 +28,41 @@ PUBLIC_ENDPOINTS: List[Tuple[str, str]] = [
     ("GET", "/v1/delivery/ping"),
     ("GET", "/v1/login-options"),
     ("GET", "/v1/catalog/courses"),
-    ("GET", "/v1/cms/channels"),
-    ("GET", "/v1/cms/placements?slot=courses_hero"),
+    ("GET", "/v1/catalog/paths"),
+    ("GET", "/v1/discovery/public/surfaces/home_recommended?locale=id"),
+    ("GET", "/v1/discovery/public/surfaces/course_catalog?locale=id"),
+    ("GET", "/v1/discovery/public/surfaces/exam_center?locale=id"),
+    ("GET", "/v1/discovery/public/search?q=ni&locale=id&type=all&limit=5"),
+    ("GET", "/v1/cms/placements?slot=home_banner&locale=id"),
+    ("GET", "/v1/cms/placements?slot=courses_hero&locale=id"),
+    ("GET", "/v1/cms/placements?slot=exams_hero&locale=id"),
+    ("GET", "/v1/cms/notifications?locale=id"),
+    ("GET", "/v1/cms/pages/privacy?locale=id"),
+    ("GET", "/v1/cms/pages/terms?locale=id"),
     ("GET", "/v1/exam/public/exams"),
     ("GET", "/v1/learning/placement/active"),
-    ("GET", "/v1/learning/dictionary?q=ni&locale=id"),
-    ("GET", "/v1/learning/speaking/scenarios?locale=id"),
+    ("GET", "/v1/learning/speaking/scenarios"),
 ]
 
 AUTHED_ENDPOINTS: List[Tuple[str, str]] = [
     ("GET", "/v1/me"),
     ("GET", "/v1/me/profile"),
     ("GET", "/v1/me/sessions"),
+    ("GET", "/v1/me/login-history"),
     ("GET", "/v1/me/consents"),
     ("GET", "/v1/me/capabilities"),
+    ("GET", "/v1/me/resource-capabilities"),
+    ("GET", "/v1/discovery/surfaces/course_catalog?locale=id"),
+    ("GET", "/v1/discovery/surfaces/exam_center?locale=id"),
+    ("GET", "/v1/learning/paths/active"),
     ("GET", "/v1/learning/overview"),
     ("GET", "/v1/learning/mistakes"),
     ("GET", "/v1/learning/review/summary"),
     ("GET", "/v1/learning/review/queue"),
+    ("GET", "/v1/learning/vocab?subject=zh"),
     ("GET", "/v1/learning/ai/quota"),
     ("GET", "/v1/exam/exams"),
+    ("GET", "/v1/exam/attempts"),
     ("GET", "/v1/ai/availability?scenarios=step.after-answer,text.sentence"),
 ]
 
@@ -423,23 +438,6 @@ def main(argv: List[str]) -> int:
 
     for method, path in PUBLIC_ENDPOINTS:
         results.append(probe_endpoint("public", base_url, method, path, ssl_ctx, args.timeout))
-    results.append(
-        probe_endpoint(
-            "public",
-            base_url,
-            "POST",
-            "/v1/learning/ai/speaking-turn",
-            ssl_ctx,
-            args.timeout,
-            json_body={
-                "scenarioId": "market-fruit",
-                "turnIndex": 0,
-                "userText": "便宜一点，多少钱？",
-                "locale": "id",
-            },
-            extra_headers=origin_hdr,
-        )
-    )
 
     signup_res, token = register_ephemeral_account(base_url, ssl_ctx, args.timeout)
     results.append(signup_res)
@@ -455,12 +453,24 @@ def main(argv: List[str]) -> int:
                 args.timeout,
                 token=token,
                 json_body={
-                    "themeId": "pop-berry",
-                    "colorMode": "dark",
+                    "primaryGoal": "exam",
+                    "dailyGoalType": "lessons",
+                    "dailyGoalTarget": 2,
                     "targetExamDate": "2027-03-15",
-                    "starredEntryIds": ["ke_1", "ke_2"],
-                    "notificationsReadAt": "2026-12-23T03:00:00Z",
                 },
+                extra_headers=origin_hdr,
+            )
+        )
+        results.append(
+            probe_endpoint(
+                "authed",
+                base_url,
+                "POST",
+                "/v1/learning/speaking/sessions",
+                ssl_ctx,
+                args.timeout,
+                token=token,
+                json_body={"scenarioSlug": "coffee-tea", "locale": "id"},
                 extra_headers=origin_hdr,
             )
         )

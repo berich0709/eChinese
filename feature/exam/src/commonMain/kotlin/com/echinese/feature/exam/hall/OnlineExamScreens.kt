@@ -228,8 +228,21 @@ internal fun OnlineExamErrorScreen(
     phase: OnlineExamPhase.Error,
     onRetry: () -> Unit,
     onBack: () -> Unit,
+    onGoVerify: (() -> Unit)? = null,
 ) {
     val s = LocalStrings.current
+    if (phase.needsVerification && onGoVerify != null) {
+        CenteredExamCard(
+            icon = EIcons.Exam,
+            title = s[phase.messageKey],
+            desc = s["exam.hall.online.verify_desc"],
+            primaryText = s["exam.hall.online.go_verify"],
+            onPrimary = onGoVerify,
+            secondaryText = s["exam.hall.online.retry"],
+            onSecondary = onRetry,
+        )
+        return
+    }
     CenteredExamCard(
         icon = EIcons.X,
         title = s[phase.messageKey],

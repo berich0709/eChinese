@@ -133,6 +133,25 @@ class OnlineExamControllerTest {
         assertEquals(2, api.resultCallCount, "第 1 次 pending 后自动轮询第 2 次拿到成绩")
     }
 
+    @Test
+    fun 未验证邮箱403触发邮箱验证引导态() = runTest {
+        val api = FakeOnlineExamApi(components = emptyList()).apply { failExamVerification = true }
+        val controller = OnlineExamController(
+            api = api,
+            media = okMediaCache(),
+            clock = Clock { 1_700_000_000_000L },
+            uiLang = { "zh" },
+            scope = this,
+        )
+        controller.load("ex_1")
+        advanceUntilIdle()
+
+        val err = assertIs<OnlineExamPhase.Error>(controller.phase.value)
+        assertTrue(err.needsVerification)
+        assertEquals("exam.hall.online.verify_required", err.messageKey)
+        assertTrue(err.canRetry)
+    }
+
     private fun okMediaCache(): MediaCache = object : MediaCache {
         override suspend fun prefetch(urls: List<String>, wifiOnly: Boolean): Int = urls.size
         override suspend fun prefetchAssets(assets: List<MediaAsset>, wifiOnly: Boolean): Int = assets.size
@@ -144,6 +163,7 @@ private class FakeOnlineExamApi(
 ) : ExamApi {
     var failNextSaveNetwork = false
     var failNextSaveSessionReplaced = false
+    var failExamVerification = false
     var pendingResultPolls = 0
     var resultCallCount = 0
     val savedRequests = mutableListOf<SaveAnswersRequestDto>()
@@ -163,13 +183,18 @@ private class FakeOnlineExamApi(
 
     override suspend fun exams(maxPages: Int): List<ExamSummaryDto> = listOf(ExamSummaryDto("ex_1", "HSK 1 正式考试"))
 
-    override suspend fun exam(examId: String): ExamDetailDto = ExamDetailDto(
-        id = examId,
-        title = "HSK 1 正式考试",
-        totalScore = 100.0,
-        passLine = 60.0,
-        parts = listOf(ExamPartSummaryDto("pt_1", mapOf("zh-Hans" to "阅读"), "countdown", 600, 1)),
-    )
+    override suspend fun exam(examId: String): ExamDetailDto {
+        if (failExamVerification) {
+            throw ExamApiException(ExamApiException.HTTP_FORBIDDEN, ExamApiException.CODE_CONTACT_VERIFICATION_REQUIRED)
+        }
+        return ExamDetailDto(
+            id = examId,
+            title = "HSK 1 正式考试",
+            totalScore = 100.0,
+            passLine = 60.0,
+            parts = listOf(ExamPartSummaryDto("pt_1", mapOf("zh-Hans" to "阅读"), "countdown", 600, 1)),
+        )
+    }
 
     override suspend fun prepare(examId: String): PrepareAttemptDto = PrepareAttemptDto(
         attempt = attemptState.copy(status = "preparing"),

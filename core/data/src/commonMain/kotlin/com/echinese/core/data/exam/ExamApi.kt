@@ -53,6 +53,9 @@ class ExamApiException(
 
     val isSessionReplaced: Boolean get() = code == CODE_SESSION_REPLACED
     val isPaperUpdated: Boolean get() = code == CODE_PAPER_UPDATED
+    val isVerificationRequired: Boolean
+        get() = status == HTTP_FORBIDDEN &&
+            (code == CODE_CONTACT_VERIFICATION_REQUIRED || code == CODE_EMAIL_VERIFICATION_REQUIRED)
 
     companion object {
         const val HTTP_UNAUTHORIZED = 401
@@ -60,6 +63,8 @@ class ExamApiException(
         const val HTTP_NOT_FOUND = 404
         const val HTTP_CONFLICT = 409
         const val CODE_NOT_FOUND = "not_found"
+        const val CODE_CONTACT_VERIFICATION_REQUIRED = "contact_verification_required"
+        const val CODE_EMAIL_VERIFICATION_REQUIRED = "email_verification_required"
         const val CODE_SESSION_REPLACED = "exam_session_replaced"
         const val CODE_PAPER_UPDATED = "exam_paper_updated"
         const val CODE_ATTEMPT_CLOSED = "exam_attempt_closed"

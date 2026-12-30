@@ -101,8 +101,12 @@ internal class OnlineExamController(
         } catch (e: CancellationException) {
             throw e
         } catch (e: ExamApiException) {
-            val key = if (e.isUnavailable) "exam.hall.online.unavailable" else "exam.hall.online.load_failed"
-            _phase.value = OnlineExamPhase.Error(key, canRetry = !e.isUnavailable)
+            if (e.isVerificationRequired) {
+                _phase.value = OnlineExamPhase.Error("exam.hall.online.verify_required", canRetry = true, needsVerification = true)
+            } else {
+                val key = if (e.isUnavailable) "exam.hall.online.unavailable" else "exam.hall.online.load_failed"
+                _phase.value = OnlineExamPhase.Error(key, canRetry = !e.isUnavailable)
+            }
         } catch (_: Exception) {
             _phase.value = OnlineExamPhase.Error("exam.hall.online.load_failed", canRetry = true)
         }

@@ -73,6 +73,8 @@ internal class LearnAdapterContext(
     val uiLang: () -> LangCode,
     /** 本课程包的字词快照（entry-card 用）。 */
     val knowledge: Map<String, KnowledgeEntry> = emptyMap(),
+    /** 本课程包的逐字注音表（dialogue 等组件按 `<id>#text` 取拼音）。 */
+    val annotations: Map<String, JsonElement> = emptyMap(),
 )
 
 internal object LearnComponentAdapters {
@@ -86,6 +88,7 @@ internal object LearnComponentAdapters {
         LearnImageAdapter,
         LearnAudioAdapter,
         LearnEntryCardAdapter,
+        LearnDialogueAdapter,
         LearnChoiceAdapter,
         LearnMatchAdapter,
         LearnOrderAdapter,

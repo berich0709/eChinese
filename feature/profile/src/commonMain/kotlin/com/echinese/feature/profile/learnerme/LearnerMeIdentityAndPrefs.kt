@@ -22,6 +22,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.basic.AvatarImage
+import com.echinese.core.designsystem.components.learner.LearnerCalloutBar
+import com.echinese.core.designsystem.components.learner.LearnerCalloutTone
 import com.echinese.core.designsystem.components.learner.LearnerPillCta
 import com.echinese.core.designsystem.components.learner.LearnerPillStyle
 import com.echinese.core.designsystem.components.learner.LearnerRadiusLg
@@ -120,6 +122,20 @@ internal fun LearnerMeIdentityCard(
                             align = TextAlign.Center,
                         )
                     }
+                }
+
+                if (state.email.isNotBlank() && !state.emailVerified) {
+                    LearnerCalloutBar(
+                        text = s["learner.me.verify_email_hint"],
+                        tone = LearnerCalloutTone.Warning,
+                        trailing = {
+                            LearnerPillCta(
+                                text = s["learner.me.verify_email_cta"],
+                                style = LearnerPillStyle.Solid,
+                                onClick = onOpenAccountSecurity,
+                            )
+                        },
+                    )
                 }
 
                 Row(

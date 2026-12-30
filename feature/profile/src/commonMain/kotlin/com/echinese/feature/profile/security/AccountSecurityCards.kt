@@ -346,9 +346,10 @@ private fun HairlineDivider() {
     Box(Modifier.fillMaxWidth().padding(vertical = t.spacing.xs).height(1.dp).background(t.colors.line))
 }
 
-internal fun legalDocumentLabel(type: String, strings: Strings): String = when (type) {
+internal fun legalDocumentLabel(type: String, strings: Strings): String = when (type.trim().lowercase()) {
     "terms" -> strings["profile.security.consents.doc.terms"]
     "privacy" -> strings["profile.security.consents.doc.privacy"]
+    "minor_consent", "pdp_minor" -> strings["profile.security.consents.doc.minor_consent"]
     else -> type
 }
 

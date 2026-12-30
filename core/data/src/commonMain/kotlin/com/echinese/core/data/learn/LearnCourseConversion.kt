@@ -11,6 +11,7 @@ import com.echinese.core.model.course.LessonSection
 import com.echinese.core.model.course.SectionOutline
 import com.echinese.core.model.play.StemBlock
 import com.echinese.core.model.play.StepGroup
+import kotlinx.serialization.json.JsonElement
 
 /*
  * 后端课程文档 → core:model 的课程结构（docs/sop/24 第 3.1 节）。
@@ -132,7 +133,7 @@ internal fun CourseDocument.convertLesson(
     val skipped = mutableListOf<LearnSkippedComponent>()
     val sections = lesson.sections.map { section ->
         val items = section.items.flatMap { item ->
-            item.toItems(lesson.id, showTargets, mediaUrl, knowledge, uiLang, skipped)
+            item.toItems(lesson.id, showTargets, mediaUrl, knowledge, annotations, uiLang, skipped)
         }
         items.forEach { item -> intoItemIndex?.put(item.id, item) }
         LessonSection(kind = section.id, items = items)
@@ -148,13 +149,14 @@ private fun LessonItemDocument.toItems(
     showTargets: Boolean,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
+    annotations: Map<String, JsonElement>,
     uiLang: () -> LangCode,
     skipped: MutableList<LearnSkippedComponent>,
 ): List<Item> = when (this) {
-    is CardDocument -> cardItems(lessonId, mediaUrl, knowledge, uiLang, skipped)
+    is CardDocument -> cardItems(lessonId, mediaUrl, knowledge, annotations, uiLang, skipped)
     is QuestionDocument ->
-        listOfNotNull(questionItem(this, lessonId, showTargets, mediaUrl, knowledge, uiLang, skipped))
-    is GroupDocument -> groupItems(this, lessonId, showTargets, mediaUrl, knowledge, uiLang, skipped)
+        listOfNotNull(questionItem(this, lessonId, showTargets, mediaUrl, knowledge, annotations, uiLang, skipped))
+    is GroupDocument -> groupItems(this, lessonId, showTargets, mediaUrl, knowledge, annotations, uiLang, skipped)
 }
 
 /**
@@ -167,6 +169,7 @@ private fun groupItems(
     showTargets: Boolean,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
+    annotations: Map<String, JsonElement>,
     uiLang: () -> LangCode,
     skipped: MutableList<LearnSkippedComponent>,
 ): List<Item> {
@@ -177,10 +180,11 @@ private fun groupItems(
         mediaUrl = mediaUrl,
         uiLang = uiLang,
         knowledge = knowledge,
+        annotations = annotations,
     )
     val shared = group.shared.flatMap { materialStemBlocks(it, sharedContext, skipped) }
     val items = group.questions.mapNotNull { question ->
-        questionItem(question, lessonId, showTargets, mediaUrl, knowledge, uiLang, skipped)
+        questionItem(question, lessonId, showTargets, mediaUrl, knowledge, annotations, uiLang, skipped)
     }
     return items.mapIndexed { index, item ->
         item.copy(
@@ -198,9 +202,10 @@ private fun CardDocument.cardItems(
     lessonId: String,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
+    annotations: Map<String, JsonElement>,
     uiLang: () -> LangCode,
     skipped: MutableList<LearnSkippedComponent>,
-): List<Item> = cardCompositeItems(lessonId, mediaUrl, knowledge, uiLang, skipped)
+): List<Item> = cardCompositeItems(lessonId, mediaUrl, knowledge, annotations, uiLang, skipped)
 
 private fun questionItem(
     question: QuestionDocument,
@@ -208,6 +213,7 @@ private fun questionItem(
     showTargets: Boolean,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
+    annotations: Map<String, JsonElement>,
     uiLang: () -> LangCode,
     skipped: MutableList<LearnSkippedComponent>,
 ): Item? {
@@ -218,6 +224,7 @@ private fun questionItem(
         mediaUrl = mediaUrl,
         uiLang = uiLang,
         knowledge = knowledge,
+        annotations = annotations,
     )
     // 先转题干 / 材料，再转作答组件：按后端文档字段顺序记录被跳过的组件，
     // 作答被跳过时材料里的未知组件也不会被静默吞掉。

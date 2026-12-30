@@ -25,6 +25,7 @@ object OnboardingStrings : StringTable {
         "onboarding.lang.en" to "English",
         "onboarding.lang.zh" to "中文",
         "onboarding.start" to "Mulai belajar",
+        "onboarding.chime.hello" to "Halo! Aku Chime, teman AI yang siap menemanimu belajar Mandarin setiap hari.",
     )
     override val en = mapOf(
         "onboarding.brand" to "eChinese",
@@ -41,6 +42,7 @@ object OnboardingStrings : StringTable {
         "onboarding.lang.en" to "English",
         "onboarding.lang.zh" to "中文",
         "onboarding.start" to "Start learning",
+        "onboarding.chime.hello" to "Hi! I'm Chime, your AI study buddy — let's make Mandarin fun together!",
     )
     override val zh = mapOf(
         "onboarding.brand" to "eChinese",
@@ -57,5 +59,6 @@ object OnboardingStrings : StringTable {
         "onboarding.lang.en" to "English",
         "onboarding.lang.zh" to "中文",
         "onboarding.start" to "开始学习",
+        "onboarding.chime.hello" to "嗨！我是小绿芽 Chime，每天陪你轻松学中文、练口语！",
     )
 }
