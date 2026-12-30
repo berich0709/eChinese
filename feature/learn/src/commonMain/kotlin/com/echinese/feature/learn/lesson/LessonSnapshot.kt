@@ -77,9 +77,10 @@ internal fun LessonSnapshot(
     val t = LocalTokens.current
     val s = LocalStrings.current
     val motion = LocalMotion.current
-    val host = remember(state, catalog, settings.explainLang, settings.pinyinDisplay, motion, audio) {
+    val effectiveExplain = settings.effectiveExplainLang
+    val host = remember(state, catalog, effectiveExplain, settings.pinyinDisplay, motion, audio) {
         SnapshotStepHost(
-            explainLang = settings.explainLang,
+            explainLang = effectiveExplain,
             motion = motion,
             audio = audio ?: SilentAudio,
             pinyinDisplay = settings.pinyinDisplay,

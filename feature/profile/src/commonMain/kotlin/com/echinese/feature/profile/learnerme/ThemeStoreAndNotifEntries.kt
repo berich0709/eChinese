@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.cms.CmsNotification
 import com.echinese.core.data.cms.CmsPlacement
 import com.echinese.core.data.cms.CmsPlacementAction
 import com.echinese.core.data.cms.CmsSlots
@@ -42,6 +43,7 @@ import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.localDate
 import com.echinese.core.designsystem.i18n.str
+import com.echinese.core.designsystem.slot.LocalHasShellBackBar
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.ScreenShellMode
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -75,13 +77,16 @@ class ThemeStoreEntry(
         val c = LocalTokens.current.colors
         val s = LocalStrings.current
 
+        val hasShellBack = LocalHasShellBackBar.current
         LazyColumn(
             modifier = Modifier.fillMaxSize().background(c.bg),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item(key = "back") {
-                LearnerBackLink(text = str("nav.back"), onClick = nav::back)
+            if (!hasShellBack) {
+                item(key = "back") {
+                    LearnerBackLink(text = str("nav.back"), onClick = nav::back)
+                }
             }
             item(key = "title") {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -146,6 +151,7 @@ private data class NotifCardUi(
 )
 
 private data class NotifRemoteSnapshot(
+    val cmsNotifications: List<CmsNotification> = emptyList(),
     val cmsNotices: List<CmsPlacement> = emptyList(),
     val dueReviewCount: Int = 0,
 )
@@ -175,9 +181,16 @@ class NotificationsEntry(
         val s = LocalStrings.current
 
         val remote by produceState(NotifRemoteSnapshot(), repos, settings.uiLang, signedIn) {
-            val notices = safeNotifCall {
-                repos.cms?.placements(slot = CmsSlots.HOME_NOTICE, locale = settings.uiLang, limit = 5)
+            val cmsNotifs = safeNotifCall {
+                repos.cms?.notifications(locale = settings.uiLang, scenario = settings.primaryGoal, limit = 12)
             }.orEmpty()
+            val notices = if (cmsNotifs.isEmpty()) {
+                safeNotifCall {
+                    repos.cms?.placements(slot = CmsSlots.HOME_NOTICE, locale = settings.uiLang, limit = 5)
+                }.orEmpty()
+            } else {
+                emptyList()
+            }
             val cloudDue = if (signedIn) safeNotifCall { repos.cloudLearning?.reviewSummary()?.dueCount } else null
             val nowMs = clock.nowMs()
             val localDue = safeNotifCall { repos.study.knowledgeStates().firstOrNull() }
@@ -185,6 +198,7 @@ class NotificationsEntry(
                 ?.count { !it.familiar && (it.due == null || (it.due ?: 0L) <= nowMs) }
                 ?: 0
             value = NotifRemoteSnapshot(
+                cmsNotifications = cmsNotifs,
                 cmsNotices = notices,
                 dueReviewCount = cloudDue ?: localDue,
             )
@@ -199,6 +213,17 @@ class NotificationsEntry(
         }
 
         val cards = buildList {
+            remote.cmsNotifications.forEach { n ->
+                add(
+                    NotifCardUi(
+                        id = n.id,
+                        title = n.title,
+                        body = n.body,
+                        cta = n.ctaLabel?.takeIf { it.isNotBlank() } ?: s["learner.figma.notif_open_cta"],
+                        onAction = { dispatchCmsAction(n.action, nav) },
+                    ),
+                )
+            }
             remote.cmsNotices.forEach { notice ->
                 add(
                     NotifCardUi(
@@ -206,7 +231,7 @@ class NotificationsEntry(
                         title = notice.title,
                         body = notice.subtitle.orEmpty(),
                         cta = notice.ctaLabel?.takeIf { it.isNotBlank() } ?: s["learner.figma.notif_open_cta"],
-                        onAction = { dispatchNotifAction(notice, nav) },
+                        onAction = { dispatchCmsAction(notice.action, nav) },
                     ),
                 )
             }
@@ -268,13 +293,16 @@ class NotificationsEntry(
             }
         }
 
+        val hasNotifShellBack = LocalHasShellBackBar.current
         LazyColumn(
             modifier = Modifier.fillMaxSize().background(c.bg),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item(key = "back") {
-                LearnerBackLink(text = str("nav.back"), onClick = nav::back)
+            if (!hasNotifShellBack) {
+                item(key = "back") {
+                    LearnerBackLink(text = str("nav.back"), onClick = nav::back)
+                }
             }
             item(key = "header") {
                 LearnerSectionHead(
@@ -326,15 +354,14 @@ class NotificationsEntry(
     }
 }
 
-private fun dispatchNotifAction(notice: CmsPlacement, nav: Navigator) {
-    val action = notice.action
+private fun dispatchCmsAction(action: CmsPlacementAction?, nav: Navigator) {
     when (action?.type) {
         CmsPlacementAction.TYPE_COURSE -> action.courseId?.takeIf { it.isNotBlank() }?.let {
             nav.go(Route.CourseRoute(it))
             return
         }
-        CmsPlacementAction.TYPE_CHANNEL -> {
-            nav.switchTab("courses")
+        CmsPlacementAction.TYPE_CHANNEL, CmsPlacementAction.TYPE_SECTION -> {
+            nav.switchTab(if (action.surface == "exam_center") "exam" else "courses")
             return
         }
         CmsPlacementAction.TYPE_EXAM -> action.examId?.takeIf { it.isNotBlank() }?.let {
@@ -343,6 +370,18 @@ private fun dispatchNotifAction(notice: CmsPlacement, nav: Navigator) {
         }
         CmsPlacementAction.TYPE_PAGE -> action.slug?.takeIf { it.isNotBlank() }?.let {
             nav.go(Route.StaticPageRoute(it))
+            return
+        }
+        CmsPlacementAction.TYPE_PLACEMENT -> {
+            nav.go(Route.QuickCheckRoute())
+            return
+        }
+        CmsPlacementAction.TYPE_PATH -> action.targetSlug?.takeIf { it.isNotBlank() }?.let {
+            nav.go(Route.LearningPathRoute(it))
+            return
+        }
+        CmsPlacementAction.TYPE_SEARCH_QUERY -> {
+            nav.go(Route.GlobalSearchRoute(action.query.orEmpty()))
             return
         }
     }

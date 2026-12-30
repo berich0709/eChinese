@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.designsystem.components.learner.LearnerBarTone
-import com.echinese.core.designsystem.components.learner.LearnerCoverArtwork
+import com.echinese.core.designsystem.components.learner.LearnerCoverBox
 import com.echinese.core.designsystem.components.learner.LearnerFilterPill
 import com.echinese.core.designsystem.components.learner.LearnerPillCta
 import com.echinese.core.designsystem.components.learner.LearnerPillStyle
@@ -95,8 +95,10 @@ internal fun CourseDetailHeaderCard(
             .background(c.card, shape)
             .border(t.bento.cardBorderWidth, c.line, shape),
     ) {
-        LearnerCoverArtwork(
+        LearnerCoverBox(
             art = coverArtForCourse(title, state.level, ""),
+            coverUrl = state.coverUrl,
+            contentDescription = title,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(152.dp),
@@ -118,7 +120,9 @@ internal fun CourseDetailHeaderCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (state.level > 0) {
+                    if (!state.levelLabel.isNullOrBlank()) {
+                        LearnerSoftTag(text = state.levelLabel, tone = LearnerTagTone.Brand)
+                    } else if (state.level > 0) {
                         LearnerSoftTag(text = s.format("learn.catalog.level", state.level), tone = LearnerTagTone.Brand)
                     }
                     LearnerSoftTag(

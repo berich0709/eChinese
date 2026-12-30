@@ -1,68 +1,193 @@
 package com.echinese.feature.practice.speaking
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.exam.normalizedLocalizedText
+import com.echinese.core.data.learning.CloudSpeakingScenarioDetailV2Dto
 import com.echinese.core.data.learning.CloudSpeakingScenarioDto
 import com.echinese.core.data.learning.CloudSpeakingTurnDto
-import com.echinese.core.data.learning.CloudSpeakingTurnRequestDto
+import com.echinese.core.data.learning.FinishSpeakingSessionResponseDto
+import com.echinese.core.data.learning.SpeakingSessionStartOutcome
+import com.echinese.core.data.learning.StartSpeakingSessionRequestDto
+import com.echinese.core.data.learning.SubmitSpeakingSessionTurnRequestDto
 import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.model.LangCode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 internal data class SpeakingBubbleUi(
     val fromAi: Boolean,
     val pinyin: String,
     val hanzi: String,
     val translation: String = "",
+    val turnIndex: Int = 0,
+)
+
+internal data class SpeakingScenarioCardUi(
+    val slug: String,
+    val category: String,
+    val level: String,
+    val title: String,
+    val subtitle: String,
+    val roleName: String = "",
+    val culturalLabels: List<String> = emptyList(),
+    val targetWords: List<Pair<String, String>> = emptyList(),
+    val turns: List<CloudSpeakingTurnDto> = emptyList(),
+    val maxTurns: Int = 5,
+    val fromV2: Boolean = false,
 )
 
 internal data class SpeakingTurnOutcome(
-    val hitTargetWords: List<String>,
+    val hitWordLabels: List<String>,
     val coachFeedback: String,
     val nextTurn: CloudSpeakingTurnDto?,
     val finished: Boolean,
+    val finishReport: FinishSpeakingSessionResponseDto? = null,
 )
 
-internal suspend fun loadSpeakingScenarios(
+internal suspend fun loadSpeakingScenarioCards(
     repos: Repositories,
     explainLang: LangCode,
     strings: Strings,
-): List<CloudSpeakingScenarioDto> {
-    val remote = safeSpeakingCall {
-        repos.cloudLearning?.speakingScenarios(category = null, locale = explainLang)?.items
+): List<SpeakingScenarioCardUi> {
+    val v2List = safeSpeakingCall { repos.cloudLearning?.speakingScenarioListV2() }.orEmpty()
+    if (v2List.isNotEmpty()) {
+        return coroutineScope {
+            v2List.map { sum ->
+                async {
+                    val detail = safeSpeakingCall { repos.cloudLearning?.speakingScenarioDetailV2(sum.slug) }
+                    toV2ScenarioCard(sum.slug, sum.targetLevel, sum.title, sum.subtitle, sum.taskGoal, sum.culturalTags, sum.maxTurns, detail, explainLang, strings)
+                }
+            }.awaitAll()
+        }
     }
-    if (!remote.isNullOrEmpty()) return remote
-    return fallbackSpeakingScenarios(strings)
+    return fallbackSpeakingScenarios(strings).map { dto ->
+        SpeakingScenarioCardUi(
+            slug = dto.id,
+            category = dto.category,
+            level = dto.level,
+            title = dto.title,
+            subtitle = dto.subtitle,
+            targetWords = dto.targetWords.map { it to it },
+            turns = dto.turns,
+            maxTurns = dto.turns.size.coerceAtLeast(2),
+        )
+    }
 }
 
-internal suspend fun evaluateSpeakingTurn(
+private fun toV2ScenarioCard(
+    slug: String,
+    targetLevel: String,
+    titleMap: Map<String, String>,
+    subMap: Map<String, String>,
+    goalMap: Map<String, String>,
+    culturalTags: List<String>,
+    maxTurns: Int,
+    detail: CloudSpeakingScenarioDetailV2Dto?,
+    explainLang: LangCode,
+    s: Strings,
+): SpeakingScenarioCardUi {
+    val lowerTags = culturalTags.map { it.lowercase() }.toSet()
+    val category = when {
+        "workplace" in lowerTags -> "work"
+        "travel" in lowerTags || "shopping" in lowerTags || "market" in slug -> "travel"
+        else -> "daily"
+    }
+    val culturalLabels = buildList {
+        if ("halal-friendly" in lowerTags) add(s["learner.speaking.tag_halal"])
+        if ("sea-friendly" in lowerTags) add(s["learner.speaking.tag_sea"])
+        if ("metric-units" in lowerTags) add(s["learner.speaking.tag_metric"])
+    }
+    val levelText = targetLevel.removePrefix("level:").uppercase().replace("HSK30-", "HSK ")
+    val opening = detail?.opening
+    val quickReplies = detail?.quickChips.orEmpty().map { it.hanzi }.filter { it.isNotBlank() }
+    val firstHint = detail?.quickChips?.firstOrNull()?.pinyin.orEmpty()
+    val fallbackGreeting = s["learner.speaking.sc.coffee.ai1.hz"]
+    val openingTurn = CloudSpeakingTurnDto(
+        aiPinyin = opening?.pinyin.orEmpty(),
+        aiHanzi = opening?.hanzi?.ifBlank { fallbackGreeting } ?: fallbackGreeting,
+        aiTranslation = opening?.translation?.let { normalizedLocalizedText(it)[explainLang] }.orEmpty(),
+        quickReplies = quickReplies,
+        hint = firstHint,
+    )
+    val targets = detail?.targetEntries.orEmpty().map { it.entryId to it.headword }.filter { it.second.isNotBlank() }
+    val role = detail?.aiRoleName?.let { normalizedLocalizedText(it)[explainLang] }.orEmpty()
+    return SpeakingScenarioCardUi(
+        slug = slug,
+        category = category,
+        level = levelText,
+        title = normalizedLocalizedText(titleMap)[explainLang].ifBlank { slug },
+        subtitle = normalizedLocalizedText(goalMap)[explainLang]
+            .ifBlank { normalizedLocalizedText(subMap)[explainLang] },
+        roleName = role,
+        culturalLabels = culturalLabels,
+        targetWords = targets,
+        turns = listOf(openingTurn),
+        maxTurns = maxTurns.coerceAtLeast(3),
+        fromV2 = true,
+    )
+}
+
+internal suspend fun tryStartLiveSpeakingSession(
     repos: Repositories,
-    scenario: CloudSpeakingScenarioDto,
+    slug: String,
+    locale: LangCode,
+): String? {
+    val outcome = safeSpeakingCall {
+        repos.cloudLearning?.startSpeakingSession(StartSpeakingSessionRequestDto(scenarioSlug = slug, locale = locale))
+    } ?: return null
+    return (outcome as? SpeakingSessionStartOutcome.Started)?.response?.sessionId?.takeIf { it.isNotBlank() }
+}
+
+internal suspend fun submitSpeakingReply(
+    repos: Repositories,
+    sessionId: String?,
+    scenario: SpeakingScenarioCardUi,
     turnIndex: Int,
     userText: String,
-    explainLang: LangCode,
+    chipIndex: Int?,
+    usedReplies: Set<String> = emptySet(),
 ): SpeakingTurnOutcome {
-    val remote = safeSpeakingCall {
-        repos.cloudLearning?.speakingTurn(
-            CloudSpeakingTurnRequestDto(
-                scenarioId = scenario.id,
-                turnIndex = turnIndex,
-                userText = userText,
-                locale = explainLang,
-            ),
-        )
+    if (!sessionId.isNullOrBlank()) {
+        val req = if (chipIndex != null && chipIndex >= 0) {
+            SubmitSpeakingSessionTurnRequestDto(inputMode = "chip", chipIndex = chipIndex, includeAudio = false)
+        } else {
+            SubmitSpeakingSessionTurnRequestDto(inputMode = "text", text = userText, includeAudio = false)
+        }
+        val res = safeSpeakingCall { repos.cloudLearning?.submitSpeakingSessionTurn(sessionId, req) }
+        if (res != null) {
+            val idToWord = scenario.targetWords.toMap()
+            val hits = res.hitTargetEntryIds.mapNotNull { idToWord[it] } +
+                scenario.targetWords.map { it.second }.filter { it.isNotBlank() && userText.contains(it) }
+            val corr = res.aiReply.microCorrection
+            val feedback = listOfNotNull(
+                corr?.naturalExpression?.takeIf { it.isNotBlank() },
+                corr?.tip?.takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+            val isDone = res.status != "active" || res.goalAchieved || res.turnIndex >= scenario.maxTurns
+            val finishReport = if (isDone) safeSpeakingCall { repos.cloudLearning?.finishSpeakingSession(sessionId) } else null
+            val allUsed = usedReplies + userText
+            val remainingChips = scenario.turns.firstOrNull()?.quickReplies.orEmpty().filterNot { it in allUsed }
+            val nextTurn = CloudSpeakingTurnDto(
+                aiPinyin = res.aiReply.pinyin,
+                aiHanzi = res.aiReply.hanzi,
+                aiTranslation = res.aiReply.translation,
+                quickReplies = remainingChips,
+            )
+            return SpeakingTurnOutcome(
+                hitWordLabels = hits.distinct(),
+                coachFeedback = feedback,
+                nextTurn = nextTurn.takeIf { it.aiHanzi.isNotBlank() },
+                finished = isDone,
+                finishReport = finishReport,
+            )
+        }
     }
-    if (remote != null) {
-        return SpeakingTurnOutcome(
-            hitTargetWords = remote.hitTargetWords,
-            coachFeedback = remote.coachFeedback,
-            nextTurn = remote.nextTurn ?: scenario.turns.getOrNull(turnIndex + 1),
-            finished = remote.finished || (remote.nextTurn == null && turnIndex + 1 >= scenario.turns.size),
-        )
-    }
-    val localHits = scenario.targetWords.filter { it.isNotBlank() && userText.contains(it) }
+    val localHits = scenario.targetWords.map { it.second }.filter { it.isNotBlank() && userText.contains(it) }
     val fallbackNext = scenario.turns.getOrNull(turnIndex + 1)
     return SpeakingTurnOutcome(
-        hitTargetWords = localHits,
+        hitWordLabels = localHits,
         coachFeedback = "",
         nextTurn = fallbackNext,
         finished = fallbackNext == null,
@@ -83,10 +208,7 @@ internal fun fallbackSpeakingScenarios(s: Strings): List<CloudSpeakingScenarioDt
                 aiPinyin = s["learner.speaking.sc.coffee.ai1.py"],
                 aiHanzi = s["learner.speaking.sc.coffee.ai1.hz"],
                 aiTranslation = s["learner.speaking.sc.coffee.ai1.tr"],
-                quickReplies = listOf(
-                    s["learner.speaking.sc.coffee.r1.hz"],
-                    s["learner.speaking.sc.coffee.r2.hz"],
-                ),
+                quickReplies = listOf(s["learner.speaking.sc.coffee.r1.hz"], s["learner.speaking.sc.coffee.r2.hz"]),
                 hint = s["learner.speaking.sc.coffee.r1.py"],
             ),
             CloudSpeakingTurnDto(
@@ -136,7 +258,7 @@ internal fun fallbackSpeakingScenarios(s: Strings): List<CloudSpeakingScenarioDt
     ),
 )
 
-private suspend fun <T> safeSpeakingCall(block: suspend () -> T): T? = try {
+internal suspend fun <T> safeSpeakingCall(block: suspend () -> T): T? = try {
     block()
 } catch (e: CancellationException) {
     throw e

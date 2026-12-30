@@ -40,6 +40,7 @@ import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.motion.popIn
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.Langs
 import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.course.MaterialLine
 import com.echinese.core.model.syllabus.SentenceChar
@@ -82,7 +83,18 @@ internal fun DialogueBubble(
         line.sentence.chars.map { HanziTextChar(it.c, it.pinyin.takeIf { pinyin -> pinyin.isNotBlank() }) }
     }
     val speaker = line.speaker[host.explainLang].trim()
-    val translation = line.sentence.translation[host.explainLang].trim()
+    val rawSentence = remember(line.sentence.chars) { line.sentence.chars.joinToString("") { it.c }.trim() }
+    val translation = remember(line.sentence.translation, host.explainLang, rawSentence) {
+        val tr = line.sentence.translation
+        if (host.explainLang == Langs.ZH) {
+            val zh = tr.values[Langs.ZH]?.trim()
+                ?: tr.values["zh-Hans"]?.trim()
+                ?: tr.values["zh-CN"]?.trim()
+            if (zh.isNullOrEmpty() || zh == rawSentence) "" else zh
+        } else {
+            tr[host.explainLang].trim()
+        }
+    }
     val audio = line.sentence.audio.playable()
     val level = LocalMotion.current
     val spec = remember(level) { MotionSpec.of(level) }

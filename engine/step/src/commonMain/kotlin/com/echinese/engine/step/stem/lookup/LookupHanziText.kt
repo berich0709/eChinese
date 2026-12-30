@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +43,7 @@ import com.echinese.engine.step.stem.text.HanziTextChar
 import com.echinese.engine.step.stem.text.HanziTextData
 import com.echinese.engine.step.stem.text.HanziTextSize
 import com.echinese.engine.step.stem.text.PinyinMode
+import com.echinese.engine.step.stem.text.groupKinsokuClusters
 import com.echinese.engine.step.stem.text.pinyinFor
 import com.echinese.engine.step.stem.text.reservesPinyinLine
 
@@ -146,21 +148,52 @@ private fun LookupHanziRow(
     onCharTap: (Int, HanziTextChar) -> Unit,
 ) {
     val size = data.size
+    val gap = if (size == HanziTextSize.Small) 0.dp else 2.dp
+    val indexedClusters = remember(data.chars) {
+        val raw = groupKinsokuClusters(data.chars)
+        var cursor = 0
+        raw.map { group ->
+            group.map { ch ->
+                val idx = cursor
+                cursor++
+                idx to ch
+            }
+        }
+    }
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(if (size == HanziTextSize.Small) 0.dp else 2.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.Bottom,
     ) {
-        data.chars.forEachIndexed { index, char ->
-            LookupCharCell(
-                char = char,
-                index = index,
-                pinyinMode = pinyinMode,
-                size = size,
-                selected = selectedIndex == index,
-                onCharTap = onCharTap,
-            )
+        indexedClusters.forEach { cluster ->
+            if (cluster.size == 1) {
+                val (index, char) = cluster.first()
+                LookupCharCell(
+                    char = char,
+                    index = index,
+                    pinyinMode = pinyinMode,
+                    size = size,
+                    selected = selectedIndex == index,
+                    onCharTap = onCharTap,
+                )
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    cluster.forEach { (index, char) ->
+                        LookupCharCell(
+                            char = char,
+                            index = index,
+                            pinyinMode = pinyinMode,
+                            size = size,
+                            selected = selectedIndex == index,
+                            onCharTap = onCharTap,
+                        )
+                    }
+                }
+            }
         }
     }
 }

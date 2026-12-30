@@ -23,6 +23,16 @@ interface CmsApi {
         legalVersion: String? = null,
     ): CmsPage?
 
+    /** GET /v1/cms/notifications?locale=&scenario=&limit= ：已发布的通知中心公告列表。 */
+    suspend fun notifications(
+        locale: String? = null,
+        scenario: String? = null,
+        limit: Int = 12,
+    ): List<CmsNotification> = emptyList()
+
+    /** POST /v1/cms/feedback ：提交题目纠错或产品意见反馈（支持游客与已登录态）。 */
+    suspend fun submitFeedback(request: CmsFeedbackRequest): CmsFeedbackResponse? = null
+
     /** 拼接公开只读配图地址 `$baseUrl/v1/cms/media/$assetId`；兼容已是相对或完整路径的输入。 */
     fun mediaUrl(assetId: String): String
 

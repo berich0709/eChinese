@@ -22,6 +22,9 @@ interface LearnCourseIndex {
 
     /** 课时结束：释放钉住的版本；下一次学习同一课时按最新内容上报。 */
     suspend fun lessonFinished(lessonId: String) {}
+
+    /** 大纲缓存命中时同步登记该课所有 lessonId → courseId，避免冷启动直开课时回退全库扫描。 */
+    suspend fun registerCourseLessons(courseId: String, lessonIds: Collection<String>) {}
 }
 
 /** 后端课时 → 课程 + 内容版本。 */

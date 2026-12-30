@@ -13,6 +13,8 @@ import com.echinese.core.model.course.CourseSummary
 import com.echinese.core.model.study.LessonStatus
 import com.echinese.core.model.study.Purpose
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 
 /** 课程广场筛选频道（Figma M-B4，CMS 不可用时的内置兜底）。 */
@@ -45,6 +47,8 @@ internal data class CourseCardItem(
     val tags: List<String> = emptyList(),
     val translationLocales: List<String> = emptyList(),
     val visibility: String = "public",
+    val coverUrl: String? = null,
+    val levelLabel: String? = null,
 ) {
     val enrolled: Boolean get() = doneLessons > 0 || pinned
     val progressPercent: Int
@@ -60,29 +64,82 @@ internal data class CoursesUiState(
     val cmsHero: CmsPlacement? = null,
 )
 
+/** 仅读本地内存 / SQLite / 安装包内置目录缓存，零网络等待，用于课程页毫秒级首屏快显。 */
+internal suspend fun loadCachedCoursesState(repos: Repositories): CoursesUiState? {
+    val rich = repos.catalog as? RichCourseCatalogDiscovery ?: return null
+    val cachedDetails = safe { rich.cachedCatalogCourseDetails() }.orEmpty()
+    if (cachedDetails.isEmpty()) return null
+    val settings = repos.settings.settings.value
+    val pinnedId = settings.pinnedCourseId ?: settings.currentCourseId
+    val merged = mergeCourseDetailSources(emptyList(), cachedDetails)
+    val items = merged.map { entry ->
+        CourseCardItem(
+            id = entry.id,
+            level = entry.level,
+            track = entry.track,
+            title = entry.title,
+            totalLessons = entry.lessonCount.coerceAtLeast(1),
+            doneLessons = 0,
+            pinned = entry.id == pinnedId,
+            versionLabel = entry.versionLabel,
+            packId = entry.packId,
+            fromCatalog = entry.fromCatalog,
+            summary = entry.summary,
+            unitCount = entry.unitCount,
+            estimatedMinutes = entry.estimatedMinutes,
+            tags = entry.tags,
+            translationLocales = entry.translationLocales,
+            visibility = entry.visibility,
+            coverUrl = entry.coverUrl,
+            levelLabel = entry.levelLabel,
+        )
+    }
+    return CoursesUiState(loaded = true, items = items)
+}
+
 /** 加载并合并去重全部槽位/本地课程、后端目录富元数据与 CMS 频道/展位（REQ-007 / REQ-021）。 */
 internal suspend fun loadCoursesState(
     repos: Repositories,
     cmsApi: CmsApi? = null,
     locale: String? = null,
 ): CoursesUiState {
-    val slotCourses = safe { repos.courses.courses() }.orEmpty()
-    val discoveredDetails = loadDiscoveredDetails(repos)
     val settings = repos.settings.settings.value
     val effectiveLocale = locale ?: settings.uiLang
     val signedIn = repos.account.session.value?.let { !it.guest } == true
-    val cloudOverview = if (signedIn) safe { repos.cloudLearning?.overview() } else null
-    val cloudCourseById = cloudOverview?.courses.orEmpty().associateBy { it.courseId }
-    val cmsChannels = safe { cmsApi?.channels(effectiveLocale) }.orEmpty()
-    val cmsHero = safe {
-        cmsApi?.placements(slot = CmsSlots.COURSES_HERO, locale = effectiveLocale, limit = 1)?.firstOrNull()
+    val (slotCourses, discoveredDetails, cloudOverview, cmsChannels, cmsHero) = coroutineScope {
+        val slotsDef = async { safe { repos.courses.courses() }.orEmpty() }
+        val detailsDef = async { loadDiscoveredDetails(repos) }
+        val overviewDef = async { if (signedIn) safe { repos.cloudLearning?.overview() } else null }
+        val channelsDef = async {
+            if (repos.discovery != null) emptyList() else safe { cmsApi?.channels(effectiveLocale) }.orEmpty()
+        }
+        val heroDef = async {
+            safe { cmsApi?.placements(slot = CmsSlots.COURSES_HERO, locale = effectiveLocale, limit = 1)?.firstOrNull() }
+        }
+        LoadedCourseBatch(
+            slotsDef.await(),
+            detailsDef.await(),
+            overviewDef.await(),
+            channelsDef.await(),
+            heroDef.await(),
+        )
     }
+    val cloudCourseById = cloudOverview?.courses.orEmpty().associateBy { it.courseId }
     val pinnedId = cloudOverview?.preferences?.pinnedCourseId?.takeIf { it.isNotBlank() }
         ?: settings.pinnedCourseId
         ?: settings.currentCourseId
     val merged = mergeCourseDetailSources(slotCourses, discoveredDetails)
+    val hasLocalAttempts = if (discoveredDetails.isEmpty()) true else safe { repos.study.hasAttempts().first() } == true
+    val activeLocalCandidates = buildSet {
+        if (!pinnedId.isNullOrBlank()) add(pinnedId)
+        settings.currentCourseId?.takeIf { it.isNotBlank() }?.let(::add)
+        cloudOverview?.courses.orEmpty().forEach { c ->
+            if (c.startedLessons > 0 || c.completedLessons > 0) add(c.courseId)
+        }
+    }
     val items = merged.map { entry ->
-        val progress = safe { repos.study.lessonProgress(entry.id).first() }.orEmpty()
+        val shouldReadLocal = hasLocalAttempts && (discoveredDetails.isEmpty() || entry.id in activeLocalCandidates)
+        val progress = if (shouldReadLocal) safe { repos.study.lessonProgress(entry.id).first() }.orEmpty() else emptyList()
         val localDone = progress.count { it.state == LessonStatus.DONE }
         val cloudDone = cloudCourseById[entry.id]?.completedLessons ?: 0
         val done = maxOf(localDone, cloudDone)
@@ -104,12 +161,22 @@ internal suspend fun loadCoursesState(
             tags = entry.tags,
             translationLocales = entry.translationLocales,
             visibility = entry.visibility,
+            coverUrl = entry.coverUrl,
+            levelLabel = entry.levelLabel,
         )
     }
     return CoursesUiState(loaded = true, items = items, cmsChannels = cmsChannels, cmsHero = cmsHero)
 }
 
-private suspend fun loadDiscoveredDetails(repos: Repositories): List<DiscoveredCourseDetail> {
+private data class LoadedCourseBatch(
+    val slotCourses: List<CourseSummary>,
+    val discoveredDetails: List<DiscoveredCourseDetail>,
+    val cloudOverview: com.echinese.core.data.learning.CloudLearningOverviewDto?,
+    val cmsChannels: List<CmsChannel>,
+    val cmsHero: CmsPlacement?,
+)
+
+internal suspend fun loadDiscoveredDetails(repos: Repositories): List<DiscoveredCourseDetail> {
     val catalog = repos.catalog ?: return emptyList()
     if (catalog is RichCourseCatalogDiscovery) {
         safe { catalog.catalogCourseDetails() }?.let { return it }
@@ -133,6 +200,8 @@ internal data class MergedCourseSource(
     val tags: List<String> = emptyList(),
     val translationLocales: List<String> = emptyList(),
     val visibility: String = "public",
+    val coverUrl: String? = null,
+    val levelLabel: String? = null,
 )
 
 internal fun mergeCourseSources(
@@ -165,6 +234,8 @@ internal fun mergeCourseDetailSources(
             tags = remote?.tags.orEmpty(),
             translationLocales = remote?.translationLocales.orEmpty(),
             visibility = remote?.visibility ?: "public",
+            coverUrl = remote?.coverUrl ?: c.coverUrl,
+            levelLabel = remote?.levelLabel ?: c.levelLabel,
         )
     }
     for (d in discovered) {
@@ -172,7 +243,7 @@ internal fun mergeCourseDetailSources(
         byId[d.courseId] = MergedCourseSource(
             id = d.courseId,
             level = d.level,
-            track = "",
+            track = inferCourseTrackFromTags(d.tags),
             title = d.title,
             lessonCount = d.lessonCount,
             versionLabel = d.contentVersion.takeIf { it.isNotBlank() }?.let { "v$it" },
@@ -184,6 +255,8 @@ internal fun mergeCourseDetailSources(
             tags = d.tags,
             translationLocales = d.translationLocales,
             visibility = d.visibility,
+            coverUrl = d.coverUrl,
+            levelLabel = d.levelLabel,
         )
     }
     return byId.values.sortedWith(
@@ -272,6 +345,16 @@ private fun mergeLocalized(primary: LocalizedText?, fallback: LocalizedText): Lo
     if (f.isEmpty()) return primary ?: LocalizedText.Empty
     // 优先使用新版目录的多语标题（含多语言译文），缺失语言键由槽位本地文案兜底。
     return LocalizedText(f + p)
+}
+
+private fun inferCourseTrackFromTags(tags: List<String>): String {
+    val lowered = tags.map { it.trim().lowercase() }
+    return when {
+        lowered.any { it == "scenario:workplace" || it == "purpose:work" || it == "purpose:micro" } -> Purpose.WORK
+        lowered.any { it == "scenario:exam" || it == "purpose:exam" || it == "purpose:mock" } -> Purpose.EXAM
+        lowered.any { it == "scenario:daily" || it == "purpose:textbook" } -> Purpose.DAILY
+        else -> ""
+    }
 }
 
 private fun DiscoveredCourse.toDetail(): DiscoveredCourseDetail = DiscoveredCourseDetail(

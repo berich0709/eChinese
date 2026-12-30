@@ -12,7 +12,7 @@ import com.echinese.engine.step.api.StepResolver
  * 答题纸上的一格 = 一道作答类步骤。展示类步骤（词卡、讲解卡）不进答题纸；
  * 只有判分为 [ScoreResult.Graded] 且答对的才算对，其余未判分 / 跳过 / 没有记录的都算未作答。
  */
-internal enum class AnswerMark { Correct, Wrong, Unanswered }
+internal enum class AnswerMark { Correct, Wrong, Submitted, Unanswered }
 
 /** 答题纸的一格：[number] 是答题纸上的题号（从 1 开始，只数作答类步骤）。 */
 internal data class AnswerSheetCell(
@@ -22,11 +22,12 @@ internal data class AnswerSheetCell(
     val mark: AnswerMark,
 )
 
-/** 答题纸的统计：对 / 错 / 未作答。 */
+/** 答题纸的统计：对 / 错 / 已提交待评 / 未作答。 */
 internal data class AnswerSheetSummary(
     val correct: Int,
     val wrong: Int,
     val unanswered: Int,
+    val submitted: Int = 0,
 )
 
 /**
@@ -54,6 +55,7 @@ internal fun answerSheetSummary(cells: List<AnswerSheetCell>): AnswerSheetSummar
         correct = cells.count { it.mark == AnswerMark.Correct },
         wrong = cells.count { it.mark == AnswerMark.Wrong },
         unanswered = cells.count { it.mark == AnswerMark.Unanswered },
+        submitted = cells.count { it.mark == AnswerMark.Submitted },
     )
 
 /**
@@ -69,6 +71,9 @@ private fun isAnswerable(step: Step, catalog: StepCatalog?): Boolean {
 
 private fun markOf(answer: LessonAnswer?): AnswerMark {
     if (answer == null || answer.skipped) return AnswerMark.Unanswered
-    val graded = answer.result as? ScoreResult.Graded ?: return AnswerMark.Unanswered
-    return if (graded.correct) AnswerMark.Correct else AnswerMark.Wrong
+    return when (val res = answer.result) {
+        is ScoreResult.Graded -> if (res.correct) AnswerMark.Correct else AnswerMark.Wrong
+        is ScoreResult.Pending -> AnswerMark.Submitted
+        else -> AnswerMark.Unanswered
+    }
 }

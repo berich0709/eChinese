@@ -27,8 +27,9 @@ internal const val LEARN_CONTENT_SCHEMA_VERSION = 2
 
 internal const val LEARN_ARTIFACT_ENTRY = "entry"
 internal const val LEARN_ARTIFACT_KNOWLEDGE = "knowledge"
+internal const val LEARN_ARTIFACT_FULL = "full"
 
-/** manifest 是否属于当前客户端能播放的课程包（v5 / 课程文档 v2 / 公开课程 / 制品合法）。 */
+/** manifest 是否属于当前客户端能播放的课程包（v5 / 课程文档 v2 / 公开课程 / 制品合法；允许服务端判分用的 full.json）。 */
 internal fun JsonObject.supportsLearnClient(): Boolean {
     val schema = (this["schemaVersion"] as? JsonPrimitive)?.intOrNull
     val contentSchema = (this["contentSchemaVersion"] as? JsonPrimitive)?.intOrNull
@@ -40,7 +41,9 @@ internal fun JsonObject.supportsLearnClient(): Boolean {
     val roles = ArrayList<String>(artifacts.size)
     for (artifact in artifacts) {
         val role = artifact.string("role") ?: return false
-        if (role != LEARN_ARTIFACT_ENTRY && role != LEARN_ARTIFACT_KNOWLEDGE) return false
+        if (role != LEARN_ARTIFACT_ENTRY && role != LEARN_ARTIFACT_KNOWLEDGE && role != LEARN_ARTIFACT_FULL) {
+            return false
+        }
         // 制品必须带固定路径与 sha256（hash 校验在 entry / knowledge 下载时做）。
         if (artifact.string("path") == null || artifact.string("hash") == null) return false
         roles += role

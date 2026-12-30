@@ -2,6 +2,7 @@ package com.echinese.feature.practice.speaking
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,14 +29,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.echinese.core.data.api.Repositories
-import com.echinese.core.data.learning.CloudSpeakingScenarioDto
+import com.echinese.core.data.exam.normalizedLocalizedText
 import com.echinese.core.data.learning.CloudSpeakingTurnDto
+import com.echinese.core.data.learning.FinishSpeakingSessionResponseDto
 import com.echinese.core.designsystem.components.learner.LearnerBackLink
 import com.echinese.core.designsystem.components.learner.LearnerCalloutBar
 import com.echinese.core.designsystem.components.learner.LearnerCalloutTone
 import com.echinese.core.designsystem.components.learner.LearnerFilterPill
 import com.echinese.core.designsystem.components.learner.LearnerPillCta
 import com.echinese.core.designsystem.components.learner.LearnerPillStyle
+import com.echinese.core.designsystem.components.learner.LearnerSurfaceCard
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalExplainLang
@@ -43,20 +48,25 @@ import com.echinese.core.designsystem.slot.InterceptBack
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.ScreenShellMode
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.course.PlayIds
 import com.echinese.core.model.ext.Navigator
+import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.route.Route
 import com.echinese.core.platform.api.AudioPlayer
+import com.echinese.core.platform.api.Recorder
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
 /**
- * Figma `M-W2-P2a / M-P2` 2 分钟 AI 情景开口沉浸式练习页（[Route.SpeakingHubRoute]）：
- * 优先从 `GET /v1/learning/speaking/scenarios` 加载情景分类与回合，
- * 提交回复调用 `POST /v1/learning/ai/speaking-turn` 返回真实 `coachFeedback` 与目标词命中高亮（离线无缝回退内置情景）。
+ * Web `#/speaking` 2 分钟真 AI 情景开口微对话练习页（[Route.SpeakingHubRoute]）：
+ * - 公开加载 `/v1/learning/speaking/scenarios` 与单情景详情（含文化护栏标签 `清真友好 / 东南亚贴合`）；
+ * - 已登录且验真账号直连 `POST /v1/learning/speaking/sessions` → `.../turns` → `.../finish` 多轮会话，
+ *   游客或未验真账号无感降级为真实情景引导跟读，支持 TTS 朗读（1.0× / 0.8×）与本机麦克风试读回放。
  */
 class SpeakingHubEntry(
     private val repos: Repositories,
     private val audio: AudioPlayer? = null,
+    private val recorder: Recorder? = null,
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.SpeakingHubRoute::class
     override val fullScreen: Boolean = true
@@ -70,30 +80,52 @@ class SpeakingHubEntry(
         val explainLang = LocalExplainLang.current
         InterceptBack { nav.back() }
         val scenarios by produceState(
-            initialValue = fallbackSpeakingScenarios(s),
+            initialValue = emptyList<SpeakingScenarioCardUi>(),
             key1 = repos,
             key2 = explainLang,
         ) {
-            value = loadSpeakingScenarios(repos, explainLang, s)
+            value = loadSpeakingScenarioCards(repos, explainLang, s)
         }
-        SpeakingHubScreen(
-            repos = repos,
-            scenarios = scenarios,
-            initialScenarioId = r.scenarioId,
-            onBack = nav::back,
-        )
+        if (scenarios.isNotEmpty()) {
+            SpeakingHubScreen(
+                repos = repos,
+                scenarios = scenarios,
+                initialScenarioId = r.scenarioId,
+                audio = audio,
+                recorder = recorder,
+                nav = nav,
+            )
+        } else {
+            val c = LocalTokens.current.colors
+            Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().background(c.card).padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LearnerBackLink(text = str("learner.speaking.back"), onClick = nav::back)
+                }
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    EText(text = str("learner.speaking.loading"), style = TextStyles.Small, color = c.muted)
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun SpeakingHubScreen(
     repos: Repositories,
-    scenarios: List<CloudSpeakingScenarioDto>,
+    scenarios: List<SpeakingScenarioCardUi>,
     initialScenarioId: String,
-    onBack: () -> Unit,
+    audio: AudioPlayer?,
+    recorder: Recorder?,
+    nav: Navigator,
 ) {
     val c = LocalTokens.current.colors
+    val s = LocalStrings.current
     val explainLang = LocalExplainLang.current
+    val session by repos.account.session.collectAsState()
+    val signedIn = session != null && session?.guest == false
     val scope = rememberCoroutineScope()
 
     var categoryFilter by rememberSaveable { mutableStateOf("all") }
@@ -101,10 +133,11 @@ private fun SpeakingHubScreen(
         if (categoryFilter == "all") scenarios
         else scenarios.filter { it.category.equals(categoryFilter, ignoreCase = true) }.ifEmpty { scenarios }
     }
-    var selectedId by rememberSaveable(initialScenarioId) { mutableStateOf(initialScenarioId) }
-    val activeScenario = remember(visibleScenarios, selectedId) {
-        visibleScenarios.firstOrNull { it.id == selectedId || (it.id.contains(selectedId, ignoreCase = true) && selectedId.isNotBlank()) }
-            ?: visibleScenarios.first()
+    var selectedSlug by rememberSaveable(initialScenarioId) { mutableStateOf(initialScenarioId) }
+    val activeScenario = remember(visibleScenarios, selectedSlug) {
+        visibleScenarios.firstOrNull {
+            it.slug == selectedSlug || (selectedSlug.isNotBlank() && it.slug.contains(selectedSlug, ignoreCase = true))
+        } ?: visibleScenarios.first()
     }
 
     var showPinyin by rememberSaveable { mutableStateOf(true) }
@@ -113,60 +146,82 @@ private fun SpeakingHubScreen(
     var typingMode by rememberSaveable { mutableStateOf(false) }
     var typedInput by rememberSaveable { mutableStateOf("") }
 
+    var liveSessionId by remember { mutableStateOf<String?>(null) }
     var turnIndex by remember { mutableIntStateOf(0) }
     var currentTurn by remember { mutableStateOf<CloudSpeakingTurnDto?>(activeScenario.turns.firstOrNull()) }
     var bubbles by remember { mutableStateOf<List<SpeakingBubbleUi>>(emptyList()) }
+    var usedReplies by remember { mutableStateOf<Set<String>>(emptySet()) }
     var hitWords by remember { mutableStateOf<Set<String>>(emptySet()) }
     var coachFeedback by remember { mutableStateOf("") }
     var isFinished by remember { mutableStateOf(false) }
+    var finishReport by remember { mutableStateOf<FinishSpeakingSessionResponseDto?>(null) }
     var submitting by remember { mutableStateOf(false) }
+    var recording by remember { mutableStateOf(false) }
+    var lastRecordedUri by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
 
-    fun resetToScenario(sc: CloudSpeakingScenarioDto) {
+    LaunchedEffect(bubbles.size, coachFeedback, isFinished) {
+        val last = listState.layoutInfo.totalItemsCount - 1
+        if (last >= 0 && bubbles.size > 1) listState.animateScrollToItem(last)
+    }
+
+    suspend fun resetAndStart(sc: SpeakingScenarioCardUi) {
         val first = sc.turns.firstOrNull()
         turnIndex = 0
         currentTurn = first
         bubbles = if (first != null) {
-            listOf(SpeakingBubbleUi(fromAi = true, pinyin = first.aiPinyin, hanzi = first.aiHanzi, translation = first.aiTranslation))
+            listOf(SpeakingBubbleUi(fromAi = true, pinyin = first.aiPinyin, hanzi = first.aiHanzi, translation = first.aiTranslation, turnIndex = 0))
         } else {
             emptyList()
         }
+        usedReplies = emptySet()
         hitWords = emptySet()
         coachFeedback = ""
         isFinished = first == null
+        finishReport = null
         showHint = false
         typedInput = ""
+        liveSessionId = if (signedIn && sc.fromV2) tryStartLiveSpeakingSession(repos, sc.slug, explainLang) else null
     }
 
-    LaunchedEffect(activeScenario.id, activeScenario.turns.firstOrNull()?.aiHanzi) {
-        resetToScenario(activeScenario)
+    LaunchedEffect(activeScenario.slug, signedIn) {
+        resetAndStart(activeScenario)
     }
 
-    fun submitUserReply(text: String) {
+    fun sendReply(text: String, chipIdx: Int?) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || submitting || isFinished) return
         val step = turnIndex
         submitting = true
         typedInput = ""
         showHint = false
-        bubbles = bubbles + SpeakingBubbleUi(fromAi = false, pinyin = "", hanzi = trimmed)
+        val prevUsed = usedReplies
+        usedReplies = usedReplies + trimmed
+        bubbles = bubbles + SpeakingBubbleUi(fromAi = false, pinyin = "", hanzi = trimmed, turnIndex = step + 1)
         scope.launch {
-            val outcome = evaluateSpeakingTurn(
+            val outcome = submitSpeakingReply(
                 repos = repos,
+                sessionId = liveSessionId,
                 scenario = activeScenario,
                 turnIndex = step,
                 userText = trimmed,
-                explainLang = explainLang,
+                chipIndex = chipIdx,
+                usedReplies = prevUsed,
             )
-            hitWords = hitWords + outcome.hitTargetWords
+            hitWords = hitWords + outcome.hitWordLabels
             if (outcome.coachFeedback.isNotBlank()) coachFeedback = outcome.coachFeedback
+            if (outcome.finishReport != null) finishReport = outcome.finishReport
             val next = outcome.nextTurn
-            if (next != null && !outcome.finished) {
+            if (next != null) {
                 bubbles = bubbles + SpeakingBubbleUi(
                     fromAi = true,
                     pinyin = next.aiPinyin,
                     hanzi = next.aiHanzi,
                     translation = next.aiTranslation,
+                    turnIndex = step + 1,
                 )
+            }
+            if (!outcome.finished && next != null) {
                 currentTurn = next
                 turnIndex = step + 1
             } else {
@@ -178,18 +233,14 @@ private fun SpeakingHubScreen(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(c.bg)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+        modifier = Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding(),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().background(c.card).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            LearnerBackLink(text = str("learner.speaking.back"), onClick = onBack)
+            LearnerBackLink(text = str("learner.speaking.back"), onClick = nav::back)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LearnerFilterPill(
                     text = str(if (showPinyin) "learner.speaking.pinyin_on" else "learner.speaking.pinyin_off"),
@@ -205,10 +256,24 @@ private fun SpeakingHubScreen(
                     softActive = true,
                     onClick = { showTrans = !showTrans },
                 )
+                if (liveSessionId != null && !isFinished && turnIndex >= 1) {
+                    LearnerPillCta(
+                        text = str("learner.speaking.finish_btn"),
+                        style = LearnerPillStyle.Soft,
+                        onClick = {
+                            val sid = liveSessionId ?: return@LearnerPillCta
+                            scope.launch {
+                                finishReport = safeSpeakingCall { repos.cloudLearning?.finishSpeakingSession(sid) }
+                                isFinished = true
+                            }
+                        },
+                    )
+                }
             }
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -219,9 +284,16 @@ private fun SpeakingHubScreen(
                     onCategoryChange = { categoryFilter = it },
                     visibleScenarios = visibleScenarios,
                     activeScenario = activeScenario,
-                    onSelectScenario = { selectedId = it },
+                    liveSessionActive = liveSessionId != null,
+                    onSelectScenario = { selectedSlug = it },
                     hitWords = hitWords,
                 )
+            }
+
+            if (activeScenario.fromV2 && liveSessionId == null) {
+                item(key = "guided_notice") {
+                    LearnerCalloutBar(text = str("learner.speaking.guided_hint"), tone = LearnerCalloutTone.Info)
+                }
             }
 
             itemsIndexed(bubbles, key = { idx, _ -> "bubble-$idx" }) { _, bubble ->
@@ -229,6 +301,12 @@ private fun SpeakingHubScreen(
                     bubble = bubble,
                     showPinyin = showPinyin,
                     showTrans = showTrans,
+                    onPlayNormal = if (audio != null && bubble.hanzi.isNotBlank()) {
+                        { audio.play(MediaRef("tts:${bubble.hanzi}"), speed = 1.0f) }
+                    } else null,
+                    onPlaySlow = if (audio != null && bubble.hanzi.isNotBlank()) {
+                        { audio.play(MediaRef("tts:${bubble.hanzi}"), speed = 0.78f) }
+                    } else null,
                 )
             }
 
@@ -249,17 +327,30 @@ private fun SpeakingHubScreen(
 
             if (isFinished) {
                 item(key = "done") {
-                    LearnerCalloutBar(
-                        text = str("learner.speaking.done_banner"),
-                        tone = LearnerCalloutTone.Success,
-                        trailing = {
+                    LearnerSurfaceCard(gap = 10.dp) {
+                        EText(text = str("learner.speaking.done_banner"), style = TextStyles.Body, color = c.okDark)
+                        EText(
+                            text = s.format("learner.speaking.hit_summary", hitWords.size, activeScenario.targetWords.size.coerceAtLeast(1)),
+                            style = TextStyles.Small,
+                            color = c.ink2,
+                        )
+                        val remedial = finishReport?.remedialLessons?.firstOrNull()
+                        if (remedial != null && remedial.courseId.isNotBlank() && remedial.lessonId.isNotBlank()) {
+                            val lTitle = normalizedLocalizedText(remedial.lessonTitle)[explainLang].ifBlank { remedial.lessonId }
                             LearnerPillCta(
-                                text = str("learner.speaking.restart"),
-                                style = LearnerPillStyle.Soft,
-                                onClick = { resetToScenario(activeScenario) },
+                                text = s.format("learner.speaking.remedial_cta", lTitle),
+                                style = LearnerPillStyle.Solid,
+                                onClick = {
+                                    nav.go(Route.LessonRoute(remedial.courseId, PlayIds.NODE, PlayIds.lesson(remedial.lessonId)))
+                                },
                             )
-                        },
-                    )
+                        }
+                        LearnerPillCta(
+                            text = str("learner.speaking.restart"),
+                            style = LearnerPillStyle.Soft,
+                            onClick = { scope.launch { resetAndStart(activeScenario) } },
+                        )
+                    }
                 }
             }
         }
@@ -273,8 +364,27 @@ private fun SpeakingHubScreen(
                 onToggleTypingMode = { typingMode = !typingMode },
                 typedInput = typedInput,
                 onTypedInputChange = { typedInput = it },
+                recording = recording,
+                hasRecordedClip = lastRecordedUri != null,
+                onToggleRecord = if (recorder != null) {
+                    {
+                        scope.launch {
+                            if (recording) {
+                                val clip = recorder.stop()
+                                recording = false
+                                lastRecordedUri = clip?.localPath?.let { "file://$it" }
+                            } else if (recorder.requestPermission()) {
+                                recording = recorder.start()
+                            }
+                        }
+                    }
+                } else null,
+                onReplayMine = if (audio != null && lastRecordedUri != null) {
+                    { lastRecordedUri?.let { audio.play(MediaRef(it), speed = 1.0f) } }
+                } else null,
                 submitting = submitting,
-                onSubmit = ::submitUserReply,
+                onSubmitChip = { idx, hz -> sendReply(hz, idx) },
+                onSubmitText = { txt -> sendReply(txt, null) },
             )
         }
     }

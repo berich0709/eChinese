@@ -30,6 +30,7 @@ import kotlinx.serialization.builtins.ListSerializer
 
 internal const val KIND_LEARN_CATALOG_LIST = "learn_catalog_list"
 private const val DEFAULT_CATALOG_SUBJECT = "zh"
+private const val CATALOG_FRESH_TTL_MS = 45_000L
 
 internal class LearnCatalogDiscovery(
     private val remote: LearnContentApi,
@@ -42,7 +43,10 @@ internal class LearnCatalogDiscovery(
     private val cache = db?.let { ContentCache(it, clock, io) }
     private val serializer = ListSerializer(LearnCatalogCourse.serializer())
     private val lock = Mutex()
+    private val fetchLock = Mutex()
     private val known = LinkedHashMap<String, LearnCatalogCourse>()
+    private val lastFetchedMs = mutableMapOf<String, Long>()
+    private val nowClock = clock
 
     /**
      * 动态发现全部已发布后端课程：优先联网拉取并写入 SQLite 缓存；离线/失败时读缓存兜底。
@@ -92,7 +96,18 @@ internal class LearnCatalogDiscovery(
         return toDiscoveredCourseDetail(course)
     }
 
-    private suspend fun fetchCatalogList(subject: String): List<LearnCatalogCourse> {
+    private suspend fun fetchCatalogList(subject: String): List<LearnCatalogCourse> = fetchLock.withLock {
+        val now = nowClock.nowMs()
+        val cachedFresh = lock.withLock {
+            val prevAt = lastFetchedMs[subject]
+            if (prevAt != null && (now - prevAt) in 0L until CATALOG_FRESH_TTL_MS && known.isNotEmpty()) {
+                known.values.toList()
+            } else {
+                null
+            }
+        }
+        if (cachedFresh != null) return@withLock cachedFresh
+
         val fetched = try {
             remote.catalog(subject)
         } catch (e: CancellationException) {
@@ -114,21 +129,30 @@ internal class LearnCatalogDiscovery(
             }
         }
         if (list.isNotEmpty()) {
+            val changed = mutableListOf<LearnCatalogCourse>()
             lock.withLock {
-                list.forEach { course -> known[course.courseId] = course }
-            }
-            for (course in list) {
-                if (!course.contentVersion.isNullOrBlank()) {
-                    try {
-                        onRecordCourse(course)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
+                if (fetched != null) lastFetchedMs[subject] = nowClock.nowMs()
+                list.forEach { course ->
+                    val prev = known[course.courseId]
+                    known[course.courseId] = course
+                    if (
+                        !course.contentVersion.isNullOrBlank() &&
+                        (prev == null || prev.contentVersion != course.contentVersion || prev.contentHash != course.contentHash)
+                    ) {
+                        changed += course
                     }
                 }
             }
+            for (course in changed) {
+                try {
+                    onRecordCourse(course)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
         }
-        return list
+        list
     }
 
     /** 已知的动态发现课程 id（先读内存，内存为空时尝试从 SQLite 目录缓存恢复）。 */
@@ -149,6 +173,11 @@ internal class LearnCatalogDiscovery(
 
     /** 同步取已发现课程的缓存标题（用于 levelOf 推导）。 */
     fun cachedTitle(courseId: String): String? = known[courseId]?.title
+
+    /** 从已缓存的单课详情 lessons 摘要反查所属 courseId（O(1) 避免全课包遍历）。 */
+    suspend fun courseIdOfLesson(lessonId: String): String? = lock.withLock {
+        known.values.firstOrNull { course -> course.lessons.any { it.lessonId == lessonId } }?.courseId
+    }
 
     /** 拉取课程已发布版本历史；离线或请求失败优雅返回空列表。 */
     suspend fun courseVersions(courseId: String, limit: Int = 20): List<LearnCourseVersion> = try {
@@ -185,6 +214,14 @@ internal fun LearnCatalogCourse.resolvedLocalizedSummary(): LocalizedText =
     normalizedLocalizedText(summary)
 
 private fun parseHskLevelFromCourse(course: LearnCatalogCourse): Int {
+    val label = course.levelLabel?.trim()
+    if (!label.isNullOrEmpty()) {
+        if (label.equals("L0", ignoreCase = true)) return 0
+        parseHskLevelFromTitle(label).takeIf { it > 0 }?.let { return it }
+    }
+    if (course.tags.any { it.equals("level:l0", ignoreCase = true) || it.equals("level:hsk30-0", ignoreCase = true) }) {
+        return 0
+    }
     parseHskLevelFromTitle(course.title).takeIf { it > 0 }?.let { return it }
     for (text in course.localizedTitle.values) {
         parseHskLevelFromTitle(text).takeIf { it > 0 }?.let { return it }
@@ -225,17 +262,29 @@ internal fun toDiscoveredCourseDetail(course: LearnCatalogCourse): DiscoveredCou
         tags = course.tags,
         translationLocales = course.translationLocales,
         visibility = course.visibility,
+        coverUrl = course.coverUrl,
+        levelLabel = course.levelLabel,
         lessons = course.lessons,
     )
 }
 
 /**
- * 从课程标题解析 HSK 级别（如 "HSK 1 · 问候" / "HSK2" / "hsk-3" → 1 / 2 / 3）；
- * 无法识别返回 0。纯手工扫描，避免跨平台正则差异。
+ * 从课程标题或标签解析 HSK 级别（如 "HSK 1 · 问候" / "HSK2" / "level:hsk30-1" / "level:l2" → 1 / 2）；
+ * L0 或无法识别返回 0。纯手工扫描，避免将 "HSK 3.0" 或 "hsk30-1" 的标准号 3 误判为三级。
  */
 internal fun parseHskLevelFromTitle(title: String?): Int {
     val text = title?.trim()?.lowercase() ?: return 0
-    if (text.isEmpty()) return 0
+    if (text.isEmpty() || text == "l0" || text.startsWith("l0 ") || text.startsWith("l0·") || text == "level:l0") {
+        return 0
+    }
+    if (text.startsWith("level:l") && text.length == 8 && text[7] in '1'..'9') {
+        return text[7] - '0'
+    }
+    val hsk30Idx = text.indexOf("hsk30-")
+    if (hsk30Idx >= 0) {
+        val d = text.getOrNull(hsk30Idx + 6)
+        if (d != null && d in '1'..'9') return d - '0'
+    }
     var idx = text.indexOf("hsk")
     while (idx >= 0) {
         var pos = idx + 3
@@ -245,8 +294,8 @@ internal fun parseHskLevelFromTitle(title: String?): Int {
         if (pos < text.length && text[pos] in '1'..'9') {
             val digit = text[pos] - '0'
             val next = text.getOrNull(pos + 1)
-            // 排除 "HSK 3.0" 的标准号：后面若直接跟 '.' 且紧接 '0' 且不是单独级别时继续往后找。
-            if (next == '.' && text.getOrNull(pos + 2) == '0') {
+            // 排除 "HSK 3.0" 与 "hsk30" 的标准号 3：继续往后找真正的级别号。
+            if ((next == '.' && text.getOrNull(pos + 2) == '0') || (digit == 3 && next == '0')) {
                 idx = text.indexOf("hsk", startIndex = pos + 1)
                 continue
             }

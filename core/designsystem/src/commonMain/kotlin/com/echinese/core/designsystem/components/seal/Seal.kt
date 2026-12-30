@@ -107,12 +107,16 @@ fun Seal(
     val motion = LocalMotion.current
     val sealMotion = remember(motion) { MotionSpec.of(motion).seal }
     val scale = remember { Animatable(if (sealMotion.animated) sealMotion.startScale else 1f) }
+    val sheen = remember { Animatable(-0.5f) }
     LaunchedEffect(sealMotion) {
         if (sealMotion.animated && sealMotion.durationMillis > 0) {
             scale.snapTo(sealMotion.startScale)
+            sheen.snapTo(-0.4f)
             scale.animateTo(1f, tween(sealMotion.durationMillis, easing = FastOutSlowInEasing))
+            sheen.animateTo(1.45f, tween(420, easing = FastOutSlowInEasing))
         } else {
             scale.snapTo(1f)
+            sheen.snapTo(-0.5f)
         }
     }
 
@@ -144,7 +148,8 @@ fun Seal(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            drawSeal(tokens = t, tone = tone, shape = shape)
+            val activeSheen = if (sealMotion.animated && sheen.value in -0.35f..1.35f) sheen.value else null
+            drawSeal(tokens = t, tone = tone, shape = shape, sheenProgress = activeSheen)
         }
         Box(
             Modifier

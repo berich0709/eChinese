@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -55,17 +57,60 @@ fun HanziTextRow(
     /** 水平对齐：题干居中，例句、短文左对齐。 */
     align: Alignment.Horizontal = Alignment.CenterHorizontally,
 ) {
+    val cellGap = if (size == HanziTextSize.Small) HanziSmallCellGap else 2.dp
+    val clusters = remember(chars) { groupKinsokuClusters(chars) }
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(if (size == HanziTextSize.Small) HanziSmallCellGap else 2.dp, align),
+        horizontalArrangement = Arrangement.spacedBy(cellGap, align),
         verticalArrangement = Arrangement.spacedBy(if (size == HanziTextSize.Small) HanziSmallLineGap else 6.dp),
         itemVerticalAlignment = Alignment.Bottom,
     ) {
-        chars.forEach { char ->
-            CharCell(char, pinyinMode, size, onCharTap)
+        clusters.forEach { cluster ->
+            if (cluster.size == 1) {
+                CharCell(cluster.first(), pinyinMode, size, onCharTap)
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(cellGap),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    cluster.forEach { char ->
+                        CharCell(char, pinyinMode, size, onCharTap)
+                    }
+                }
+            }
         }
     }
 }
+
+/** 避免开引号落在行尾或闭引号/句号/逗号孤立换行（CJK 行首行尾禁则）。 */
+internal fun groupKinsokuClusters(chars: List<HanziTextChar>): List<List<HanziTextChar>> {
+    if (chars.isEmpty()) return emptyList()
+    val result = ArrayList<MutableList<HanziTextChar>>(chars.size)
+    var glueToNext = false
+    for (ch in chars) {
+        val t = ch.text
+        val isOpen = t.length == 1 && t[0] in KINSOKU_OPEN
+        val isClose = t.length == 1 && t[0] in KINSOKU_CLOSE
+        when {
+            isClose && result.isNotEmpty() -> {
+                result.last().add(ch)
+                glueToNext = false
+            }
+            glueToNext && result.isNotEmpty() -> {
+                result.last().add(ch)
+                glueToNext = isOpen
+            }
+            else -> {
+                result.add(mutableListOf(ch))
+                glueToNext = isOpen
+            }
+        }
+    }
+    return result
+}
+
+private const val KINSOKU_OPEN = "「『（《“‘【〈([{"
+private const val KINSOKU_CLOSE = "」』）》”’】〉。，、？！；：…·.,?!;:)]}"
 
 @Composable
 private fun CharCell(

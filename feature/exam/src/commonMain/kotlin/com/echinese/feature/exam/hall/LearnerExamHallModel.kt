@@ -1,6 +1,10 @@
 package com.echinese.feature.exam.hall
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.cms.CmsPlacement
+import com.echinese.core.data.cms.CmsPlacementAction
+import com.echinese.core.data.cms.CmsSlots
+import com.echinese.core.data.discovery.DiscoverySurfaces
 import com.echinese.core.data.exam.ExamAttemptListItemDto
 import com.echinese.core.data.exam.ExamSummaryDto
 import com.echinese.core.data.exam.normalizedLocalizedText
@@ -16,6 +20,12 @@ import com.echinese.feature.exam.prep.loadOrNull
 import com.echinese.feature.exam.run.decodePaperDraft
 import com.echinese.feature.exam.run.loadPaperDraft
 import com.echinese.feature.exam.run.syncPendingPaperResults
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -35,6 +45,9 @@ internal data class LearnerExamCardUi(
     val hasActiveDraft: Boolean = false,
     val isOnline: Boolean = false,
     val activeAttemptId: String? = null,
+    val coverUrl: String? = null,
+    val purpose: String = "mock",
+    val supplyBadge: String? = null,
 )
 
 internal data class LearnerExamAttemptUi(
@@ -64,6 +77,7 @@ internal data class LearnerExamHallUiState(
     val exams: List<LearnerExamCardUi> = emptyList(),
     val attempts: List<LearnerExamAttemptUi> = emptyList(),
     val activeAttempt: LearnerExamAttemptUi? = null,
+    val cmsHero: CmsPlacement? = null,
 )
 
 internal fun resolveExamTitle(title: LocalizedText, level: Int, s: Strings): String {
@@ -113,30 +127,101 @@ internal fun defaultTotalScore(level: Int, levelInfo: SyllabusLevel?, summary: P
 internal fun defaultPassLine(level: Int, levelInfo: SyllabusLevel?, totalScore: Int): Int =
     levelInfo?.passLine ?: ((totalScore * 6) / 10).coerceAtLeast(if (level <= 2) 120 else 180)
 
-internal suspend fun loadLearnerExamHallState(repos: Repositories, signedIn: Boolean): LearnerExamHallUiState {
-    loadOrNull { syncPendingPaperResults(repos) }
-    val levelsByNum = loadOrNull { repos.syllabus.levels() }.orEmpty().associateBy { it.level }
+internal suspend fun loadLearnerExamHallState(repos: Repositories, signedIn: Boolean): LearnerExamHallUiState =
+    loadLearnerExamHallFlow(repos, signedIn).last()
 
-    val examApi = repos.examApi
-    val cloudExams: List<ExamSummaryDto>? = examApi?.let { api ->
-        if (signedIn) {
-            loadOrNull { api.exams() } ?: loadOrNull { api.publicExams() }
-        } else {
-            loadOrNull { api.publicExams() }
+internal fun loadLearnerExamHallFlow(repos: Repositories, signedIn: Boolean): Flow<LearnerExamHallUiState> = flow {
+    coroutineScope {
+        launch { loadOrNull { syncPendingPaperResults(repos) } }
+
+        val settings = repos.settings.settings.value
+        val levelsDef = async { loadOrNull { repos.syllabus.levels() }.orEmpty().associateBy { it.level } }
+        val examApi = repos.examApi
+        val cloudExamsDef = async {
+            examApi?.let { api ->
+                if (signedIn) {
+                    loadOrNull { api.exams() } ?: loadOrNull { api.publicExams() }
+                } else {
+                    loadOrNull { api.publicExams() }
+                }
+            }
+        }
+        val cloudAttemptsDef = async {
+            if (signedIn && examApi != null) loadOrNull { examApi.attempts() }.orEmpty() else emptyList()
+        }
+        val mockPapersDef = async { loadOrNull { repos.courses.papers(kind = PAPER_KIND_MOCK) } }
+        val placementDef = async {
+            val local = loadOrNull { repos.study.lastPlacement() } != null ||
+                repos.pendingPlacementClaim?.loadScoreSnapshot() != null
+            if (local) true else (signedIn && loadOrNull { repos.cloudLearning?.overview()?.latestPlacement } != null)
+        }
+        val rawHeroesDef = async {
+            loadOrNull {
+                repos.cms?.placements(slot = CmsSlots.EXAMS_HERO, locale = settings.uiLang, limit = 3)
+            }.orEmpty()
+        }
+        val discoveryDef = async {
+            loadOrNull {
+                repos.discovery?.surface(DiscoverySurfaces.EXAM_CENTER, settings.uiLang, settings.primaryGoal)
+            }?.sections.orEmpty().flatMap { it.items }.filter { it.kind == "exam" }.associateBy { it.id }
+        }
+
+        val levelsByNum = levelsDef.await()
+        val cloudExams = cloudExamsDef.await()
+        val cloudAttempts = cloudAttemptsDef.await()
+        val mockPapers = mockPapersDef.await()
+        val allPapers = when {
+            mockPapers == null && cloudExams == null -> {
+                discoveryDef.cancel()
+                emit(LearnerExamHallUiState(loaded = true, failed = true))
+                return@coroutineScope
+            }
+            !mockPapers.isNullOrEmpty() -> mockPapers
+            else -> loadOrNull { repos.courses.papers() }.orEmpty().filter { it.kind != "quick" }
+        }
+        val hasPlacement = placementDef.await()
+        val cmsHero = rawHeroesDef.await()
+            .firstOrNull { !hasPlacement || it.action?.type != CmsPlacementAction.TYPE_PLACEMENT }
+        val initialDiscovery = if (discoveryDef.isCompleted) discoveryDef.await() else emptyMap()
+        val firstState = buildExamHallState(
+            repos = repos,
+            levelsByNum = levelsByNum,
+            cloudExams = cloudExams,
+            cloudAttempts = cloudAttempts,
+            allPapers = allPapers,
+            cmsHero = cmsHero,
+            discoveryExamById = initialDiscovery,
+        )
+        emit(firstState)
+
+        if (!discoveryDef.isCompleted) {
+            val lateDiscovery = discoveryDef.await()
+            if (lateDiscovery.isNotEmpty()) {
+                emit(
+                    buildExamHallState(
+                        repos = repos,
+                        levelsByNum = levelsByNum,
+                        cloudExams = cloudExams,
+                        cloudAttempts = cloudAttempts,
+                        allPapers = allPapers,
+                        cmsHero = cmsHero,
+                        discoveryExamById = lateDiscovery,
+                    ),
+                )
+            }
         }
     }
-    val cloudAttempts: List<ExamAttemptListItemDto> = if (signedIn && examApi != null) {
-        loadOrNull { examApi.attempts() }.orEmpty()
-    } else {
-        emptyList()
-    }
+}
 
-    val mockPapers = loadOrNull { repos.courses.papers(kind = PAPER_KIND_MOCK) }
-    val allPapers = when {
-        mockPapers == null && cloudExams == null -> return LearnerExamHallUiState(loaded = true, failed = true)
-        !mockPapers.isNullOrEmpty() -> mockPapers
-        else -> loadOrNull { repos.courses.papers() }.orEmpty().filter { it.kind != "quick" }
-    }
+private suspend fun buildExamHallState(
+    repos: Repositories,
+    levelsByNum: Map<Int, SyllabusLevel>,
+    cloudExams: List<ExamSummaryDto>?,
+    cloudAttempts: List<ExamAttemptListItemDto>,
+    allPapers: List<PaperSummary>,
+    cmsHero: CmsPlacement?,
+    discoveryExamById: Map<String, com.echinese.core.data.discovery.DiscoveryItemDto>,
+): LearnerExamHallUiState {
 
     val activeCloudByExam = cloudAttempts
         .filter { it.status == "in_progress" || it.status == "preparing" }
@@ -148,6 +233,9 @@ internal suspend fun loadLearnerExamHallState(repos: Repositories, signedIn: Boo
         val pass = exam.passLine?.roundToInt()?.takeIf { it > 0 } ?: ((total * 6) / 10)
         val mins = max(1, ((exam.totalDurationSeconds.takeIf { it > 0 } ?: 2400) + 59) / 60)
         val activeAtt = activeCloudByExam[exam.id]
+        val disc = discoveryExamById[exam.id]
+        val inferredPurpose = normalizeExamPurpose(disc?.metadata?.purpose)
+            ?: inferExamPurpose(exam.tags)
         LearnerExamCardUi(
             id = exam.id,
             level = lvl,
@@ -159,6 +247,9 @@ internal suspend fun loadLearnerExamHallState(repos: Repositories, signedIn: Boo
             hasActiveDraft = activeAtt != null,
             isOnline = true,
             activeAttemptId = activeAtt?.id,
+            coverUrl = disc?.coverUrl,
+            purpose = inferredPurpose,
+            supplyBadge = disc?.highlight,
         )
     }
     val cloudIds = cloudCards.map { it.id }.toSet()
@@ -187,6 +278,11 @@ internal suspend fun loadLearnerExamHallState(repos: Repositories, signedIn: Boo
             passLine = passLine,
             hasActiveDraft = paper.id in draftByPaper,
             isOnline = false,
+            purpose = when (paper.kind) {
+                "section" -> "drill"
+                "unit_test" -> "quiz"
+                else -> "mock"
+            },
         )
     }
 
@@ -257,5 +353,25 @@ internal suspend fun loadLearnerExamHallState(repos: Repositories, signedIn: Boo
         exams = cloudCards + localCards,
         attempts = attempts,
         activeAttempt = attempts.firstOrNull { it.inProgress },
+        cmsHero = cmsHero,
     )
+}
+
+private fun normalizeExamPurpose(raw: String?): String? {
+    val clean = raw?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+    return when {
+        "drill" in clean || "section" in clean -> "drill"
+        "quiz" in clean || "unit" in clean || "stage" in clean -> "quiz"
+        "mock" in clean -> "mock"
+        else -> null
+    }
+}
+
+private fun inferExamPurpose(tags: List<String>): String {
+    val lowered = tags.map { it.trim().lowercase() }
+    return when {
+        lowered.any { "drill" in it || "section" in it || "purpose:topic-drill" in it } -> "drill"
+        lowered.any { "quiz" in it || "stage" in it || "unit" in it || "purpose:unit-test" in it } -> "quiz"
+        else -> "mock"
+    }
 }

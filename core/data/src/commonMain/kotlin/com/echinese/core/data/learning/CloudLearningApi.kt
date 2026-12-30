@@ -76,6 +76,55 @@ interface CloudLearningApi : AutoCloseable {
     /** 11. POST /v1/learning/ai/speaking-turn — 提交一轮情景对话并获取教练点评与下一轮回复。 */
     suspend fun speakingTurn(request: CloudSpeakingTurnRequestDto): CloudSpeakingTurnResponseDto? = null
 
+    /** 12. GET /v1/learning/vocab — 分页读取本人云端生词本（含字词多语释义快照）。 */
+    suspend fun savedVocab(
+        subject: String = "zh",
+        locale: String? = null,
+        courseId: String? = null,
+        query: String? = null,
+        limit: Int = 50,
+    ): CloudSavedVocabListDto? = null
+
+    /** 13. POST /v1/learning/vocab — 收藏词条到云端生词本。 */
+    suspend fun saveVocab(
+        entryId: String,
+        subject: String = "zh",
+        sourceCourseId: String? = null,
+        sourceLessonId: String? = null,
+    ): SaveCloudVocabResponseDto? = null
+
+    /** 14. DELETE /v1/learning/vocab/{entryId} — 取消收藏云端生词。 */
+    suspend fun deleteVocab(entryId: String, subject: String = "zh"): Boolean = false
+
+    /** 15. GET /v1/learning/speaking/scenarios — 新版多语言情景开口卡片目录（游客可读）。 */
+    suspend fun speakingScenarioListV2(
+        subject: String = "zh",
+        level: String? = null,
+        perspective: String? = null,
+    ): List<CloudSpeakingScenarioSummaryV2Dto> = emptyList()
+
+    /** 16. GET /v1/learning/speaking/scenarios/{slug} — 单张情景开口卡详情（开场白、必练词与快捷句芯片）。 */
+    suspend fun speakingScenarioDetailV2(slug: String): CloudSpeakingScenarioDetailV2Dto? = null
+
+    /** 17. POST /v1/learning/speaking/sessions — 开启真 AI 多轮微对话会话（区分 401/403 验真门控）。 */
+    suspend fun startSpeakingSession(request: StartSpeakingSessionRequestDto): SpeakingSessionStartOutcome =
+        SpeakingSessionStartOutcome.Blocked(503, "unavailable")
+
+    /** 18. POST /v1/learning/speaking/sessions/{sessionId}/turns — 推进 1 轮微对话（chip / text / audio）。 */
+    suspend fun submitSpeakingSessionTurn(
+        sessionId: String,
+        request: SubmitSpeakingSessionTurnRequestDto,
+    ): SubmitSpeakingSessionTurnResponseDto? = null
+
+    /** 19. POST /v1/learning/speaking/sessions/{sessionId}/finish — 结束会话并结算目标词命中率与补强课。 */
+    suspend fun finishSpeakingSession(sessionId: String): FinishSpeakingSessionResponseDto? = null
+
+    /** 20. POST /v1/learning/speaking/tts — 合成会话开场白或 AI 回复语音。 */
+    suspend fun speakingTts(request: SpeakingTtsRequestDto): SpeakingTtsResponseDto? = null
+
+    /** 21. POST /v1/learning/ai/read-aloud-assess — 课内跟读真 AI 声调评测。 */
+    suspend fun assessReadAloud(request: CloudReadAloudAssessRequestDto): CloudReadAloudAssessResponseDto? = null
+
     override fun close() = Unit
 
     companion object {

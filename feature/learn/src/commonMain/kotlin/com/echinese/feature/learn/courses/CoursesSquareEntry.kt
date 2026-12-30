@@ -29,6 +29,7 @@ class CoursesSquareEntry(
     override fun Content(route: Route, nav: Navigator) {
         val settings by repos.settings.settings.collectAsState()
         val state by produceState(initialValue = CoursesUiState(), repos, cmsApi, settings.currentCourseId, settings.uiLang) {
+            loadCachedCoursesState(repos)?.let { value = it }
             value = loadCoursesState(repos, cmsApi = cmsApi, locale = settings.uiLang)
         }
         val scope = rememberCoroutineScope()

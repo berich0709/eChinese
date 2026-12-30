@@ -122,14 +122,35 @@ internal class LearnPackStore(
         return SourcedContent(value, source(cached, bundled))
     }
 
+    /** 包清单（仅读内存 / SQLite / 安装包，零网络等待）。 */
+    suspend fun cachedManifest(packId: String, contentVersion: String): JsonObject? {
+        val key = key(packId, contentVersion)
+        manifests.value[key]?.let { return it }
+        val local = cache?.read(KIND_LEARN_MANIFEST, learnPackCacheId(KIND_LEARN_MANIFEST, packId, contentVersion), JsonObject.serializer())
+            ?.takeIf { it.supportsLearnClient() }
+            ?: bundle?.manifestOrNull(packId, contentVersion)?.takeIf { it.supportsLearnClient() }
+            ?: return null
+        manifests.update { it + (key to local) }
+        return local
+    }
+
     /** 字词快照；课程没有引用字词时返回 null（404 / 安装包里没有），缓存里用空对象标记「已知没有」。 */
-    suspend fun knowledge(packId: String, contentVersion: String, force: Boolean = false): JsonObject? {
+    suspend fun knowledge(
+        packId: String,
+        contentVersion: String,
+        force: Boolean = false,
+        localOnly: Boolean = false,
+    ): JsonObject? {
         val key = key(packId, contentVersion)
         val started = TimeSource.Monotonic.markNow()
         val known = knowledge.value
         if (!force && known.containsKey(key)) return known[key]
         // 有没有字词快照看 manifest.artifacts 有没有 role = knowledge；没有就不请求 /knowledge。
-        val manifest = manifests.value[key] ?: manifest(packId, contentVersion, force)
+        val manifest = if (localOnly) {
+            cachedManifest(packId, contentVersion) ?: return null
+        } else {
+            manifests.value[key] ?: manifest(packId, contentVersion, force)
+        }
         if (!manifest.hasLearnArtifact(LEARN_ARTIFACT_KNOWLEDGE)) {
             knowledge.update { it + (key to null) }
             cache?.put(
@@ -164,6 +185,7 @@ internal class LearnPackStore(
             perf.log("knowledge $key bundle ${started.elapsedNow().inWholeMilliseconds}ms")
             return bundled
         }
+        if (localOnly) return null
         val fresh = api.knowledge(packId, contentVersion)
         cache?.put(
             KIND_LEARN_KNOWLEDGE,

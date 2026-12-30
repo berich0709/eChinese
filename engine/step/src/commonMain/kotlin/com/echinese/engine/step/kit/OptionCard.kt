@@ -47,6 +47,9 @@ enum class OptionStyle { Game, Exam }
 
 val LocalOptionStyle = staticCompositionLocalOf { OptionStyle.Game }
 
+/** 同题存在长句选项（>6 字）时设为 true，让该题所有选项统一使用长句排版字号，避免大小字混排。 */
+val LocalForceLongOptions = staticCompositionLocalOf { false }
+
 /**
  * 选项卡片（原型 .opt）：白底描边 + 4dp 厚度；选中 / 对 / 错改变描边和底色，不改变尺寸。考试风格没有厚度。
  *

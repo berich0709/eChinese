@@ -266,6 +266,7 @@ class AppGraph(
         strings = uiStrings, resume = resume, examApi = examApi, catalog = learnContent,
         cms = cloud.cms, cloudLearning = cloud.cloudLearning, cloudReviewSync = cloud.cloudReviewSync,
         cloudPlacement = cloud.cloudPlacement, pendingPlacementClaim = cloud.pendingPlacementClaim, cloudLearningAi = cloud.cloudLearningAi,
+        discovery = cloud.discovery, learningPaths = cloud.learningPaths,
         flushLearnEvents = learnReporting::flushNow,
     )
     /** 登录 / 推送 token 登记的远端接口：配了后端用真实实现（sop/22），否则 Mock；壳只依赖 AuthApi。 */

@@ -33,22 +33,25 @@ internal fun learnedWords(lesson: Lesson): List<LearnedWord> =
         .toList()
 
 /** 一步里的词：词卡一个、组合讲解卡按块顺序若干个；其它步骤没有。 */
-private fun stepWords(step: Step): Sequence<LearnedWord> = when (step.type) {
-    WORD_CARD_STEP -> listOfNotNull(learnedWord(step.payload)).asSequence()
-    COMPOSITE_CARD_STEP -> entryWords(step.payload)
-    else -> emptySequence()
+private fun stepWords(step: Step): Sequence<LearnedWord> {
+    val kpId = step.knowledge.firstOrNull()
+    return when (step.type) {
+        WORD_CARD_STEP -> listOfNotNull(learnedWord(step.payload, kpId)).asSequence()
+        COMPOSITE_CARD_STEP -> entryWords(step.payload, kpId)
+        else -> emptySequence()
+    }
 }
 
 /** 组合讲解卡的 entry 块：`{kind:"entry", data:{word:{…}}}`，data 与 word_card 的 payload 同构。 */
-private fun entryWords(payload: JsonObject): Sequence<LearnedWord> {
+private fun entryWords(payload: JsonObject, fallbackId: String? = null): Sequence<LearnedWord> {
     val blocks = payload["blocks"] as? JsonArray ?: return emptySequence()
     return blocks.asSequence()
         .mapNotNull { element -> element as? JsonObject }
         .filter { block -> block.string("kind") == ENTRY_BLOCK_KIND }
-        .mapNotNull { block -> (block["data"] as? JsonObject)?.let(::learnedWord) }
+        .mapNotNull { block -> (block["data"] as? JsonObject)?.let { learnedWord(it, fallbackId) } }
 }
 
-internal fun learnedWord(payload: JsonObject): LearnedWord? {
+internal fun learnedWord(payload: JsonObject, fallbackId: String? = null): LearnedWord? {
     val word = payload["word"] as? JsonObject ?: return null
     val hanzi = word.string("hanzi") ?: return null
     val pinyin = word.string("pinyin") ?: return null
@@ -56,7 +59,8 @@ internal fun learnedWord(payload: JsonObject): LearnedWord? {
     val audio = (word["audio"] as? JsonObject)
         ?.let { raw -> runCatching { EJson.decodeFromJsonElement(MediaRef.serializer(), raw) }.getOrNull() }
         ?.takeIf { it.url.isNotBlank() }
-    return LearnedWord(hanzi = hanzi, pinyin = pinyin, meaning = meaning, audio = audio)
+    val id = word.string("entryId") ?: word.string("id") ?: payload.string("entryId") ?: fallbackId ?: hanzi
+    return LearnedWord(hanzi = hanzi, pinyin = pinyin, meaning = meaning, audio = audio, id = id)
 }
 
 private fun decodeMeaning(raw: JsonObject): LocalizedText? {

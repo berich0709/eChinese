@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import com.echinese.engine.step.kit.AnswerMarkSpec
 import com.echinese.engine.step.kit.ChoiceAnswerMark
+import com.echinese.engine.step.kit.LocalForceLongOptions
 import com.echinese.engine.step.kit.OptionCard
 import com.echinese.engine.step.kit.OptionLetterBadge
 import com.echinese.engine.step.kit.OptionMediaContent
@@ -97,29 +99,34 @@ object MultiChoicePlugin : StepPlugin<MultiChoicePayload, MultiChoiceResponse> {
         val limit = payload.selectCount
         val answering = state.phase == StepPhase.Answering
         val showFeedback = state.phase != StepPhase.Answering && host.mode != StepMode.Exam
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OptionListGap)) {
-            payload.options.forEachIndexed { index, option ->
-                val id = payload.idOf(option)
-                val visual = MultiChoiceLogic.visualOf(id, state.response, state.phase, host.mode, state.result, limit)
-                val mark = MultiChoiceLogic.markOf(id, state.response, state.phase, host.mode, state.result)
-                OptionCard(
-                    visual = visual,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        if (answering) {
-                            // 未选满也上报部分作答；引擎用 pendingCheckCount 禁用「检查」并提示还差几项。
-                            host.onResponse(MultiChoiceLogic.toggle(state.response, id, limit))
-                        }
-                    },
-                ) {
-                    OptionRowContent(
-                        option = option,
+        val forceLong = remember(payload.options) {
+            payload.options.any { (it.stringOrNull("text")?.length ?: 0) > 6 }
+        }
+        CompositionLocalProvider(LocalForceLongOptions provides forceLong) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OptionListGap)) {
+                payload.options.forEachIndexed { index, option ->
+                    val id = payload.idOf(option)
+                    val visual = MultiChoiceLogic.visualOf(id, state.response, state.phase, host.mode, state.result, limit)
+                    val mark = MultiChoiceLogic.markOf(id, state.response, state.phase, host.mode, state.result)
+                    OptionCard(
                         visual = visual,
-                        index = index,
-                        mark = mark,
-                        host = host,
-                        showFeedback = showFeedback && MultiChoiceLogic.isSelected(state.response, id),
-                    )
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            if (answering) {
+                                // 未选满也上报部分作答；引擎用 pendingCheckCount 禁用「检查」并提示还差几项。
+                                host.onResponse(MultiChoiceLogic.toggle(state.response, id, limit))
+                            }
+                        },
+                    ) {
+                        OptionRowContent(
+                            option = option,
+                            visual = visual,
+                            index = index,
+                            mark = mark,
+                            host = host,
+                            showFeedback = showFeedback && MultiChoiceLogic.isSelected(state.response, id),
+                        )
+                    }
                 }
             }
         }

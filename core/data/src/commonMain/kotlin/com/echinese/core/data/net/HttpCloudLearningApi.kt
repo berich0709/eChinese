@@ -7,19 +7,32 @@ import com.echinese.core.data.learning.CloudLearningOverviewDto
 import com.echinese.core.data.learning.CloudLearningPreferencesDto
 import com.echinese.core.data.learning.CloudMistakeEntryDto
 import com.echinese.core.data.learning.CloudMistakeListDto
+import com.echinese.core.data.learning.CloudReadAloudAssessRequestDto
+import com.echinese.core.data.learning.CloudReadAloudAssessResponseDto
 import com.echinese.core.data.learning.CloudReviewItemDto
 import com.echinese.core.data.learning.CloudReviewQueueDto
 import com.echinese.core.data.learning.CloudReviewSubmitResult
 import com.echinese.core.data.learning.CloudReviewSummaryDto
+import com.echinese.core.data.learning.CloudSavedVocabListDto
+import com.echinese.core.data.learning.CloudSpeakingScenarioDetailV2Dto
+import com.echinese.core.data.learning.CloudSpeakingScenarioSummaryV2Dto
 import com.echinese.core.data.learning.CloudSpeakingScenariosResponseDto
 import com.echinese.core.data.learning.CloudSpeakingTurnRequestDto
 import com.echinese.core.data.learning.CloudSpeakingTurnResponseDto
+import com.echinese.core.data.learning.FinishSpeakingSessionResponseDto
 import com.echinese.core.data.learning.PatchCloudMistakeRequestDto
 import com.echinese.core.data.learning.PatchCloudMistakeResponseDto
 import com.echinese.core.data.learning.PatchCloudReviewItemRequestDto
 import com.echinese.core.data.learning.PatchCloudReviewItemResponseDto
+import com.echinese.core.data.learning.SaveCloudVocabResponseDto
+import com.echinese.core.data.learning.SpeakingSessionStartOutcome
+import com.echinese.core.data.learning.SpeakingTtsRequestDto
+import com.echinese.core.data.learning.SpeakingTtsResponseDto
+import com.echinese.core.data.learning.StartSpeakingSessionRequestDto
 import com.echinese.core.data.learning.SubmitCloudReviewRequestDto
 import com.echinese.core.data.learning.SubmitCloudReviewResponseDto
+import com.echinese.core.data.learning.SubmitSpeakingSessionTurnRequestDto
+import com.echinese.core.data.learning.SubmitSpeakingSessionTurnResponseDto
 import com.echinese.core.data.learning.UpdateCloudPreferencesRequestDto
 import com.echinese.core.model.EJson
 import com.echinese.core.model.account.Session
@@ -74,35 +87,20 @@ class HttpCloudLearningApi(
 
     override suspend fun updatePreferences(request: UpdateCloudPreferencesRequestDto): CloudLearningPreferencesDto? {
         val signedIn = authenticatedSession() ?: return null
+        // 后端 PUT /v1/learning/preferences 为 strictObject，仅接受 7 个核心偏好键；
+        // 若调用方仅更新本地扩展偏好（如讲解语、皮肤、深浅色、生词收藏），无需发注定 422 的网络请求。
+        val coreBody = encodePreferencesBody(request, coreOnly = true)
+        if (coreBody.isEmpty()) return null
         return try {
-            val primaryBody = encodePreferencesBody(request, coreOnly = false)
             val response = client.put(endpoint(PATH_PREFERENCES)) {
                 bearer(signedIn)
                 contentType(ContentType.Application.Json)
-                setBody(primaryBody)
+                setBody(coreBody)
             }
-            if (response.status.isSuccess()) {
-                return runCatching {
-                    EJson.decodeFromString(CloudLearningPreferencesDto.serializer(), response.bodyAsText())
-                }.getOrNull()
-            }
-            // 兼容 Staging 7 字段 strictObject 偏好契约（当带扩展主题/收藏字段被 422 拒绝时自动降级重试核心偏好）
-            if (response.status.value == 422) {
-                val coreBody = encodePreferencesBody(request, coreOnly = true)
-                if (coreBody.isNotEmpty() && coreBody != primaryBody) {
-                    val retry = client.put(endpoint(PATH_PREFERENCES)) {
-                        bearer(signedIn)
-                        contentType(ContentType.Application.Json)
-                        setBody(coreBody)
-                    }
-                    if (retry.status.isSuccess()) {
-                        return runCatching {
-                            EJson.decodeFromString(CloudLearningPreferencesDto.serializer(), retry.bodyAsText())
-                        }.getOrNull()
-                    }
-                }
-            }
-            null
+            if (!response.status.isSuccess()) return null
+            runCatching {
+                EJson.decodeFromString(CloudLearningPreferencesDto.serializer(), response.bodyAsText())
+            }.getOrNull()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -236,6 +234,67 @@ class HttpCloudLearningApi(
         signedIn = authenticatedSession(),
         request = request,
     )
+
+    override suspend fun savedVocab(
+        subject: String,
+        locale: String?,
+        courseId: String?,
+        query: String?,
+        limit: Int,
+    ): CloudSavedVocabListDto? = client.fetchSavedVocab(
+        baseUrl = config.baseUrl,
+        signedIn = authenticatedSession(),
+        subject = subject,
+        locale = locale,
+        courseId = courseId,
+        query = query,
+        limit = limit,
+    )
+
+    override suspend fun saveVocab(
+        entryId: String,
+        subject: String,
+        sourceCourseId: String?,
+        sourceLessonId: String?,
+    ): SaveCloudVocabResponseDto? = client.postSaveVocab(
+        baseUrl = config.baseUrl,
+        signedIn = authenticatedSession(),
+        entryId = entryId,
+        subject = subject,
+        sourceCourseId = sourceCourseId,
+        sourceLessonId = sourceLessonId,
+    )
+
+    override suspend fun deleteVocab(entryId: String, subject: String): Boolean =
+        client.deleteSavedVocab(config.baseUrl, authenticatedSession(), entryId, subject)
+
+    override suspend fun speakingScenarioListV2(
+        subject: String,
+        level: String?,
+        perspective: String?,
+    ): List<CloudSpeakingScenarioSummaryV2Dto> =
+        client.fetchSpeakingScenarioListV2(config.baseUrl, subject, level, perspective)
+
+    override suspend fun speakingScenarioDetailV2(slug: String): CloudSpeakingScenarioDetailV2Dto? =
+        client.fetchSpeakingScenarioDetailV2(config.baseUrl, slug)
+
+    override suspend fun startSpeakingSession(request: StartSpeakingSessionRequestDto): SpeakingSessionStartOutcome =
+        client.postStartSpeakingSession(config.baseUrl, authenticatedSession(), request)
+
+    override suspend fun submitSpeakingSessionTurn(
+        sessionId: String,
+        request: SubmitSpeakingSessionTurnRequestDto,
+    ): SubmitSpeakingSessionTurnResponseDto? =
+        client.postSpeakingSessionTurn(config.baseUrl, authenticatedSession(), sessionId, request)
+
+    override suspend fun finishSpeakingSession(sessionId: String): FinishSpeakingSessionResponseDto? =
+        client.postFinishSpeakingSession(config.baseUrl, authenticatedSession(), sessionId)
+
+    override suspend fun speakingTts(request: SpeakingTtsRequestDto): SpeakingTtsResponseDto? =
+        client.postSpeakingTts(config.baseUrl, authenticatedSession(), request)
+
+    override suspend fun assessReadAloud(request: CloudReadAloudAssessRequestDto): CloudReadAloudAssessResponseDto? =
+        client.postAssessReadAloud(config.baseUrl, authenticatedSession(), request)
 
     private suspend fun <T> requestOrNull(
         serializer: KSerializer<T>,

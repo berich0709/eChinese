@@ -28,11 +28,8 @@ internal suspend fun loadCloudReviewAndMistakes(
     safePracticeCall { repos.cloudReviewSync?.flush() }
     val queue = safePracticeCall { api.reviewQueue(subject = "zh", locale = explainLang, limit = 20) }
     val mistakes = safePracticeCall { api.mistakes(subject = "zh", status = null, locale = explainLang, limit = 50)?.items }
-    val dict = safePracticeCall { api.searchDictionary(query = null, locale = explainLang, limit = 50)?.items }
-        .orEmpty()
-        .associateBy { it.entryId }
-    if (queue == null && mistakes == null && dict.isEmpty()) return null
-    return CloudReviewMistakesSnapshot(queue = queue, mistakes = mistakes, dictById = dict)
+    if (queue == null && mistakes == null) return null
+    return CloudReviewMistakesSnapshot(queue = queue, mistakes = mistakes, dictById = emptyMap())
 }
 
 internal fun mapCloudReviewCard(

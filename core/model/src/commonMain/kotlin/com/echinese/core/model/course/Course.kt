@@ -43,6 +43,8 @@ data class CourseSummary(
     val version: Int = 1,
     val unitCount: Int = 0,
     val lessonCount: Int = 0,
+    val coverUrl: String? = null,
+    val levelLabel: String? = null,
 )
 
 @Serializable

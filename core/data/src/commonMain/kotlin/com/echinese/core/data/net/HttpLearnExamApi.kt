@@ -35,8 +35,11 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
+import kotlin.time.TimeSource
 
 /*
  * 后端学习端考试接口（/v1/exam/）的 HTTP 实现（REQ-006）。
@@ -51,7 +54,10 @@ class HttpLearnExamApi(
     private val config: ApiConfig,
     private val client: HttpClient,
     private val token: () -> String?,
+    private val cacheTtlMs: Long = 0L,
 ) : ExamApi {
+    private val publicExamsLock = Mutex()
+    private var cachedPublicExams: Pair<TimeSource.Monotonic.ValueTimeMark, List<ExamSummaryDto>>? = null
 
     constructor(config: ApiConfig, engine: HttpClientEngine, token: () -> String?) :
         this(config, apiClient(config, engine), token)
@@ -61,6 +67,11 @@ class HttpLearnExamApi(
     }
 
     override suspend fun publicExams(maxPages: Int): List<ExamSummaryDto> {
+        if (cacheTtlMs > 0L) {
+            publicExamsLock.withLock {
+                cachedPublicExams?.takeIf { it.first.elapsedNow().inWholeMilliseconds < cacheTtlMs }?.second
+            }?.let { return it }
+        }
         val result = mutableListOf<ExamSummaryDto>()
         var cursor: String? = null
         repeat(maxPages.coerceAtLeast(1)) {
@@ -78,8 +89,20 @@ class HttpLearnExamApi(
             }
             result += page.exams
             val next = page.nextCursor
-            if (next == null || page.exams.isEmpty() || next == cursor) return result
+            if (next == null || page.exams.isEmpty() || next == cursor) {
+                if (cacheTtlMs > 0L && result.isNotEmpty()) {
+                    publicExamsLock.withLock {
+                        cachedPublicExams = TimeSource.Monotonic.markNow() to result.toList()
+                    }
+                }
+                return result
+            }
             cursor = next
+        }
+        if (cacheTtlMs > 0L && result.isNotEmpty()) {
+            publicExamsLock.withLock {
+                cachedPublicExams = TimeSource.Monotonic.markNow() to result.toList()
+            }
         }
         return result
     }
@@ -241,4 +264,4 @@ internal fun bearerToken(accessToken: String?): String? = ApiAuth.normalizeToken
 
 /** 按配置创建考试接口；token 从当前会话实时取（登录 / 换账号后不用重建）。 */
 fun createLearnExamApi(config: ApiConfig, token: () -> String?): ExamApi =
-    HttpLearnExamApi(config, apiClient(config, defaultApiEngine()), token)
+    HttpLearnExamApi(config, apiClient(config, defaultApiEngine()), token, cacheTtlMs = 60_000L)

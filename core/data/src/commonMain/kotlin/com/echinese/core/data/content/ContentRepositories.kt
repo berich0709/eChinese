@@ -9,6 +9,7 @@ import com.echinese.core.data.content.fetchOrNull
 import com.echinese.core.data.dataIoDispatcher
 import com.echinese.core.data.db.EchineseDb
 import com.echinese.core.data.learn.LEARN_CONVERSION_REV
+import com.echinese.core.data.learn.LearnCourseIndex
 import com.echinese.core.model.course.CourseLesson
 import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.course.CourseSummary
@@ -244,6 +245,12 @@ class CachedCourseRepository(
 
     override suspend fun outline(courseId: String): CourseOutline =
         outlineCache.get(langScopedId(courseId, lang())) { known -> sourcedCourse(courseId, known) }
+            .also { outline ->
+                (api as? LearnCourseIndex)?.registerCourseLessons(
+                    courseId = courseId,
+                    lessonIds = outline.units.flatMap { unit -> unit.lessons.map { it.id } },
+                )
+            }
 
     override suspend fun lesson(lessonId: String): CourseLesson =
         lessonCache.get(langScopedId(lessonId, lang())) { known -> sourcedLesson(lessonId, known) }

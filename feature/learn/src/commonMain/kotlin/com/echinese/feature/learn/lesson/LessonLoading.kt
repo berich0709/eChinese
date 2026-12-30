@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.SkeletonBlock
 import com.echinese.core.designsystem.components.hanzi.InkWritingLoader
 import com.echinese.core.designsystem.i18n.LocalStrings
+import com.echinese.core.designsystem.icons.EIcon
+import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.motion.LocalMotion
 import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -152,7 +155,10 @@ private fun LoadingReveal(
  * 两张选项卡占位和底部按钮占位。全部是静态浅灰圆角块，不做 shimmer 动画。
  */
 @Composable
-internal fun LessonLoadingSkeleton(modifier: Modifier = Modifier) {
+internal fun LessonLoadingSkeleton(
+    modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null,
+) {
     val t = LocalTokens.current
     Column(
         modifier
@@ -172,7 +178,16 @@ internal fun LessonLoadingSkeleton(modifier: Modifier = Modifier) {
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SkeletonBlock(Modifier.size(40.dp), radius = t.radii.sm)
+            if (onClose != null) {
+                Box(
+                    modifier = Modifier.size(40.dp).clickable(onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EIcon(EIcons.X, t.colors.muted, size = 20.dp)
+                }
+            } else {
+                SkeletonBlock(Modifier.size(40.dp), radius = t.radii.sm)
+            }
             SkeletonBlock(
                 Modifier.weight(1f).padding(horizontal = t.spacing.sm).height(14.dp),
                 radius = t.radii.pill,

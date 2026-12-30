@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
+import com.echinese.core.designsystem.slot.LocalRemoteImage
 
 /**
  * Figma C 端三套高温度水彩封面插画资源：
@@ -41,6 +42,40 @@ fun coverArtForCourse(courseId: String, level: Int = 1, track: String = ""): Lea
 
 fun coverArtForQuickPractice(speaking: Boolean): LearnerCoverArt =
     if (speaking) LearnerCoverArt.MarketWarm else LearnerCoverArt.CourtyardStudy
+
+@Composable
+fun LearnerCoverBox(
+    art: LearnerCoverArt,
+    modifier: Modifier = Modifier,
+    coverUrl: String? = null,
+    contentDescription: String? = null,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
+    val remote = LocalRemoteImage.current
+    val cleanUrl = coverUrl?.trim()?.takeIf { it.isNotEmpty() }
+    if (remote != null && cleanUrl != null) {
+        remote.Image(
+            url = cleanUrl,
+            contentDescription = contentDescription,
+            modifier = modifier,
+            fallback = {
+                LearnerCoverArtwork(
+                    art = art,
+                    modifier = Modifier.fillMaxSize(),
+                    contentDescription = contentDescription,
+                    contentScale = contentScale,
+                )
+            },
+        )
+    } else {
+        LearnerCoverArtwork(
+            art = art,
+            modifier = modifier,
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+        )
+    }
+}
 
 @Composable
 fun LearnerCoverArtwork(

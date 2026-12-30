@@ -33,6 +33,9 @@ import com.echinese.core.designsystem.components.basic.MiniBar
 import com.echinese.core.designsystem.components.basic.StatusBadge
 import com.echinese.core.designsystem.components.learner.LearnerPillCta
 import com.echinese.core.designsystem.components.learner.LearnerPillStyle
+import com.echinese.core.designsystem.components.seal.Seal
+import com.echinese.core.designsystem.components.seal.SealShape
+import com.echinese.core.designsystem.components.seal.SealTone
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -130,9 +133,10 @@ internal fun OnlineExamResultScreen(
                                 color = t.colors.ink,
                             )
                             value.passed?.let { passed ->
-                                StatusBadge(
+                                Seal(
                                     text = s[if (passed) "exam.hall.online.passed" else "exam.hall.online.failed"],
-                                    tone = if (passed) BadgeTone.Ok else BadgeTone.Danger,
+                                    shape = SealShape.Round,
+                                    tone = if (passed) SealTone.Pass else SealTone.Fail,
                                 )
                             }
                             value.passLine?.let { line ->
@@ -207,23 +211,26 @@ internal fun OnlineExamResultScreen(
                     }
                 }
             }
-            item(key = "review-header") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    EText(s["exam.hall.online.review_title"], style = TextStyles.Title, color = t.colors.ink)
-                    if (onOpenFullReview != null && phase.review?.points != null) {
-                        LearnerPillCta(
-                            text = s["learner.exam.review_title"],
-                            style = LearnerPillStyle.Soft,
-                            onClick = { onOpenFullReview(null) },
-                        )
+            val points = phase.review?.points
+            val showReviewSection = phase.reviewLoading || points != null || resultDto.grading?.writing != "awaiting_teacher"
+            if (showReviewSection) {
+                item(key = "review-header") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        EText(s["exam.hall.online.review_title"], style = TextStyles.Title, color = t.colors.ink)
+                        if (onOpenFullReview != null && points != null) {
+                            LearnerPillCta(
+                                text = s["learner.exam.review_title"],
+                                style = LearnerPillStyle.Soft,
+                                onClick = { onOpenFullReview(null) },
+                            )
+                        }
                     }
                 }
             }
-            val points = phase.review?.points
             when {
                 phase.reviewLoading -> item(key = "review-loading") {
                     EText(s["exam.hall.online.review_loading"], style = TextStyles.Small, color = t.colors.muted)

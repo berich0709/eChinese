@@ -92,7 +92,7 @@ data class UserSettings(
     /** 每日小目标数值（1 / 2 课 或 15 / 30 分钟）。 */
     val dailyGoalTarget: Int = 1,
     /** 默认讲解语言是否跟随界面语言（true 时云端同步 explanationLocale = null）。 */
-    val explainFollowUi: Boolean = false,
+    val explainFollowUi: Boolean = true,
     /** 课内讲解默认展开翻译。 */
     val alwaysShowTranslation: Boolean = false,
     /** 已下载整课离线包的 courseId 集合。 */
@@ -110,6 +110,9 @@ data class UserSettings(
     /** 是否已完成学习目标引导（自动与云端 preferences.onboardingCompleted 同步）。 */
     val onboardingCompleted: Boolean = false,
 ) {
+    /** 实际生效的讲解语言：开启「跟随界面语言」时返回 [uiLang]，否则返回单独指定的 [explainLang]。 */
+    val effectiveExplainLang: LangCode
+        get() = if (explainFollowUi) uiLang else explainLang
     val targetExamDateIso: String? get() = targetExamDate
 }
 

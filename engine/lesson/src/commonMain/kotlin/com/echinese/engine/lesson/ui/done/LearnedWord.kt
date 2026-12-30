@@ -14,4 +14,5 @@ data class LearnedWord(
     val pinyin: String,
     val meaning: LocalizedText,
     val audio: MediaRef? = null,
+    val id: String = hanzi,
 )

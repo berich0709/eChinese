@@ -21,6 +21,8 @@ data class DiscoveredCourseDetail(
     val tags: List<String> = emptyList(),
     val translationLocales: List<String> = emptyList(),
     val visibility: String = "public",
+    val coverUrl: String? = null,
+    val levelLabel: String? = null,
     val lessons: List<LearnCatalogLessonSummary> = emptyList(),
 )
 

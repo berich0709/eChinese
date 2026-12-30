@@ -91,30 +91,96 @@ fun PassageStemContent(
     modifier: Modifier = Modifier,
 ) {
     val t = LocalTokens.current
-    var showPinyin by remember(data) { mutableStateOf(initialPinyinOn(host.pinyinDisplay)) }
-    val pinyinMode = pinyinModeFor(showPinyin, host.pinyinDisplay)
+    val hasPinyin = remember(data) {
+        data.sentences.any { s -> s.chars.any { !it.pinyin.isNullOrBlank() } }
+    }
+    val lineByLine = remember(data) {
+        data.sentences.size > 1 && (
+            data.sentences.all { it.audio == null } ||
+                data.sentences.any { s -> s.chars.take(6).any { it.text == "：" || it.text == ":" } }
+            )
+    }
+    var showPinyin by remember(data, hasPinyin) {
+        mutableStateOf(hasPinyin && initialPinyinOn(host.pinyinDisplay))
+    }
+    val pinyinMode = if (hasPinyin) pinyinModeFor(showPinyin, host.pinyinDisplay) else PinyinMode.Off
     val passageChars = remember(data) { data.flatChars() }
 
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            PinyinToggle(
-                checked = showPinyin,
-                label = str("passage.pinyin_toggle"),
-                onClick = { showPinyin = !showPinyin },
-            )
+        if (hasPinyin) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                PinyinToggle(
+                    checked = showPinyin,
+                    label = str("passage.pinyin_toggle"),
+                    onClick = { showPinyin = !showPinyin },
+                )
+            }
+            Spacer(Modifier.height(t.spacing.md))
         }
-        Spacer(Modifier.height(t.spacing.md))
         ECard(
             modifier = Modifier.fillMaxWidth(),
             radius = t.radii.xl,
             padding = PaddingValues(horizontal = t.spacing.lg, vertical = t.spacing.lg),
         ) {
-            PassageParagraph(
-                chars = passageChars,
-                sentences = data.sentences,
-                pinyinMode = pinyinMode,
-                host = host,
-            )
+            if (lineByLine) {
+                PassageLines(
+                    sentences = data.sentences,
+                    pinyinMode = pinyinMode,
+                    host = host,
+                )
+            } else {
+                PassageParagraph(
+                    chars = passageChars,
+                    sentences = data.sentences,
+                    pinyinMode = pinyinMode,
+                    host = host,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 多行对话 / 分段短文：每句独立成行，保留逐字查词；有音频时点句朗读。
+ */
+@Composable
+private fun PassageLines(
+    sentences: List<PassageSentence>,
+    pinyinMode: PinyinMode,
+    host: StepHost,
+) {
+    val t = LocalTokens.current
+    val lookupController = LocalLookupController.current
+    val readLabel = str("passage.read_sentence")
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(t.spacing.sm),
+    ) {
+        sentences.forEach { sentence ->
+            val displayChars = remember(sentence.chars) {
+                sentence.chars.map { c -> c.copy(pinyin = PinyinTextRules.display(c.pinyin)) }
+            }
+            val rowModifier = if (sentence.audio != null) {
+                Modifier.fillMaxWidth().clickable(onClickLabel = readLabel) { host.audio.play(sentence.audio, 1f) }
+            } else {
+                Modifier.fillMaxWidth()
+            }
+            Box(rowModifier) {
+                HanziTextRow(
+                    chars = displayChars,
+                    pinyinMode = pinyinMode,
+                    onCharTap = { char ->
+                        val lookup = lookupController
+                        if (lookup != null) {
+                            lookup.onCharTap(host, displayChars.indexOfFirst { it === char }, char)
+                        } else {
+                            host.event("lookup", mapOf("char" to char.text))
+                        }
+                    },
+                    size = HanziTextSize.Small,
+                    align = Alignment.Start,
+                )
+            }
         }
     }
 }

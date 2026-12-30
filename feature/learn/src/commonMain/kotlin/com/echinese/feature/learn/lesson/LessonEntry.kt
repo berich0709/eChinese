@@ -29,6 +29,9 @@ import com.echinese.core.model.route.Route
 import com.echinese.core.model.course.PlayIds
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.Clock
+import com.echinese.core.platform.api.MediaCache
+import com.echinese.core.platform.api.NoopMediaCache
+import com.echinese.core.platform.api.Recorder
 import com.echinese.engine.lesson.LessonRuntime
 import com.echinese.engine.lesson.LessonState
 import com.echinese.engine.lesson.lessonSections
@@ -61,6 +64,8 @@ class LessonEntry(
     /** 完成页的连续学习天数按设备时区算日历日（与今日计划同一口径）。 */
     private val clock: Clock,
     private val audio: AudioPlayer? = null,
+    private val media: MediaCache = NoopMediaCache,
+    private val recorder: Recorder? = null,
 ) : ScreenEntry {
     override val route: KClass<out Route> = Route.LessonRoute::class
     override val skinTier: Int = 3
@@ -68,34 +73,48 @@ class LessonEntry(
     @Composable
     override fun Content(route: Route, nav: Navigator) {
         val r = route as Route.LessonRoute
-        val data by produceState<LessonEntryData?>(null, r.courseId, r.nodeId, r.lessonId, repos) {
-            value = loadLessonEntry(repos, r, resume)
+        val loadState by produceState<LessonLoadResult>(LessonLoadResult.Loading, r.courseId, r.nodeId, r.lessonId, repos) {
+            val res = loadLessonEntry(repos, r, resume)
+            value = if (res != null) LessonLoadResult.Ready(res) else LessonLoadResult.Failed
         }
-        val loaded = data
-        // 快速加载不显示占位：内容直接淡入；慢加载才显示骨架（见 LessonLoading.kt）。
+        val current = loadState
+        // 快速加载不显示占位：内容直接淡入；慢加载才显示骨架（见 LessonLoading.kt）；加载失败立即进入可返回空态。
         LessonLoadingReveal(
-            loaded = loaded != null,
-            skeleton = { LessonLoadingSkeleton() },
+            loaded = current !is LessonLoadResult.Loading,
+            skeleton = { LessonLoadingSkeleton(onClose = { nav.back() }) },
         ) {
-            loaded?.let {
-                if (lessonIsEmpty(it.lesson)) {
-                    // P1-16：没有可学步骤时不打开播放器，宿主直接显示空态并可返回。
-                    LessonEmptyScreen(onBack = { nav.back() })
-                } else {
-                    LessonFlowView(
-                        data = it,
-                        route = r,
-                        repos = repos,
-                        runtime = runtime,
-                        nav = nav,
-                        resume = resume,
-                        audio = audio,
-                        clock = clock,
-                    )
+            when (current) {
+                LessonLoadResult.Loading -> Unit
+                LessonLoadResult.Failed -> LessonEmptyScreen(onBack = { nav.back() })
+                is LessonLoadResult.Ready -> {
+                    val it = current.data
+                    if (lessonIsEmpty(it.lesson)) {
+                        // P1-16：没有可学步骤时不打开播放器，宿主直接显示空态并可返回。
+                        LessonEmptyScreen(onBack = { nav.back() })
+                    } else {
+                        LessonFlowView(
+                            data = it,
+                            route = r,
+                            repos = repos,
+                            runtime = runtime,
+                            nav = nav,
+                            resume = resume,
+                            audio = audio,
+                            media = media,
+                            recorder = recorder,
+                            clock = clock,
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+private sealed interface LessonLoadResult {
+    data object Loading : LessonLoadResult
+    data class Ready(val data: LessonEntryData) : LessonLoadResult
+    data object Failed : LessonLoadResult
 }
 
 /** 课时页渲染器：只读 [LessonFlowState]，把用户事件交给 [LessonEntryModel]。 */
@@ -108,6 +127,8 @@ private fun LessonFlowView(
     nav: Navigator,
     resume: LessonResumeStore,
     audio: AudioPlayer?,
+    media: MediaCache = NoopMediaCache,
+    recorder: Recorder? = null,
     clock: Clock,
 ) {
     // 今天的播放（PlayIds.today）完成页换成 P17 的今天完成页；其余是 engine:lesson 的课时完成页。
@@ -171,46 +192,53 @@ private fun LessonFlowView(
             // 引擎在走完最后一步的同一帧把播放器收掉，然后才回调 onFinished；完成写入（完成页数据）
             // 还要等一两帧。这里在同一帧记下最后一题并画在播放器上层，避免中间露出一帧背景色。
             Box(Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalLessonSectionLabels provides sectionLabels) {
-                    runtime.Player(
-                        lesson = state.lesson,
-                        onClose = { result ->
-                            if (model.state.value.phase == LessonPhase.Playing) {
-                                scope.launch {
-                                    model.saveResume(result)
+                LessonFocusBarHost(
+                    route = route,
+                    lesson = data.fullLesson,
+                    learnedWords = data.learnedWords,
+                    repos = repos,
+                    audio = audio,
+                    recorder = recorder,
+                    media = media,
+                ) {
+                    CompositionLocalProvider(LocalLessonSectionLabels provides sectionLabels) {
+                        runtime.Player(
+                            lesson = state.lesson,
+                            onClose = { result ->
+                                if (model.state.value.phase == LessonPhase.Playing) {
+                                    scope.launch {
+                                        model.saveResume(result)
+                                        nav.back()
+                                    }
+                                } else {
                                     nav.back()
                                 }
-                            } else {
-                                nav.back()
-                            }
-                        },
-                        onFinished = { result ->
-                            if (placement != null) {
-                                // 快速测试：冻结最后一题（不显示完成页），交卷后弹掉本课进 P04 结果页。
-                                if (!placementSubmitting) {
-                                    placementSubmitting = true
-                                    if (lastFinished.value == null) lastFinished.value = result
-                                    scope.launch {
-                                        submitPlacementPlay(repos, placement, result, data.fullLesson, runtime.catalog)
-                                        nav.back()
-                                        nav.go(Route.PlanResultRoute)
+                            },
+                            onFinished = { result ->
+                                if (placement != null) {
+                                    if (!placementSubmitting) {
+                                        placementSubmitting = true
+                                        if (lastFinished.value == null) lastFinished.value = result
+                                        scope.launch {
+                                            submitPlacementPlay(repos, placement, result, data.fullLesson, runtime.catalog)
+                                            nav.back()
+                                            nav.go(Route.PlanResultRoute)
+                                        }
                                     }
+                                } else {
+                                    if (lastFinished.value == null) lastFinished.value = result
+                                    scope.launch { model.onFinished(result) }
                                 }
-                            } else {
-                                // 同步记下最后一题（供同一帧的快照使用），再异步写完成页数据。
-                                if (lastFinished.value == null) lastFinished.value = result
-                                scope.launch { model.onFinished(result) }
-                            }
-                        },
-                        // 错题再练用复习模式：不再发 XP；步骤本身已标 tag = retry，作答按「之前的错题」上报
-                        mode = if (retrying) StepMode.Review else StepMode.Learn,
-                        context = state.context,
-                        key = state.key,
-                        sections = sectionKinds,
-                        progressBefore = if (retrying) data.fullLesson.steps.size else data.resumeFrom,
-                        retry = retrying,
-                        isPlacement = placement != null,
-                    )
+                            },
+                            mode = if (retrying) StepMode.Review else StepMode.Learn,
+                            context = state.context,
+                            key = state.key,
+                            sections = sectionKinds,
+                            progressBefore = if (retrying) data.fullLesson.steps.size else data.resumeFrom,
+                            retry = retrying,
+                            isPlacement = placement != null,
+                        )
+                    }
                 }
                 lastFinished.value?.let { frozen ->
                     LessonSnapshot(
@@ -286,7 +314,7 @@ private fun LessonFlowView(
                         val goNext: (() -> Unit)? = next?.let {
                             {
                                 nav.back()
-                                nav.go(Route.CourseLessonRoute(route.courseId, it.lessonId))
+                                nav.go(Route.LessonRoute(route.courseId, PlayIds.NODE, PlayIds.lesson(it.lessonId)))
                             }
                         }
                         LessonDoneScreen(

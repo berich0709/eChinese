@@ -27,13 +27,39 @@ internal fun sealLipFraction(style: SealStyle): Float = when (style) {
     SealStyle.CarvedInk -> 0f
 }
 
-/** 画一枚静态矢量印章：样式随皮肤 [Tokens.sealStyle]，颜色随语义 [tone]。 */
-internal fun DrawScope.drawSeal(tokens: Tokens, tone: SealTone, shape: SealShape) {
+/** 画一枚矢量印章：样式随皮肤 [Tokens.sealStyle]，颜色随语义 [tone]，可选落章后的斜向金辉扫光 [sheenProgress]。 */
+internal fun DrawScope.drawSeal(
+    tokens: Tokens,
+    tone: SealTone,
+    shape: SealShape,
+    sheenProgress: Float? = null,
+) {
     val lipHeight = size.height * sealLipFraction(tokens.sealStyle)
     val faceHeight = size.height - lipHeight
     when (tokens.sealStyle) {
         SealStyle.JadeGold -> drawJadeGold(tokens, tone, shape, faceHeight, lipHeight)
         SealStyle.CarvedInk -> drawCarvedInk(tokens, tone, shape, faceHeight)
+    }
+    if (sheenProgress != null && sheenProgress in -0.35f..1.35f) {
+        val faceWidth = faceWidth(shape, faceHeight)
+        val left = (size.width - faceWidth) / 2f
+        val clip = sealShapePath(shape, left, 0f, faceWidth, faceHeight, tokens.radii.xs.toPx())
+        val cx = left + faceWidth * sheenProgress
+        val band = faceWidth * 0.34f
+        clipPath(clip) {
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.White.copy(alpha = 0.34f),
+                        tokens.colors.gold.copy(alpha = 0.22f),
+                        Color.Transparent,
+                    ),
+                    start = Offset(cx - band, 0f),
+                    end = Offset(cx + band, faceHeight),
+                ),
+            )
+        }
     }
 }
 

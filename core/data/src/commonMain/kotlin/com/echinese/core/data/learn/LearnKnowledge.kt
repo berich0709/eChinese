@@ -79,13 +79,16 @@ internal fun KnowledgeSnapshot.word(
         ?: reading.senses.firstOrNull()
     val pinyin = reading.pinyin?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     val gloss = sense?.gloss?.trim()?.takeIf { it.isNotEmpty() } ?: text
-    val translationTexts = translationTexts(entry, lang)
-    val glossTranslation = sense?.id?.let { id -> translationTexts?.get("$id.gloss")?.takeIf { it.isNotBlank() } }
-    val meaning = if (glossTranslation != null) {
-        LocalizedText.of(Langs.ZH to gloss, lang to glossTranslation)
-    } else {
-        LocalizedText.of(Langs.ZH to gloss)
+    val meaningMap = LinkedHashMap<LangCode, String>()
+    meaningMap[Langs.ZH] = gloss
+    entry.translations.forEach { (loc, tr) ->
+        val trGloss = sense?.id?.let { id -> tr.texts["$id.gloss"]?.trim()?.takeIf { it.isNotBlank() } }
+        if (trGloss != null) {
+            meaningMap[loc] = trGloss
+            if (loc.lowercase().startsWith("zh")) meaningMap[Langs.ZH] = trGloss
+        }
     }
+    val meaning = LocalizedText(meaningMap)
     return Word(
         id = entryId,
         hanzi = text,
@@ -94,7 +97,7 @@ internal fun KnowledgeSnapshot.word(
         partOfSpeech = sense?.pos?.trim()?.takeIf { it.isNotEmpty() }?.let { LocalizedText.of("zh" to it) },
         hskLevel = null,
         audio = reading.audio?.toMediaRef(mediaUrl),
-        examples = sense?.examples.orEmpty().mapNotNull { it.toPlayExample(mediaUrl, translationTexts, lang) },
+        examples = sense?.examples.orEmpty().mapNotNull { it.toPlayExample(mediaUrl, entry.translations) },
         knowledge = listOfNotNull(partId?.takeIf { it.isNotBlank() } ?: entryId),
     )
 }
@@ -168,15 +171,19 @@ private fun decodePayload(payload: JsonObject): EntryPayload? =
 
 private fun EntryExample.toPlayExample(
     mediaUrl: (String) -> String,
-    translationTexts: Map<String, String>?,
-    lang: LangCode,
+    allTranslations: Map<String, KnowledgeTranslation>,
 ): Example? {
     val text = text?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     val chars = text.map { HanziChar(c = it.toString()) }
-    val translated = id?.let { key -> translationTexts?.get("$key.text")?.trim()?.takeIf { it.isNotEmpty() } }
+    val trMap = LinkedHashMap<LangCode, String>()
+    id?.let { key ->
+        allTranslations.forEach { (loc, tr) ->
+            tr.texts["$key.text"]?.trim()?.takeIf { it.isNotEmpty() }?.let { trMap[loc] = it }
+        }
+    }
     return Example(
         chars = chars,
-        translation = translated?.let { LocalizedText.of(lang to it) },
+        translation = trMap.takeIf { it.isNotEmpty() }?.let(::LocalizedText),
         audio = audio?.toMediaRef(mediaUrl),
     )
 }

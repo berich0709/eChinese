@@ -1,5 +1,6 @@
 package com.echinese.shell
 
+import com.echinese.core.designsystem.components.learner.LearnerFeedbackStrings
 import com.echinese.core.designsystem.i18n.DesignStrings
 import com.echinese.core.designsystem.i18n.StringTable
 import com.echinese.core.designsystem.slot.BookType
@@ -77,9 +78,12 @@ import com.echinese.feature.learn.lesson.DemoLessonEntry
 import com.echinese.feature.learn.lesson.LessonEntry
 import com.echinese.feature.learn.lessonpage.CourseLessonEntry
 import com.echinese.feature.learn.lessonpage.LessonPageStrings
+import com.echinese.feature.learn.paths.LearningPathEntry
+import com.echinese.feature.learn.paths.LearningPathStrings
 import com.echinese.feature.learn.search.GlobalSearchEntry
 import com.echinese.feature.learn.search.GlobalSearchStrings
 import com.echinese.feature.learn.study.HomeV6Strings
+import com.echinese.feature.learn.study.LearnerDiscoveryStrings
 import com.echinese.feature.learn.study.LearnerHomeStrings
 import com.echinese.feature.learn.study.StudyStrings
 import com.echinese.feature.learn.study.StudyTab
@@ -156,6 +160,8 @@ import com.echinese.interactions.objective.stroketrace.StrokeTracePlugin
 import com.echinese.interactions.objective.stroketrace.StrokeTraceStrings
 import com.echinese.interactions.objective.truefalse.TrueFalsePlugin
 import com.echinese.interactions.objective.truefalse.TrueFalseStrings
+import com.echinese.interactions.objective.writing.WritingPromptPlugin
+import com.echinese.interactions.objective.writing.WritingPromptStrings
 import com.echinese.interactions.speaking.record.RecordPlugin
 import com.echinese.interactions.speaking.record.RecordStrings
 import com.echinese.shell.ai.AiSlotStrings
@@ -183,6 +189,7 @@ object Plugins {
         ExplainCardPlugin,
         CompositeCardPlugin,
         RecordPlugin,
+        WritingPromptPlugin,
     )
 
     val stems: List<StemRenderer> = builtInStems() + listOf(
@@ -241,7 +248,7 @@ object Plugins {
 
     /** 二级页：一种 Route 严格对应一个 ScreenEntry。 */
     fun screens(g: AppGraph): List<ScreenEntry> = listOf(
-        LessonEntry(g.repos, g.lessons, g.resume, g.platform.clock, g.platform.audio),
+        LessonEntry(g.repos, g.lessons, g.resume, g.platform.clock, g.platform.audio, g.platform.media, g.platform.recorder),
         ScanEntry(g.repos.entitlements, g.platform.scanner, g.links),
         UnlockEntry(g.repos.entitlements),
         PaperEntry(g.exams, g.repos),
@@ -281,10 +288,11 @@ object Plugins {
         OnboardingFlowEntry(g.repos, g.onboarding),
         StaticPageEntry(g.repos),
         GlobalSearchEntry(g.repos, g.platform.audio),
-        SpeakingHubEntry(g.repos, g.platform.audio),
+        SpeakingHubEntry(g.repos, g.platform.audio, g.platform.recorder),
         MicroReviewEntry(g.repos, g.platform.clock, g.platform.device.online),
         VocabBookEntry(g.repos, g.platform.clock, g.platform.audio),
         ThemeStoreEntry(g.repos),
+        LearningPathEntry(g.repos),
         NotificationsEntry(g.repos, g.platform.clock),
         OfflinePacksEntry(g.repos, g.platform.media),
     )
@@ -293,6 +301,7 @@ object Plugins {
         CharComposeStrings,
         ComponentPickStrings,
         DesignStrings,
+        LearnerFeedbackStrings,
         LessonStrings,
         LessonDoneStrings,
         FallbackStrings,
@@ -301,6 +310,7 @@ object Plugins {
         MatchStrings,
         MultiChoiceStrings,
         TrueFalseStrings,
+        WritingPromptStrings,
         StrokeTraceStrings,
         WordCardStrings,
         SentenceStrings,
@@ -343,6 +353,8 @@ object Plugins {
         AccountSecurityExtStrings,
         AccountRecoveryStrings,
         LearnerHomeStrings,
+        LearnerDiscoveryStrings,
+        LearningPathStrings,
         LearnerCoursesStrings,
         ReviewMistakesStrings,
         LearnerExamStrings,

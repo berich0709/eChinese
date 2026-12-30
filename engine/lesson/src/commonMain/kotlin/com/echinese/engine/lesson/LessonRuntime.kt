@@ -76,8 +76,9 @@ class LessonRuntime(
                 isPlacement = isPlacement,
             )
         }
-        val host = remember(session, settings.explainLang, settings.pinyinDisplay, motion) {
-            LessonHost(session, catalog, lookup, settings.explainLang, motion, platform.audio, platform.recorder, settings.pinyinDisplay)
+        val effectiveExplain = settings.effectiveExplainLang
+        val host = remember(session, effectiveExplain, settings.pinyinDisplay, motion) {
+            LessonHost(session, catalog, lookup, effectiveExplain, motion, platform.audio, platform.recorder, settings.pinyinDisplay)
         }
         val lessonAi = if (mode == StepMode.Exam) null else lessonAi
         CompositionLocalProvider(LocalLessonAi provides lessonAi) {

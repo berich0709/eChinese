@@ -95,6 +95,11 @@ object LearnerExamStrings : StringTable {
         "learner.exam.filter_wrong_q" to "Hanya salah ({0})",
         "learner.exam.prev_wrong" to "← Salah sebelumnya",
         "learner.exam.next_wrong" to "Salah berikutnya →",
+        "learner.exam.purpose_all" to "Semua",
+        "learner.exam.purpose_mock" to "Simulasi Penuh",
+        "learner.exam.purpose_drill" to "Latihan Topik",
+        "learner.exam.purpose_quiz" to "Kuis Tahap",
+        "learner.exam.badge_new" to "✨ Baru",
     )
 
     override val en = mapOf(
@@ -184,6 +189,11 @@ object LearnerExamStrings : StringTable {
         "learner.exam.filter_wrong_q" to "Mistakes only ({0})",
         "learner.exam.prev_wrong" to "← Prev mistake",
         "learner.exam.next_wrong" to "Next mistake →",
+        "learner.exam.purpose_all" to "All",
+        "learner.exam.purpose_mock" to "Full Mock",
+        "learner.exam.purpose_drill" to "Skill Drill",
+        "learner.exam.purpose_quiz" to "Stage Quiz",
+        "learner.exam.badge_new" to "✨ New",
     )
 
     override val zh = mapOf(
@@ -273,5 +283,10 @@ object LearnerExamStrings : StringTable {
         "learner.exam.filter_wrong_q" to "只看错题 ({0})",
         "learner.exam.prev_wrong" to "← 上一错题",
         "learner.exam.next_wrong" to "下一错题 →",
+        "learner.exam.purpose_all" to "全部",
+        "learner.exam.purpose_mock" to "全真模拟",
+        "learner.exam.purpose_drill" to "专项训练",
+        "learner.exam.purpose_quiz" to "阶段测验",
+        "learner.exam.badge_new" to "✨ 新上线",
     )
 }

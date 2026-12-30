@@ -102,7 +102,7 @@ internal fun ActiveCourseCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     EText(
-                        text = item.course.title[explainLang].ifBlank { item.course.id },
+                        text = item.course.title[s.lang].ifBlank { item.course.title[explainLang] }.ifBlank { item.course.id },
                         style = TextStyles.Title.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
                         color = c.ink,
                     )
@@ -154,13 +154,13 @@ internal fun DiscoverCourseCard(
     val s = LocalStrings.current
     val explainLang = LocalExplainLang.current
     val lessonCount = course.lessonCount.coerceAtLeast(1)
-    val title = course.title[explainLang].ifBlank { course.title[s.lang] }.ifBlank { course.id }
+    val title = course.title[s.lang].ifBlank { course.title[explainLang] }.ifBlank { course.id }
     val signal = if (inProgress) str("learner.courses.in_progress_badge") else str("learner.courses.signal_featured")
     val meta = buildString {
         append(s.format("learner.courses.lessons_count", lessonCount))
         rich?.versionLabel?.let { ver -> append(" · ").append(ver) }
     }
-    val subtitle = rich?.summary?.get(explainLang)?.takeIf { it.isNotBlank() }
+    val subtitle = rich?.summary?.let { it[s.lang].ifBlank { it[explainLang] } }?.takeIf { it.isNotBlank() }
         ?: str(summaryKeyForTrack(course.track))
 
     FigmaDiscoveryCard(
@@ -169,6 +169,9 @@ internal fun DiscoverCourseCard(
         metaLabel = meta,
         subtitle = subtitle,
         ctaLabel = str("learner.courses.open_course"),
+        showCtaArrow = true,
+        coverUrl = rich?.coverUrl ?: course.coverUrl,
+        levelBadge = rich?.levelLabel ?: course.levelLabel ?: course.level.takeIf { it > 0 }?.let { "HSK $it" },
         coverArt = coverArtForCourse(course.id, course.level, course.track),
         onClick = onOpen,
     )
@@ -185,8 +188,15 @@ internal fun CompactDiscoverGridCard(
     val s = LocalStrings.current
     val explainLang = LocalExplainLang.current
     val lessonCount = course.lessonCount.coerceAtLeast(1)
-    val title = course.title[explainLang].ifBlank { course.title[s.lang] }.ifBlank { course.id }
-    val signal = if (inProgress) str("learner.courses.in_progress_badge") else "HSK ${course.level.coerceAtLeast(1)}"
+    val title = course.title[s.lang].ifBlank { course.title[explainLang] }.ifBlank { course.id }
+    val lvlBadge = rich?.levelLabel ?: course.levelLabel ?: course.level.takeIf { it > 0 }?.let { "HSK $it" }
+    val signal = when {
+        inProgress -> str("learner.courses.in_progress_badge")
+        lvlBadge.equals("L0", ignoreCase = true) -> str("learn.courses.filter.starter")
+        course.track == com.echinese.core.model.study.Purpose.WORK -> str("learn.courses.filter.work")
+        course.track == com.echinese.core.model.study.Purpose.EXAM -> str("learn.courses.filter.exam")
+        else -> str("learner.courses.signal_featured")
+    }
     val tail = rich?.versionLabel ?: str("learner.courses.signal_new")
     val footer = s.format("learner.courses.lessons_count", lessonCount) + " · " + tail
 
@@ -194,6 +204,8 @@ internal fun CompactDiscoverGridCard(
         title = title,
         signalLabel = signal,
         footerMeta = footer,
+        coverUrl = rich?.coverUrl ?: course.coverUrl,
+        badgeLabel = lvlBadge,
         coverArt = coverArtForCourse(course.id, course.level, course.track),
         onClick = onOpen,
         modifier = modifier,
@@ -256,6 +268,8 @@ internal fun CmsCoursesHeroCard(
         metaLabel = "",
         subtitle = hero.subtitle.orEmpty(),
         ctaLabel = hero.ctaLabel?.takeIf { it.isNotBlank() } ?: str("learner.courses.open_course"),
+        showCtaArrow = true,
+        coverUrl = hero.imageUrl,
         coverArt = coverArtForCourse(action?.courseId ?: hero.id, 1, ""),
         onClick = {
             when (action?.type) {

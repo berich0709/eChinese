@@ -24,12 +24,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
@@ -160,7 +162,7 @@ fun LessonScreen(
         // P1-11 ②：只有真正的课时步骤才自动播放发音（完成时的静态快照不在这个作用域里）。
         LocalAutoplayAudio provides LocalAutoplayAudioSetting.current,
     ) {
-    Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding().navigationBarsPadding()) {
+    Box(Modifier.fillMaxSize().background(t.colors.bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Column(Modifier.fillMaxSize()) {
             TopBar(
                 state,
@@ -238,6 +240,9 @@ fun LessonScreen(
     }
 }
 
+/** 宿主为课堂顶部 FocusBar 注入的附加紧凑工具（如跟读、本课生词、··· 更多抽屉）；默认 null，保持引擎纯粹。 */
+val LocalLessonFocusActions = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
+
 /** 连对标签浮在进度条下方的位置：不占布局高度（没有连对时页面顶部不留空白）。 */
 private val ComboLabelOffset = 30.dp
 
@@ -249,11 +254,13 @@ private const val SharedMaxHeightFraction = 0.45f
 
 @Composable
 private fun TopBar(state: LessonState, progressOffset: Int, comboOverlay: Boolean, onClose: () -> Unit) {
+    val focusActions = LocalLessonFocusActions.current
     // zIndex：标签浮出顶栏，要画在题目区之上（只有没有环节标签行的 v1 内容才浮在这里）
-    Box(Modifier.fillMaxWidth().zIndex(1f).padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
+    Box(Modifier.fillMaxWidth().zIndex(1f).padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(EIcons.X, LocalStrings.current["lesson.close"], onClick = onClose)
             LessonProgressBar(lessonProgress(state, progressOffset), Modifier.weight(1f).padding(horizontal = 8.dp))
+            focusActions?.invoke()
         }
         if (comboOverlay) {
             ComboLabel(state.combo, Modifier.align(Alignment.Center).offset(y = ComboLabelOffset))
@@ -298,7 +305,7 @@ private fun StepBody(
             GhostButton(s[skipLabelKey(skip)].uppercase(), onClick = { if (active) session.skipCategory(skip) },
                 modifier = Modifier.align(Alignment.CenterHorizontally), color = t.colors.muted)
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(if (state.phase == StepPhase.Checked) 240.dp else 24.dp))
     }
 }
 

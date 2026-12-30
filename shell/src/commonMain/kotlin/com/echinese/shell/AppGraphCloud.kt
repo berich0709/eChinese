@@ -6,7 +6,10 @@ import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.api.SettingsRepository
 import com.echinese.core.data.api.StudyRepository
 import com.echinese.core.data.cms.CmsApi
+import com.echinese.core.data.cms.CmsSlots
 import com.echinese.core.data.db.EchineseDb
+import com.echinese.core.data.discovery.DiscoveryApi
+import com.echinese.core.data.discovery.DiscoverySurfaces
 import com.echinese.core.data.learning.CloudDailyGoalType
 import com.echinese.core.data.learning.CloudLearnerGoal
 import com.echinese.core.data.learning.CloudLearningApi
@@ -20,6 +23,9 @@ import com.echinese.core.data.net.createCloudLearningAiApi
 import com.echinese.core.data.net.createCloudLearningApi
 import com.echinese.core.data.net.createCloudPlacementApi
 import com.echinese.core.data.net.createCmsApi
+import com.echinese.core.data.net.createDiscoveryApi
+import com.echinese.core.data.net.createLearningPathsApi
+import com.echinese.core.data.paths.LearningPathsApi
 import com.echinese.core.data.placement.CloudPlacementApi
 import com.echinese.core.data.placement.PendingPlacementClaimStore
 import com.echinese.core.designsystem.tokens.Skins
@@ -30,6 +36,7 @@ import com.echinese.core.platform.api.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,7 +57,17 @@ internal class AppGraphCloudBridge(
     private val ioDispatcher: CoroutineDispatcher,
     cloudLearningOverride: CloudLearningApi? = null,
 ) {
-    val cms: CmsApi? = if (apiConfig.enabled) createCmsApi(apiConfig) else null
+    val cms: CmsApi? = if (apiConfig.enabled) createCmsApi(apiConfig) { account.session.value } else null
+    val discovery: DiscoveryApi? = if (apiConfig.enabled) {
+        createDiscoveryApi(apiConfig) { account.session.value }
+    } else {
+        null
+    }
+    val learningPaths: LearningPathsApi? = if (apiConfig.enabled) {
+        createLearningPathsApi(apiConfig) { account.session.value }
+    } else {
+        null
+    }
     val cloudLearning: CloudLearningApi? = cloudLearningOverride ?: if (apiConfig.enabled) {
         createCloudLearningApi(apiConfig) { account.session.value }
     } else {
@@ -82,6 +99,21 @@ internal class AppGraphCloudBridge(
 
     /** 启动登录后自动认领游客摸底成绩、离线 FSRS 复习队列补发、云端偏好安全回填与本地修改静默上云。 */
     fun start(scope: CoroutineScope, study: StudyRepository, settings: SettingsRepository) {
+        // 启动 900ms 后（避开首页首波并发）在后台静默预热课程广场与考试页的公开读接口到 60s 内存缓存，
+        // 切换至第 2 / 3 Tab 时直接命中内存，实现 0ms 秒开。
+        if (cms != null || discovery != null || learningPaths != null) {
+            scope.launch(ioDispatcher) {
+                delay(900L)
+                val cur = settings.settings.value
+                val lang = cur.uiLang
+                val goal = cur.primaryGoal
+                launch { runCloudQuietly { cms?.placements(slot = CmsSlots.COURSES_HERO, locale = lang, limit = 1) } }
+                launch { runCloudQuietly { cms?.placements(slot = CmsSlots.EXAMS_HERO, locale = lang, limit = 3) } }
+                launch { runCloudQuietly { learningPaths?.publicPaths() } }
+                launch { runCloudQuietly { discovery?.surface(DiscoverySurfaces.COURSE_CATALOG, lang, goal) } }
+                launch { runCloudQuietly { discovery?.surface(DiscoverySurfaces.EXAM_CENTER, lang, goal) } }
+            }
+        }
         if (cloudLearning == null && pendingPlacementClaim == null) return
         scope.launch {
             account.session
@@ -155,6 +187,8 @@ internal class AppGraphCloudBridge(
 
     fun close() {
         cms?.close()
+        discovery?.close()
+        learningPaths?.close()
         cloudLearning?.close()
         cloudPlacement?.close()
         cloudLearningAi?.close()

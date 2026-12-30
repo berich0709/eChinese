@@ -11,6 +11,9 @@ import kotlinx.serialization.Serializable
 object CmsSlots {
     const val COURSES_HERO = "courses_hero"
     const val HOME_NOTICE = "home_notice"
+    const val HOME_BANNER = "home_banner"
+    const val EXAMS_HERO = "exams_hero"
+    const val SEARCH_HOT = "search_hot"
 }
 
 /** 频道匹配规则：`mode == "all"` 兜底全部课程；`mode == "tags"` 按 `anyOf` 标签匹配。 */
@@ -46,14 +49,24 @@ data class CmsPlacementAction(
     val type: String = "",
     val courseId: String? = null,
     val channelSlug: String? = null,
+    val sectionSlug: String? = null,
+    val surface: String? = null,
     val examId: String? = null,
     val slug: String? = null,
+    val targetSlug: String? = null,
+    val query: String? = null,
+    val url: String? = null,
 ) {
     companion object {
         const val TYPE_COURSE = "course"
         const val TYPE_CHANNEL = "channel"
+        const val TYPE_SECTION = "section"
         const val TYPE_EXAM = "exam"
         const val TYPE_PAGE = "page"
+        const val TYPE_PLACEMENT = "placement"
+        const val TYPE_PATH = "path"
+        const val TYPE_SEARCH_QUERY = "search_query"
+        const val TYPE_WEB_URL = "web_url"
     }
 }
 
@@ -96,4 +109,43 @@ internal data class CmsChannelsResponseDto(
 internal data class CmsPlacementsResponseDto(
     val slot: String = "",
     val items: List<CmsPlacement> = emptyList(),
+)
+
+/** GET /v1/cms/notifications 返回的通知公告项。 */
+@Serializable
+data class CmsNotification(
+    val id: String,
+    val category: String = "system",
+    val pinOnHome: Boolean = false,
+    val title: String = "",
+    val body: String = "",
+    val ctaLabel: String? = null,
+    val action: CmsPlacementAction? = null,
+    val resolvedLocale: String = "",
+    val publishedAt: String = "",
+)
+
+@Serializable
+internal data class CmsNotificationsResponseDto(
+    val items: List<CmsNotification> = emptyList(),
+)
+
+/** POST /v1/cms/feedback 请求体（支持游客与登录用户提交纠错或产品建议）。 */
+@Serializable
+data class CmsFeedbackRequest(
+    val category: String,
+    val sourceKind: String = "general",
+    val courseId: String? = null,
+    val lessonId: String? = null,
+    val examId: String? = null,
+    val questionId: String? = null,
+    val locale: String = "zh-Hans",
+    val message: String,
+)
+
+@Serializable
+data class CmsFeedbackResponse(
+    val id: String = "",
+    val status: String = "open",
+    val createdAt: String = "",
 )

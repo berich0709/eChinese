@@ -33,6 +33,7 @@ private fun scoringExpected(step: Step): JsonElement? {
         "exact", "set", "numeric" -> spec["answer"]
         "order" -> (spec["answers"] as? JsonArray)?.firstOrNull()
         "per_blank" -> spec["answers"]
+        "teacher" -> step.payload["referenceAnswer"]
         else -> null
     }
 }
@@ -65,7 +66,7 @@ internal fun answerTextFor(
 }
 
 private fun responseAnswerElement(response: JsonObject): JsonElement? =
-    response["answer"] ?: response["order"] ?: response["blanks"] ?: response["pairs"]
+    response["answer"] ?: response["order"] ?: response["blanks"] ?: response["pairs"] ?: response["text"]
 
 private fun booleanAnswerText(value: JsonElement?, strings: Strings): String? {
     val primitive = value as? JsonPrimitive ?: return null

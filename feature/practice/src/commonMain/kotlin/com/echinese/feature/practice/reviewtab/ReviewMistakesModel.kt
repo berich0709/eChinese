@@ -200,7 +200,7 @@ internal class ReviewMistakesModel(
         } else {
             emptyMap()
         }
-        val remedialByPoint = buildRemedialLookup()
+        val remedialByPoint = buildRemedialLookup(allIds)
         val dictById = cloudSnap?.dictById.orEmpty()
 
         val dueStates = states.values
@@ -289,7 +289,9 @@ internal class ReviewMistakesModel(
         )
     }
 
-    private suspend fun buildRemedialLookup(): Map<String, RemedialLessonUi> {
+    private suspend fun buildRemedialLookup(allIds: List<String>): Map<String, RemedialLessonUi> {
+        // 云端模式下复习/错题条目自带 courseId 与 lessonId，严禁全量遍历下载 12 门课程大纲包！
+        if (allIds.isEmpty() || repos.catalog != null) return emptyMap()
         val map = mutableMapOf<String, RemedialLessonUi>()
         val courses = safePracticeCall { repos.courses.courses() }.orEmpty()
         for (course in courses) {

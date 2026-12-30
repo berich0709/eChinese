@@ -39,6 +39,10 @@ data class LearnCatalogCourse(
     val estimatedMinutes: Int = 0,
     val translationLocales: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
+    /** 课程水彩封面相对或完整 URL（如 `/v1/catalog/media/{objectId}`）；无封面时为 null。 */
+    val coverUrl: String? = null,
+    /** 服务端格式化好的级别徽标（如 `HSK 1` / `L0`）；缺省由客户端按 level / tags 推导。 */
+    val levelLabel: String? = null,
     /** 详情接口（GET /v1/catalog/courses/{courseId}）返回的课时大纲摘要列表。 */
     val lessons: List<LearnCatalogLessonSummary> = emptyList(),
 )

@@ -1,11 +1,20 @@
 package com.echinese.feature.profile.learnerme
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,12 +24,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.echinese.core.data.api.AuthApi
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.cms.CmsFeedbackRequest
 import com.echinese.core.data.settings.OnboardingStore
+import com.echinese.core.designsystem.components.learner.LearnerFeedbackBottomSheet
 import com.echinese.core.designsystem.components.overlay.Toast
+import com.echinese.core.designsystem.components.text.EText
+import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
@@ -60,6 +78,9 @@ class LearnerMeTab(
 ) : TabEntry {
     override val type: String = "me"
     override val labelKey: String = "profile.me.tab"
+    override val showGlobalTopBar: Boolean = false
+
+    private val model = LearnerMeModel(repos, clock, media)
 
     @Composable
     override fun Icon(selected: Boolean) {
@@ -69,8 +90,7 @@ class LearnerMeTab(
 
     @Composable
     override fun Root(nav: Navigator) {
-        val model = remember(repos, clock, media) { LearnerMeModel(repos, clock, media) }
-        val state by model.state.collectAsState(LearnerMeUiState())
+        val state by model.state.collectAsState(initial = model.last)
         val session by repos.account.session.collectAsState()
         val online = onlineFlow?.collectAsState()?.value ?: true
         val debugInfo = LocalProfileDebugInfo.current
@@ -79,6 +99,7 @@ class LearnerMeTab(
         var toastMessage by remember { mutableStateOf<String?>(null) }
         var debugPressCount by remember { mutableIntStateOf(0) }
         var debugOpen by remember { mutableStateOf(false) }
+        var feedbackOpen by remember { mutableStateOf(false) }
 
         LaunchedEffect(session?.userId, authApi) {
             if (session != null && session?.guest == false) {
@@ -90,11 +111,68 @@ class LearnerMeTab(
             toastMessage = s["learner.me.saved_toast"]
         }
 
-        Box(Modifier.fillMaxSize().background(LocalTokens.current.colors.bg)) {
+        val settings by repos.settings.settings.collectAsState()
+        val hasUnreadNotif = settings.notificationsReadAt == null && settings.readNotificationIds.isEmpty()
+        val c = LocalTokens.current.colors
+
+        Box(Modifier.fillMaxSize().background(c.bg)) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(c.bg)
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    EText(
+                        text = s["profile.me.tab"],
+                        style = TextStyles.H1.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold),
+                        color = c.ink,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(c.card, CircleShape)
+                                .border(1.dp, c.line, CircleShape)
+                                .clickable(role = Role.Button) { nav.go(Route.NotificationsRoute) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            EIcon(EIcons.Bell, c.ink, size = 18.dp, contentDescription = s["nav.notifications_aria"])
+                            if (hasUnreadNotif) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 6.dp, end = 6.dp)
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(c.flame, CircleShape),
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(c.card, CircleShape)
+                                .border(1.dp, c.line, CircleShape)
+                                .clickable(role = Role.Button) { nav.go(Route.SettingsRoute) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            EIcon(EIcons.Gear, c.ink, size = 18.dp, contentDescription = s["learner.me.more_settings"])
+                        }
+                    }
+                }
             if (state.loaded) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     item(key = "identity") {
@@ -165,6 +243,12 @@ class LearnerMeTab(
                                     notifySaved()
                                 }
                             },
+                            onToggleSoundOn = { enabled ->
+                                scope.launch {
+                                    model.setSoundOn(enabled)
+                                    notifySaved()
+                                }
+                            },
                         )
                     }
                     item(key = "appearance") {
@@ -192,6 +276,7 @@ class LearnerMeTab(
                         LearnerMeAboutLegalCard(
                             online = online,
                             onOpenStaticPage = { slug -> nav.go(Route.StaticPageRoute(slug)) },
+                            onOpenFeedback = { feedbackOpen = true },
                         )
                     }
                     if (debugInfo != null) {
@@ -210,12 +295,33 @@ class LearnerMeTab(
                     }
                 }
             }
+            }
             if (debugOpen && debugInfo != null) {
                 ProfileDebugSheet(
                     info = debugInfo,
                     onDismiss = { debugOpen = false },
                 )
             }
+            LearnerFeedbackBottomSheet(
+                visible = feedbackOpen,
+                onDismiss = { feedbackOpen = false },
+                defaultCategory = "suggestion",
+                onSubmit = { category, msg ->
+                    runCatching {
+                        repos.cms?.submitFeedback(
+                            CmsFeedbackRequest(
+                                category = category,
+                                sourceKind = "general",
+                                locale = settings.uiLang,
+                                message = msg,
+                            ),
+                        )
+                    }.getOrNull() != null
+                },
+                onResultToast = { ok ->
+                    toastMessage = s[if (ok) "learner.fb.sent_toast" else "learner.fb.failed_toast"]
+                },
+            )
             Toast(
                 message = toastMessage.orEmpty(),
                 visible = toastMessage != null,

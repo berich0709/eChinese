@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,7 +29,9 @@ import com.echinese.core.designsystem.motion.MotionLevel
 import com.echinese.core.designsystem.slot.AiSlot
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ai.AiSlots
+import com.echinese.core.platform.api.Sfx
 import com.echinese.engine.lesson.LessonState
+import com.echinese.engine.step.kit.LocalFeedbackCues
 
 /**
  * 课时完成页（产品设计 v1，sop/19 第 04 节第 3 张图）：翠绿方章「课成」代替庆祝动画，
@@ -79,6 +82,10 @@ fun LessonDoneScreen(
 ) {
     val t = LocalTokens.current
     val s = LocalStrings.current
+    val cues = LocalFeedbackCues.current
+    LaunchedEffect(state.lessonId) {
+        if (cues.soundOn) cues.play(Sfx.Complete, null)
+    }
     val minutes = durationMinutes(state.finishedAtMs - state.startedAtMs)
     val accuracy = accuracyPercent(state.correct, state.answered)
     val headline = if (lessonOrder > 0 && lessonTitle.isNotBlank()) {

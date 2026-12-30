@@ -145,7 +145,7 @@ fun OptionMediaView(
     val resolvedPlayLabel = playLabel ?: str("lookup.play_audio")
     val resolvedImageLabel = imageLabel ?: str("image.option")
     val exam = LocalOptionStyle.current == OptionStyle.Exam
-    val long = exam || (content.text?.length ?: 0) > 6
+    val long = exam || LocalForceLongOptions.current || (content.text?.length ?: 0) > 6
     val defaultStyle = style.textStyle == null
     val textStyle = style.textStyle ?: when {
         exam -> ExamOptionTextStyle

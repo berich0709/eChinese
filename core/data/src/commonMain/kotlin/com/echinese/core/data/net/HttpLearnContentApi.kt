@@ -68,7 +68,7 @@ class HttpLearnContentApi(
                 cursor?.let { parameter("cursor", it) }
             }
             val page = decode(requireSuccess(response).bodyAsText(), LearnCatalogPageDto.serializer())
-            result += page.courses.mapNotNull { it.toModel() }
+            result += page.courses.map { it.toModel(config.baseUrl) }
             val next = page.nextCursor ?: break
             // 空页或 cursor 不前进都说明服务端已经到底，避免死循环。
             if (page.courses.isEmpty() || next == cursor) break
@@ -81,7 +81,7 @@ class HttpLearnContentApi(
         val response = client.get(endpoint("v1/catalog/courses/$courseId"))
         if (response.status.value == HTTP_NOT_FOUND) return null
         val dto = decode(requireSuccess(response).bodyAsText(), LearnCatalogCourseDto.serializer())
-        return dto.toModel()
+        return dto.toModel(config.baseUrl)
     }
 
     override suspend fun courseVersions(courseId: String, limit: Int): List<LearnCourseVersion> {
@@ -209,9 +209,11 @@ internal data class LearnCatalogCourseDto(
     val estimatedMinutes: Int = 0,
     val translationLocales: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
+    val coverUrl: String? = null,
+    val levelLabel: String? = null,
     val lessons: List<LearnCatalogLessonSummaryDto> = emptyList(),
 ) {
-    fun toModel(): LearnCatalogCourse = LearnCatalogCourse(
+    fun toModel(baseUrl: String = ""): LearnCatalogCourse = LearnCatalogCourse(
         courseId = courseId,
         packId = packId,
         subject = subject,
@@ -227,8 +229,20 @@ internal data class LearnCatalogCourseDto(
         estimatedMinutes = estimatedMinutes.coerceAtLeast(0),
         translationLocales = translationLocales.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
         tags = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+        coverUrl = resolveCatalogMediaUrl(baseUrl, coverUrl),
+        levelLabel = levelLabel?.trim()?.takeIf { it.isNotEmpty() },
         lessons = lessons.filter { it.lessonId.isNotBlank() }.map { it.toModel() },
     )
+}
+
+internal fun resolveCatalogMediaUrl(baseUrl: String, rawUrl: String?): String? {
+    val trimmed = rawUrl?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
+        return trimmed
+    }
+    val cleanBase = baseUrl.trim().trimEnd('/')
+    if (cleanBase.isEmpty()) return trimmed
+    return if (trimmed.startsWith("/")) "$cleanBase$trimmed" else "$cleanBase/$trimmed"
 }
 
 @Serializable

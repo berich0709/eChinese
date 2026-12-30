@@ -29,6 +29,7 @@ object VocabBookStrings : StringTable {
         "learner.vocab.sample.3.hz" to "请多关照",
         "learner.vocab.sample.3.py" to "qǐng duō guān zhào",
         "learner.vocab.sample.3.tr" to "Mohon bimbingannya (di kantor)",
+        "learner.vocab.practice_batch" to "Latih 8 Kata Pertama",
     )
 
     override val en = mapOf(
@@ -55,6 +56,7 @@ object VocabBookStrings : StringTable {
         "learner.vocab.sample.3.hz" to "请多关照",
         "learner.vocab.sample.3.py" to "qǐng duō guān zhào",
         "learner.vocab.sample.3.tr" to "Nice working with you",
+        "learner.vocab.practice_batch" to "Practice First 8 Words",
     )
 
     override val zh = mapOf(
@@ -81,5 +83,6 @@ object VocabBookStrings : StringTable {
         "learner.vocab.sample.3.hz" to "请多关照",
         "learner.vocab.sample.3.py" to "qǐng duō guān zhào",
         "learner.vocab.sample.3.tr" to "职场初见礼貌寒暄表达",
+        "learner.vocab.practice_batch" to "练前 8 个",
     )
 }

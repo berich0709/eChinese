@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import com.echinese.engine.step.api.StepPhase
 import com.echinese.engine.step.api.StepPlugin
 import com.echinese.engine.step.api.StepUiState
 import com.echinese.engine.step.kit.ChoiceAnswerMark
+import com.echinese.engine.step.kit.LocalForceLongOptions
 import com.echinese.engine.step.kit.OptionCard
 import com.echinese.engine.step.kit.OptionLetterBadge
 import com.echinese.engine.step.kit.OptionMediaContent
@@ -99,37 +101,42 @@ object SingleChoice : StepPlugin<ChoicePayload, String> {
             else -> OptionVisual.Disabled
         }
         val select = { id: String -> if (state.phase == StepPhase.Answering) host.onResponse(id) }
-        Column(verticalArrangement = Arrangement.spacedBy(OptionListGap)) {
-            payload.options.forEachIndexed { index, option ->
-                val id = payload.idOf(option)
-                val visual = visualOf(id)
-                val mark = ChoiceLogic.markOf(id, state.response, state.phase, host.mode, state.result)
-                OptionCard(visual, onClick = { select(id) }) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = OptionRowMinHeight)
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            OptionLetterBadge(index = index, visual = visual)
-                            Spacer(Modifier.width(14.dp))
-                            Column(
-                                Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
+        val forceLong = remember(payload.options) {
+            payload.options.any { (it.stringOrNull("text")?.length ?: 0) > 6 }
+        }
+        CompositionLocalProvider(LocalForceLongOptions provides forceLong) {
+            Column(verticalArrangement = Arrangement.spacedBy(OptionListGap)) {
+                payload.options.forEachIndexed { index, option ->
+                    val id = payload.idOf(option)
+                    val visual = visualOf(id)
+                    val mark = ChoiceLogic.markOf(id, state.response, state.phase, host.mode, state.result)
+                    OptionCard(visual, onClick = { select(id) }) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = OptionRowMinHeight)
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                OptionBody(option, visual, host)
-                                ChoiceAnswerMark(mark)
+                                OptionLetterBadge(index = index, visual = visual)
+                                Spacer(Modifier.width(14.dp))
+                                Column(
+                                    Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    OptionBody(option, visual, host)
+                                    ChoiceAnswerMark(mark)
+                                }
                             }
+                            // 检查后，被选中的选项下方显示它的 feedback（CC-6）。
+                            OptionFeedback(
+                                option = option,
+                                show = showResult && id == state.response,
+                                explainLang = host.explainLang,
+                                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                            )
                         }
-                        // 检查后，被选中的选项下方显示它的 feedback（CC-6）。
-                        OptionFeedback(
-                            option = option,
-                            show = showResult && id == state.response,
-                            explainLang = host.explainLang,
-                            modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
-                        )
                     }
                 }
             }

@@ -257,6 +257,7 @@ internal fun LearnerMeOfflineStorageCard(
 internal fun LearnerMeAboutLegalCard(
     online: Boolean,
     onOpenStaticPage: (String) -> Unit,
+    onOpenFeedback: (() -> Unit)? = null,
 ) {
     val c = LocalTokens.current.colors
     val s = LocalStrings.current
@@ -290,6 +291,14 @@ internal fun LearnerMeAboutLegalCard(
                 trailingIcon = EIcons.ChevR,
                 onClick = { onOpenStaticPage("faq") },
             )
+            if (onOpenFeedback != null) {
+                LearnerPillCta(
+                    text = str("learner.fb.entry_cta"),
+                    style = LearnerPillStyle.Outline,
+                    trailingIcon = EIcons.ChevR,
+                    onClick = onOpenFeedback,
+                )
+            }
         }
 
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.lineSubtle))

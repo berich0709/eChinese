@@ -62,9 +62,9 @@ internal fun HomeHeroSpotlight(
     val explainLang = LocalExplainLang.current
 
     val primarySlide = if (hero != null) {
-        val courseTitle = hero.course.title[explainLang].ifBlank { hero.course.id }
-        val lessonTitle = hero.targetLessonTitle[explainLang].ifBlank { courseTitle }
-        val unitTitle = hero.targetUnitTitle[explainLang]
+        val courseTitle = hero.course.title[s.lang].ifBlank { hero.course.title[explainLang] }.ifBlank { hero.course.id }
+        val lessonTitle = hero.targetLessonTitle[s.lang].ifBlank { hero.targetLessonTitle[explainLang] }.ifBlank { courseTitle }
+        val unitTitle = hero.targetUnitTitle[s.lang].ifBlank { hero.targetUnitTitle[explainLang] }
         val ctaLabel = when {
             hero.returningAfter7Days -> str("learner.home.warm_up_action")
             hero.completedCount > 0 || hero.inProgressLesson -> str("learner.home.continue_lesson")
@@ -87,6 +87,9 @@ internal fun HomeHeroSpotlight(
             },
             secondaryLabel = str("learner.home.open_course"),
             onSecondary = { nav.go(Route.CourseRoute(hero.course.id)) },
+            topActionLabel = str("learner.home.switch_course"),
+            onTopAction = { nav.switchTab("courses") },
+            coverUrl = hero.course.coverUrl,
             coverArt = coverArtForCourse(hero.course.id, hero.course.level, hero.course.track),
             metaLine = s.format("learner.home.progress_summary", hero.completedCount, hero.totalLessons),
         )
@@ -101,6 +104,8 @@ internal fun HomeHeroSpotlight(
             onPrimary = { nav.go(Route.DemoLessonRoute) },
             secondaryLabel = str("learner.home.choose_goal_action"),
             onSecondary = { nav.go(Route.OnboardingRoute) },
+            topActionLabel = str("learner.home.choose_goal_action"),
+            onTopAction = { nav.go(Route.OnboardingRoute) },
             coverArt = LearnerCoverArt.CourtyardStudy,
         )
     }
@@ -201,59 +206,6 @@ internal fun HomeHeroSpotlight(
 
     FigmaDynamicStrategyHero(
         slides = slides,
-        footerContent = if (hero != null) {
-            {
-                val b = LocalTokens.current.bento
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (hero.lessonPills.isNotEmpty()) {
-                        EText(
-                            text = str("learner.home.lesson_strip"),
-                            style = TextStyles.Small.copy(fontSize = 11.sp),
-                            color = b.heroMuted,
-                            maxLines = 1,
-                        )
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            hero.lessonPills.forEach { pill ->
-                                HeroLessonPillButton(
-                                    pill = pill,
-                                    onClick = {
-                                        nav.go(
-                                            Route.LessonRoute(
-                                                hero.course.id,
-                                                PlayIds.NODE,
-                                                PlayIds.lesson(pill.lessonId),
-                                            ),
-                                        )
-                                    },
-                                )
-                            }
-                        }
-                    } else {
-                        Box(Modifier.weight(1f))
-                    }
-                    EText(
-                        text = str("learner.home.switch_course"),
-                        modifier = Modifier
-                            .clickable(role = Role.Button) { nav.switchTab("courses") }
-                            .padding(vertical = 4.dp),
-                        style = TextStyles.Small.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                        color = b.heroText,
-                        maxLines = 1,
-                    )
-                }
-            }
-        } else {
-            null
-        },
     )
 }
 

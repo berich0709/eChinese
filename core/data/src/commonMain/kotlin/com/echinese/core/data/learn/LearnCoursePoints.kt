@@ -16,9 +16,11 @@ import kotlinx.serialization.json.JsonObject
  * 某门课读取失败不挡住后面的课，全部失败才把错误抛给上层。
  */
 internal class LearnCoursePoints(
-    private val courseIds: () -> List<String>,
+    private val openCourseIds: suspend () -> List<String>,
+    private val fallbackLocalCourseIds: suspend () -> List<String> = { emptyList() },
     private val meta: suspend (String) -> CatalogMeta,
-    private val knowledge: suspend (CatalogMeta, Boolean) -> KnowledgeSnapshot?,
+    private val cachedMeta: suspend (String) -> CatalogMeta? = { meta(it) },
+    private val knowledge: suspend (CatalogMeta, Boolean, Boolean) -> KnowledgeSnapshot?,
     private val mediaUrl: (CatalogMeta) -> (String) -> String,
     private val lang: () -> LangCode,
     private val levelOf: (String) -> Int,
@@ -26,26 +28,33 @@ internal class LearnCoursePoints(
     private val lock = Mutex()
     private val indexes = mutableMapOf<String, KnowledgePointIndex>()
 
-    /** 按考点 id 找字词快照里的条目 / 义项并组 Word；找不到返回 null。 */
+    /** 按考点 id 找字词快照里的条目 / 义项并组 Word：先查当前打开的课（允许联网），再查本机已有缓存（零网络）。 */
     suspend fun resolve(pointId: String): KnowledgePoint? {
         var failure: Exception? = null
-        for (courseId in courseIds()) {
+        val opened = openCourseIds()
+        for (courseId in opened) {
             try {
-                val meta = meta(courseId)
-                val index = index(meta) ?: continue
-                val ref = index.refs[pointId] ?: continue
-                val point = index.snapshot.knowledgePoint(
-                    id = pointId,
-                    ref = ref,
-                    mediaUrl = mediaUrl(meta),
-                    lang = lang(),
-                    level = levelOf(courseId),
-                )
-                if (point != null) return point
+                val m = meta(courseId)
+                val idx = index(m, localOnly = false) ?: continue
+                val ref = idx.refs[pointId] ?: continue
+                idx.snapshot.knowledgePoint(pointId, ref, mediaUrl(m), lang(), levelOf(courseId))?.let { return it }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (failure == null) failure = e
+            }
+        }
+        val openedSet = opened.toSet()
+        for (courseId in fallbackLocalCourseIds()) {
+            if (courseId in openedSet) continue
+            try {
+                val m = cachedMeta(courseId) ?: continue
+                val idx = index(m, localOnly = true) ?: continue
+                val ref = idx.refs[pointId] ?: continue
+                idx.snapshot.knowledgePoint(pointId, ref, mediaUrl(m), lang(), levelOf(courseId))?.let { return it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
             }
         }
         failure?.let { throw it }
@@ -53,12 +62,12 @@ internal class LearnCoursePoints(
     }
 
     /** 一门课的字词快照与索引；同一 packId + contentVersion 只解码一次。 */
-    private suspend fun index(meta: CatalogMeta): KnowledgePointIndex? {
+    private suspend fun index(meta: CatalogMeta, localOnly: Boolean): KnowledgePointIndex? {
         val course = meta.course
         val version = course.contentVersion ?: return null
         val key = "${course.packId}@$version"
         if (!meta.republished) lock.withLock { indexes[key] }?.let { return it }
-        val snapshot = knowledge(meta, meta.republished) ?: return null
+        val snapshot = knowledge(meta, meta.republished, localOnly) ?: return null
         val index = KnowledgePointIndex(snapshot, snapshot.pointRefs())
         lock.withLock { indexes[key] = index }
         return index
@@ -76,10 +85,11 @@ internal suspend fun loadKnowledgeSnapshot(
     packs: LearnPackStore,
     meta: CatalogMeta,
     force: Boolean,
+    localOnly: Boolean = false,
 ): KnowledgeSnapshot? {
     val course = meta.course
     val version = course.contentVersion ?: return null
-    val json: JsonObject = packs.knowledge(course.packId, version, force = force) ?: return null
+    val json: JsonObject = packs.knowledge(course.packId, version, force = force, localOnly = localOnly) ?: return null
     if (!json.supportsLearnClientKnowledge()) return null
     return try {
         val snapshot = EJson.decodeFromJsonElement(KnowledgeSnapshot.serializer(), json)

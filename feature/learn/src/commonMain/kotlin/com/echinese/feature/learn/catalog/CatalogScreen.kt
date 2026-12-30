@@ -46,6 +46,7 @@ import com.echinese.core.designsystem.i18n.Strings
 import com.echinese.core.designsystem.i18n.str
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
+import com.echinese.core.designsystem.slot.LocalHasShellBackBar
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
@@ -76,7 +77,9 @@ internal fun CatalogScreen(
         when {
             !state.loaded -> Unit
             state.missing -> Column(Modifier.fillMaxSize().padding(16.dp)) {
-                LearnerBackLink(text = s["learn.catalog.back_to_catalog"], onClick = onBack)
+                if (!LocalHasShellBackBar.current) {
+                    LearnerBackLink(text = s["learn.catalog.back_to_catalog"], onClick = onBack)
+                }
                 CatalogEmpty(s["learn.catalog.missing"], Modifier.weight(1f))
             }
             else -> CourseDetailContent(
@@ -136,13 +139,16 @@ private fun CourseDetailContent(
         allLessons.mapIndexed { idx, item -> item.lessonId to (idx + 1) }.toMap()
     }
 
+    val hasShellBack = LocalHasShellBackBar.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item(key = "back_link") {
-            LearnerBackLink(text = s["learn.catalog.back_to_catalog"], onClick = onBack)
+        if (!hasShellBack) {
+            item(key = "back_link") {
+                LearnerBackLink(text = s["learn.catalog.back_to_catalog"], onClick = onBack)
+            }
         }
 
         item(key = "header_card") {
@@ -200,11 +206,14 @@ private fun CollapsibleUnitCard(
     val c = LocalTokens.current.colors
     val s = LocalStrings.current
     val unitCompleted = unit.lessons.count { it.status == CatalogLessonStatus.Done }
-    val rawTitle = unit.title[s.lang]
-    val displayTitle = if (rawTitle.isNotBlank()) {
-        s.format("learn.catalog.unit_title", unit.order, rawTitle)
-    } else {
-        s.format("learn.catalog.guide.unit", unit.order)
+    val rawTitle = unit.title[s.lang].trim()
+    val hasOwnUnitPrefix = (rawTitle.startsWith('\u7b2c') && "\u5355\u5143" in rawTitle.take(10)) ||
+        rawTitle.lowercase().startsWith("unit ")
+    val displayTitle = when {
+        unit.isLoose -> s["learn.catalog.direct_lessons"]
+        rawTitle.isBlank() -> s.format("learn.catalog.guide.unit", unit.order)
+        hasOwnUnitPrefix -> rawTitle
+        else -> s.format("learn.catalog.unit_title", unit.order, rawTitle)
     }
 
     LearnerSurfaceCard {
@@ -240,23 +249,25 @@ private fun CollapsibleUnitCard(
         }
 
         if (!collapsed) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
+            if (unit.hasGuide && !unit.isLoose) {
                 Row(
-                    modifier = Modifier
-                        .clickable(role = Role.Button, onClick = onGuide)
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
                 ) {
-                    EText(
-                        text = s["learn.catalog.guide"],
-                        style = TextStyles.Small.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                        color = c.brand,
-                    )
-                    EIcon(EIcons.ChevR, c.brand, size = 14.dp)
+                    Row(
+                        modifier = Modifier
+                            .clickable(role = Role.Button, onClick = onGuide)
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        EText(
+                            text = s["learn.catalog.guide"],
+                            style = TextStyles.Small.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                            color = c.brand,
+                        )
+                        EIcon(EIcons.ChevR, c.brand, size = 14.dp)
+                    }
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

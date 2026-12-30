@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -24,14 +25,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.exam.normalizedLocalizedText
 import com.echinese.core.designsystem.components.basic.SkeletonBlock
 import com.echinese.core.designsystem.components.learner.LearnerFilterPill
 import com.echinese.core.designsystem.components.learner.LearnerPillCta
 import com.echinese.core.designsystem.components.learner.LearnerPillStyle
 import com.echinese.core.designsystem.components.learner.LearnerSectionHead
 import com.echinese.core.designsystem.components.learner.LearnerSurfaceCard
+import com.echinese.feature.learn.paths.LearningPathsRail
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalExplainLang
@@ -194,6 +199,16 @@ internal fun CoursesCatalogScreen(
             }
         }
 
+        if (state.learningPaths.isNotEmpty() && trimmedQuery.isEmpty()) {
+            item(key = "paths_rail") {
+                LearningPathsRail(
+                    paths = state.learningPaths,
+                    activePathSlug = state.activePathSlug,
+                    nav = nav,
+                )
+            }
+        }
+
         if (state.activeCourses.isNotEmpty() && trimmedQuery.isEmpty()) {
             item(key = "active_head") {
                 LearnerSectionHead(
@@ -246,7 +261,7 @@ internal fun CoursesCatalogScreen(
                     ) {
                         state.channels.forEach { ch ->
                             LearnerFilterPill(
-                                text = ch.customLabel ?: str(ch.labelKey),
+                                text = ch.customLabel?.takeIf { it.isNotBlank() } ?: str(ch.labelKey),
                                 active = ch.slug == effectiveChannel,
                                 onClick = { selectedChannel = ch.slug },
                             )

@@ -34,6 +34,7 @@ import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.icons.LearnerIcons
+import com.echinese.core.designsystem.slot.LocalHasShellBackBar
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.ScreenShellMode
 import com.echinese.core.designsystem.tokens.LocalTokens
@@ -87,16 +88,19 @@ internal fun ExamDetailScreen(
     val c = LocalTokens.current.colors
     val s = LocalStrings.current
 
+    val hasShellBack = LocalHasShellBackBar.current
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(c.bg),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item(key = "back") {
-            LearnerBackLink(
-                text = s["learner.exam.back"],
-                onClick = nav::back,
-            )
+        if (!hasShellBack) {
+            item(key = "back") {
+                LearnerBackLink(
+                    text = s["learner.exam.back"],
+                    onClick = nav::back,
+                )
+            }
         }
 
         if (!state.loaded) return@LazyColumn

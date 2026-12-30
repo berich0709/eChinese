@@ -89,14 +89,13 @@ internal suspend fun HttpClient.fetchCloudSpeakingScenarios(
     category: String?,
     locale: String?,
 ): CloudSpeakingScenariosResponseDto? = optionalAuthRequest(CloudSpeakingScenariosResponseDto.serializer()) {
+    // 后端 /v1/learning/speaking/scenarios 严格校验 query 仅允许 subject/level/perspective，不传 locale 避免 422
     val cleanCat = category?.trim()?.takeIf { it.isNotEmpty() }
-    val cleanLoc = locale?.trim()?.takeIf { it.isNotEmpty() }
     val resp = get(url) {
         signedIn?.let { bearer(it) }
         cleanCat?.let { parameter("category", it) }
-        cleanLoc?.let { parameter("locale", normalizeCloudLocale(it)) }
     }
-    if (resp.status.value == 422 && (cleanLoc != null || cleanCat != null)) {
+    if (resp.status.value == 422 && cleanCat != null) {
         get(url) { signedIn?.let { bearer(it) } }
     } else {
         resp

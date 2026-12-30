@@ -88,13 +88,24 @@ internal fun AnswerSheetCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 EText(s["learn.answer_sheet.title"], style = TextStyles.Micro, color = t.colors.muted)
-                EText(
-                    text = s.format(
+                val summaryText = if (summary.submitted > 0) {
+                    s.format(
+                        "learn.answer_sheet.summary_submitted",
+                        summary.correct,
+                        summary.wrong,
+                        summary.submitted,
+                        summary.unanswered,
+                    )
+                } else {
+                    s.format(
                         "learn.answer_sheet.summary",
                         summary.correct,
                         summary.wrong,
                         summary.unanswered,
-                    ),
+                    )
+                }
+                EText(
+                    text = summaryText,
                     style = TextStyles.Micro,
                     color = t.colors.muted,
                     maxLines = 1,
@@ -131,16 +142,19 @@ private fun AnswerCell(
     val background = when (cell.mark) {
         AnswerMark.Correct -> c.brandSoft
         AnswerMark.Wrong -> c.badBg
+        AnswerMark.Submitted -> c.goldSoft
         AnswerMark.Unanswered -> c.card
     }
     val border = when (cell.mark) {
         AnswerMark.Correct -> c.brand
         AnswerMark.Wrong -> c.bad
+        AnswerMark.Submitted -> c.goldDark
         AnswerMark.Unanswered -> c.line
     }
     val content = when (cell.mark) {
         AnswerMark.Correct -> c.brandInk
         AnswerMark.Wrong -> c.bad
+        AnswerMark.Submitted -> c.goldDark
         AnswerMark.Unanswered -> c.muted
     }
     val source = remember { MutableInteractionSource() }
@@ -173,6 +187,12 @@ private fun AnswerCell(
                     .padding(3.dp)
                     .size(MarkSize)
                     .border(1.5.dp, c.bad, CircleShape),
+            )
+            AnswerMark.Submitted -> EIcon(
+                icon = EIcons.Pen,
+                tint = c.goldDark,
+                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp),
+                size = MarkSize,
             )
             AnswerMark.Unanswered -> Unit
         }
@@ -220,7 +240,7 @@ internal fun AnswerSheetPanel(
         }
         cell.step.instruction?.let { instruction ->
             EText(
-                text = instruction[explainLang],
+                text = instruction[s.lang].ifBlank { instruction[explainLang] },
                 modifier = Modifier.padding(top = t.spacing.xs),
                 style = TextStyles.Body,
                 color = t.colors.ink2,
@@ -276,6 +296,7 @@ private fun MarkLabel(mark: AnswerMark) {
     val (text, color) = when (mark) {
         AnswerMark.Correct -> s["learn.answer_sheet.correct"] to t.colors.brandInk
         AnswerMark.Wrong -> s["learn.answer_sheet.wrong"] to t.colors.bad
+        AnswerMark.Submitted -> s["learn.answer_sheet.submitted"] to t.colors.goldDark
         AnswerMark.Unanswered -> s["learn.answer_sheet.unanswered"] to t.colors.muted
     }
     EText(text, style = TextStyles.Label, color = color, maxLines = 1)

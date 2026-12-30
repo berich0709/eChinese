@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.RichCourseCatalogDiscovery
 import com.echinese.core.data.learning.UpdateCloudPreferencesRequestDto
 import com.echinese.core.data.settings.OnboardingStore
 import com.echinese.core.designsystem.slot.InterceptBack
@@ -20,6 +21,8 @@ import com.echinese.core.model.route.Route
 import com.echinese.core.model.study.Goal
 import com.echinese.core.model.study.Purpose
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
@@ -55,20 +58,17 @@ class OnboardingFlowEntry(
         var textbookQuery by remember { mutableStateOf("") }
 
         val courses by produceState(initialValue = emptyList<CourseSummary>(), key1 = repos) {
-            val slotList = try {
-                repos.courses.courses()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                emptyList()
-            }
-            val discovered = try {
-                repos.catalog?.catalogCourses().orEmpty().map { dc ->
+            // 优先零网络等待读取内存 / SQLite / 安装包内置目录，确保引导页第二步秒出课本列表
+            val cached = try {
+                (repos.catalog as? RichCourseCatalogDiscovery)?.cachedCatalogCourseDetails().orEmpty().map { d ->
                     CourseSummary(
-                        id = dc.courseId,
-                        level = dc.level.coerceAtLeast(1),
-                        title = dc.title,
-                        version = dc.version,
+                        id = d.courseId,
+                        level = d.level.coerceAtLeast(1),
+                        title = d.title,
+                        version = d.version,
+                        lessonCount = d.lessonCount,
+                        coverUrl = d.coverUrl,
+                        levelLabel = d.levelLabel,
                     )
                 }
             } catch (e: CancellationException) {
@@ -76,7 +76,53 @@ class OnboardingFlowEntry(
             } catch (_: Exception) {
                 emptyList()
             }
-            value = (discovered + slotList).distinctBy { it.id }
+            if (cached.isNotEmpty()) value = cached
+
+            val (discovered, slotList) = coroutineScope {
+                val discDef = async {
+                    try {
+                        val rich = repos.catalog as? RichCourseCatalogDiscovery
+                        if (rich != null) {
+                            rich.catalogCourseDetails().map { d ->
+                                CourseSummary(
+                                    id = d.courseId,
+                                    level = d.level.coerceAtLeast(1),
+                                    title = d.title,
+                                    version = d.version,
+                                    lessonCount = d.lessonCount,
+                                    coverUrl = d.coverUrl,
+                                    levelLabel = d.levelLabel,
+                                )
+                            }
+                        } else {
+                            repos.catalog?.catalogCourses().orEmpty().map { dc ->
+                                CourseSummary(
+                                    id = dc.courseId,
+                                    level = dc.level.coerceAtLeast(1),
+                                    title = dc.title,
+                                    version = dc.version,
+                                )
+                            }
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                }
+                val slotDef = async {
+                    try {
+                        repos.courses.courses()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                }
+                discDef.await() to slotDef.await()
+            }
+            val merged = (discovered + slotList).distinctBy { it.id }
+            if (merged.isNotEmpty()) value = merged
         }
 
         InterceptBack {

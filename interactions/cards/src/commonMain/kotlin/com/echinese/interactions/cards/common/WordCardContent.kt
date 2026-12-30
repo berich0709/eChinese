@@ -41,6 +41,7 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.str
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.Langs
 import com.echinese.core.model.play.Example
 import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.play.Word
@@ -265,7 +266,18 @@ private fun ExampleRow(example: Example, host: StepHost) {
     val chars = remember(example.chars) {
         example.chars.map { HanziTextChar(text = it.c, pinyin = it.pinyin, isNew = it.isNew) }
     }
-    val translation = example.translation?.get(host.explainLang)?.trim().orEmpty()
+    val rawSentence = remember(example.chars) { example.chars.joinToString("") { it.c }.trim() }
+    val translation = remember(example.translation, host.explainLang, rawSentence) {
+        val tr = example.translation ?: return@remember ""
+        if (host.explainLang == Langs.ZH) {
+            val zh = tr.values[Langs.ZH]?.trim()
+                ?: tr.values["zh-Hans"]?.trim()
+                ?: tr.values["zh-CN"]?.trim()
+            if (zh.isNullOrEmpty() || zh == rawSentence) "" else zh
+        } else {
+            tr[host.explainLang].trim()
+        }
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(t.spacing.sm),

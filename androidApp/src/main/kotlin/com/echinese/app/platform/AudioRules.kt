@@ -33,7 +33,10 @@ internal fun classifyAudioUrl(url: String): AudioSource {
         val text = trimmed.removePrefix(TTS_URL_PREFIX).trim()
         return if (text.isEmpty()) AudioSource.MissingFile else AudioSource.Tts(text)
     }
-    if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
+    if (trimmed.startsWith("http://", ignoreCase = true) ||
+        trimmed.startsWith("https://", ignoreCase = true) ||
+        trimmed.startsWith("file://", ignoreCase = true)
+    ) {
         return AudioSource.Network(trimmed)
     }
     return AudioSource.MissingFile

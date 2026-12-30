@@ -5,19 +5,33 @@ import com.echinese.core.data.api.ApiConfig
 import com.echinese.core.data.cms.CmsApi
 import com.echinese.core.data.cms.CmsChannel
 import com.echinese.core.data.cms.CmsChannelsResponseDto
+import com.echinese.core.data.cms.CmsFeedbackRequest
+import com.echinese.core.data.cms.CmsFeedbackResponse
+import com.echinese.core.data.cms.CmsNotification
+import com.echinese.core.data.cms.CmsNotificationsResponseDto
 import com.echinese.core.data.cms.CmsPage
 import com.echinese.core.data.cms.CmsPlacement
 import com.echinese.core.data.cms.CmsPlacementsResponseDto
 import com.echinese.core.data.cms.CmsSlots
 import com.echinese.core.model.EJson
+import com.echinese.core.model.account.Session
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.time.TimeSource
 
 /**
  * 内容运营（`/v1/cms` 系列端点）HTTP 客户端实现（REQ-021）：
@@ -28,8 +42,12 @@ import kotlinx.coroutines.CancellationException
 class HttpCmsApi(
     private val config: ApiConfig,
     private val client: HttpClient,
+    private val session: () -> Session? = { null },
+    private val cacheTtlMs: Long = 0L,
 ) : CmsApi {
     private var preferHomeBannerSlot: Boolean = false
+    private val placementCacheLock = Mutex()
+    private val placementCache = mutableMapOf<String, Pair<TimeSource.Monotonic.ValueTimeMark, List<CmsPlacement>>>()
 
     constructor(config: ApiConfig, engine: HttpClientEngine) : this(config, apiClient(config, engine))
 
@@ -65,6 +83,12 @@ class HttpCmsApi(
         val rawLoc = rawQueryLocale(locale)
         val clamped = limit.coerceIn(1, MAX_PLACEMENT_LIMIT)
         val cleanScenario = scenario?.trim()?.takeIf { it.isNotEmpty() }
+        val cacheKey = "$effectiveSlot|${rawLoc.orEmpty()}|${cleanScenario.orEmpty()}|$clamped"
+        if (cacheTtlMs > 0L) {
+            placementCacheLock.withLock {
+                placementCache[cacheKey]?.takeIf { it.first.elapsedNow().inWholeMilliseconds < cacheTtlMs }?.second
+            }?.let { return@safeOrDefault it }
+        }
         var response = client.get(endpoint("v1/cms/placements")) {
             parameter("slot", effectiveSlot)
             rawLoc?.let { parameter("locale", it) }
@@ -98,12 +122,18 @@ class HttpCmsApi(
         }
         if (!response.status.isSuccess()) return@safeOrDefault emptyList()
         val dto = EJson.decodeFromString(CmsPlacementsResponseDto.serializer(), bodyText ?: response.bodyAsText())
-        dto.items
+        val items = dto.items
             .filter { it.id.isNotBlank() && it.title.isNotBlank() }
             .map { item ->
                 val resolvedImage = item.imageUrl?.let(::resolveCmsUrl)
                 if (resolvedImage == item.imageUrl) item else item.copy(imageUrl = resolvedImage)
             }
+        if (cacheTtlMs > 0L) {
+            placementCacheLock.withLock {
+                placementCache[cacheKey] = TimeSource.Monotonic.markNow() to items
+            }
+        }
+        items
     }
 
     override suspend fun page(
@@ -129,6 +159,44 @@ class HttpCmsApi(
         if (!response.status.isSuccess()) return@safeOrDefault null
         val page = EJson.decodeFromString(CmsPage.serializer(), response.bodyAsText())
         page.takeIf { it.slug.isNotBlank() }
+    }
+
+    override suspend fun notifications(
+        locale: String?,
+        scenario: String?,
+        limit: Int,
+    ): List<CmsNotification> = safeOrDefault(emptyList()) {
+        val normLoc = rawQueryLocale(locale)?.let(::normalizeCloudLocale)
+        val cleanScenario = scenario?.trim()?.takeIf { it.isNotEmpty() }
+        val response = client.get(endpoint("v1/cms/notifications")) {
+            normLoc?.let { parameter("locale", it) }
+            cleanScenario?.let { parameter("scenario", it) }
+            parameter("limit", limit.coerceIn(1, 30))
+        }
+        if (!response.status.isSuccess()) return@safeOrDefault emptyList()
+        EJson.decodeFromString(CmsNotificationsResponseDto.serializer(), response.bodyAsText())
+            .items
+            .filter { it.id.isNotBlank() && it.title.isNotBlank() }
+    }
+
+    override suspend fun submitFeedback(request: CmsFeedbackRequest): CmsFeedbackResponse? = safeOrDefault(null) {
+        val cleanMsg = request.message.trim()
+        if (cleanMsg.isEmpty()) return@safeOrDefault null
+        val authed = session()?.takeIf { !it.guest && ApiAuth.bearerToken(it) != null }
+        val body = request.copy(
+            locale = normalizeCloudLocale(request.locale),
+            message = cleanMsg,
+        )
+        val response = client.post(endpoint("v1/cms/feedback")) {
+            val attached = authed?.let { bearer(it) } == true
+            if (!attached) {
+                config.baseUrl.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let { header(HttpHeaders.Origin, it) }
+            }
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        if (!response.status.isSuccess()) return@safeOrDefault null
+        EJson.decodeFromString(CmsFeedbackResponse.serializer(), response.bodyAsText())
     }
 
     override fun mediaUrl(assetId: String): String {
@@ -177,5 +245,7 @@ class HttpCmsApi(
 }
 
 /** 按配置创建公开只读 CMS 接口；壳模块仅依赖本工厂，不暴露 Ktor 类型。 */
-fun createCmsApi(config: ApiConfig): CmsApi =
-    HttpCmsApi(config, apiClient(config, defaultApiEngine()))
+fun createCmsApi(
+    config: ApiConfig,
+    session: () -> Session? = { null },
+): CmsApi = HttpCmsApi(config, apiClient(config, defaultApiEngine()), session, cacheTtlMs = 60_000L)

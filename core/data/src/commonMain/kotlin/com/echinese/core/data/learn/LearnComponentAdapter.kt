@@ -92,6 +92,7 @@ internal object LearnComponentAdapters {
         LearnClozeAdapter,
         LearnInputAdapter,
         LearnVideoAdapter,
+        LearnWritingAdapter,
     )
 
     fun find(type: String, version: Int): LearnComponentAdapter? =

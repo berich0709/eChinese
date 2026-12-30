@@ -85,6 +85,7 @@ class ProtocolTest {
             Route.NotificationsRoute,
             Route.SpeakingHubRoute("coffee"),
             Route.ThemeStoreRoute,
+            Route.LearningPathRoute("hsk30-level1-starter"),
         )
         routes.forEach { assertEquals(it, EJson.decodeFromString(Route.serializer(), EJson.encodeToString(Route.serializer(), it))) }
     }

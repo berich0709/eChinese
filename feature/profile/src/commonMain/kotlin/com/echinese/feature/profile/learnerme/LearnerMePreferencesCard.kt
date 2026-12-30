@@ -56,6 +56,7 @@ internal fun LearnerMePreferencesCard(
     onSelectUiLang: (LangCode) -> Unit,
     onSelectExplainLang: (LangCode?) -> Unit,
     onToggleAlwaysShowTranslation: (Boolean) -> Unit,
+    onToggleSoundOn: (Boolean) -> Unit = {},
 ) {
     val c = LocalTokens.current.colors
     val s = LocalStrings.current
@@ -170,6 +171,25 @@ internal fun LearnerMePreferencesCard(
             LearnerToggleSwitch(
                 checked = state.alwaysShowTranslation,
                 onCheckedChange = onToggleAlwaysShowTranslation,
+            )
+        }
+
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.lineSubtle))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            EText(
+                text = s["learner.fb.sound_effects"],
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                style = TextStyles.Body.copy(fontWeight = FontWeight.Medium),
+                color = c.ink,
+            )
+            LearnerToggleSwitch(
+                checked = state.soundOn,
+                onCheckedChange = onToggleSoundOn,
             )
         }
     }

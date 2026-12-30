@@ -42,31 +42,19 @@ import kotlinx.coroutines.sync.withLock
  * - mediaUrls / unitMediaUrls：从已转换的步骤里列出图片 / 音频地址和类型，壳据此提前下载（CT-4 / CT-8）；
  * - 后端没有考纲 / 试卷 / 题型 / 离线包清单：委托给构造时传入的 fallback（壳传 MockContentApi）。
  *
- * PF-1 ④：网络请求不在课程锁里。目录 / 元数据由 [LearnCatalogCache] 按课程分锁；这里的内存表
- * （documents / lessonCourses / itemIndex / mediaLists）只在一小段 state.withLock 里读写，不同课程、
- * 不同页面互不排队，indexAllItems 转换全部课时也不会挡住学习页的 outline。
- * course / lesson 先从目录缓存拿 meta（有本机缓存就用缓存，哈希校验在后台跑），锁只包住
- * 内存表读写与转换；没有文档缓存时才按 pack 单飞下载课程包，网络回来后再短暂加锁写回。
+ * PF-1 ④：网络请求不在课程锁里。目录 / 元数据由 [LearnCatalogCache] 按课程分锁；内存表只在 state.withLock 里读写。
  */
 class LearnCourseContent(
     private val remote: LearnContentApi,
     private val fallback: ContentApi,
     db: EchineseDb? = null,
-    /** local.properties 的 COURSE_SLOTS（已解析）；与远端配置合并时本地优先。 */
     private val localSlots: Map<String, String> = emptyMap(),
-    /** AppConfig.courseSlots 的当前值；每次取用，配置更新后不重建实例。 */
     private val remoteSlots: () -> Map<String, String> = { emptyMap() },
-    /** 当前界面语言：选项 optionsLanguage = translatable 时取译文。 */
     private val uiLang: () -> LangCode = { Langs.ID },
-    /** 后台目录校验 / 刷新用的应用级作用域（壳传 appScope）；不传时只读缓存。 */
     scope: CoroutineScope? = null,
-    /** 调试包耗时日志（tag EchinesePerf，release 壳传 [NoopPerfLog]）。 */
     private val perf: PerfLog = NoopPerfLog,
-    /** 埋点出口（FX-5 的 learn_content_skipped；生产是 NoopAnalytics，接上后端埋点后自动生效）。 */
     private val analytics: Analytics? = null,
-    /** 安装包里的同一套课程（PF-2）：第一次打开直接读包，网络只在后台校验；null = 只走缓存 / 网络。 */
     bundle: BundledLearnContentApi? = null,
-    /** 内容缓存读写用的调度器（默认平台 IO；单测可注入测试调度器）。 */
     io: CoroutineDispatcher = dataIoDispatcher(),
 ) : ContentApi, LearnCourseIndex, SourceReportingContentApi, RichCourseCatalogDiscovery {
 
@@ -86,13 +74,27 @@ class LearnCourseContent(
     private val mediaLists = mutableMapOf<String, List<MediaAsset>>()
     /** 正在上的课钉住的课程版本（PF-2 ⑦）：后台更新不改变它，下课 / 重新进入时才释放。 */
     private val activeRefs = mutableMapOf<String, LearnLessonRef>()
+    private var lastLessonCourseId: String? = null
+    private var lastOutlineCourseId: String? = null
     private val itemsLock = Mutex()
     /** 课程文档按 packId@contentVersion 单飞：没有缓存时同一门课只下载 / 转换一次。 */
     private val documentLocks = mutableMapOf<String, Mutex>()
-    /** 后端课考点（本课学什么）的字词快照解析；只在本地考纲查不到时用。 */
     private val coursePoints = LearnCoursePoints(
-        ::distinctSlotCourseIds, { catalog.meta(it) }, { m, f -> loadKnowledgeSnapshot(packs, m, f) },
-        ::mediaUrlFor, uiLang, ::levelOf,
+        openCourseIds = {
+            state.withLock {
+                (listOfNotNull(lastLessonCourseId) + activeRefs.values.map { it.courseId } + listOfNotNull(lastOutlineCourseId)).distinct()
+            }
+        },
+        fallbackLocalCourseIds = {
+            val known = state.withLock { lessonCourses.values.toList().asReversed().distinct() }
+            (known + allKnownCourseIds()).distinct()
+        },
+        meta = { catalog.meta(it) },
+        cachedMeta = { catalog.cachedMeta(it) },
+        knowledge = { m, f, localOnly -> loadKnowledgeSnapshot(packs, m, f, localOnly) },
+        mediaUrl = ::mediaUrlFor,
+        lang = uiLang,
+        levelOf = ::levelOf,
     )
 
     /** P0-1 ②：关闭远端 HTTP 客户端（AppGraph.close 调用）。 */
@@ -150,7 +152,10 @@ class LearnCourseContent(
         val document = document(meta)
         val index = mutableMapOf<String, String>()
         document.value.indexLessonCourses(index, courseId)
-        state.withLock { lessonCourses.putAll(index) }
+        state.withLock {
+            lessonCourses.putAll(index)
+            lastOutlineCourseId = courseId
+        }
         return SourcedContent(
             document.value.toCourseOutline(courseId, levelOf(courseId, meta.course.title), version),
             document.source,
@@ -166,6 +171,7 @@ class LearnCourseContent(
         capabilities: String?,
     ): SourcedContent<CourseLesson>? {
         val courseId = findCourseOfLesson(lessonId) ?: return null
+        state.withLock { lastLessonCourseId = courseId }
         val meta = catalog.meta(courseId, awaitValidation = knownVersion != null)
         val version = versionInt(meta)
         if (knownVersion == version && !meta.republished) return null
@@ -202,12 +208,7 @@ class LearnCourseContent(
         return state.withLock { wanted.mapNotNull { itemIndex[it] } }
     }
 
-    // ── 离线媒体清单（CT-4：壳在打开课时 / 完成课时时按它预取） ──
-
-    /**
-     * 一节课里的图片 / 音频（从已转换的步骤取：题干图片 / 音频、字词卡读音、图片选项…），按 url 出现顺序去重。
-     * 不是后端课时的 id 直接返回空列表，不会为了演示课去加载后端目录；没有缓存又没有网络时也返回空列表。
-     */
+    // ── 离线媒体清单（CT-4） ──
     suspend fun mediaUrls(lessonId: String): List<MediaAsset> {
         if (!lessonId.startsWith(BACKEND_LESSON_PREFIX)) return emptyList()
         val courseId = findCourseOfLesson(lessonId) ?: return emptyList()
@@ -224,10 +225,6 @@ class LearnCourseContent(
         return assets
     }
 
-    /**
-     * 一个单元里所有课的图片 / 音频（按课的顺序、按 url 去重）。
-     * [unitId] 必须是后端单元 id（`un_…`）；直属课时的合成单元没有后端单元，返回空列表。
-     */
     suspend fun unitMediaUrls(courseId: String, unitId: String): List<MediaAsset> {
         val meta = catalog.meta(courseId)
         val version = versionInt(meta)
@@ -246,29 +243,22 @@ class LearnCourseContent(
     }
 
     // ── 学习记录上报用的后端课程索引 ──
-
     override fun isBackendCourse(courseId: String): Boolean =
         courseId.startsWith(BACKEND_COURSE_PREFIX) &&
             (slots().any { it.courseId == courseId } || discovery.containsInMemory(courseId))
 
     override suspend fun lessonRef(lessonId: String): LearnLessonRef? {
-        // 本地演示课 / 复习 / 考试的 id 不是 ls_ 开头，直接跳过，不因为一条事件去拉目录。
         if (!lessonId.startsWith(BACKEND_LESSON_PREFIX)) return null
         state.withLock { activeRefs[lessonId] }?.let { return it }
         val courseId = findCourseOfLesson(lessonId) ?: return null
         val meta = catalog.meta(courseId)
         val version = meta.course.contentVersion?.takeIf { it.isNotBlank() } ?: return null
         return state.withLock {
-            activeRefs.getOrPut(lessonId) {
-                LearnLessonRef(courseId = courseId, lessonId = lessonId, contentVersion = version)
-            }
+            activeRefs.getOrPut(lessonId) { LearnLessonRef(courseId = courseId, lessonId = lessonId, contentVersion = version) }
         }
     }
 
-    /**
-     * 课时开始：重新钉住当前版本（上一次的旧钉不带到新一次学习）。
-     * 只读本机（内存 / 缓存 / 安装包），不在播放路径上等网络；索引还没建好时由第一条事件钉住。
-     */
+    /** 课时开始：重新钉住当前版本（只读本机，不在播放路径上等网络）。 */
     override suspend fun lessonOpened(lessonId: String) {
         state.withLock { activeRefs.remove(lessonId) }
         val courseId = state.withLock { lessonCourses[lessonId] } ?: return
@@ -277,22 +267,20 @@ class LearnCourseContent(
     }
 
     /** 课时结束：释放钉住的版本，下一次进入按当时的最新内容上报。 */
-    override suspend fun lessonFinished(lessonId: String) {
-        state.withLock { activeRefs.remove(lessonId) }
+    override suspend fun lessonFinished(lessonId: String) { state.withLock { activeRefs.remove(lessonId) } }
+
+    override suspend fun registerCourseLessons(courseId: String, lessonIds: Collection<String>) {
+        if (courseId.isBlank() || lessonIds.isEmpty()) return
+        state.withLock {
+            lessonIds.forEach { id -> if (id.isNotBlank()) lessonCourses[id] = courseId }
+            lastOutlineCourseId = courseId
+        }
     }
 
-    /**
-     * 冷启动 / 回前台 ≥30 分钟 / 登录后由壳调用（PF-2 ⑦）：后台检查选课表里的课有没有新版本。
-     * 只有新包下载并校验成功才切换；返回 true 表示至少一门课有新内容，壳据此清掉旧的转换缓存。
-     */
+    /** 冷启动 / 回前台 ≥30 分钟 / 登录后由壳调用（PF-2 ⑦）：后台检查选课表里的课有没有新版本。 */
     suspend fun checkForUpdates(): Boolean = catalog.check(slots())
 
     // ── 文档 ──
-
-    /**
-     * 课程文档：内存命中直接返回；没有缓存时按 pack 单飞下载并转换，网络不在 state 锁里。
-     * 重发（同版本 hash 变了）时跳过内存与包缓存重新拉；标记在新包下载、校验并写入缓存成功后才消费。
-     */
     private suspend fun document(meta: CatalogMeta): SourcedContent<CourseDocument> {
         val course = meta.course
         val version = course.contentVersion
@@ -350,6 +338,10 @@ class LearnCourseContent(
     // ── 索引 ──
     private suspend fun findCourseOfLesson(lessonId: String): String? {
         state.withLock { lessonCourses[lessonId] }?.let { return it }
+        discovery.courseIdOfLesson(lessonId)?.let { cid ->
+            state.withLock { lessonCourses[lessonId] = cid }
+            return cid
+        }
         var failure: Exception? = null
         for (courseId in allKnownCourseIds()) {
             try {

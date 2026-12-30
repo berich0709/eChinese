@@ -1,6 +1,7 @@
 package com.echinese.feature.learn.study
 
 import com.echinese.core.data.cms.CmsPlacement
+import com.echinese.core.data.discovery.DiscoveryItemDto
 import com.echinese.core.data.learning.CloudPlacementBriefDto
 import com.echinese.core.data.placement.CloudPlacementScoreResponseDto
 import com.echinese.core.model.LocalizedText
@@ -90,9 +91,12 @@ internal data class LearnerHomeUiState(
     val savedVocabCount: Int = 0,
     val placement: PlacementSummaryUi? = null,
     val featuredCourse: CourseSummary? = null,
+    val featuredCourseSummary: LocalizedText? = null,
     val featuredCourseCompleted: Int = 0,
     val featuredCourseTotal: Int = 0,
     val featuredExam: FeaturedExamUi? = null,
+    val featuredExamCoverUrl: String? = null,
+    val discoveryFeed: List<DiscoveryItemDto> = emptyList(),
     val secondaryCourse: CourseSummary? = null,
     val hasAnyActivity: Boolean = false,
     val todayLessons: Int = 0,

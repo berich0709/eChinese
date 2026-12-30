@@ -1,9 +1,7 @@
 package com.echinese.feature.exam.hall
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -23,13 +21,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.data.api.Repositories
@@ -42,17 +38,14 @@ import com.echinese.core.designsystem.components.learner.LearnerCoverArtwork
 import com.echinese.core.designsystem.components.learner.LearnerFilterPill
 import com.echinese.core.designsystem.components.learner.LearnerPillCta
 import com.echinese.core.designsystem.components.learner.LearnerPillStyle
-import com.echinese.core.designsystem.components.learner.LearnerRadiusMd
 import com.echinese.core.designsystem.components.learner.LearnerRadiusXl
 import com.echinese.core.designsystem.components.learner.LearnerSectionHead
 import com.echinese.core.designsystem.components.learner.LearnerSoftTag
 import com.echinese.core.designsystem.components.learner.LearnerSurfaceCard
-import com.echinese.core.designsystem.components.learner.LearnerTactileButton
 import com.echinese.core.designsystem.components.learner.LearnerTagTone
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
-import com.echinese.core.designsystem.i18n.formatShortDate
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
 import com.echinese.core.designsystem.slot.TabEntry
@@ -60,12 +53,12 @@ import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.route.Route
 import com.echinese.core.platform.api.Clock
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
  * Figma `M-E0` 考试大厅 Tab（`type = "exam"`）：
- * 同时整合云端真实在线考试（`repos.examApi`：已登录 `exams` + `attempts`，游客 `publicExams`）与本地离线模拟卷，
- * 顶部目标考期读写 `UserSettings.targetExamDate`（`YYYY-MM-DD`，自动同步云端 `preferences.targetExamDate`）。
+ * 整合云端真实在线考试、`exams_hero` 运营展位（已摸底自动折叠）、4 类用途筛选胶囊与目标考期冲刺倒计时。
  */
 class ExamTab(
     private val repos: Repositories,
@@ -73,6 +66,8 @@ class ExamTab(
 ) : TabEntry {
     override val type: String = "exam"
     override val labelKey: String = "nav.exams"
+
+    private val lastState = MutableStateFlow(LearnerExamHallUiState())
 
     @Composable
     override fun Icon(selected: Boolean) {
@@ -88,12 +83,15 @@ class ExamTab(
         val signedIn = session != null && session?.guest == false
         var reloadKey by remember { mutableStateOf(0) }
         val state by produceState(
-            initialValue = LearnerExamHallUiState(),
+            initialValue = lastState.value,
             key1 = repos,
             key2 = session?.userId,
             key3 = reloadKey,
         ) {
-            value = loadLearnerExamHallState(repos, signedIn)
+            loadLearnerExamHallFlow(repos, signedIn).collect { next ->
+                lastState.value = next
+                value = next
+            }
         }
         LearnerExamHallScreen(
             state = state,
@@ -123,11 +121,14 @@ internal fun LearnerExamHallScreen(
     onRetry: () -> Unit,
     nav: Navigator,
 ) {
-    val t = LocalTokens.current
-    val c = t.colors
+    val c = LocalTokens.current.colors
     val s = LocalStrings.current
+    var purposeFilter by rememberSaveable { mutableStateOf("all") }
     val (isoDate, daysLeft) = remember(targetExamDate, nowMs) {
         parseTargetExamCountdown(targetExamDate, nowMs)
+    }
+    val visibleExams = remember(state.exams, purposeFilter) {
+        if (purposeFilter == "all") state.exams else state.exams.filter { it.purpose == purposeFilter }
     }
 
     LazyColumn(
@@ -143,19 +144,25 @@ internal fun LearnerExamHallScreen(
                     color = c.ink,
                 )
 
+                state.cmsHero?.let { cmsHero ->
+                    ExamsCmsHeroBanner(hero = cmsHero, signedIn = signedIn, nav = nav)
+                }
+
                 val heroShape = RoundedCornerShape(LearnerRadiusXl)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(heroShape)
                         .background(c.card, heroShape)
-                        .padding(bottom = 14.dp),
+                        .padding(top = if (state.cmsHero != null) 14.dp else 0.dp, bottom = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    LearnerCoverArtwork(
-                        art = LearnerCoverArt.ExamStudio,
-                        modifier = Modifier.fillMaxWidth().height(116.dp),
-                    )
+                    if (state.cmsHero == null) {
+                        LearnerCoverArtwork(
+                            art = LearnerCoverArt.ExamStudio,
+                            modifier = Modifier.fillMaxWidth().height(108.dp),
+                        )
+                    }
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -267,27 +274,37 @@ internal fun LearnerExamHallScreen(
         }
 
         item(key = "exams-head") {
-            LearnerSectionHead(title = s["learner.exam.public_list"])
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LearnerSectionHead(title = s["learner.exam.public_list"])
+                ExamPurposeFilterRow(
+                    selectedPurpose = purposeFilter,
+                    onSelect = { purposeFilter = it },
+                )
+            }
         }
 
-        if (state.loaded && state.exams.isEmpty()) {
+        if (state.loaded && visibleExams.isEmpty()) {
             item(key = "exams-empty") {
                 LearnerSurfaceCard {
                     EText(text = s["learner.exam.empty_public"], style = TextStyles.Body, color = c.muted)
                 }
             }
         } else {
-            items(state.exams, key = { "exam-${it.id}" }) { exam ->
+            items(visibleExams, key = { "exam-${it.id}" }) { exam ->
+                val purposeLabel = when (exam.purpose) {
+                    "drill" -> s["learner.exam.purpose_drill"]
+                    "quiz" -> s["learner.exam.purpose_quiz"]
+                    else -> s["learner.exam.purpose_mock"]
+                }
                 val passSignal = when {
                     exam.hasActiveDraft -> s["learner.exam.in_progress_tag"]
-                    exam.isOnline -> s["learner.exam.online_badge"]
-                    exam.passLine != null -> s.format("learner.exam.pass_line", exam.passLine)
-                    else -> s["learner.exam.tag"]
+                    else -> purposeLabel
                 }
+                val passMeta = exam.passLine?.let { s.format("learner.exam.pass_line", it) }.orEmpty()
                 FigmaDiscoveryCard(
                     title = resolveExamTitle(exam.title, exam.level, s),
                     signalLabel = passSignal,
-                    metaLabel = s.format("learner.exam.part_summary", exam.questionCount, exam.durationMinutes),
+                    metaLabel = passMeta,
                     subtitle = s.format(
                         "learner.exam.summary_meta",
                         exam.questionCount,
@@ -295,6 +312,10 @@ internal fun LearnerExamHallScreen(
                         exam.totalScore,
                     ),
                     ctaLabel = s["learner.exam.view_detail"],
+                    showCtaArrow = true,
+                    coverUrl = exam.coverUrl,
+                    levelBadge = exam.level.takeIf { it > 0 }?.let { "HSK $it" },
+                    supplyBadge = if (exam.supplyBadge == "new_release") s["learner.exam.badge_new"] else null,
                     coverArt = LearnerCoverArt.ExamStudio,
                     isExam = true,
                     onClick = { nav.go(Route.ExamDetailRoute(exam.id)) },
@@ -318,75 +339,6 @@ internal fun LearnerExamHallScreen(
                         }
                     },
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun GuestExamHistoryCard(onSignIn: () -> Unit) {
-    val c = LocalTokens.current.colors
-    val s = LocalStrings.current
-    LearnerSurfaceCard(padding = PaddingValues(22.dp), gap = 12.dp) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            EText(text = s["learner.exam.guest_history_title"], style = TextStyles.H2.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = c.ink, align = TextAlign.Center)
-            EText(text = s["learner.exam.guest_history_hint"], style = TextStyles.Small, color = c.ink2, align = TextAlign.Center)
-            LearnerTactileButton(text = s["learner.exam.signin_to_exam"], onClick = onSignIn)
-        }
-    }
-}
-
-@Composable
-private fun SignedInResultsSection(
-    attempts: List<LearnerExamAttemptUi>,
-    onOpenAttempt: (LearnerExamAttemptUi) -> Unit,
-) {
-    val c = LocalTokens.current.colors
-    val s = LocalStrings.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LearnerSectionHead(title = s["learner.exam.my_results"])
-        LearnerSurfaceCard(padding = PaddingValues(horizontal = 18.dp, vertical = 14.dp), gap = 0.dp) {
-            if (attempts.isEmpty()) {
-                EText(text = s["learner.exam.my_results_empty"], modifier = Modifier.padding(vertical = 6.dp), style = TextStyles.Small, color = c.muted)
-            } else {
-                attempts.forEachIndexed { idx, attempt ->
-                    if (idx > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.lineSubtle))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(LearnerRadiusMd))
-                            .clickable(role = Role.Button) { onOpenAttempt(attempt) }
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            EText(text = resolveExamTitle(attempt.title, attempt.level, s), style = TextStyles.Body.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
-                            if (attempt.startedOrFinishedAtMs > 0L) {
-                                EText(text = s.formatShortDate(attempt.startedOrFinishedAtMs), style = TextStyles.Small.copy(fontSize = 12.sp), color = c.muted)
-                            }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (attempt.inProgress) {
-                                LearnerSoftTag(text = s["learner.exam.in_progress_tag"], tone = LearnerTagTone.Gold)
-                            } else if (attempt.awaitingGrading) {
-                                LearnerSoftTag(text = s["learner.exam.grading_tag"], tone = LearnerTagTone.Gold)
-                            } else if (attempt.totalScore != null && attempt.maxScore != null) {
-                                EText(text = s.format("learner.exam.score_pair", attempt.totalScore, attempt.maxScore), style = TextStyles.Body.copy(fontWeight = FontWeight.Bold), color = c.ink)
-                                attempt.passed?.let { pass ->
-                                    LearnerSoftTag(
-                                        text = s[if (pass) "learner.exam.passed_tag" else "learner.exam.failed_tag"],
-                                        tone = if (pass) LearnerTagTone.Green else LearnerTagTone.Danger,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
     }

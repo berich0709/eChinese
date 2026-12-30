@@ -114,17 +114,27 @@ internal class LearnerHomeModel(
                     null
                 }
             }
+            val vocabCountDef = async {
+                if (signedIn) homeSafeOrNull { repos.cloudLearning?.savedVocab(limit = 1)?.totalCount } else null
+            }
+            val mistakeCountDef = async {
+                if (signedIn) homeSafeOrNull { repos.cloudLearning?.mistakes(status = "active", limit = 50)?.items?.size } else null
+            }
             val cmsDef = async {
                 homeSafeOrNull {
-                    repos.cms?.placements(slot = CmsSlots.HOME_NOTICE, locale = inputs.settings.uiLang, limit = 3)
+                    repos.cms?.placements(slot = "home_banner", locale = inputs.settings.uiLang, limit = 3)
                 }.orEmpty()
             }
             val examDef = async { loadHomeOnlineExamSnapshot(repos, signedIn) }
+            val discDef = async { loadHomeDiscoverySnapshot(repos, inputs.settings.uiLang, inputs.settings.primaryGoal) }
             HomeRemoteBatch(
                 catalog = catalogDef.await(),
                 cloudOverview = overviewDef.await(),
+                cloudVocabCount = vocabCountDef.await(),
+                cloudMistakeCount = mistakeCountDef.await(),
                 cmsNotices = cmsDef.await(),
                 examSnap = examDef.await(),
+                discovery = discDef.await(),
             )
         }
 
@@ -153,8 +163,11 @@ internal class LearnerHomeModel(
                 userName = userName,
                 catalogBundle = catalogBundle,
                 cloudOverview = remote.cloudOverview,
+                cloudVocabCount = remote.cloudVocabCount,
+                cloudMistakeCount = remote.cloudMistakeCount,
                 cmsNotices = remote.cmsNotices,
                 examSnap = remote.examSnap,
+                discovery = remote.discovery,
                 allowRemoteHeroDetail = true,
             ),
         )
@@ -168,8 +181,11 @@ internal class LearnerHomeModel(
         userName: String?,
         catalogBundle: HomeCatalogBundle,
         cloudOverview: CloudLearningOverviewDto?,
+        cloudVocabCount: Int? = null,
+        cloudMistakeCount: Int? = null,
         cmsNotices: List<CmsPlacement>,
         examSnap: HomeOnlineExamSnapshot,
+        discovery: HomeDiscoverySnapshot = HomeDiscoverySnapshot(),
         allowRemoteHeroDetail: Boolean,
     ): LearnerHomeUiState {
         val courses = catalogBundle.courses
@@ -287,8 +303,9 @@ internal class LearnerHomeModel(
             !ks.mastered && (ks.lapses > 0 || ks.lastWrongItemId != null)
         }
         val reviewDue = cloudOverview?.reviewSummary?.dueCount ?: localDue
-        val activeMistakes = cloudOverview?.activeMistakeCount ?: localMistakes
-        val savedVocab = cloudOverview?.savedVocabCount
+        val activeMistakes = cloudMistakeCount ?: cloudOverview?.activeMistakeCount ?: localMistakes
+        val savedVocab = cloudVocabCount
+            ?: cloudOverview?.savedVocabCount
             ?: maxOf(inputs.settings.starredVocabIds.size, inputs.knowledge.size)
 
         val featuredCourse = primaryCourse ?: courses.firstOrNull()
@@ -319,9 +336,12 @@ internal class LearnerHomeModel(
             savedVocabCount = savedVocab,
             placement = placement,
             featuredCourse = featuredCourse,
+            featuredCourseSummary = featuredCourse?.let { catalogBundle.summaryByCourseId[it.id] },
             featuredCourseCompleted = featuredDone,
             featuredCourseTotal = featuredTotal,
             featuredExam = featuredExam,
+            featuredExamCoverUrl = discovery.spotlightExamCoverUrl,
+            discoveryFeed = discovery.feedItems,
             secondaryCourse = secondaryCourse,
             hasAnyActivity = hasAnyActivity,
             todayLessons = todayLessons,
@@ -344,8 +364,11 @@ internal class LearnerHomeModel(
     private data class HomeRemoteBatch(
         val catalog: HomeCatalogBundle?,
         val cloudOverview: CloudLearningOverviewDto?,
+        val cloudVocabCount: Int? = null,
+        val cloudMistakeCount: Int? = null,
         val cmsNotices: List<CmsPlacement>,
         val examSnap: HomeOnlineExamSnapshot,
+        val discovery: HomeDiscoverySnapshot = HomeDiscoverySnapshot(),
     )
 
     private data class HomeInputs(

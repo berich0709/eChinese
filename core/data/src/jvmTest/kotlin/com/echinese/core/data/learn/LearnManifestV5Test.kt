@@ -65,7 +65,23 @@ class LearnManifestV5Test {
     }
 
     @Test
-    fun 出现entry和knowledge以外的制品时整课被拒() = runTest {
+    fun 含主观写作题课程的full制品清单通过校验_非课程制品paper被拒() = runTest {
+        val withFull = EJson.parseToJsonElement(
+            manifestText { map ->
+                val artifacts = (map["artifacts"] as JsonArray).toMutableList()
+                artifacts += JsonObject(
+                    mapOf(
+                        "role" to JsonPrimitive("full"),
+                        "path" to JsonPrimitive("full.json"),
+                        "hash" to JsonPrimitive("sha256:" + "1".repeat(64)),
+                        "bytes" to JsonPrimitive(128),
+                    ),
+                )
+                map["artifacts"] = JsonArray(artifacts)
+            },
+        ) as JsonObject
+        assertTrue(withFull.supportsLearnClient())
+
         val server = LearnSampleServer().apply {
             manifestOverride = manifestText { map ->
                 val artifacts = (map["artifacts"] as JsonArray).toMutableList()

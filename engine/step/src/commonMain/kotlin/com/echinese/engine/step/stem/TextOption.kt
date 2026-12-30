@@ -3,6 +3,7 @@ package com.echinese.engine.step.stem
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import com.echinese.engine.step.kit.OptionStyle
+import com.echinese.engine.step.kit.LocalForceLongOptions
 import com.echinese.engine.step.kit.LocalOptionStyle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -30,7 +31,7 @@ object TextOption : OptionRenderer {
         val pinyin = option["pinyin"]?.jsonPrimitive?.content
         // 短的（词）用大字号居中；长的（句子）用正文字号；考试风格（原型 .exam .opt）一律 20sp 常规字重、左对齐
         val exam = LocalOptionStyle.current == OptionStyle.Exam
-        val long = exam || text.length > 6
+        val long = exam || LocalForceLongOptions.current || text.length > 6
         val style = when {
             exam -> ExamOptionStyle
             long -> TextStyles.Body.copy(fontSize = TextStyles.HanziS.fontSize * 0.8f)

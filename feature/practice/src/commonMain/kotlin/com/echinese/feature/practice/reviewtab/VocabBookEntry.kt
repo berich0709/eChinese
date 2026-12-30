@@ -11,15 +11,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.exam.normalizedLocalizedText
 import com.echinese.core.data.learning.CloudDictionaryItemDto
+import com.echinese.core.data.learning.CloudSavedVocabItemDto
 import com.echinese.core.designsystem.components.learner.LearnerBackLink
 import com.echinese.core.designsystem.components.learner.LearnerFilterPill
 import com.echinese.core.designsystem.components.learner.LearnerPillCta
@@ -52,17 +51,17 @@ import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.str
 import com.echinese.core.designsystem.icons.EIcon
 import com.echinese.core.designsystem.icons.EIcons
-import com.echinese.core.designsystem.slot.InterceptBack
+import com.echinese.core.designsystem.slot.LocalHasShellBackBar
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.ScreenShellMode
 import com.echinese.core.designsystem.tokens.LocalTokens
+import com.echinese.core.model.Langs
 import com.echinese.core.model.ext.Navigator
 import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.route.Route
 import com.echinese.core.model.syllabus.KnowledgePoint
 import com.echinese.core.platform.api.AudioPlayer
 import com.echinese.core.platform.api.Clock
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
@@ -77,73 +76,8 @@ private data class VocabWordItemUi(
 )
 
 /**
- * Figma `M-R1` 沉浸态 3 分钟纯汉字盲认微复习二级页（[Route.MicroReviewRoute]）：
- * 插件自声明 `shellMode = Immersive`，优先接入真实 FSRS `GET /v1/learning/review/queue` 与幂等离线队列提交。
- */
-class MicroReviewEntry(
-    private val repos: Repositories,
-    private val clock: Clock,
-    private val onlineFlow: StateFlow<Boolean>? = null,
-) : ScreenEntry {
-    override val route: KClass<out Route> = Route.MicroReviewRoute::class
-    override val fullScreen: Boolean = true
-    override val shellMode: ScreenShellMode = ScreenShellMode.Immersive
-    override val skinTier: Int = 2
-
-    @Composable
-    override fun Content(route: Route, nav: Navigator) {
-        InterceptBack { nav.back() }
-        val model = remember(repos) { ReviewMistakesModel(repos, clock) }
-        val data by model.state.collectAsState(initial = model.last)
-        val online = onlineFlow?.collectAsState()?.value ?: true
-        val scope = rememberCoroutineScope()
-        val c = LocalTokens.current.colors
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(c.bg)
-                .statusBarsPadding()
-                .navigationBarsPadding(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(c.card)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                LearnerBackLink(text = str("nav.back"), onClick = nav::back)
-                LearnerPillCta(
-                    text = str("learner.review.tab_mistakes"),
-                    style = LearnerPillStyle.Outline,
-                    onClick = { nav.go(Route.MistakesRoute()) },
-                )
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                ReviewPageScreen(
-                    data = data,
-                    online = online,
-                    clock = clock,
-                    nav = nav,
-                    onRate = { card, rating, durationMs ->
-                        scope.launch { model.submitRating(card, rating, durationMs) }
-                    },
-                    onSuspend = { card ->
-                        scope.launch { model.suspendCard(card) }
-                    },
-                    onAnotherRound = model::reload,
-                )
-            }
-        }
-    }
-}
-
-/**
- * Figma `M-R6` 我的生词本（[Route.VocabBookRoute]）：
- * 插件自声明 `shellMode = Browse`、`ownerTab = "me"`，整合云端复习词条 + `starredVocabIds` + `searchDictionary` 释义例句水合。
+ * Web `#/vocab` 我的生词本（[Route.VocabBookRoute]）：
+ * 登录态直连 `GET / POST / DELETE /v1/learning/vocab` 云端生词本（同步 `starredVocabIds`），游客无缝回退本地收藏与复习词表。
  */
 class VocabBookEntry(
     private val repos: Repositories,
@@ -161,8 +95,26 @@ class VocabBookEntry(
         val model = remember(repos) { ReviewMistakesModel(repos, clock) }
         val data by model.state.collectAsState(initial = model.last)
         val settings by repos.settings.settings.collectAsState()
+        val session by repos.account.session.collectAsState()
+        val signedIn = session != null && session?.guest == false
         val explainLang = LocalExplainLang.current
         val scope = rememberCoroutineScope()
+        var cloudSaved by remember { mutableStateOf<List<CloudSavedVocabItemDto>>(emptyList()) }
+
+        LaunchedEffect(signedIn, explainLang) {
+            if (signedIn) {
+                val res = safePracticeCall { repos.cloudLearning?.savedVocab(locale = explainLang, limit = 50) }
+                if (res != null) {
+                    cloudSaved = res.items
+                    val remoteIds = res.items.map { it.entryId }.filter { it.isNotBlank() }.toSet()
+                    if (remoteIds.isNotEmpty() && !(settings.starredVocabIds.containsAll(remoteIds))) {
+                        repos.settings.update { it.copy(starredVocabIds = it.starredVocabIds + remoteIds) }
+                    }
+                }
+            } else {
+                cloudSaved = emptyList()
+            }
+        }
 
         val hydrated by produceState(
             initialValue = emptyMap<String, CloudDictionaryItemDto>() to emptyMap<String, KnowledgePoint.Word>(),
@@ -170,9 +122,6 @@ class VocabBookEntry(
             key2 = settings.starredVocabIds,
             key3 = explainLang,
         ) {
-            val dict = safePracticeCall {
-                repos.cloudLearning?.searchDictionary(query = null, locale = explainLang, limit = 50)?.items
-            }.orEmpty().associateBy { it.entryId }
             val allIds = (settings.starredVocabIds + data.roundCards.map { it.pointId } + data.mistakes.map { it.pointId }).toList()
             val words = if (allIds.isNotEmpty()) {
                 safePracticeCall { repos.syllabus.pointsByIds(allIds) }
@@ -182,20 +131,33 @@ class VocabBookEntry(
             } else {
                 emptyMap()
             }
-            value = dict to words
+            value = emptyMap<String, CloudDictionaryItemDto>() to words
         }
 
         VocabBookScreen(
             data = data,
+            cloudSaved = cloudSaved,
             starredIds = settings.starredVocabIds,
             cloudDictById = data.dictById + hydrated.first,
             localWordsById = hydrated.second,
             audio = audio,
             onToggleStar = { id ->
                 scope.launch {
+                    val wasStarred = id in settings.starredVocabIds
                     repos.settings.update { cur ->
-                        val next = if (id in cur.starredVocabIds) cur.starredVocabIds - id else cur.starredVocabIds + id
+                        val next = if (wasStarred) cur.starredVocabIds - id else cur.starredVocabIds + id
                         cur.copy(starredVocabIds = next)
+                    }
+                    if (signedIn) {
+                        if (wasStarred) {
+                            safePracticeCall { repos.cloudLearning?.deleteVocab(id) }
+                            cloudSaved = cloudSaved.filterNot { it.entryId == id }
+                        } else {
+                            val saved = safePracticeCall { repos.cloudLearning?.saveVocab(entryId = id) }?.item
+                            if (saved != null && cloudSaved.none { it.entryId == saved.entryId }) {
+                                cloudSaved = listOf(saved) + cloudSaved
+                            }
+                        }
                     }
                 }
             },
@@ -208,6 +170,7 @@ class VocabBookEntry(
 @Composable
 private fun VocabBookScreen(
     data: ReviewMistakesData,
+    cloudSaved: List<CloudSavedVocabItemDto>,
     starredIds: Set<String>,
     cloudDictById: Map<String, CloudDictionaryItemDto>,
     localWordsById: Map<String, KnowledgePoint.Word>,
@@ -218,28 +181,61 @@ private fun VocabBookScreen(
     val c = LocalTokens.current.colors
     val s = LocalStrings.current
     val explainLang = LocalExplainLang.current
+    val hasShellBack = LocalHasShellBackBar.current
     var filter by rememberSaveable { mutableStateOf("all") }
 
-    val itemsList = remember(data, starredIds, cloudDictById, localWordsById, explainLang, s) {
+    val itemsList = remember(data, cloudSaved, starredIds, cloudDictById, localWordsById, explainLang, s) {
         val byId = LinkedHashMap<String, VocabWordItemUi>()
+        cloudSaved.forEach { item ->
+            val k = item.knowledge
+            val ex = k?.exampleSentence
+            val exText = ex?.text?.trim().orEmpty()
+            val exTr = if (explainLang == Langs.ZH) {
+                ex?.translations?.let { it[Langs.ZH] ?: it["zh-Hans"] ?: it["zh-CN"] }?.trim()
+                    ?.takeIf { it.isNotEmpty() && it != exText }
+            } else {
+                ex?.translations?.let { normalizedLocalizedText(it)[explainLang] }?.takeIf { it.isNotBlank() }
+                    ?: ex?.translation?.takeIf { it.isNotBlank() }
+            }
+            val exLine = listOfNotNull(exText.takeIf { it.isNotBlank() }, exTr).joinToString(" — ")
+            byId[item.entryId] = VocabWordItemUi(
+                id = item.entryId,
+                hanzi = k?.title?.ifBlank { item.entryId } ?: item.entryId,
+                pinyin = k?.subtitle.orEmpty(),
+                meaning = k?.translations?.let { normalizedLocalizedText(it)[explainLang] }.orEmpty(),
+                example = exLine,
+                due = data.roundCards.any { it.pointId == item.entryId },
+                audio = k?.audioUrl?.takeIf { it.isNotBlank() }?.let { MediaRef(it) } ?: localWordsById[item.entryId]?.audio,
+            )
+        }
         fun exampleOf(id: String): String {
             val d = cloudDictById[id]
             if (d?.exampleHanzi != null) {
-                return listOfNotNull(d.exampleHanzi, d.exampleTranslation).filter { it.isNotBlank() }.joinToString(" — ")
+                val tr = if (explainLang == Langs.ZH) null else d.exampleTranslation
+                return listOfNotNull(d.exampleHanzi, tr).filter { it.isNotBlank() }.joinToString(" — ")
             }
             val ex = localWordsById[id]?.examples?.firstOrNull()
-            return listOfNotNull(ex?.text, ex?.translation?.get(explainLang)).filter { it.isNotBlank() }.joinToString(" — ")
+            val exText = ex?.text?.trim().orEmpty()
+            val exTr = if (explainLang == Langs.ZH) {
+                ex?.translation?.values?.let { it[Langs.ZH] ?: it["zh-Hans"] }?.trim()
+                    ?.takeIf { it.isNotEmpty() && it != exText }
+            } else {
+                ex?.translation?.get(explainLang)?.trim()?.takeIf { it.isNotBlank() }
+            }
+            return listOfNotNull(exText.takeIf { it.isNotBlank() }, exTr).joinToString(" — ")
         }
         data.roundCards.forEach { card ->
-            byId[card.pointId] = VocabWordItemUi(
-                id = card.pointId,
-                hanzi = card.hanzi,
-                pinyin = card.pinyin,
-                meaning = card.meaning[explainLang].ifBlank { card.meaning[s.lang] }.ifBlank { cloudDictById[card.pointId]?.gloss.orEmpty() },
-                example = exampleOf(card.pointId),
-                due = true,
-                audio = localWordsById[card.pointId]?.audio,
-            )
+            if (card.pointId !in byId) {
+                byId[card.pointId] = VocabWordItemUi(
+                    id = card.pointId,
+                    hanzi = card.hanzi,
+                    pinyin = card.pinyin,
+                    meaning = card.meaning[explainLang].ifBlank { card.meaning[s.lang] }.ifBlank { cloudDictById[card.pointId]?.gloss.orEmpty() },
+                    example = exampleOf(card.pointId),
+                    due = true,
+                    audio = localWordsById[card.pointId]?.audio,
+                )
+            }
         }
         data.mistakes.forEach { m ->
             if (m.pointId !in byId) {
@@ -270,7 +266,6 @@ private fun VocabBookScreen(
                 )
             }
         }
-
         if (byId.isNotEmpty()) {
             byId.values.toList()
         } else {
@@ -303,7 +298,9 @@ private fun VocabBookScreen(
     ) {
         item(key = "head") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                LearnerBackLink(text = str("nav.back"), onClick = nav::back)
+                if (!hasShellBack) {
+                    LearnerBackLink(text = str("nav.back"), onClick = nav::back)
+                }
                 LearnerSoftCard(gap = 10.dp) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -322,6 +319,13 @@ private fun VocabBookScreen(
                         )
                     }
                     EText(text = str("learner.vocab.subtitle"), style = TextStyles.Small, color = c.ink2)
+                    if (itemsList.isNotEmpty()) {
+                        LearnerPillCta(
+                            text = str("learner.vocab.practice_batch"),
+                            style = LearnerPillStyle.Soft,
+                            onClick = { nav.go(Route.MicroReviewRoute) },
+                        )
+                    }
                 }
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -362,11 +366,7 @@ private fun VocabBookScreen(
                             }
                             if (audio != null && word.audio != null) {
                                 Box(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .clip(CircleShape)
-                                        .background(c.brandSoft, CircleShape)
-                                        .clickable(role = Role.Button) { audio.play(word.audio) },
+                                    modifier = Modifier.size(24.dp).clip(CircleShape).background(c.brandSoft, CircleShape).clickable(role = Role.Button) { audio.play(word.audio) },
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     EIcon(EIcons.Speaker, c.brand, size = 13.dp, contentDescription = str("learner.vocab.play_audio"))

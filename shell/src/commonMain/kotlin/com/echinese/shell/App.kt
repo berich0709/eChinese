@@ -178,11 +178,29 @@ fun App(
     val reviewDueCount = if (signedIn && cloudDueCount != null) cloudDueCount!! else localReviewDueCount
     var courseSearchTrigger by remember { mutableIntStateOf(0) }
     val uiScope = rememberCoroutineScope()
-    val totalNotifItems = if (reviewDueCount > 0) 3 else 2
-    val unreadNotifications = if (settings.notificationsReadAt != null) {
-        0
+    var cmsNotifIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(graph, settings.uiLang, online) {
+        if (!online) return@LaunchedEffect
+        val list = runCatching {
+            graph.repos.cms?.notifications(locale = settings.uiLang, limit = 12)
+        }.getOrNull().orEmpty()
+        if (list.isNotEmpty()) {
+            cmsNotifIds = list.map { it.id }.toSet()
+        }
+    }
+    val totalNotifItems = if (cmsNotifIds.isNotEmpty()) {
+        val unreadCms = cmsNotifIds.count { it !in settings.readNotificationIds }
+        unreadCms
     } else {
-        (totalNotifItems - settings.readNotificationIds.size).coerceAtLeast(0)
+        val base = if (reviewDueCount > 0) 3 else 2
+        (base - settings.readNotificationIds.size).coerceAtLeast(0)
+    }
+    val unreadNotifications = if (settings.notificationsReadAt != null && cmsNotifIds.isEmpty()) {
+        0
+    } else if (cmsNotifIds.isNotEmpty()) {
+        totalNotifItems
+    } else {
+        totalNotifItems
     }
     val shellChrome = remember(graph, online, settings.uiLang, reviewDueCount, unreadNotifications) {
         LearnerChromeState(
@@ -195,7 +213,8 @@ fun App(
                     graph.repos.settings.update { cur ->
                         cur.copy(
                             uiLang = nextLang,
-                            explainLang = if (cur.explainFollowUi) nextLang else cur.explainLang,
+                            explainLang = nextLang,
+                            explainFollowUi = true,
                         )
                     }
                 }
@@ -234,7 +253,7 @@ fun App(
             motion = motion,
             fontFamily = fontFamily,
             serifFontFamily = serifFontFamily,
-            explainLang = settings.explainLang,
+            explainLang = settings.effectiveExplainLang,
         ) {
             Box(Modifier.fillMaxSize()) {
                 if (showWelcome) {

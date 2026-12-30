@@ -3,6 +3,7 @@ package com.echinese.feature.profile.learnerme
 import androidx.compose.ui.graphics.Color
 import com.echinese.core.data.api.AuthApi
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.learning.CloudLearningOverviewDto
 import com.echinese.core.designsystem.i18n.localDate
 import com.echinese.core.designsystem.tokens.Skins
 import com.echinese.core.model.LangCode
@@ -17,9 +18,16 @@ import com.echinese.core.platform.api.Clock
 import com.echinese.core.platform.api.MediaCache
 import com.echinese.core.platform.api.NoopMediaCache
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
@@ -60,6 +68,7 @@ internal data class LearnerMeUiState(
     val explainFollowUi: Boolean = false,
     val explainLang: LangCode = "id",
     val alwaysShowTranslation: Boolean = false,
+    val soundOn: Boolean = true,
     val activeSkinId: String = "porcelain",
     val darkMode: Boolean = false,
     val darkModeRaw: String = Skins.DARK_MODE_SYSTEM,
@@ -76,18 +85,51 @@ internal class LearnerMeModel(
     private val clock: Clock,
     private val media: MediaCache = NoopMediaCache,
 ) {
-    val state: Flow<LearnerMeUiState> = combine(
-        repos.account.session,
-        repos.settings.settings,
-        repos.config.config,
-    ) { session, settings, config ->
-        buildState(session, settings, config)
-    }
+    private val lastState = MutableStateFlow(LearnerMeUiState())
+    val last: LearnerMeUiState get() = lastState.value
 
-    private suspend fun buildState(
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val state: Flow<LearnerMeUiState> = flow {
+        if (lastState.value.loaded) emit(lastState.value)
+        combine(
+            repos.account.session,
+            repos.settings.settings,
+            repos.config.config,
+        ) { session, settings, config ->
+            Triple(session, settings, config)
+        }.flatMapLatest { (session, settings, config) ->
+            buildStateFlow(session, settings, config)
+        }.collect { next ->
+            lastState.value = next
+            emit(next)
+        }
+    }.distinctUntilChanged()
+
+    private fun buildStateFlow(
         session: Session?,
         settings: UserSettings,
         config: AppConfig,
+    ): Flow<LearnerMeUiState> = flow {
+        val signedIn = session != null && !session.guest
+        // 阶段 1：零网络等待立刻渲染个人资料、设置项、主题与本地资产，消除切换 Tab 空白闪烁
+        emit(composeState(session, settings, config, cloudOverview = null, cloudVocabCount = null, cloudMistakesCount = null))
+        if (!signedIn) return@flow
+        val (cloudOverview, cloudVocabCount, cloudMistakesCount) = coroutineScope {
+            val ov = async { safeOrNull { repos.cloudLearning?.overview() } }
+            val voc = async { safeOrNull { repos.cloudLearning?.savedVocab(limit = 1)?.totalCount } }
+            val mis = async { safeOrNull { repos.cloudLearning?.mistakes(status = "active", limit = 50)?.items?.size } }
+            Triple(ov.await(), voc.await(), mis.await())
+        }
+        emit(composeState(session, settings, config, cloudOverview, cloudVocabCount, cloudMistakesCount))
+    }
+
+    private suspend fun composeState(
+        session: Session?,
+        settings: UserSettings,
+        config: AppConfig,
+        cloudOverview: CloudLearningOverviewDto?,
+        cloudVocabCount: Int?,
+        cloudMistakesCount: Int?,
     ): LearnerMeUiState {
         val signedIn = session != null && !session.guest
         val name = session?.displayName?.trim().orEmpty()
@@ -97,12 +139,26 @@ internal class LearnerMeModel(
             ?.toString()
             .orEmpty()
 
-        val cloudOverview = if (signedIn) safeOrNull { repos.cloudLearning?.overview() } else null
-
         val courses = safeOrNull { repos.courses.courses() }.orEmpty()
-        val localCompletedCount = courses.sumOf { course ->
-            val progress = safeOrNull { repos.study.lessonProgress(course.id).firstOrNull() }.orEmpty()
-            progress.count { it.state == LessonStatus.DONE }
+        val hasLocalAttempts = safeOrNull { repos.study.hasAttempts().firstOrNull() } == true
+        val localCompletedCount = if (!hasLocalAttempts) {
+            0
+        } else {
+            val targetIds = if (repos.catalog == null) {
+                courses.map { it.id }
+            } else {
+                buildSet {
+                    settings.pinnedCourseId?.takeIf { it.isNotBlank() }?.let(::add)
+                    settings.currentCourseId?.takeIf { it.isNotBlank() }?.let(::add)
+                    cloudOverview?.courses.orEmpty().forEach { c ->
+                        if (c.startedLessons > 0 || c.completedLessons > 0) add(c.courseId)
+                    }
+                }.toList()
+            }
+            targetIds.sumOf { cid ->
+                val progress = safeOrNull { repos.study.lessonProgress(cid).firstOrNull() }.orEmpty()
+                progress.count { it.state == LessonStatus.DONE }
+            }
         }
         val completedCount = maxOf(localCompletedCount, cloudOverview?.totalCompletedLessons ?: 0)
 
@@ -126,10 +182,13 @@ internal class LearnerMeModel(
         val normalizedSkin = Skins.normalizeSkinId(settings.skinId) ?: "porcelain"
         val isDark = settings.darkMode == Skins.DARK_MODE_DARK
         val states = safeOrNull { repos.study.knowledgeStates().firstOrNull() }.orEmpty()
-        val vocabTotal = cloudOverview?.savedVocabCount
+        val vocabTotal = cloudVocabCount
+            ?: cloudOverview?.savedVocabCount
             ?: maxOf(states.size, settings.starredVocabIds.size)
         val localMistakes = states.values.count { !it.mastered && (it.lapses > 0 || it.lastWrongItemId != null) }
-        val mistakesTotal = cloudOverview?.activeMistakeCount ?: localMistakes
+        val mistakesTotal = cloudMistakesCount
+            ?: cloudOverview?.activeMistakeCount
+            ?: localMistakes
         val unreadCount = if (settings.notificationsReadAt != null) {
             0
         } else {
@@ -170,6 +229,7 @@ internal class LearnerMeModel(
             explainFollowUi = settings.explainFollowUi,
             explainLang = if (settings.explainFollowUi) settings.uiLang else settings.explainLang,
             alwaysShowTranslation = settings.alwaysShowTranslation,
+            soundOn = settings.soundOn,
             activeSkinId = normalizedSkin,
             darkMode = isDark,
             darkModeRaw = settings.darkMode,
@@ -225,6 +285,10 @@ internal class LearnerMeModel(
 
     suspend fun setAlwaysShowTranslation(enabled: Boolean) {
         repos.settings.update { it.copy(alwaysShowTranslation = enabled) }
+    }
+
+    suspend fun setSoundOn(enabled: Boolean) {
+        repos.settings.update { it.copy(soundOn = enabled) }
     }
 
     suspend fun selectSkin(skinId: String) {

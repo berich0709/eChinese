@@ -54,6 +54,7 @@ import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.ScreenShellMode
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.core.model.ext.Navigator
+import com.echinese.core.model.play.MediaRef
 import com.echinese.core.model.route.Route
 import com.echinese.core.platform.api.AudioPlayer
 import kotlinx.coroutines.delay
@@ -138,7 +139,8 @@ internal fun ExamNoticeScreen(
 
     val playTestSound: () -> Unit = {
         soundPlayed = true
-        state.sampleAudio?.let { ref -> runCatching { audio.play(ref) } }
+        val ref = state.sampleAudio ?: MediaRef("tts:${resolveExamTitle(state.title, state.level, s)}")
+        runCatching { audio.play(ref) }
         if (motion == MotionLevel.Off) {
             soundProgress = 1f
         } else {

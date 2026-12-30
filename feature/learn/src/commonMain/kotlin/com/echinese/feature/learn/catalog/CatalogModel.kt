@@ -1,6 +1,7 @@
 package com.echinese.feature.learn.catalog
 
 import com.echinese.core.data.api.Repositories
+import com.echinese.core.data.api.RichCourseCatalogDiscovery
 import com.echinese.core.model.LocalizedText
 import com.echinese.core.model.course.CourseOutline
 import com.echinese.core.model.study.KnowledgeState
@@ -9,11 +10,12 @@ import com.echinese.core.model.study.LessonProgress
 import com.echinese.core.model.study.LessonStatus
 import com.echinese.core.model.course.SectionKind
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 
 /*
@@ -37,6 +39,8 @@ internal data class CatalogUiState(
     val units: List<CatalogUnitUi> = emptyList(),
     /** 后端课程最新发布版本号摘要（如 v0.1.0）；本地演示课或离线无记录为 null。 */
     val latestVersion: String? = null,
+    val coverUrl: String? = null,
+    val levelLabel: String? = null,
 )
 
 /** 一个单元分组：单元标题行（右侧「指南」）+ 本单元的课。 */
@@ -45,6 +49,8 @@ internal data class CatalogUnitUi(
     val order: Int,
     val title: LocalizedText,
     val lessons: List<CatalogLessonUi>,
+    val isLoose: Boolean = false,
+    val hasGuide: Boolean = false,
 )
 
 /** 一课：序号、课名、场景、本课环节点、「掌握 x / y」与状态。 */
@@ -74,31 +80,48 @@ internal class CatalogModel(
     private val courseId: String,
 ) {
     val state: Flow<CatalogUiState> = flow {
-        val course = loadOrNull { repos.courses.courses().firstOrNull { it.id == courseId } }
-        val outline = loadOrNull { repos.courses.outline(courseId) }
+        val (course, richDetail, outline) = coroutineScope {
+            val courseDef = async { loadOrNull { repos.courses.courses().firstOrNull { it.id == courseId } } }
+            val richDef = async {
+                loadOrNull {
+                    (repos.catalog as? RichCourseCatalogDiscovery)?.let { rich ->
+                        rich.cachedCatalogCourseDetail(courseId) ?: rich.catalogCourseDetail(courseId)
+                    }
+                }
+            }
+            val outlineDef = async { loadOrNull { repos.courses.outline(courseId) } }
+            Triple(courseDef.await(), richDef.await(), outlineDef.await())
+        }
         if (outline == null) {
             emit(
                 CatalogUiState(
                     loaded = true,
                     missing = true,
-                    title = course?.title ?: LocalizedText.Empty,
-                    level = course?.level ?: 0,
+                    title = richDetail?.title?.takeIf { it.values.isNotEmpty() } ?: course?.title ?: LocalizedText.Empty,
+                    level = course?.level ?: richDetail?.level ?: 0,
+                    coverUrl = richDetail?.coverUrl ?: course?.coverUrl,
+                    levelLabel = richDetail?.levelLabel ?: course?.levelLabel,
                 ),
             )
             return@flow
         }
-        val level = course?.level ?: outline.level
-        val title = course?.title ?: LocalizedText.Empty
-        val versions = loadOrNull { repos.catalog?.courseVersions(courseId) }.orEmpty()
-        val latestVersion = (versions.firstOrNull { it.isActive } ?: versions.firstOrNull())
-            ?.contentVersion?.takeIf { it.isNotBlank() }?.let { "v$it" }
+        val level = course?.level ?: richDetail?.level?.takeIf { it > 0 } ?: outline.level
+        val title = richDetail?.title?.takeIf { it.values.isNotEmpty() } ?: course?.title ?: LocalizedText.Empty
+        val coverUrl = richDetail?.coverUrl ?: course?.coverUrl
+        val levelLabel = richDetail?.levelLabel ?: course?.levelLabel
+        // 目录富元数据已自带当前发布版本号，避免每点一门课都串行再请求一次 /versions（节省 1.5~2s）。
+        val latestVersion = richDetail?.contentVersion?.takeIf { it.isNotBlank() }?.let { "v$it" }
+            ?: loadOrNull { repos.catalog?.courseVersions(courseId) }.orEmpty().let { versions ->
+                (versions.firstOrNull { it.isActive } ?: versions.firstOrNull())
+                    ?.contentVersion?.takeIf { it.isNotBlank() }?.let { "v$it" }
+            }
         combine(
             safeFlow { repos.study.lessonProgress(courseId) },
             safeFlow { repos.study.knowledgeStates() },
         ) { progress, states -> progress to states }
             .distinctUntilChanged()
             .collect { (progress, states) ->
-                emit(catalogState(title, level, outline, progress, states, latestVersion))
+                emit(catalogState(title, level, outline, progress, states, latestVersion, coverUrl, levelLabel))
             }
     }
 }
@@ -111,9 +134,17 @@ internal fun catalogState(
     progress: List<LessonProgress>,
     states: Map<String, KnowledgeState>,
     latestVersion: String? = null,
+    coverUrl: String? = null,
+    levelLabel: String? = null,
 ): CatalogUiState {
     val progressById = progress.associateBy { it.lessonId }
     val units = outline.units.sortedBy { it.order }.map { unit ->
+        val loose = unit.id.contains(":loose:")
+        val guideReady = !loose && (
+            unit.guide?.keySentences?.isNotEmpty() == true ||
+                unit.guide?.pointIds?.isNotEmpty() == true ||
+                unit.topicIds.isNotEmpty()
+            )
         CatalogUnitUi(
             unitId = unit.id,
             order = unit.order,
@@ -121,6 +152,8 @@ internal fun catalogState(
             lessons = unit.lessons.sortedBy { it.order }.map { lesson ->
                 catalogLessonUi(lesson, progressById[lesson.id], states)
             },
+            isLoose = loose,
+            hasGuide = guideReady,
         )
     }
     val lessons = units.flatMap { it.lessons }
@@ -132,6 +165,8 @@ internal fun catalogState(
         totalLessons = lessons.size,
         units = units,
         latestVersion = latestVersion,
+        coverUrl = coverUrl,
+        levelLabel = levelLabel,
     )
 }
 

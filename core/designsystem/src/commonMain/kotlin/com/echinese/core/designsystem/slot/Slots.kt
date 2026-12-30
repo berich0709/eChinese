@@ -25,6 +25,8 @@ enum class ScreenShellMode { Browse, Reading, Onboarding, Immersive }
 /** 底部 Tab。[type]：learn / courses / exam / me ……；顺序和是否出现来自 AppConfig。 */
 interface TabEntry : Keyed {
     val labelKey: String
+    /** 是否在 Tab 根页展示全局品牌顶栏（移动端「我的」Tab 自带页头，可声明为 false，对齐 Web AppShell）。 */
+    val showGlobalTopBar: Boolean get() = true
     @Composable fun Icon(selected: Boolean)
     /** 例如班级 Tab 只对机构学员显示。 */
     fun visible(session: Session?): Boolean = true
@@ -48,6 +50,8 @@ interface ScreenEntry {
     val ownerTab: String? get() = null
     /** 三级皮肤强度：1 = 大厅双主题全表达，2 = 护眼学习纸面，3 = 严肃零干扰考场。 */
     val skinTier: Int get() = if (fullScreen) 2 else 1
+    /** 二级页是否自带定制顶栏（如全局搜索自带 `[搜索框] [取消]` 紧凑页头，无需宿主再渲染返回顶栏）。 */
+    val hasCustomTopBar: Boolean get() = false
     /**
      * true：底部面板（课程切换、解锁面板）。宿主先照常渲染下面那一页，再把本页画在最上层；
      * Content 自己用 designsystem 的 BottomSheet 画面板，关闭时调 nav.back()。此时 [fullScreen] 不起作用。
@@ -99,6 +103,9 @@ data class BookStatus(val caption: String? = null, val progress: Float? = null, 
     companion object { val Empty = BookStatus() }
 }
 
+
+/** 标记当前二级页顶部已由导航宿主统一渲染单行返回栏，供子页面自动折叠重复的内部返回链接。 */
+val LocalHasShellBackBar = staticCompositionLocalOf { false }
 
 /**
  * AI 插槽的显示宿主（产品设计 v1）。页面只写 `AiSlot(slot, payload)`，不关心 AI 怎么取、开没开；

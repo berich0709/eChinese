@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -116,30 +119,40 @@ internal fun FeedbackPanel(
                 EText(feedbackTitle(s, tone, state.index), style = TextStyles.H2, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
             }
             val explanation = step.explanation?.get(host.explainLang)?.takeIf { it.isNotBlank() }
-            // 答对时讲解就是这道题的整句意思，紧跟在标题下；答错时先给正确答案，讲解放在答案下方。
-            if (tone == FeedbackTone.Ok && explanation != null) ExplanationText(explanation)
-            if (answer != null) {
-                Row(verticalAlignment = Alignment.Top) {
-                    EText(s["lesson.answer"], style = TextStyles.Body, color = t.colors.ink2)
-                    Spacer(Modifier.width(t.spacing.xs))
-                    EText(answer, style = TextStyles.Title, color = t.colors.ink, modifier = Modifier.weight(1f))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 260.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(t.spacing.sm),
+            ) {
+                // 答对时讲解就是这道题的整句意思，紧跟在标题下；答错时先给正确答案，讲解放在答案下方。
+                if (tone == FeedbackTone.Ok && explanation != null) ExplanationText(explanation)
+                if (answer != null) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        EText(s["lesson.answer"], style = TextStyles.Body, color = t.colors.ink2)
+                        Spacer(Modifier.width(t.spacing.xs))
+                        EText(answer, style = TextStyles.Title, color = t.colors.ink, modifier = Modifier.weight(1f))
+                    }
+                } else if (tone == FeedbackTone.Ok && xpGain > 0) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { XpBadge(xpGain) }
                 }
-            } else if (tone == FeedbackTone.Ok && xpGain > 0) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { XpBadge(xpGain) }
-            }
-            if (tone == FeedbackTone.Bad && explanation != null) ExplanationText(explanation)
-            // 答错时在正确答案与讲解之后补「印尼学员常错」：有常错数据才显示，只显示第一条。
-            if (tone == FeedbackTone.Bad) {
-                step.pitfalls.firstOrNull()?.let { PitfallBlock(it, host.explainLang) }
-            }
-            if (tone != FeedbackTone.Pending && step.displayTargets.isNotEmpty()) {
-                TargetsBlock(targets = step.displayTargets, explainLang = host.explainLang)
+                if (tone == FeedbackTone.Bad && explanation != null) ExplanationText(explanation)
+                // 答错时在正确答案与讲解之后补「印尼学员常错」：有常错数据才显示，只显示第一条。
+                if (tone == FeedbackTone.Bad) {
+                    step.pitfalls.firstOrNull()?.let { PitfallBlock(it, host.explainLang) }
+                }
+                if (tone != FeedbackTone.Pending && step.displayTargets.isNotEmpty()) {
+                    TargetsBlock(targets = step.displayTargets, explainLang = host.explainLang)
+                }
+                if (tone != FeedbackTone.Pending) {
+                    val payload = remember(step.id, state.response, state.result, host.explainLang, explainNow) {
+                        feedbackAiPayload(state, host, s, explainNow)
+                    }
+                    if (payload != null) AiSlot(AiSlots.STEP_AFTER_ANSWER, payload)
+                }
             }
             if (tone != FeedbackTone.Pending) {
-                val payload = remember(step.id, state.response, state.result, host.explainLang, explainNow) {
-                    feedbackAiPayload(state, host, s, explainNow)
-                }
-                if (payload != null) AiSlot(AiSlots.STEP_AFTER_ANSWER, payload)
                 FeedbackActions(
                     reportLabel = s["lesson.report_error"],
                     explainLabel = s["lesson.dont_get_it"],

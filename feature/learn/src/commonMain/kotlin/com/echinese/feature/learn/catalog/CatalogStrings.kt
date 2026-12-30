@@ -54,6 +54,7 @@ object CatalogStrings : StringTable {
         "learn.catalog.offline_badge" to "Siap offline",
         "learn.catalog.more_options" to "Opsi kursus & unduhan",
         "learn.catalog.version_history" to "Riwayat versi ({0})",
+        "learn.catalog.direct_lessons" to "Daftar pelajaran",
     )
     override val en = mapOf(
         "learn.catalog.title" to "Course",
@@ -101,6 +102,7 @@ object CatalogStrings : StringTable {
         "learn.catalog.offline_badge" to "Offline ready",
         "learn.catalog.more_options" to "Course options & offline",
         "learn.catalog.version_history" to "Version history ({0})",
+        "learn.catalog.direct_lessons" to "Course lessons",
     )
     override val zh = mapOf(
         "learn.catalog.title" to "课程",
@@ -148,5 +150,6 @@ object CatalogStrings : StringTable {
         "learn.catalog.offline_badge" to "可离线学习",
         "learn.catalog.more_options" to "课程选项与离线缓存",
         "learn.catalog.version_history" to "课程版本记录（{0}）",
+        "learn.catalog.direct_lessons" to "课程课时",
     )
 }

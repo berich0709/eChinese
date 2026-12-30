@@ -117,6 +117,8 @@ sealed interface Route {
     @Serializable @SerialName("speaking_hub") data class SpeakingHubRoute(val scenarioId: String = "coffee") : Route
     /** 两级双主题商店二级页。 */
     @Serializable @SerialName("theme_store") data object ThemeStoreRoute : Route
+    /** Web #/path/:slug：2–4 周分阶段结构化微路径详情页。 */
+    @Serializable @SerialName("learning_path") data class LearningPathRoute(val slug: String) : Route
     /** Figma R-19：课内一键题目纠错抽屉。 */
     @Serializable @SerialName("question_feedback") data class QuestionFeedbackRoute(
         val lessonId: String,

@@ -13,6 +13,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.echinese.core.designsystem.components.basic.ECard
+import com.echinese.core.designsystem.components.text.EText
+import com.echinese.core.designsystem.components.text.TextStyles
+import com.echinese.core.designsystem.i18n.LocalStrings
 import com.echinese.core.designsystem.i18n.str
 import com.echinese.core.designsystem.tokens.LocalTokens
 import com.echinese.engine.step.api.StepHost
@@ -142,6 +145,14 @@ internal fun FillBlankContent(
                     TranslationLine(payload.translation, host.explainLang)
                     if (selectedBlank != null && selectedBlank.candidates.isNotEmpty()) {
                         Spacer(Modifier.height(t.spacing.lg))
+                        if (payload.blankCount > 1) {
+                            EText(
+                                text = LocalStrings.current.format("fillblank.blank", payload.gradedOrdinalOf(selectedBlank.index)),
+                                style = TextStyles.Small,
+                                color = t.colors.muted,
+                            )
+                            Spacer(Modifier.height(t.spacing.xs))
+                        }
                         FillBlankCandidateBank(
                             candidates = selectedBlank.candidates,
                             host = host,

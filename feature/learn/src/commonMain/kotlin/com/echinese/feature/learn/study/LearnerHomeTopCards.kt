@@ -77,7 +77,9 @@ internal fun HomeGreetingSection(
                 color = c.ink,
                 maxLines = 2,
             )
-            val primaryTitle = state.hero?.course?.title?.get(explainLang).orEmpty()
+            val primaryTitle = state.hero?.course?.title?.let {
+                it[s.lang].ifBlank { it[explainLang] }
+            }.orEmpty()
             if (primaryTitle.isNotBlank()) {
                 EText(
                     text = primaryTitle,

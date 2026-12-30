@@ -110,27 +110,32 @@ internal fun LearnerHomeScreen(
                     )
                 }
 
-                item(key = "quick_rail") {
-                    HomeQuickPracticeRail(
-                        reviewDueCount = state.reviewDueCount,
-                        signedIn = state.signedIn,
-                        nav = nav,
-                    )
-                }
-
-                item(key = "conditional") {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        HomeConditionalCards(
+                // 100% 对齐最新 Web HOME_LAYOUT_REGISTRY：
+                // 1) Hero 下方零横条打断（摸底状态与最近成绩收纳进工作台抽屉）；
+                // 2) 游客与备考视角先推「学考双轨精选」再跟「5 分钟速练」，职场/日常在学视角优先推「5 分钟速练」。
+                val dualTrackFirst = !state.signedIn || state.primaryGoal == "exam" || !state.hasAnyActivity
+                if (dualTrackFirst) {
+                    item(key = "dual_track") {
+                        HomeDualTrackSection(state = state, nav = nav)
+                    }
+                    item(key = "quick_rail") {
+                        HomeQuickPracticeRail(
                             reviewDueCount = state.reviewDueCount,
-                            placement = state.placement,
-                            latestOnlineExam = state.latestOnlineExam,
+                            signedIn = state.signedIn,
                             nav = nav,
                         )
                     }
-                }
-
-                item(key = "dual_track") {
-                    HomeDualTrackSection(state = state, nav = nav)
+                } else {
+                    item(key = "quick_rail") {
+                        HomeQuickPracticeRail(
+                            reviewDueCount = state.reviewDueCount,
+                            signedIn = state.signedIn,
+                            nav = nav,
+                        )
+                    }
+                    item(key = "dual_track") {
+                        HomeDualTrackSection(state = state, nav = nav)
+                    }
                 }
             }
 

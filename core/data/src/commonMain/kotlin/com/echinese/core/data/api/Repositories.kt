@@ -2,9 +2,11 @@ package com.echinese.core.data.api
 
 import com.echinese.core.data.ai.CloudLearningAiApi
 import com.echinese.core.data.cms.CmsApi
+import com.echinese.core.data.discovery.DiscoveryApi
 import com.echinese.core.data.exam.ExamApi
 import com.echinese.core.data.learning.CloudLearningApi
 import com.echinese.core.data.learning.CloudReviewSync
+import com.echinese.core.data.paths.LearningPathsApi
 import com.echinese.core.data.placement.CloudPlacementApi
 import com.echinese.core.data.placement.PendingPlacementClaimStore
 import com.echinese.core.model.LocalizedText
@@ -199,6 +201,10 @@ data class Repositories(
     val pendingPlacementClaim: PendingPlacementClaimStore? = null,
     /** 后端云端 AI 单题解析 / 模考诊断 / 配额接口（REQ-024）；未配置后端时为 null。 */
     val cloudLearningAi: CloudLearningAiApi? = null,
+    /** 后端在线推荐展示面与三合一公开全局搜索接口；未配置后端时为 null。 */
+    val discovery: DiscoveryApi? = null,
+    /** 后端 2–4 周分阶段微路径目录、激活进度与搜索缺词反哺接口；未配置后端时为 null。 */
+    val learningPaths: LearningPathsApi? = null,
     /** 进入复习页 / 错题页前主动冲刷待发学习事件队列（对齐 Web learning-sync 即时上送，保证刚答错的词立即可见）。 */
     val flushLearnEvents: (suspend () -> Unit)? = null,
 )

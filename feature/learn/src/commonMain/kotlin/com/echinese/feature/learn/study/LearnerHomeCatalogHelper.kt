@@ -25,6 +25,7 @@ import kotlin.math.roundToInt
 internal data class HomeCatalogBundle(
     val courses: List<CourseSummary>,
     val tagsByCourseId: Map<String, List<String>>,
+    val summaryByCourseId: Map<String, LocalizedText> = emptyMap(),
     val discoveredCourseIds: Set<String> = emptySet(),
 )
 
@@ -90,22 +91,30 @@ private fun mergeCatalogBundle(
 ): HomeCatalogBundle {
     val byId = LinkedHashMap<String, CourseSummary>()
     val tagsById = LinkedHashMap<String, List<String>>()
+    val summaryById = LinkedHashMap<String, LocalizedText>()
     val discoveredIds = LinkedHashSet<String>()
     val slotById = slotCourses.orEmpty().associateBy { it.id }
 
     for (detail in discoveredDetails) {
         val slot = slotById[detail.courseId]
         val inferredTrack = inferTrackFromTags(detail.tags, slot?.track.orEmpty())
+        val isL0 = detail.levelLabel?.trim()?.equals("L0", ignoreCase = true) == true ||
+            detail.tags.any { it.equals("level:l0", ignoreCase = true) }
         byId[detail.courseId] = CourseSummary(
             id = detail.courseId,
-            level = (detail.level.takeIf { it > 0 } ?: slot?.level ?: 1).coerceAtLeast(1),
+            level = if (isL0) 0 else (detail.level.takeIf { it > 0 } ?: slot?.level ?: 1).coerceAtLeast(1),
             track = inferredTrack,
             title = if (detail.title.values.isNotEmpty()) detail.title else (slot?.title ?: detail.title),
             version = detail.version,
             unitCount = detail.unitCount.takeIf { it > 0 } ?: (slot?.unitCount ?: 0),
             lessonCount = detail.lessonCount.takeIf { it > 0 } ?: (slot?.lessonCount ?: 0),
+            coverUrl = detail.coverUrl ?: slot?.coverUrl,
+            levelLabel = detail.levelLabel ?: slot?.levelLabel,
         )
         tagsById[detail.courseId] = detail.tags
+        if (detail.summary.values.isNotEmpty()) {
+            summaryById[detail.courseId] = detail.summary
+        }
         discoveredIds.add(detail.courseId)
     }
     for (slot in slotCourses.orEmpty()) {
@@ -116,6 +125,7 @@ private fun mergeCatalogBundle(
     return HomeCatalogBundle(
         courses = byId.values.toList(),
         tagsByCourseId = tagsById,
+        summaryByCourseId = summaryById,
         discoveredCourseIds = discoveredIds,
     )
 }

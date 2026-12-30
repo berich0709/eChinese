@@ -44,6 +44,7 @@ import com.echinese.core.designsystem.motion.MotionSpec
 import com.echinese.core.designsystem.motion.PageMotion
 import com.echinese.core.designsystem.slot.BackInterceptors
 import com.echinese.core.designsystem.slot.LocalBackInterceptors
+import com.echinese.core.designsystem.slot.LocalHasShellBackBar
 import com.echinese.core.designsystem.slot.ScreenEntry
 import com.echinese.core.designsystem.slot.ScreenShellMode
 import com.echinese.core.designsystem.slot.TabEntry
@@ -75,12 +76,21 @@ fun NavHost(
     val entry = remember(page.route, screens) {
         page.route?.let { target -> screens.firstOrNull { it.route.isInstance(target) } }
     }
+    val currentTabEntry = remember(page.tab, tabs) { tabs.firstOrNull { it.type == page.tab } }
     val shellMode = remember(isTabRoot, entry) { resolveShellMode(isTabRoot, entry) }
     val showTabBar = if (chrome != null) {
-        shellMode == ScreenShellMode.Browse
+        isTabRoot && shellMode == ScreenShellMode.Browse
     } else {
         isTabRoot || !page.fullScreen
     }
+    val topBarMode: ScreenShellMode? = when {
+        chrome == null || shellMode == ScreenShellMode.Immersive -> null
+        isTabRoot -> if (currentTabEntry?.showGlobalTopBar == false) null else shellMode
+        entry?.hasCustomTopBar == true -> null
+        shellMode == ScreenShellMode.Browse -> ScreenShellMode.Reading
+        else -> shellMode
+    }
+    val hasShellBackBar = topBarMode == ScreenShellMode.Reading && !isTabRoot
     val activeTab = remember(snapshot.currentTab, isTabRoot, entry) {
         resolveActiveTab(snapshot.currentTab, isTabRoot, entry)
     }
@@ -116,19 +126,20 @@ fun NavHost(
 
     CompositionLocalProvider(
         LocalBackInterceptors provides state,
+        LocalHasShellBackBar provides hasShellBackBar,
         LocalTokens provides t,
     ) {
         Box(Modifier.fillMaxSize().background(t.colors.bg)) {
             Column(Modifier.fillMaxSize()) {
-                if (chrome != null && shellMode != ScreenShellMode.Immersive) {
+                if (chrome != null && topBarMode != null) {
                     LearnerTopBar(
-                        mode = shellMode,
+                        mode = topBarMode,
                         session = session,
                         chrome = chrome,
                     )
-                    if (!chrome.online) {
-                        LearnerOfflineStrip()
-                    }
+                }
+                if (chrome != null && shellMode != ScreenShellMode.Immersive && !chrome.online) {
+                    LearnerOfflineStrip()
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     AnimatedContent(
