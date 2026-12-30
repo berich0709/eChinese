@@ -30,6 +30,9 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.Chip
 import com.echinese.core.designsystem.components.basic.ChipTone
+import com.echinese.core.designsystem.components.mascot.ChimeMascot
+import com.echinese.core.designsystem.components.mascot.ChimeMood
+import com.echinese.core.designsystem.components.mascot.ChimePose
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -117,6 +120,16 @@ internal fun FeedbackPanel(
                 }
                 Spacer(Modifier.width(t.spacing.sm))
                 EText(feedbackTitle(s, tone, state.index), style = TextStyles.H2, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
+                ChimeMascot(
+                    mood = when (tone) {
+                        FeedbackTone.Ok -> ChimeMood.Celebrate
+                        FeedbackTone.Bad -> ChimeMood.Sad
+                        FeedbackTone.Pending -> ChimeMood.Thinking
+                    },
+                    pose = ChimePose.Peek,
+                    size = 44.dp,
+                    pulseKey = state.index,
+                )
             }
             val explanation = step.explanation?.get(host.explainLang)?.takeIf { it.isNotBlank() }
             Column(

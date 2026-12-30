@@ -35,6 +35,9 @@ import com.echinese.core.designsystem.components.learner.LearnerSectionHead
 import com.echinese.core.designsystem.components.learner.LearnerSoftCard
 import com.echinese.core.designsystem.components.learner.LearnerSoftTag
 import com.echinese.core.designsystem.components.learner.LearnerTagTone
+import com.echinese.core.designsystem.components.mascot.ChimeMascot
+import com.echinese.core.designsystem.components.mascot.ChimeMood
+import com.echinese.core.designsystem.components.mascot.ChimePose
 import com.echinese.core.designsystem.components.pressable
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
@@ -67,25 +70,47 @@ internal fun HomeGreetingSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            EText(
-                text = heading,
-                style = TextStyles.H1.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp),
-                color = c.ink,
-                maxLines = 2,
-            )
-            val primaryTitle = state.hero?.course?.title?.let {
-                it[s.lang].ifBlank { it[explainLang] }
-            }.orEmpty()
-            if (primaryTitle.isNotBlank()) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
                 EText(
-                    text = primaryTitle,
-                    style = TextStyles.Small,
-                    color = c.muted,
-                    maxLines = 1,
+                    text = heading,
+                    style = TextStyles.H1.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp),
+                    color = c.ink,
+                    maxLines = 2,
+                )
+                val primaryTitle = state.hero?.course?.title?.let {
+                    it[s.lang].ifBlank { it[explainLang] }
+                }.orEmpty()
+                if (primaryTitle.isNotBlank()) {
+                    EText(
+                        text = primaryTitle,
+                        style = TextStyles.Small,
+                        color = c.muted,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(c.card, RoundedCornerShape(16.dp))
+                    .border(1.dp, c.line, RoundedCornerShape(16.dp))
+                    .clickable(role = Role.Button) { nav.go(Route.SpeakingHubRoute("coffee-tea")) }
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                ChimeMascot(
+                    mood = if (state.signedIn && state.dailyGoalMet) ChimeMood.Celebrate else ChimeMood.Happy,
+                    pose = ChimePose.Peek,
+                    size = 48.dp,
+                    contentDescription = s["learner.home.slide_speaking"],
                 )
             }
         }

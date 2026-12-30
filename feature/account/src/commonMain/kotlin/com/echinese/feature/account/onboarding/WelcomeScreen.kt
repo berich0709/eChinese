@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import com.echinese.core.designsystem.components.basic.ECard
 import com.echinese.core.designsystem.components.button.GhostButton
 import com.echinese.core.designsystem.components.button.PrimaryButton
+import com.echinese.core.designsystem.components.mascot.ChimeMascot
+import com.echinese.core.designsystem.components.mascot.ChimeMood
 import com.echinese.core.designsystem.components.text.EText
 import com.echinese.core.designsystem.components.text.TextStyles
 import com.echinese.core.designsystem.i18n.LocalStrings
@@ -41,7 +43,7 @@ import com.echinese.core.model.LangCode
 import com.echinese.core.model.Langs
 
 private val HeroShape = RoundedCornerShape(26.dp)
-private val HeroHeight = 184.dp
+private val HeroHeight = 198.dp
 private val HeroDepth = 5.dp
 private val LangCardHeight = 56.dp
 private val ChipShape = RoundedCornerShape(12.dp)
@@ -106,6 +108,8 @@ internal fun WelcomeScreen(
                 maxLines = 1,
             )
             LanguageRow(selectedLang = selectedLang, onSelectLang = onSelectLang)
+            Spacer(Modifier.height(t.spacing.lg))
+            WelcomeChimeBanner(message = strings["onboarding.chime.hello"])
         }
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = t.spacing.xs, bottom = t.spacing.md),
@@ -208,7 +212,7 @@ private fun HeroCard() {
                     .background(t.colors.onBrand.copy(alpha = 0.09f), CircleShape),
             )
             Column(
-                Modifier.align(Alignment.Center),
+                Modifier.align(Alignment.Center).padding(bottom = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 EText(
@@ -219,7 +223,7 @@ private fun HeroCard() {
                 )
                 EText(
                     text = strings["onboarding.hero.pinyin"],
-                    modifier = Modifier.padding(top = t.spacing.sm),
+                    modifier = Modifier.padding(top = t.spacing.xs),
                     style = TextStyles.H2,
                     color = t.colors.onBrand,
                     maxLines = 1,
@@ -298,6 +302,34 @@ private fun LanguageRow(selectedLang: LangCode, onSelectLang: (LangCode) -> Unit
                     )
                 }
             }
+        }
+    }
+}
+
+/** Chime 小绿芽欢迎伴学气泡，让首屏第一眼建立数字人品牌印象。 */
+@Composable
+private fun WelcomeChimeBanner(message: String) {
+    val t = LocalTokens.current
+    ECard(
+        modifier = Modifier.fillMaxWidth(),
+        background = t.colors.card,
+        borderColor = t.colors.line,
+        radius = t.radii.lg,
+        padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ChimeMascot(mood = ChimeMood.Happy, size = 66.dp)
+            EText(
+                text = message,
+                modifier = Modifier.weight(1f),
+                style = TextStyles.Small,
+                color = t.colors.ink2,
+                maxLines = 3,
+            )
         }
     }
 }

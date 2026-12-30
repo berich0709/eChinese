@@ -66,6 +66,8 @@ class EchineseApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // JPush :pushcore 等子进程不初始化 AppGraph / SQLite / SimpleCache，避免多进程双发启动请求与缓存锁冲突。
+        if (!isMainProcess()) return
         // REQ-026：调试包开启脱敏单行网络日志（tag EchineseNet），正式包一行不打。
         if (BuildConfig.DEBUG) AndroidNetLog.install()
         // 音视频基础设施（sop/26）：整个进程只建一次 SimpleCache，播放与离线预取共用；顺便清理旧版缓存目录。

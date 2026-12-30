@@ -186,7 +186,7 @@ class NotificationsEntry(
             }.orEmpty()
             val notices = if (cmsNotifs.isEmpty()) {
                 safeNotifCall {
-                    repos.cms?.placements(slot = CmsSlots.HOME_NOTICE, locale = settings.uiLang, limit = 5)
+                    repos.cms?.placements(slot = CmsSlots.HOME_BANNER, locale = settings.uiLang, limit = 5)
                 }.orEmpty()
             } else {
                 emptyList()
@@ -254,7 +254,7 @@ class NotificationsEntry(
                     title = s["learner.figma.notif_2_title"],
                     body = s["learner.figma.notif_2_body"],
                     cta = s["learner.figma.notif_2_cta"],
-                    onAction = { nav.go(Route.SpeakingHubRoute("coffee")) },
+                    onAction = { nav.go(Route.SpeakingHubRoute("coffee-tea")) },
                 ),
             )
             add(

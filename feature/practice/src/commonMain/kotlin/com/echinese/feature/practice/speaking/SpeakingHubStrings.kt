@@ -71,6 +71,15 @@ object SpeakingHubStrings : StringTable {
         "learner.speaking.loading" to "Memuat skenario latihan…",
         "learner.speaking.hit_summary" to "Kata target tercapai: {0} / {1}",
         "learner.speaking.remedial_cta" to "Lanjut pelajaran penguatan: {0} →",
+        "learner.speaking.verify_hint" to "Email belum terverifikasi · Verifikasi untuk mengaktifkan dialog AI bebas.",
+        "learner.speaking.verify_cta" to "Verifikasi →",
+        "learner.speaking.signin_cta" to "Masuk →",
+        "learner.speaking.chime_name" to "Partner AI · Chime",
+        "learner.speaking.chime_idle" to "Ketuk kalimat di bawah, ayo latihan bicara bareng!",
+        "learner.speaking.chime_speaking" to "Dengarkan intonasinya, lalu ulangi ya~",
+        "learner.speaking.chime_thinking" to "Chime sedang menyiapkan balasanmu…",
+        "learner.speaking.chime_listening" to "Chime sedang mendengarkan pelafalanmu!",
+        "learner.speaking.chime_celebrate" to "Hebat sekali! Dialog skenario selesai!",
     )
 
     override val en = mapOf(
@@ -139,6 +148,15 @@ object SpeakingHubStrings : StringTable {
         "learner.speaking.loading" to "Loading speaking scenarios…",
         "learner.speaking.hit_summary" to "Target words hit: {0} / {1}",
         "learner.speaking.remedial_cta" to "Open follow-up lesson: {0} →",
+        "learner.speaking.verify_hint" to "Email not verified yet · Verify to unlock live free-form AI dialogue.",
+        "learner.speaking.verify_cta" to "Verify →",
+        "learner.speaking.signin_cta" to "Sign in →",
+        "learner.speaking.chime_name" to "AI Companion · Chime",
+        "learner.speaking.chime_idle" to "Pick a prompt below or speak freely — let's practice!",
+        "learner.speaking.chime_speaking" to "Listen closely to the tones and repeat after me~",
+        "learner.speaking.chime_thinking" to "Chime is crafting a natural reply…",
+        "learner.speaking.chime_listening" to "Listening to your pronunciation!",
+        "learner.speaking.chime_celebrate" to "Awesome job! You nailed this dialogue!",
     )
 
     override val zh = mapOf(
@@ -207,5 +225,14 @@ object SpeakingHubStrings : StringTable {
         "learner.speaking.loading" to "正在加载口语情景…",
         "learner.speaking.hit_summary" to "目标词命中：{0} / {1}",
         "learner.speaking.remedial_cta" to "进入衔接补强课：{0} →",
+        "learner.speaking.verify_hint" to "当前邮箱尚未验证 · 验证后即可开启真 AI 多轮自由追问。",
+        "learner.speaking.verify_cta" to "去验证 →",
+        "learner.speaking.signin_cta" to "去登录 →",
+        "learner.speaking.chime_name" to "AI 数字语伴 · 小绿芽 Chime",
+        "learner.speaking.chime_idle" to "选一句或直接开口，小绿芽陪你练地道表达！",
+        "learner.speaking.chime_speaking" to "注意听声调，跟着我大声读一遍哦～",
+        "learner.speaking.chime_thinking" to "小绿芽正在思考怎么接你的话…",
+        "learner.speaking.chime_listening" to "正在认真听你开口跟读！",
+        "learner.speaking.chime_celebrate" to "太棒啦！本轮场景对话完美通关！",
     )
 }

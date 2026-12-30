@@ -132,6 +132,7 @@ class HttpCloudLearningAiApiTest {
     fun 覆盖403邮箱未验404未部署429配额耗尽429限流与离线优雅降级() = runTest {
         val cases = listOf(
             Triple(HttpStatusCode.Forbidden, """{"code":"email_verification_required"}""", CloudAiErrorKind.EmailVerificationRequired),
+            Triple(HttpStatusCode.Forbidden, """{"code":"contact_verification_required"}""", CloudAiErrorKind.EmailVerificationRequired),
             Triple(HttpStatusCode.Forbidden, """{"code":"forbidden"}""", CloudAiErrorKind.Forbidden),
             Triple(HttpStatusCode.NotFound, """{"code":"not_found"}""", CloudAiErrorKind.NotFound),
             Triple(HttpStatusCode.Conflict, """{"code":"attempt_not_finalized"}""", CloudAiErrorKind.Conflict),

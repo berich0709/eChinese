@@ -129,16 +129,35 @@ private fun toV2ScenarioCard(
     )
 }
 
+internal data class SpeakingSessionInitResult(
+    val sessionId: String? = null,
+    val needsVerification: Boolean = false,
+)
+
+internal suspend fun tryStartLiveSpeakingSessionDetailed(
+    repos: Repositories,
+    slug: String,
+    locale: LangCode,
+): SpeakingSessionInitResult {
+    val outcome = safeSpeakingCall {
+        repos.cloudLearning?.startSpeakingSession(StartSpeakingSessionRequestDto(scenarioSlug = slug, locale = locale))
+    } ?: return SpeakingSessionInitResult()
+    return when (outcome) {
+        is SpeakingSessionStartOutcome.Started ->
+            SpeakingSessionInitResult(sessionId = outcome.response.sessionId.takeIf { it.isNotBlank() })
+        is SpeakingSessionStartOutcome.Blocked -> {
+            val needVerify = outcome.status == 403 &&
+                (outcome.code == "contact_verification_required" || outcome.code == "email_verification_required")
+            SpeakingSessionInitResult(sessionId = null, needsVerification = needVerify)
+        }
+    }
+}
+
 internal suspend fun tryStartLiveSpeakingSession(
     repos: Repositories,
     slug: String,
     locale: LangCode,
-): String? {
-    val outcome = safeSpeakingCall {
-        repos.cloudLearning?.startSpeakingSession(StartSpeakingSessionRequestDto(scenarioSlug = slug, locale = locale))
-    } ?: return null
-    return (outcome as? SpeakingSessionStartOutcome.Started)?.response?.sessionId?.takeIf { it.isNotBlank() }
-}
+): String? = tryStartLiveSpeakingSessionDetailed(repos, slug, locale).sessionId
 
 internal suspend fun submitSpeakingReply(
     repos: Repositories,

@@ -33,6 +33,7 @@ internal sealed interface OnlineExamPhase {
     data class Error(
         val messageKey: String,
         val canRetry: Boolean = true,
+        val needsVerification: Boolean = false,
     ) : OnlineExamPhase
 
     data class Preparing(

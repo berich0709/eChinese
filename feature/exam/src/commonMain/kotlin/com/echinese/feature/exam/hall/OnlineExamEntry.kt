@@ -107,6 +107,7 @@ class OnlineExamEntry(
                     phase = current,
                     onRetry = { controller.load(target.examId, target.attemptId) },
                     onBack = nav::back,
+                    onGoVerify = { nav.go(Route.AccountSecurityRoute) },
                 )
             }
             is OnlineExamPhase.Preparing -> {
