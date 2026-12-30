@@ -45,6 +45,13 @@ class AccountSecurityTest {
     fun 账号安全中心与我的页文案三语完全一致() {
         assertTrue(AccountSecurityStrings.problems().isEmpty(), AccountSecurityStrings.problems().toString())
         assertTrue(MeV6Strings.problems().isEmpty(), MeV6Strings.problems().toString())
+        val zhStrings = com.echinese.core.designsystem.i18n.Strings("zh", listOf(AccountSecurityStrings))
+        val enStrings = com.echinese.core.designsystem.i18n.Strings("en", listOf(AccountSecurityStrings))
+        val idStrings = com.echinese.core.designsystem.i18n.Strings("id", listOf(AccountSecurityStrings))
+        assertEquals("未成年人保护协议", legalDocumentLabel("minor_consent", zhStrings))
+        assertEquals("未成年人保护协议", legalDocumentLabel("pdp_minor", zhStrings))
+        assertEquals("Minor Protection Consent", legalDocumentLabel("minor_consent", enStrings))
+        assertEquals("Persetujuan Perlindungan Anak", legalDocumentLabel("minor_consent", idStrings))
     }
 
     @Test

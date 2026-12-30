@@ -5,6 +5,7 @@ import com.echinese.core.model.LangCode
 import com.echinese.core.model.course.Item
 import com.echinese.core.model.play.Word
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -43,6 +44,7 @@ internal fun CardDocument.cardCompositeItems(
     lessonId: String,
     mediaUrl: (String) -> String,
     knowledge: Map<String, KnowledgeEntry>,
+    annotations: Map<String, JsonElement> = emptyMap(),
     uiLang: () -> LangCode,
     skipped: MutableList<LearnSkippedComponent>,
 ): List<Item> {
@@ -57,6 +59,7 @@ internal fun CardDocument.cardCompositeItems(
             mediaUrl = mediaUrl,
             uiLang = uiLang,
             knowledge = knowledge,
+            annotations = annotations,
         )
         if (component.type in COMPOSITE_CARD_COMPONENT_TYPES) {
             val block = compositeBlock(component, context, skipped)

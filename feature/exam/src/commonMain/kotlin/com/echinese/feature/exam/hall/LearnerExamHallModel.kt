@@ -149,7 +149,12 @@ internal fun loadLearnerExamHallFlow(repos: Repositories, signedIn: Boolean): Fl
         val cloudAttemptsDef = async {
             if (signedIn && examApi != null) loadOrNull { examApi.attempts() }.orEmpty() else emptyList()
         }
-        val mockPapersDef = async { loadOrNull { repos.courses.papers(kind = PAPER_KIND_MOCK) } }
+        // 已接入云端考试服务（real 模式）时，大厅严格以云端考试列表为准，不再混入本地 Mock 试卷。
+        val mockPapersDef = if (examApi == null) {
+            async { loadOrNull { repos.courses.papers(kind = PAPER_KIND_MOCK) } }
+        } else {
+            null
+        }
         val placementDef = async {
             val local = loadOrNull { repos.study.lastPlacement() } != null ||
                 repos.pendingPlacementClaim?.loadScoreSnapshot() != null
@@ -169,14 +174,20 @@ internal fun loadLearnerExamHallFlow(repos: Repositories, signedIn: Boolean): Fl
         val levelsByNum = levelsDef.await()
         val cloudExams = cloudExamsDef.await()
         val cloudAttempts = cloudAttemptsDef.await()
-        val mockPapers = mockPapersDef.await()
+        val mockPapers = mockPapersDef?.await()
         val allPapers = when {
-            mockPapers == null && cloudExams == null -> {
+            examApi != null && cloudExams == null -> {
                 discoveryDef.cancel()
                 emit(LearnerExamHallUiState(loaded = true, failed = true))
                 return@coroutineScope
             }
-            !mockPapers.isNullOrEmpty() -> mockPapers
+            examApi != null -> emptyList()
+            mockPapers == null -> {
+                discoveryDef.cancel()
+                emit(LearnerExamHallUiState(loaded = true, failed = true))
+                return@coroutineScope
+            }
+            mockPapers.isNotEmpty() -> mockPapers
             else -> loadOrNull { repos.courses.papers() }.orEmpty().filter { it.kind != "quick" }
         }
         val hasPlacement = placementDef.await()
